@@ -14,6 +14,22 @@ import snapshot from '../scenarios/starter/snapshot.json';
 
 const STARTER = { catalog, world, plans, snapshot } as unknown as Game;
 
+/** "250 kN", or newtons below 1 kN. */
+const fmtThrust = (kn: number) => (kn >= 1 ? `${kn.toLocaleString('en-US')} kN` : `${+(kn * 1000).toPrecision(3)} N`);
+
+/** "1 × Liburna NTER · nuclear thermal, Isp 900 s, 250 kN" per mover class. Names will open an encyclopedia entry later. */
+function MoverLine({ voyage, catalog }: { voyage: Voyage; catalog: Game['catalog'] }) {
+  const counts = new Map<string, number>();
+  for (const id of voyage.movers) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return <p className="movers">{[...counts].map(([id, n], i) => {
+    const mc = catalog.mover_classes.find(m => m.id === id);
+    const p = mc?.modes.find(m => m.primary) ?? mc?.modes[0];
+    const kind = p?.kind.replace(/_/g, ' ');
+    const specs = [kind, p?.isp_s ? `Isp ${p.isp_s.toLocaleString('en-US')} s` : null, p?.thrust_kn ? fmtThrust(p.thrust_kn * n) + (n > 1 ? ' total' : '') : null].filter(Boolean).join(', ');
+    return <span key={id}>{i > 0 ? ' + ' : ''}{n} × <strong className="mover-name">{mc?.name ?? id}</strong>{specs ? <span className="muted"> · {specs}</span> : null}</span>;
+  })}</p>;
+}
+
 /** Tonnes by propellant, one line each: "64.9 t LH2". */
 function Tonnes({ by, abbr }: { by: Record<string, number>; abbr: (id: string) => string }) {
   const entries = Object.entries(by);
@@ -151,6 +167,7 @@ export default function App() {
                 const abbr = (id: string) => effective.catalog.cargo_types.find(c => c.id === id)?.abbr ?? id;
                 const both = (d: number) => `${fromToday(d, now)} (${calendarDate(d, epoch)})`;
                 return <>
+                  <MoverLine voyage={v} catalog={effective.catalog} />
                   <p className="muted">Δv own {w.totals.dvOwn} km/s · external {w.totals.dvExt} km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${q.toLocaleString('en-US')} t ${abbr(k)}`).join(' + ') || '0 t'}</p>
                   <p className="muted">Departs {both(t0)} · reaches its final stay {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way</p>
                   <table>

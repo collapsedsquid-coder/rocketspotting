@@ -33,11 +33,11 @@
     {"id": "aeroshell", "kind": "aeroshell", "dry_t": 12}
   ],
   "mover_classes": [
-    {"id": "liburna", "name": "Liburna NTER", "dry_t": 40, "max_cars": 4, "modes": [{"id": "ntr", "kind": "nuclear_thermal", "accuracy": 1, "primary": true, "isp_s": 900, "propellant": "lh2", "tank_t": 60}, {"id": "ion", "kind": "ion", "accuracy": 2, "isp_s": 3500, "propellant": "xenon", "tank_t": 5}]},
-    {"id": "kestrel", "name": "Kestrel tug", "dry_t": 8, "max_cars": 2, "modes": [{"id": "chem", "kind": "chemical", "accuracy": 0.5, "primary": true, "isp_s": 360, "propellant": "methalox", "tank_t": 30}]},
-    {"id": "coracle", "name": "Coracle", "dry_t": 4, "max_cars": 1, "modes": [{"id": "sail", "kind": "sail", "primary": true}, {"id": "ion", "kind": "ion", "accuracy": 2, "isp_s": 3000, "propellant": "xenon", "tank_t": 0.5}], "sail": {"wear_per_trip": 0.045, "refit_below": 0.77}},
-    {"id": "prospector", "name": "Prospector", "dry_t": 15, "max_cars": 0, "modes": [{"id": "ion", "kind": "ion", "accuracy": 2, "primary": true, "isp_s": 3000, "propellant": "xenon", "tank_t": 3}], "hold": {"capacity_t": 25, "holds": ["bulk"]}, "equipment": ["mining_rig"]},
-    {"id": "skiff", "name": "Skiff", "dry_t": 20, "max_cars": 0, "modes": [{"id": "ntr", "kind": "nuclear_thermal", "accuracy": 1, "primary": true, "isp_s": 900, "propellant": "lh2", "tank_t": 30}], "hold": {"capacity_persons": 12, "capacity_t": 1, "holds": ["parcel"]}}
+    {"id": "liburna", "name": "Liburna NTER", "dry_t": 40, "max_cars": 4, "modes": [{"id": "ntr", "kind": "nuclear_thermal", "accuracy": 1, "primary": true, "isp_s": 900, "thrust_kn": 250, "propellant": "lh2", "tank_t": 60}, {"id": "ion", "kind": "ion", "accuracy": 2, "isp_s": 3500, "thrust_kn": 0.005, "propellant": "xenon", "tank_t": 5}]},
+    {"id": "kestrel", "name": "Kestrel tug", "dry_t": 8, "max_cars": 2, "modes": [{"id": "chem", "kind": "chemical", "accuracy": 0.5, "primary": true, "isp_s": 360, "thrust_kn": 90, "propellant": "methalox", "tank_t": 30}]},
+    {"id": "coracle", "name": "Coracle", "dry_t": 4, "max_cars": 1, "modes": [{"id": "sail", "kind": "sail", "primary": true}, {"id": "ion", "kind": "ion", "accuracy": 2, "isp_s": 3000, "thrust_kn": 0.0005, "propellant": "xenon", "tank_t": 0.5}], "sail": {"wear_per_trip": 0.045, "refit_below": 0.77}},
+    {"id": "prospector", "name": "Prospector", "dry_t": 15, "max_cars": 0, "modes": [{"id": "ion", "kind": "ion", "accuracy": 2, "primary": true, "isp_s": 3000, "thrust_kn": 0.002, "propellant": "xenon", "tank_t": 3}], "hold": {"capacity_t": 25, "holds": ["bulk"]}, "equipment": ["mining_rig"]},
+    {"id": "skiff", "name": "Skiff", "dry_t": 20, "max_cars": 0, "modes": [{"id": "ntr", "kind": "nuclear_thermal", "accuracy": 1, "primary": true, "isp_s": 900, "thrust_kn": 110, "propellant": "lh2", "tank_t": 30}], "hold": {"capacity_persons": 12, "capacity_t": 1, "holds": ["parcel"]}}
   ],
   "facility_types": [
     {"id": "heavy_lift", "kind": "lift", "site": "surface", "payload_t": 100, "launches_per_day": 2, "lead_d": 1, "per_launch": {}},

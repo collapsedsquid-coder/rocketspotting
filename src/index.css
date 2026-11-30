@@ -27,3 +27,4 @@ button:disabled { opacity: .5; cursor: default; }
 th:last-child .tip .bubble, th:nth-last-child(2) .tip .bubble { left: auto; right: -8px; }
 button.link { all: unset; cursor: pointer; text-decoration: underline dotted; }
 th { white-space: nowrap; }
+.movers { margin: 8px 0 0; }

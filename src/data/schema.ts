@@ -40,6 +40,7 @@ export interface Mode {
   primary?: boolean;
   accuracy?: number; // divides correction Δv; default 1. Lower-thrust drives are usually more accurate.
   isp_s?: number;
+  thrust_kn?: number; // total thrust of one mover in this mode
   propellant?: Id;
   tank_t?: number;
 }
