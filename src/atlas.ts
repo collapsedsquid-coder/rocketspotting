@@ -62,7 +62,8 @@ export const onSurface = (n: WorldNode) => n.kind === 'surface' || n.kind === 'a
 
 export const nodesOf = (w: World, bodyId: Id) => w.nodes.filter(n => n.body === bodyId);
 
-export type StockLine = { cargo: Id; qty: number | 'unlimited' };
+/** A line of stock. Hypothetical stock (in a hypothetical dump, say) is a line of its own, never merged with real stock. */
+export type StockLine = { cargo: Id; qty: number | 'unlimited'; hypothetical?: boolean };
 
 export interface NodeContents {
   node: WorldNode;
@@ -71,7 +72,7 @@ export interface NodeContents {
   stock: StockLine[];
   cars: Game['snapshot']['cars'];
   movers: Game['snapshot']['movers'];
-  routes: { edge: Id; to: Id; kind: string }[];
+  routes: { edge: Id; to: Id; kind: string; hypothetical?: boolean }[];
 }
 
 /** Everything at a node: what is built there, who lives there, what is in store and what is parked. */
@@ -79,9 +80,14 @@ export function nodeContents(g: Game, id: Id): NodeContents | null {
   const node = g.world.nodes.find(n => n.id === id);
   if (!node) return null;
   const raw = g.snapshot.stocks[id] ?? {};
-  const stock: StockLine[] = Object.entries(raw)
-    .map(([cargo, q]) => ({ cargo, qty: typeof q === 'number' ? q : 'unlimited' as const }))
-    .filter(l => l.qty === 'unlimited' || l.qty > 1e-9);
+  const hyp = g.snapshot.hypothetical_stocks?.[id] ?? {};
+  const stock: StockLine[] = [];
+  for (const [cargo, q] of Object.entries(raw)) {
+    if (typeof q !== 'number') { stock.push({ cargo, qty: 'unlimited' }); continue; }
+    const h = Math.min(hyp[cargo] ?? 0, q);
+    if (q - h > 1e-9) stock.push({ cargo, qty: q - h });
+  }
+  for (const [cargo, q] of Object.entries(hyp)) if (q > 1e-9) stock.push({ cargo, qty: Math.min(q, typeof raw[cargo] === 'number' ? (raw[cargo] as number) : q), hypothetical: true });
   return {
     node,
     structures: g.world.structures.filter(s => s.node === id).map(s => ({ ...s, active: g.snapshot.structures[s.id]?.active ?? false })),
@@ -89,20 +95,26 @@ export function nodeContents(g: Game, id: Id): NodeContents | null {
     stock,
     cars: g.snapshot.cars.filter(c => c.at?.node === id),
     movers: g.snapshot.movers.filter(m => m.at?.node === id),
-    routes: g.world.edges.filter(e => e.from === id).map(e => ({ edge: e.id, to: e.to, kind: e.kind })),
+    routes: g.world.edges.filter(e => e.from === id).map(e => ({ edge: e.id, to: e.to, kind: e.kind, hypothetical: !!e.hypothetical || !!g.world.nodes.find(n => n.id === e.to)?.hypothetical })),
   };
 }
 
-/** Totals for a body or group, for one-line summaries in lists. */
-export function tally(g: Game, nodeIds: Id[]) {
-  let structures = 0, cars = 0, movers = 0, crew = 0;
+export interface Tally { places: number; structures: number; crew: number; cars: number; movers: number }
+
+/** Totals for a body or group, for one-line summaries in lists. Real and hypothetical are counted
+ *  apart: everything at a hypothetical place counts as hypothetical. */
+export function tally(g: Game, nodeIds: Id[]): { real: Tally; hypothetical: Tally } {
+  const zero = (): Tally => ({ places: 0, structures: 0, crew: 0, cars: 0, movers: 0 });
+  const real = zero(), hypothetical = zero();
   for (const id of nodeIds) {
     const c = nodeContents(g, id);
     if (!c) continue;
-    structures += c.structures.length;
-    cars += c.cars.length;
-    movers += c.movers.length;
-    crew += c.colonies.reduce((a, x) => a + x.crew_needed, 0);
+    const placeHyp = !!c.node.hypothetical;
+    (placeHyp ? hypothetical : real).places += 1;
+    for (const s of c.structures) (placeHyp || s.hypothetical ? hypothetical : real).structures += 1;
+    for (const col of c.colonies) (placeHyp || col.hypothetical ? hypothetical : real).crew += col.crew_needed;
+    (placeHyp ? hypothetical : real).cars += c.cars.length;
+    (placeHyp ? hypothetical : real).movers += c.movers.length;
   }
-  return { structures, cars, movers, crew };
+  return { real, hypothetical };
 }

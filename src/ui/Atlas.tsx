@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { bodyName, groupOf, groups, KIND_WORDS, nodeContents, nodeName, nodesOf, onSurface, tally, type Group } from '../atlas';
+import { bodyName, groupOf, groups, KIND_WORDS, nodeContents, nodeName, nodesOf, onSurface, tally, type Group, type Tally } from '../atlas';
 import type { Body, Game, WorldNode } from '../data/schema';
 import { fmtMass } from '../format';
 import { useGame } from './game';
@@ -19,12 +19,22 @@ function Tags({ tags }: { tags?: string[] }) {
   return tags?.length ? <>{tags.map(t => <span key={t} className="chip">{t}</span>)}</> : null;
 }
 
-/** One line on what a set of nodes holds: "6 structures · 2 colonies · 4 idle cars". */
+const tallyBits = (t: Tally, places = false) => [places && t.places && plural(t.places, 'place'), t.structures && plural(t.structures, 'structure'), t.crew && `${t.crew} crew`, t.cars && plural(t.cars, 'idle car'), t.movers && plural(t.movers, 'mover')].filter(Boolean) as string[];
+
+/** One line on what a set of nodes holds: "6 structures · 20 crew · 4 idle cars", then anything
+ *  hypothetical counted apart, in amber, so it is never taken for the real thing. */
 function TallyLine({ g, nodes }: { g: Game; nodes: WorldNode[] }) {
   const t = tally(g, nodes.map(n => n.id));
-  const bits = [t.structures && plural(t.structures, 'structure'), t.crew && `${t.crew} crew`, t.cars && plural(t.cars, 'idle car'), t.movers && plural(t.movers, 'mover')].filter(Boolean);
-  return <span className="muted">{bits.length ? bits.join(' · ') : 'nothing here yet'}</span>;
+  const real = tallyBits(t.real);
+  const hyp = tallyBits(t.hypothetical, true);
+  return <>
+    <span className="muted">{real.length ? real.join(' · ') : hyp.length ? 'nothing real here yet' : 'nothing here yet'}</span>
+    {hyp.length > 0 && <span className="hypo"> · hypothetical: {hyp.join(' · ')}</span>}
+  </>;
 }
+
+/** A label for anything hypothetical. */
+const Hypo = ({ on }: { on?: boolean }) => (on ? <span className="chip hypo-chip">hypothetical</span> : null);
 
 function GroupsPage({ g }: { g: Game }) {
   return <>
@@ -41,9 +51,9 @@ function GroupsPage({ g }: { g: Game }) {
 }
 
 function GroupPage({ g, gr }: { g: Game; gr: Group }) {
-  const row = (b: Body, sub: boolean) => <li key={b.id} className={sub ? 'sub' : ''}>
+  const row = (b: Body, sub: boolean) => <li key={b.id} className={[sub ? 'sub' : '', b.hypothetical ? 'hypo' : ''].filter(Boolean).join(' ')}>
     <a href={atlasHref('body', b.id)} className="atlas-name">{bodyName(g.world, b.id)}</a>
-    <span className="muted"> · {pretty(b.kind ?? 'body')}</span> <Tags tags={b.tags} />
+    <span className="muted"> · {pretty(b.kind ?? 'body')}</span> <Hypo on={b.hypothetical} /> <Tags tags={b.tags} />
     <div><TallyLine g={g} nodes={nodesOf(g.world, b.id)} /></div>
   </li>;
   return <>
@@ -57,11 +67,14 @@ function NodeRows({ g, nodes }: { g: Game; nodes: WorldNode[] }) {
   if (!nodes.length) return <p className="muted">None.</p>;
   return <ul className="atlas-list">{nodes.map(n => {
     const c = nodeContents(g, n.id)!;
-    const store = c.stock.slice(0, 4).map(l => stockText(g, l.cargo, l.qty));
-    return <li key={n.id}>
+    const real = c.stock.filter(l => !l.hypothetical && !n.hypothetical);
+    const hyp = c.stock.filter(l => l.hypothetical || n.hypothetical);
+    const store = real.slice(0, 4).map(l => stockText(g, l.cargo, l.qty));
+    return <li key={n.id} className={n.hypothetical ? 'hypo' : ''}>
       <a href={atlasHref('node', n.id)} className="atlas-name">{nodeName(g.world, n.id)}</a>
-      <span className="muted"> · {KIND_WORDS[n.kind] ?? pretty(n.kind)}{n.hypothetical ? ' · hypothetical' : ''}</span>
-      <div><TallyLine g={g} nodes={[n]} />{store.length > 0 && <span className="muted"> · {store.join(', ')}{c.stock.length > 4 ? ', …' : ''}</span>}</div>
+      <span className="muted"> · {KIND_WORDS[n.kind] ?? pretty(n.kind)}</span> <Hypo on={n.hypothetical} />
+      <div><TallyLine g={g} nodes={[n]} />{store.length > 0 && <span className="muted"> · {store.join(', ')}{real.length > 4 ? ', …' : ''}</span>}
+        {hyp.length > 0 && <span className="hypo"> · hypothetical stock: {hyp.map(l => stockText(g, l.cargo, l.qty)).join(', ')}</span>}</div>
     </li>;
   })}</ul>;
 }
@@ -83,9 +96,10 @@ function BodyPage({ g, b }: { g: Game; b: Body }) {
 }
 
 /** A row that opens to show what is inside: lists all the way down. */
-function Item({ head, children }: { head: ReactNode; children?: ReactNode }) {
-  if (!children) return <li>{head}</li>;
-  return <li><details><summary>{head}</summary><div className="item-body">{children}</div></details></li>;
+function Item({ head, children, hypo }: { head: ReactNode; children?: ReactNode; hypo?: boolean }) {
+  const cls = hypo ? 'hypo' : undefined;
+  if (!children) return <li className={cls}>{head}</li>;
+  return <li className={cls}><details><summary>{head}</summary><div className="item-body">{children}</div></details></li>;
 }
 
 function Amounts({ g, of }: { g: Game; of: Record<string, number> }) {
@@ -107,7 +121,8 @@ function NodePage({ g, n }: { g: Game; n: WorldNode }) {
   const moverName = (cls: string) => g.catalog.mover_classes.find(m => m.id === cls)?.name ?? pretty(cls);
   return <>
     <Crumbs trail={[['Atlas', href('atlas')], ...(gr ? [[gr.name, atlasHref('group', gr.id)] as [string, string]] : []), [bodyName(g.world, n.body), atlasHref('body', n.body)], [nodeName(g.world, n.id)]]} />
-    <p className="muted">{KIND_WORDS[n.kind] ?? pretty(n.kind)} · <a href={atlasHref('body', n.body)}>{bodyName(g.world, n.body)}</a>{n.hypothetical ? ' · hypothetical' : ''}</p>
+    <p className="muted">{KIND_WORDS[n.kind] ?? pretty(n.kind)} · <a href={atlasHref('body', n.body)}>{bodyName(g.world, n.body)}</a> <Hypo on={n.hypothetical} /></p>
+    {n.hypothetical && <p className="hypo">This place is hypothetical: it, and everything listed here, exists only for planning.</p>}
     {n.note && <p>{n.note}</p>}
 
     <h3>Structures</h3>
@@ -120,7 +135,7 @@ function NodePage({ g, n }: { g: Game; n: WorldNode }) {
         ft.dv_kms && `Δv ${ft.dv_kms} km/s for up to ${fmtMass(ft.max_t ?? 0)}`,
         ft.payload_t && `${fmtMass(ft.payload_t)} per launch, ${ft.launches_per_day}/d`,
       ].filter(Boolean) as string[] : [];
-      return <Item key={s.id} head={<>{pretty(s.type)} <span className="muted">· {ft?.kind ?? 'structure'}{s.active ? '' : ' · inactive'}{s.hypothetical ? ' · hypothetical' : ''}</span></>}>
+      return <Item key={s.id} hypo={s.hypothetical} head={<>{pretty(s.type)} <span className="muted">· {ft?.kind ?? 'structure'}{s.active || s.hypothetical ? '' : ' · inactive'}</span> <Hypo on={s.hypothetical} /></>}>
         {facts.length > 0 || s.note || s.to || s.serves ? <>
           {facts.length > 0 && <p>{facts.join(' · ')}</p>}
           {s.to && <p>Lifts to <a href={atlasHref('node', s.to)}>{nodeName(g.world, s.to)}</a></p>}
@@ -131,10 +146,14 @@ function NodePage({ g, n }: { g: Game; n: WorldNode }) {
     })}</ul> : <p className="muted">None: {c.stock.length ? '' : 'with no structure, nothing can be stored here.'}</p>}
 
     {c.colonies.length > 0 && <><h3>Colonies</h3><ul className="atlas-list">{c.colonies.map(col =>
-      <li key={col.id}>{pretty(col.id)} <span className="muted">· {col.crew_needed} crew · upkeep {Object.entries(col.upkeep_per_d).map(([k, q]) => `${q} t ${pretty(k)}/d`).join(', ')}</span></li>)}</ul></>}
+      <li key={col.id} className={col.hypothetical ? 'hypo' : ''}>{pretty(col.id)} <Hypo on={col.hypothetical} /> <span className="muted">· {col.crew_needed} crew · upkeep {Object.entries(col.upkeep_per_d).map(([k, q]) => `${q} t ${pretty(k)}/d`).join(', ')}</span></li>)}</ul></>}
 
     <h3>In store</h3>
-    {c.stock.length ? <ul className="atlas-list">{c.stock.map(l => <li key={l.cargo}>{stockText(g, l.cargo, l.qty)}</li>)}</ul> : <p className="muted">Nothing.</p>}
+    {c.stock.some(l => !l.hypothetical) ? <ul className="atlas-list">{c.stock.filter(l => !l.hypothetical).map(l => <li key={l.cargo} className={n.hypothetical ? 'hypo' : ''}>{stockText(g, l.cargo, l.qty)}</li>)}</ul> : <p className="muted">Nothing real.</p>}
+    {c.stock.some(l => l.hypothetical) && <>
+      <h3 className="hypo">Hypothetical stock</h3>
+      <ul className="atlas-list">{c.stock.filter(l => l.hypothetical).map(l => <li key={l.cargo} className="hypo">{stockText(g, l.cargo, l.qty)} <Hypo on /></li>)}</ul>
+    </>}
 
     <h3>Idle cars</h3>
     {c.cars.length ? <ul className="atlas-list">{c.cars.map(car =>
@@ -149,7 +168,7 @@ function NodePage({ g, n }: { g: Game; n: WorldNode }) {
 
     <h3>Routes from here</h3>
     {c.routes.length ? <ul className="atlas-list">{c.routes.map(r =>
-      <li key={r.edge}><a href={atlasHref('node', r.to)}>{nodeName(g.world, r.to)}</a> <span className="muted">· {r.kind}</span></li>)}</ul> : <p className="muted">None.</p>}
+      <li key={r.edge} className={r.hypothetical ? 'hypo' : ''}><a href={atlasHref('node', r.to)}>{nodeName(g.world, r.to)}</a> <span className="muted">· {r.kind}</span> <Hypo on={r.hypothetical} /></li>)}</ul> : <p className="muted">None.</p>}
   </>;
 }
 

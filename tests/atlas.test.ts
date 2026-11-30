@@ -23,3 +23,18 @@ describe('the Atlas', () => {
     expect(c.movers.map(m => m.class)).toEqual(['kestrel', 'kestrel']);
   });
 });
+
+describe('hypothetical things in the Atlas', () => {
+  it('are counted and listed apart from real ones', async () => {
+    const { withHypotheticalDumps } = await import('../src/demo');
+    const { tally } = await import('../src/atlas');
+    const g = withHypotheticalDumps(starter());
+    const venus = nodeContents(g, 'venus_orbit')!;
+    expect(venus.stock).toEqual([{ cargo: 'lh2', qty: 1000, hypothetical: true }]); // all of it in the hypothetical dump
+    const t = tally(g, ['venus_orbit']);
+    expect(t.real.structures).toBe(0);
+    expect(t.hypothetical.structures).toBe(1);
+    const leo = nodeContents(g, 'leo')!;
+    expect(leo.stock.some(l => l.hypothetical)).toBe(false); // a real depot's stock stays real
+  });
+});

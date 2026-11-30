@@ -301,6 +301,9 @@ export interface Snapshot extends FileHeader {
   movers: { id: Id; class: Id; tanks: Record<Id, number>; at: Record<string, unknown>; hold?: Record<Id, number>; sail_condition?: number }[];
   cars: { id: Id; type: Id; at: Record<string, unknown>; contents: Record<Id, number> }[];
   stocks: Record<Id, Stock>;
+  // The part of `stocks` that is hypothetical (in a hypothetical fuel dump, say), by node. Included in
+  // `stocks` so plans can use it; shown apart so a hypothetical amount is never taken for a real one.
+  hypothetical_stocks?: Record<Id, Record<Id, number>>;
   structures: Record<Id, { active: boolean }>;
   feeders: Record<Id, unknown>;
   requests?: { id: Id; node: Id; from?: Id; note?: string; needs: Record<Id, number>; delivered: Record<Id, number>; on_fulfil?: { build?: Id }; status: string }[];

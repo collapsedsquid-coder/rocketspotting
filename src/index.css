@@ -146,3 +146,7 @@ nav.tabs a.sel { border-color: var(--accent); background: var(--accent-bg); }
 .node-summary { margin: 4px 0; white-space: normal; }
 .clicktip .panel a { color: var(--accent); }
 .clicktip .panel { color: var(--text); font-weight: normal; }
+
+/* Hypothetical things: amber, counted and listed apart, never mixed with what is real. */
+.hypo, .atlas-list > li.hypo, .atlas-list > li.hypo .muted, .atlas-list > li.hypo a { color: var(--warn); }
+.chip.hypo-chip { background: none; border: 1px solid var(--warn); color: var(--warn); }

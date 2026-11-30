@@ -20,12 +20,20 @@ export function stockText(g: Game, cargo: string, qty: number | 'unlimited'): st
 export function NodeSummary({ c }: { c: NodeContents }) {
   const g = useGame();
   const n = c.node;
+  // Anything hypothetical is listed apart, in amber: never mixed in with what is really there.
+  const hyp = !!n.hypothetical;
+  const realS = c.structures.filter(s => !s.hypothetical && !hyp), hypS = c.structures.filter(s => s.hypothetical || hyp);
+  const realStock = c.stock.filter(l => !l.hypothetical && !hyp), hypStock = c.stock.filter(l => l.hypothetical || hyp);
   return <div className="node-summary">
-    <div className="muted">{KIND_WORDS[n.kind] ?? pretty(n.kind)} · {bodyName(g.world, n.body)}</div>
-    {c.structures.length > 0 && <div>{c.structures.map(s => pretty(s.type)).join(', ')}</div>}
-    {c.stock.length > 0
-      ? <ul>{c.stock.map(l => <li key={l.cargo}>{stockText(g, l.cargo, l.qty)}</li>)}</ul>
-      : <div className="muted">{c.structures.length ? 'nothing in store' : 'no station: nothing can be stored here'}</div>}
+    <div className="muted">{KIND_WORDS[n.kind] ?? pretty(n.kind)} · {bodyName(g.world, n.body)}{hyp && <span className="hypo"> · hypothetical place</span>}</div>
+    {realS.length > 0 && <div>{realS.map(s => pretty(s.type)).join(', ')}</div>}
+    {realStock.length > 0
+      ? <ul>{realStock.map(l => <li key={l.cargo}>{stockText(g, l.cargo, l.qty)}</li>)}</ul>
+      : <div className="muted">{realS.length ? 'nothing in store' : 'no station: nothing real can be stored here'}</div>}
+    {(hypS.length > 0 || hypStock.length > 0) && <div className="hypo">
+      Hypothetical{hypS.length > 0 ? `: ${hypS.map(s => pretty(s.type)).join(', ')}` : ''}
+      {hypStock.length > 0 && <ul>{hypStock.map(l => <li key={l.cargo}>{stockText(g, l.cargo, l.qty)}</li>)}</ul>}
+    </div>}
     {(c.cars.length > 0 || c.movers.length > 0) && <div className="muted">{[c.cars.length && `${c.cars.length} idle car${c.cars.length > 1 ? 's' : ''}`, c.movers.length && `${c.movers.length} mover${c.movers.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}</div>}
   </div>;
 }
@@ -35,7 +43,9 @@ export function NodeLink({ id }: { id: string }) {
   const g = useGame();
   const c = nodeContents(g, id);
   if (!c) return <>{id}</>;
-  return <ClickTip label={nodeName(g.world, id)}>
+  // A place with anything hypothetical at it is named in amber, so the plan never reads as real.
+  const hyp = c.node.hypothetical || c.structures.some(x => x.hypothetical) || c.stock.some(l => l.hypothetical);
+  return <ClickTip label={hyp ? <span className="hypo" title="Something here is hypothetical">{nodeName(g.world, id)}</span> : nodeName(g.world, id)}>
     <strong>{nodeName(g.world, id)}</strong>
     <NodeSummary c={c} />
     <a href={atlasHref('node', id)}>Open in the Atlas →</a>

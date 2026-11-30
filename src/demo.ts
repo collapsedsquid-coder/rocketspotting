@@ -262,6 +262,7 @@ export function withHypotheticalDumps(g: Game): Game {
     if (out.world.structures.some(s => s.id === `${node}_dump`)) return;
     out.world.structures.push({ id: `${node}_dump`, type: 'orbital_depot_small', node, hypothetical: true, note: 'fuel dump (hypothetical)' });
     out.snapshot.stocks[node] = { ...(out.snapshot.stocks[node] ?? {}), ...stock };
+    out.snapshot.hypothetical_stocks = { ...(out.snapshot.hypothetical_stocks ?? {}), [node]: { ...stock } };
   };
   add('iapetus_orbit', { lh2: 1000, deuterium: 5 }); // deuterium tugged up from the aerostat
   add('venus_orbit', { lh2: 1000 });
