@@ -99,7 +99,7 @@ export function validate(g: Game): Issue[] {
   for (const v of p.voyages) {
     for (const m of structureProblems(w, v)) (v.status === 'active' ? err : warn)(`plans.voyages[${v.id}]`, m);
     for (const m of v.movers) if (!movers.has(m)) err(`plans.voyages[${v.id}].movers`, `unknown mover class "${m}"`);
-    for (const ct of v.consist) if (!cars.has(ct)) err(`plans.voyages[${v.id}].consist`, `unknown car type "${ct}"`);
+    for (const ct of v.consist) if (!cars.has(ct) && !movers.has(ct)) err(`plans.voyages[${v.id}].consist`, `unknown car type or mover class "${ct}"`); // a mover class here is a mover carried as a car
     v.legs.forEach((leg, i) => {
       const e = edges.get(leg.edge);
       if (!e) err(`plans.voyages[${v.id}].legs[${i}].edge`, `unknown edge "${leg.edge}"`);

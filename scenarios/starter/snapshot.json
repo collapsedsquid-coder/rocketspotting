@@ -45,7 +45,7 @@
   ],
   "stocks": {
     "earth_surface": {"food": {"unlimited": true}, "electronics": {"unlimited": true}, "metals": {"unlimited": true}, "lh2": {"unlimited": true}, "xenon": {"unlimited": true}, "methalox": {"unlimited": true}, "hydrolox": {"unlimited": true}, "sail_film": {"unlimited": true}, "crew": {"unlimited": true}},
-    "leo": {"lh2": 500, "hydrolox": 5, "xenon": 40, "sail_film": 3},
+    "leo": {"lh2": 500, "hydrolox": 5, "methalox": 60, "xenon": 40, "sail_film": 3},
     "luna_surface": {"metals": 400, "ore": 60, "water": 50, "food": 30, "crew": 28, "ice_shaft_driller": 80},
     "psyche_orbit": {"ore": 200, "food": 20, "xenon": 2, "crew": 12},
     "callisto_surface": {"water": 40, "food": 6, "crew": 6},

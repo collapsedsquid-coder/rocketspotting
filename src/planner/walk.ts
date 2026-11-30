@@ -101,10 +101,17 @@ class Stack {
     for (const c of this.cars) m += c.type.dry_t + this.cargoMass(c.contents);
     return m;
   }
+  /** Propellants the voyage's own movers can burn. Anything else aboard (a cargo tender of another
+   *  propellant, a carried mover's tanks) is cargo, not voyage propellant. */
+  usable(): Set<Id> {
+    return new Set(this.movers.flatMap(m => m.modes).map(md => md.propellant).filter((p): p is Id => !!p));
+  }
+  /** Voyage propellant left: the movers' tanks plus tenders of a propellant they can burn. */
   propLeft(): Record<Id, number> {
     const out: Record<Id, number> = {};
+    const usable = this.usable();
     for (const t of this.tanks) out[t.propellant] = (out[t.propellant] ?? 0) + t.amount;
-    for (const c of this.cars) if (c.type.kind === 'tender') for (const [k, q] of Object.entries(c.contents)) out[k] = (out[k] ?? 0) + q;
+    for (const c of this.cars) if (c.type.kind === 'tender' && usable.has(c.type.holds?.[0] ?? '')) for (const [k, q] of Object.entries(c.contents)) out[k] = (out[k] ?? 0) + q;
     return out;
   }
   /** Burn dv with a mode. Returns propellant used and any shortfall. */
@@ -159,7 +166,11 @@ class Stack {
     for (const t of this.tanks) if (t.amount > 1e-9) add(`cargo:${t.propellant}`, name(t.propellant), t.amount, t.propellant, t.amount);
     for (const c of this.cars) {
       const items = Object.entries(c.contents).filter(([, q]) => q > 1e-9);
-      if (items.length) {
+      if (c.type.kind === 'mover') {
+        // A carried mover: its dry mass on its own line (like the voyage's movers), its fuel with that propellant.
+        add(`carried:${c.type.id}`, `${c.type.name ?? c.type.id} (carried)`, c.type.dry_t);
+        for (const [k, q] of items) add(`cargo:${k}`, name(k), q, k, q);
+      } else if (items.length) {
         const total = items.reduce((a, [k, q]) => a + this.cargoMass({ [k]: q }), 0);
         for (const [k, q] of items) {
           const m = this.cargoMass({ [k]: q });
@@ -218,10 +229,21 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     if (!m) throw new Error(`unknown mover class ${id}`);
     return m;
   });
-  const carType = (id: Id) => {
+  const carType = (id: Id): CarType => {
     const c = catalog.car_types.find(x => x.id === id);
-    if (!c) throw new Error(`unknown car type ${id}`);
-    return c;
+    if (c) return c;
+    // A mover class in the consist is a mover carried as a car (delivered, not flying the voyage).
+    const m = catalog.mover_classes.find(x => x.id === id);
+    if (m) {
+      const tanks = m.modes.filter(md => md.propellant && md.tank_t);
+      return { id: m.id, name: m.name, kind: 'mover', dry_t: m.dry_t, capacity_t: tanks.reduce((a, md) => a + md.tank_t!, 0), holds: [...new Set(tanks.map(md => md.propellant!))] };
+    }
+    throw new Error(`unknown car type ${id}`);
+  };
+  const moverTanksFull = (id: Id) => {
+    const out: Record<Id, number> = {};
+    for (const md of catalog.mover_classes.find(x => x.id === id)?.modes ?? []) if (md.propellant && md.tank_t) out[md.propellant] = (out[md.propellant] ?? 0) + md.tank_t;
+    return out;
   };
   const assumed = voyage.assumed ?? {};
   const tanksFull = assumed.tanks !== 'empty';
@@ -229,7 +251,11 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   const cars: Car[] = voyage.consist.map((id, i) => {
     const type = carType(id);
     const given = assumed.contents?.[i];
-    const contents = given ? { ...given } : type.kind === 'tender' && tanksFull ? { [type.holds![0]]: type.capacity_t ?? 0 } : {};
+    const contents = given ? { ...given }
+      : !tanksFull ? {}
+      : type.kind === 'tender' ? { [type.holds![0]]: type.capacity_t ?? 0 }
+      : type.kind === 'mover' ? moverTanksFull(id) // a carried mover travels fuelled
+      : {};
     return { type, contents };
   });
   const stack = new Stack(movers, cars, catalog, tanksFull);
@@ -324,8 +350,9 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
           total += q;
         };
         if (target !== 'tenders') for (const t of stack.tanks) fill(t.propellant, t.capacity - t.amount, q => { t.amount += q });
+        const usable = stack.usable();
         if (target !== 'tanks') for (const c of stack.cars) {
-          if (c.type.kind !== 'tender') continue;
+          if (c.type.kind !== 'tender' || !usable.has(c.type.holds![0])) continue; // cargo tenders are filled by loading
           const prop = c.type.holds![0];
           fill(prop, (c.type.capacity_t ?? 0) - (c.contents[prop] ?? 0), q => { c.contents[prop] = (c.contents[prop] ?? 0) + q });
         }

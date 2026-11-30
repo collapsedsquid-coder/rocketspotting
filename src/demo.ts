@@ -109,6 +109,31 @@ export const iceHauler = (): Voyage => voyage({
   closing: 'opening',
 });
 
+/**
+ * Delivering a tug: a Liburna takes a fuelled Kestrel and a loaded 40 t methalox tender, both as
+ * cars, from LEO to Callisto L2 on the ice hauler's route, leaves them there and comes back empty.
+ * The methalox is cargo: the Liburna can't burn it, so it isn't voyage propellant.
+ */
+export const tugDelivery = (): Voyage => voyage({
+  id: 'kestrel_delivery',
+  notes: 'Delivers a Kestrel tug and a full methalox tender to Callisto L2 as cars, then returns to LEO empty. One trip, no loop. Tests a mover carried as a car, a tender carried as cargo (counted with the tenders, but not as voyage propellant), and refuelling that leaves cargo tenders alone.',
+  movers: ['liburna'],
+  consist: ['tender_lh2_225', 'tender_xe_20', 'tender_mx_40', 'kestrel'],
+  assumed: { contents: { 2: { methalox: 0 } } },
+  legs: [
+    { edge: 'leo-jupiter_capture', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [
+      { op: 'refuel' },
+      { op: 'load', car: 2, cargo: 'methalox', qty: 'fill' },
+    ] }] },
+    { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
+    { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [
+      { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 3 }, { op: 'decouple', car: 2 }, { op: 'refuel' }] },
+      { type: 'transfer' },
+      { type: 'stay', node: 'leo', duration_d: 1 },
+    ] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(['tender_lh2_60', 'bulk_100'], 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It comes up 9.3 t short, so the hardware check blocks it."),
   moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100'], 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -117,6 +142,7 @@ export const demoVoyages = (): Voyage[] => [
   jupiterProbe('orbit'),
   jupiterProbe('flyby'),
   iceHauler(),
+  tugDelivery(),
 ];
 
 /** Hypothetical fuel dumps at Iapetus and Venus orbit, as in the deuterium voyage overviews. */

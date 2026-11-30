@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { validate } from '../src/data/validate';
 import { checkPlan, walk } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
 import { structureProblems } from '../src/data/voyage';
 import { starter, voyage, withHypotheticalDumps } from './helpers';
-import { moonRun, deuteriumRun, iceHauler } from '../src/demo';
+import { moonRun, deuteriumRun, iceHauler, tugDelivery } from '../src/demo';
 import type { Game, Voyage } from '../src/data/schema';
 
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
@@ -170,5 +171,24 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.rows[0].bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t water']); // the bulk car arrives empty on the first run
     expect(r.rows[0].notes.join()).not.toContain('water');
     expect(r.rows.at(-1)!.notes).toEqual([]);
+  });
+
+  it('carries a mover and a cargo tender as cars without counting their fuel as voyage propellant', () => {
+    const g = starter();
+    expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
+    const r = checkPlan(g, new L0Model(g.world), tugDelivery());
+    expect(r.status).toBe('ok');
+    const first = r.stock.rows[0];
+    // LEO stocks methalox, but refuelling leaves the cargo tender alone; the load order fills it.
+    expect(first.notes.map(n => n.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining(['refuel 0 t', 'load 40 t methalox']));
+    expect(first.consist).toEqual(['tender_lh2_225', 'tender_xe_20', 'tender_mx_40', 'kestrel']);
+    expect(Object.keys(first.propLeft).sort()).toEqual(['lh2', 'xenon']); // no methalox: the Liburna can't burn it
+    const parts = Object.fromEntries(first.massParts.map(p => [p.label, p]));
+    expect(parts['Kestrel tug (carried)'].t).toBe(8);
+    expect(parts['methalox'].contents!.methalox).toBeCloseTo(70, 3); // 40 t in the tender + 30 t in the Kestrel's tanks
+    expect(parts['methalox'].t).toBeCloseTo(73, 3);
+    const callisto = r.stock.rows.find(x => x.label === 'stay callisto_l2')!;
+    expect(callisto.consist).toEqual(['tender_lh2_225', 'tender_xe_20']);
+    expect(callisto.notes.find(n => n.startsWith('refuel'))).toBe('refuel 120\u00a0t of 260.3\u00a0t'); // only LH2 and Xe: the methalox tender is gone and was never refuelled
   });
 });

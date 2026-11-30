@@ -234,7 +234,7 @@ export interface Voyage {
   priority?: number;
   repeatable?: boolean;
   movers: Id[]; // mover class ids
-  consist: Id[]; // car type ids, in order
+  consist: Id[]; // car type ids, in order; a mover class id is a mover carried as a car
   // The first leg opens with a stay at its origin and the last leg closes with a stay at its
   // destination, unless closing is 'opening': a repeatable voyage whose closing stay is the
   // next run's opening stay.
