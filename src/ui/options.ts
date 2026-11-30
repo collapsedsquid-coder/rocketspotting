@@ -4,7 +4,7 @@ export type VoyageView = 'table' | 'states';
 export interface Options { theme: Theme; voyageView: VoyageView }
 
 const KEY = 'rocketspotting.options';
-export const DEFAULT_OPTIONS: Options = { theme: 'system', voyageView: 'table' };
+export const DEFAULT_OPTIONS: Options = { theme: 'system', voyageView: 'states' };
 
 export function loadOptions(): Options {
   try { return { ...DEFAULT_OPTIONS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; }

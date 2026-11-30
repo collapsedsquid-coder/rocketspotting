@@ -204,7 +204,7 @@ export default function App() {
                 <button onClick={() => store(v, 'draft')}>Save as draft</button>
                 <button disabled={!check.activatable} onClick={() => activate(v)} title={check.activatable ? '' : check.status === 'blocked' ? 'Fix the problems first' : 'Uses hypothetical entities'}>Activate</button>
                 <label>View <select value={options.voyageView} onChange={e => setOptions({ ...options, voyageView: e.target.value as Options['voyageView'] })}>
-                  <option value="table">table</option><option value="states">phases and states</option>
+                  <option value="states">phases and states</option><option value="table">table</option>
                 </select></label>
                 <label>Walk with <select value={view} onChange={e => setView(e.target.value as 'stock' | 'hardware')}>
                   <option value="stock">today's stock</option><option value="hardware">full stock (hardware check)</option>
@@ -239,12 +239,12 @@ export default function App() {
                       <Th tip={TIPS.left}>Prop left</Th><Th tip={TIPS.notes}>Notes</Th>
                     </tr></thead>
                     <tbody>{w.rows.map((r, k) => {
-                      // Green line: the official start (end of the opening stay). Warning line: the end,
-                      // above the closing row of a loop, or at the bottom of a one-way voyage.
+                      // Amber line: the end of the setup, the last step that won't repeat.
+                      // Green line: the official start (end of the opening stay).
                       const n = w.rows.length;
                       const lines = [
                         k === open && r.kind === 'stay' && n > open + 1 ? 'line-start' : '',
-                        v.closing === 'opening' ? (k === n - 2 ? 'line-end' : '') : (k === n - 1 ? 'line-end' : ''),
+                        k === open - 1 ? 'line-setup' : '',
                       ].filter(Boolean).join(' ');
                       return <tr key={k} className={[r.kind, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', lines].filter(Boolean).join(' ')}>
                       <td>{r.setup ? <Hint tip={TIPS.setup}>setup</Hint>

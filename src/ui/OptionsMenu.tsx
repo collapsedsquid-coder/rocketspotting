@@ -26,7 +26,7 @@ export function OptionsMenu({ options, onChange }: { options: Options; onChange:
         </label>
         <label>Voyage view
           <select value={options.voyageView} onChange={e => onChange({ ...options, voyageView: e.target.value as VoyageView })}>
-            <option value="table">table</option><option value="states">phases and states</option>
+            <option value="states">phases and states</option><option value="table">table</option>
           </select>
         </label>
         <p className="muted">Options are kept in this browser, not in saves.</p>
