@@ -72,6 +72,35 @@ export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
   }],
 });
 
+/**
+ * Metals out, ice back: a Liburna loop from Luna's surface to Callisto L2 and home. It refuels at
+ * LEO both ways, crosses to a loose Jupiter capture orbit on the NTR, spirals in to Callisto L2 on
+ * its ion drive (xenon tender), swaps metals for ice and aerocaptures back at Earth.
+ */
+export const iceHauler = (): Voyage => voyage({
+  id: 'callisto_ice_hauler',
+  repeatable: true,
+  movers: ['liburna'],
+  consist: ['tender_lh2_225', 'bulk_100', 'tender_xe_20', 'aeroshell'],
+  legs: [
+    { edge: 'luna_surface-llo', variant: 'ascent', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 3, ops: [
+      { op: 'unload', car: 1, cargo: 'water', qty: 'all' },
+      { op: 'load', car: 1, cargo: 'metals', qty: 100 },
+    ] }] },
+    { edge: 'llo-leo', variant: 'direct' },
+    { edge: 'leo-jupiter_capture', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
+    { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
+    { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
+      { op: 'unload', car: 1, cargo: 'metals', qty: 'all' },
+      { op: 'load', car: 1, cargo: 'water', qty: 100 },
+      { op: 'refuel' },
+    ] }] },
+    { edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
+    { edge: 'llo-luna_surface', variant: 'landing' },
+  ],
+  closing: 'opening',
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(['tender_lh2_60', 'bulk_100'], 'moon_run_one_tender'),
   moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100'], 'moon_run_two_tenders'),
@@ -79,6 +108,7 @@ export const demoVoyages = (): Voyage[] => [
   deuteriumRun('earth'),
   jupiterProbe('orbit'),
   jupiterProbe('flyby'),
+  iceHauler(),
 ];
 
 /** Hypothetical fuel dumps at Iapetus and Venus orbit, as in the deuterium voyage overviews. */

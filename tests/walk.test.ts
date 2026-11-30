@@ -3,7 +3,7 @@ import { checkPlan, walk } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
 import { structureProblems } from '../src/data/voyage';
 import { starter, voyage, withHypotheticalDumps } from './helpers';
-import { moonRun, deuteriumRun } from '../src/demo';
+import { moonRun, deuteriumRun, iceHauler } from '../src/demo';
 import type { Game, Voyage } from '../src/data/schema';
 
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
@@ -141,5 +141,26 @@ describe('milestone 2: the L0 walk', () => {
     expect(byLabel['deuterium'].t).toBeCloseTo(8, 3);
     expect(byLabel['deuterium'].contents!.deuterium).toBeCloseTo(5, 3);
     expect(parts.reduce((a, p) => a + p.t, 0)).toBeCloseTo(r.rows[0].massAfter, 3);
+  });
+
+  it('a low-thrust spiral takes at least Δv × mass ÷ thrust', () => {
+    const g = starter();
+    const r = walk(g, new L0Model(g.world), iceHauler(), 'hardware');
+    const spiral = r.rows.find(x => x.label === 'jupiter_capture → callisto_l2')!;
+    // 3 km/s on ~213 t average at 40 N: about 186 days, longer than the edge's 90
+    expect(spiral.durationD).toBeGreaterThan(180);
+    expect(spiral.durationD).toBeLessThan(195);
+    expect(spiral.notes.join()).toContain('set by thrust');
+    expect(Object.keys(spiral.propUsedBy)).toEqual(['xenon']);
+  });
+
+  it('the Callisto ice hauler carries metals out and ice back, refuelling at LEO both ways', () => {
+    const g = starter();
+    const r = checkPlan(g, new L0Model(g.world), iceHauler());
+    expect(r.status).toBe('ok');
+    const notes = r.stock.rows.flatMap(x => x.notes).join('; ');
+    expect(notes).toContain('unload 100 t metals');
+    expect(notes).toContain('load 100 t water');
+    expect(r.stock.rows.some(x => x.dvExt > 0)).toBe(true); // aerocapture at Earth
   });
 });

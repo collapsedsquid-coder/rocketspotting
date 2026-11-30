@@ -382,9 +382,20 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       if (cost.thrust === 'high' && lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a high-thrust mode, not ${modeId}`);
       const offNote = cost.offOptimumDays ? [`${cost.offOptimumDays} d off optimum`] : [];
       if (cost.kind === 'local') {
+        const before = stack.mass();
         const b = doBurn(`${edge.id} burn`, legNo, edge.id, cost.departureKms, modeId);
-        push('local', `${edge.from} → ${edge.to}`, cost.tripDays, cost.departureKms, 0, b, b.scrub ? [...offNote, 'scrub: waits for fuel'] : offNote, wait || undefined, b.scrub);
-        day += cost.tripDays;
+        // A low-thrust spiral takes at least Δv × mass ÷ thrust (average mass over the burn).
+        let trip = cost.tripDays;
+        const notes = [...offNote];
+        if (cost.thrust === 'low' && modeObj?.thrust_kn) {
+          const thrustN = modeObj.thrust_kn * 1000 * movers.filter(m => m.modes.some(md => md.id === modeId)).length;
+          const avgKg = ((before + stack.mass()) / 2) * 1000;
+          const byThrust = Math.ceil((cost.departureKms * 1000 * avgKg) / thrustN / 86400);
+          if (byThrust > trip) { notes.push(`spiral time set by thrust: ${byThrust.toLocaleString('en-US')} d`); trip = byThrust; }
+        }
+        if (b.scrub) notes.push('scrub: waits for fuel');
+        push('local', `${edge.from} → ${edge.to}`, trip, cost.departureKms, 0, b, notes, wait || undefined, b.scrub);
+        day += trip;
       } else {
         const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, cost.departureKms, modeId);
         push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1, b1.scrub ? [...offNote, 'scrub: waits for fuel'] : offNote, wait || undefined, b1.scrub);
