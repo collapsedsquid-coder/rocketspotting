@@ -5,28 +5,33 @@ import { validate } from './data/validate';
 import { L0Model } from './model/l0';
 import { checkPlan } from './planner/walk';
 import { demoVoyages, withHypotheticalDumps } from './demo';
+import { Th } from './ui/Th';
+import { calendarDate, days, fromToday, missionTime, realTime, type RealMode } from './ui/time';
 import catalog from '../scenarios/starter/catalog.json';
 import world from '../scenarios/starter/world.json';
 import plans from '../scenarios/starter/plans.json';
 import snapshot from '../scenarios/starter/snapshot.json';
 
 const STARTER = { catalog, world, plans, snapshot } as unknown as Game;
-type DateMode = 'days' | 'dates' | 'both';
 
-// Files store absolute day numbers; the UI shows time relative to now (T+12d) and/or the calendar date.
-function fmtDay(d: number, now: number, epoch: string | undefined, mode: DateMode) {
-  const rel = d - now;
-  const t = `T${rel < 0 ? '−' : '+'}${Math.abs(rel).toLocaleString('en-US')}d`;
-  if (!epoch || mode === 'days') return t;
-  const date = new Date(Date.parse(epoch + 'T00:00:00Z') + d * 86400000).toISOString().slice(0, 10);
-  return mode === 'dates' ? date : `${t} · ${date}`;
-}
+// Column tips, kept together so they're easy to improve.
+const TIPS = {
+  mission: 'Mission time: days before (T−) or after (T+) departure, which is the end of the opening stay. Each row shows when its phase starts.',
+  phase: 'What happens: a stay at a node, a departure or arrival burn, a transit between bodies, or a local hop. The number in brackets is how long it lasts.',
+  ends: 'When this phase ends on the first run, counted from today or as a calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
+  dvOwn: 'Change in velocity the movers make with their own drive, in km/s.',
+  dvExt: 'Change in velocity provided for free by something else: aerocapture now, assists later. In km/s.',
+  prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',
+  mass: 'Everything moving together after this phase: movers, tanks, cars and their contents, in tonnes.',
+  left: 'Propellant left in tanks and tenders after this phase, by type, in tonnes.',
+  notes: 'Stay operations, aerocapture, waits for launch windows and scrubs.',
+};
 
 export default function App() {
   const [game, setGame] = useState<Game>(STARTER);
   const [loadMsg, setLoadMsg] = useState<string>('Starter scenario loaded.');
   const [dumps, setDumps] = useState(true);
-  const [dateMode, setDateMode] = useState<DateMode>('both');
+  const [realMode, setRealMode] = useState<RealMode>('today');
   const [selected, setSelected] = useState(0);
   const [view, setView] = useState<'stock' | 'hardware'>('stock');
 
@@ -96,9 +101,6 @@ export default function App() {
         <button onClick={save}>Download save</button>
         <button onClick={() => { setGame(STARTER); setLoadMsg('Starter scenario loaded.'); }}>Reset to starter</button>
         <label><input type="checkbox" checked={dumps} onChange={e => setDumps(e.target.checked)} /> Include hypothetical fuel dumps</label>
-        <label>Show <select value={dateMode} onChange={e => setDateMode(e.target.value as DateMode)}>
-          <option value="days">days from now (T+)</option><option value="dates">dates</option><option value="both">both</option>
-        </select></label>
       </section>
       <p className="msg">{loadMsg}</p>
 
@@ -133,18 +135,37 @@ export default function App() {
                   <option value="stock">today's stock</option><option value="hardware">full stock (hardware check)</option>
                 </select></label>
               </div>
-              <p className="muted">Δv own {w.totals.dvOwn} km/s · external {w.totals.dvExt} km/s · propellant {w.totals.propUsed} t · {w.totals.days} days</p>
-              <table>
-                <thead><tr><th>Day</th><th>Phase</th><th>Days</th><th>Δv own</th><th>Δv ext</th><th>Prop used t</th><th>Mass after t</th><th>Prop left t</th><th>Notes</th></tr></thead>
-                <tbody>{w.rows.map((r, k) => <tr key={k} className={r.kind + (r.scrub ? ' scrub' : '')}>
-                  <td>{fmtDay(r.day, effective.snapshot.now_d, epoch, dateMode)}{r.waitD ? <span className="muted"> (waited {r.waitD})</span> : null}</td>
-                  <td>{r.label}</td><td>{r.durationD || ''}</td>
-                  <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td>{r.propUsed || ''}</td>
-                  <td>{r.massAfter}</td>
-                  <td>{Object.entries(r.propLeft).map(([p, q]) => `${p} ${q}`).join(', ')}</td>
-                  <td>{r.notes.join('; ')}</td>
-                </tr>)}</tbody>
-              </table>
+              {(() => {
+                const now = effective.snapshot.now_d;
+                const t0 = w.rows.find(r => r.kind !== 'stay')?.day ?? w.rows[0]?.day ?? now;
+                const last = w.rows[w.rows.length - 1];
+                const finalStay = last ? (last.kind === 'stay' ? last.day : last.day + last.durationD) : t0;
+                const firstScrub = w.rows.findIndex(r => r.scrub);
+                const both = (d: number) => `${fromToday(d, now)} (${calendarDate(d, epoch)})`;
+                return <>
+                  <p className="muted">Δv own {w.totals.dvOwn} km/s · external {w.totals.dvExt} km/s · propellant {w.totals.propUsed} t</p>
+                  <p className="muted">Departs {both(t0)} · reaches its final stay {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way</p>
+                  <table>
+                    <thead><tr>
+                      <Th tip={TIPS.mission}>Mission time</Th>
+                      <Th tip={TIPS.phase}>Phase</Th>
+                      <Th tip={TIPS.ends}><button className="link" onClick={() => setRealMode(realMode === 'today' ? 'date' : 'today')}>Ends ({realMode === 'today' ? 'from today' : 'date'})</button></Th>
+                      <Th tip={TIPS.dvOwn}>Δv own</Th><Th tip={TIPS.dvExt}>Δv ext</Th>
+                      <Th tip={TIPS.prop}>Prop used t</Th><Th tip={TIPS.mass}>Mass after t</Th>
+                      <Th tip={TIPS.left}>Prop left t</Th><Th tip={TIPS.notes}>Notes</Th>
+                    </tr></thead>
+                    <tbody>{w.rows.map((r, k) => <tr key={k} className={r.kind + (r.scrub ? ' scrub' : '')}>
+                      <td>{missionTime(r.day, t0)}</td>
+                      <td>{r.label}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
+                      <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
+                      <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td>{r.propUsed || ''}</td>
+                      <td>{r.massAfter}</td>
+                      <td>{Object.entries(r.propLeft).map(([p, q]) => `${p} ${q}`).join(', ')}</td>
+                      <td>{r.notes.join('; ')}</td>
+                    </tr>)}</tbody>
+                  </table>
+                </>;
+              })()}
             </>;
           })()}
         </div>

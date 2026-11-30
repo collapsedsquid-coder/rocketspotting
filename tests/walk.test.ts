@@ -90,6 +90,8 @@ describe('milestone 2: the L0 walk', () => {
     const dep = r.rows.find(x => x.kind === 'departure')!;
     expect(dep.day).toBe(156);
     expect(dep.waitD).toBe(156);
+    expect(r.rows[0].durationD).toBe(156); // the wait lengthens the opening stay
+    expect(r.rows[0].notes.join()).toContain('waiting for the window');
   });
 
   it('flags a high-thrust drive on a spiral', () => {

@@ -295,6 +295,12 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       const cost: TransferCost = model.transfer(edge.id, leg.variant, Math.max(day, leg.depart_d ?? day));
       const wait = cost.departDay - day;
       day = cost.departDay;
+      // Waiting for a window is shown as a longer stay before the departure.
+      const prev = rows[rows.length - 1];
+      if (wait > 0 && prev?.kind === 'stay') {
+        prev.durationD += wait;
+        prev.notes.push(`incl. ${wait.toLocaleString('en-US')} d waiting for the window`);
+      }
       const lowMode = modeObj && (modeObj.kind === 'ion' || modeObj.kind === 'sail');
       if (cost.thrust === 'low' && !lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a low-thrust mode, not ${modeId}`);
       if (cost.thrust === 'high' && lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a high-thrust mode, not ${modeId}`);
