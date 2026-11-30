@@ -39,6 +39,7 @@ export interface Row {
   consist: Id[]; // car type ids after this phase, in order
   notes: string[];
   scrub?: boolean; // in a stock walk: this burn would scrub its leg
+  variant?: Id; // the edge variant flown (local and transit rows)
   bestCase?: string[]; // stay operations reported at their best case because this run moves less (shown as warnings)
 }
 
@@ -548,6 +549,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
         }
         if (b.scrub) notes.push('scrub: waits for fuel');
         push('local', `${edge.from} → ${edge.to}`, trip, cost.departureKms, 0, b, notes, wait || undefined, b.scrub);
+        rows[rows.length - 1].variant = leg.variant;
         day += trip;
       } else {
         const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, cost.departureKms, modeId);
@@ -556,6 +558,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
         const b2 = doBurn(`${edge.id} corrections`, legNo, edge.id, c.dv, c.mode.id);
         const cNotes = c.dv > 0 ? [`corrections on ${c.mode.id}${c.chosen ? ' (chosen)' : c.fallback ? ' (fallback)' : ''}, accuracy ${c.mode.accuracy ?? 1}`] : [];
         push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, r3(c.dv), 0, b2, b2.scrub ? [...cNotes, 'scrub: waits for fuel'] : cNotes, undefined, b2.scrub);
+        rows[rows.length - 1].variant = leg.variant;
         day += cost.tripDays;
         if (cost.flyby) {
           const body = world.nodes.find(n => n.id === edge.to)?.body ?? edge.to;

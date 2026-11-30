@@ -103,3 +103,4 @@ table.states-view tr.phase > td strong { color: var(--text); font-weight: 600; }
 table.states-view tr.phase.scrub > td { background: var(--row-scrub); }
 table.states-view .flyby-text { color: var(--accent); }
 table.states-view tr.state > td { background: var(--surface); }
+table.states-view .phase-type { font-weight: 600; color: var(--accent); }

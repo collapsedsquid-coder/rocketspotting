@@ -16,6 +16,11 @@ const TIPS = {
   left: 'Voyage propellant left at this moment: what the voyage\'s own movers can burn.',
 };
 
+/** The phase type that opens each phase line ("Transit:"). It will become the link to the phase editor. */
+function PhaseType({ children }: { children: string }) {
+  return <span className="phase-type">{children}: </span>;
+}
+
 type Group = { kind: 'stay' | 'local' | 'crossing'; rows: Row[] };
 
 function groupRows(rows: Row[]): Group[] {
@@ -52,19 +57,19 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     if (g.kind === 'stay') {
       const r = g.rows[0];
       const node = r.label.replace(/^stay /, '');
-      bits.push(<strong key="h">{idx === 0 ? 'Prep: stay at ' : 'Stay at '}{node}</strong>, ` · ${days(r.durationD)}`);
+      bits.push(<PhaseType key="t">{idx === 0 ? 'Prep' : 'Stay'}</PhaseType>, <strong key="h">{node}</strong>, ` · ${days(r.durationD)}`);
       if (r.bestCase?.length) bits.push(' · ', <span key="b" className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>);
       if (r.notes.length) bits.push(` · ${r.notes.join('; ')}`);
     } else if (g.kind === 'local') {
       const r = g.rows[0];
-      bits.push(<strong key="h">{r.label}</strong>, ` · ${days(r.durationD)} · Δv `, <Dv key="dv" own={r.dvOwn} ext={r.dvExt} />);
+      bits.push(<PhaseType key="t">Local</PhaseType>, <strong key="h">{r.label}</strong>, r.variant ? ` (${r.variant})` : '', ` · ${days(r.durationD)} · Δv `, <Dv key="dv" own={r.dvOwn} ext={r.dvExt} />);
       if (spent(r)) bits.push(` · ${spent(r)}`);
       if (r.notes.length) bits.push(` · ${r.notes.join('; ')}`);
     } else {
       const dep = g.rows.find(r => r.kind === 'departure');
       const tr = g.rows.find(r => r.kind === 'transit');
       const end = g.rows.find(r => r.kind === 'arrival' || r.kind === 'flyby');
-      bits.push(<strong key="h">{tr?.label ?? ''}</strong>, ` · ${days(tr?.durationD ?? 0)}`);
+      bits.push(<PhaseType key="t">Transit</PhaseType>, <strong key="h">{tr?.label ?? ''}</strong>, tr?.variant && tr.variant !== 'hohmann' ? ` (${tr.variant})` : '', ` · ${days(tr?.durationD ?? 0)}`);
       if (dep) bits.push(' · leave: Δv ', <Dv key="d" own={dep.dvOwn} ext={dep.dvExt} />, spent(dep) ? `, ${spent(dep)}` : '');
       if (tr && (tr.dvOwn || spent(tr))) bits.push(' · corrections: Δv ', <Dv key="c" own={tr.dvOwn} ext={0} />, spent(tr) ? `, ${spent(tr)}` : '');
       if (end?.kind === 'flyby') bits.push(<span key="f" className="flyby-text"> · {end.label} (one-way: the voyage ends here)</span>);
