@@ -34,6 +34,8 @@ export interface CarType {
   holds?: Id[]; // cargo classes, cargo ids or class groups
   equipment?: Id[];
   carries?: Id[]; // a cradle: the mover classes it can carry
+  hypothetical?: boolean;
+  note?: string;
 }
 
 export interface Mode {
@@ -63,6 +65,7 @@ export interface MoverClass {
   equipment?: Id[];
   sail?: { wear_per_trip: number; refit_below: number };
   note?: string;
+  hypothetical?: boolean;
 }
 
 export interface FacilityType {

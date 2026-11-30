@@ -78,3 +78,21 @@ td:nth-child(1), td:nth-child(3) { white-space: nowrap; }
 tr.line-start > td { border-bottom: 2px solid var(--good); }
 tr.line-end > td { border-bottom: 2px solid var(--warn); }
 table.breakdown td.muted, table.breakdown .muted { color: var(--muted); }
+.header-buttons { display: flex; gap: 8px; align-items: flex-start; }
+.help-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .35); display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px; }
+.help { width: min(780px, 100%); max-height: calc(100vh - 96px); display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+.help-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+.help .tabs { display: flex; gap: 6px; }
+.help .tabs button.sel { border-color: var(--accent); background: var(--accent-bg); }
+.help-body { overflow: auto; padding: 8px 18px 18px; }
+.glossary div { margin: 10px 0; }
+.glossary dt { font-weight: 600; }
+.glossary dd { margin: 2px 0 0; color: var(--text-2); }
+.help h3 { margin: 10px 0 4px; }
+.help h4.section { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.help .entry { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.help .entry h4 { margin: 0; font-size: 15px; }
+.help .entry p, .help .entry ul { margin: 4px 0; }
+.help .entry ul { padding-left: 18px; }
+.help .note-text { color: var(--text-2); font-style: italic; }
+.help table.cars { background: none; font-size: 13px; }

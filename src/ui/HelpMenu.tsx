@@ -1,0 +1,99 @@
+import { useEffect, useState } from 'react';
+import type { Catalog, CarType, MoverClass } from '../data/schema';
+import { fmtMass } from '../format';
+
+// Help: a small glossary of the terms the app actually uses, and an encyclopedia whose only section
+// so far is Propulsive Stock, every mover and car in the loaded catalog.
+
+const GLOSSARY: [string, string][] = [
+  ['Mover', 'The rocket that flies a voyage: the locomotive of the train. It has one or more drives (thruster modes), its own tanks, and a limit on how many cars it can pull. Several movers can push one train together.'],
+  ['Car', 'Anything a mover pulls: tenders, freight, sleepers, cradles and modules. Cars can be coupled and left behind at stays.'],
+  ['Consist', 'The train as assembled: its movers and the cars behind them, in order. It can change at each stay.'],
+  ['Propulsive stock', 'Every kind of mover and car there is, the space version of a railway\'s rolling stock. Listed in the Encyclopedia.'],
+  ['Tender', 'A car holding propellant. It feeds the movers if they can burn what it holds; otherwise it is carried as cargo.'],
+  ['Freight', 'Cars that carry cargo: bulk cars, cryo tanks, ore pods, parcel cars.'],
+  ['Sleeper', 'A car with berths for crew on the long trips between worlds.'],
+  ['Cradle', 'A car that carries a small mover, such as a rockhopper, so cargo and people can move between the train and that mover on site without docking.'],
+  ['Module', 'A car that carries no cargo: an aeroshell, an instrument pod.'],
+  ['Voyage', 'A movers\' itinerary: a chain of legs that opens and closes with a stay. A loop closes at its own opening stay; a one-way voyage may end in a flyby.'],
+  ['Leg', 'One edge between two places: the stays at either end plus the burns and the transfer between them.'],
+  ['Stay', 'Time at a place: loading, unloading, refuelling, coupling and leaving cars, or just waiting for a launch window.'],
+  ['Prep', 'The opening stay, before the official start of the voyage. Hover it to see how much is loading and how much is cycle wait for the launch window.'],
+  ['Mission time', 'T+ days from departure, the end of the opening stay.'],
+  ['Δv', 'Change in velocity, in km/s: what a burn costs. "Own" is what the movers burn; "ext" is given free, by aerocapture for now.'],
+  ['Aerocapture', 'Braking in a planet\'s atmosphere behind an aeroshell instead of with the engines.'],
+  ['Corrections', 'Small course-correction burns on every interplanetary transit. They cost less with a more accurate drive.'],
+  ['Accuracy', 'How precisely a drive can be steered. Lower-thrust drives are usually more accurate; corrections are divided by it.'],
+  ['Spiral', 'A slow, low-thrust climb or descent on an ion drive or sail. A heavy train on a weak drive spirals slowly.'],
+  ['Flyby', 'Passing a body without stopping. For now a flyby can only end a one-way voyage.'],
+  ['Hardware check', 'Can the train make the voyage at all, if every refuel and load gets what it asks for? A problem here blocks the plan.'],
+  ['Stock check', 'The same voyage against what is actually in stock today. A fuel shortfall means a leg will scrub; a cargo shortfall just means less is carried.'],
+  ['Scrub', 'A leg held at its stay until it has the propellant to reach its next stay. It then leaves at the next launch window.'],
+  ['Hypothetical', 'An idea recorded in the world (a depot, a route, a vehicle) that doesn\'t exist yet. Plans that use one can be drafted but not activated.'],
+];
+
+const tonnes = (t?: number) => (t === undefined ? '' : fmtMass(t));
+const thrust = (kn?: number) => (kn === undefined ? '' : kn >= 1 ? `${kn.toLocaleString('en-US')} kN` : `${+(kn * 1000).toPrecision(3)} N`);
+
+function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
+  const abbr = (id?: string) => (id && catalog.cargo_types.find(c => c.id === id)?.abbr) || id;
+  return <div className="entry">
+    <h4>{m.name}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
+    <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : `pulls up to ${m.max_cars} car${m.max_cars === 1 ? "" : "s"}`}</p>
+    <ul>{m.modes.map(md => <li key={md.id}>
+      {md.kind.replace(/_/g, ' ')}{md.primary ? ' (main drive)' : ''}
+      {md.isp_s ? `, Isp ${md.isp_s.toLocaleString('en-US')} s` : ''}{md.thrust_kn ? `, ${thrust(md.thrust_kn)}` : ''}
+      {md.accuracy !== undefined ? `, accuracy ${md.accuracy}` : ''}{md.propellant ? `, ${tonnes(md.tank_t)} ${abbr(md.propellant)} tank` : ''}
+    </li>)}</ul>
+    {m.hold && <p>Hold: {[m.hold.capacity_persons ? `${m.hold.capacity_persons} seats` : '', m.hold.capacity_t ? tonnes(m.hold.capacity_t) : ''].filter(Boolean).join(', ')}{m.hold.holds?.length ? ` (${m.hold.holds.join(', ')})` : ''}</p>}
+    {m.note && <p className="note-text">{m.note}</p>}
+  </div>;
+}
+
+function CarEntry({ c, catalog }: { c: CarType; catalog: Catalog }) {
+  const carried = c.carries?.map(id => catalog.mover_classes.find(m => m.id === id)?.name ?? id).join(', ');
+  const bits = [
+    `${tonnes(c.dry_t)} dry`,
+    c.capacity_persons ? `${c.capacity_persons} berths` : '',
+    c.capacity_t ? `holds ${tonnes(c.capacity_t)}` : '',
+    c.holds?.length ? `of ${c.holds.join(', ')}` : '',
+    carried ? `carries a ${carried}` : '',
+  ].filter(Boolean);
+  return <tr><td>{c.name ?? c.id}</td><td className="muted">{c.kind}</td><td>{bits.join(' · ')}</td></tr>;
+}
+
+export function HelpMenu({ catalog }: { catalog: Catalog }) {
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<'glossary' | 'encyclopedia'>('glossary');
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [open]);
+  return <>
+    <button onClick={() => setOpen(true)} aria-haspopup="dialog">? Help</button>
+    {open && <div className="help-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}>
+      <div className="help" role="dialog" aria-label="Help">
+        <div className="help-head">
+          <div className="tabs">
+            <button className={tab === 'glossary' ? 'sel' : ''} onClick={() => setTab('glossary')}>Glossary</button>
+            <button className={tab === 'encyclopedia' ? 'sel' : ''} onClick={() => setTab('encyclopedia')}>Encyclopedia</button>
+          </div>
+          <button onClick={() => setOpen(false)} aria-label="Close">✕</button>
+        </div>
+        <div className="help-body">
+          {tab === 'glossary' && <dl className="glossary">{GLOSSARY.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>}
+          {tab === 'encyclopedia' && <>
+            <h3>Propulsive stock</h3>
+            <p className="muted">Every mover and car in the loaded catalog. Loading a mod changes this list.</p>
+            <h4 className="section">Movers</h4>
+            {catalog.mover_classes.map(m => <MoverEntry key={m.id} m={m} catalog={catalog} />)}
+            <h4 className="section">Cars</h4>
+            <table className="cars"><tbody>{catalog.car_types.map(c => <CarEntry key={c.id} c={c} catalog={catalog} />)}</tbody></table>
+          </>}
+        </div>
+      </div>
+    </div>}
+  </>;
+}

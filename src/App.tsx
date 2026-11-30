@@ -8,6 +8,7 @@ import { demoVoyages, withHypotheticalDumps } from './demo';
 import { fmtMass } from './format';
 import { ClickTip, Hint, Th } from './ui/Th';
 import { OptionsMenu } from './ui/OptionsMenu';
+import { HelpMenu } from './ui/HelpMenu';
 import { VoyageNotes } from './ui/VoyageNotes';
 import { applyTheme, loadOptions, saveOptions, type Options } from './ui/options';
 import { calendarDate, days, fromToday, missionTime, realTime, type RealMode } from './ui/time';
@@ -202,7 +203,10 @@ export default function App() {
           <h1>Rocketspotting</h1>
           <p className="sub">Milestones 1–2: data layer and level-0 voyage walk</p>
         </div>
-        <OptionsMenu options={options} onChange={setOptions} />
+        <div className="header-buttons">
+          <HelpMenu catalog={effective.catalog} />
+          <OptionsMenu options={options} onChange={setOptions} />
+        </div>
       </header>
 
       <section className="bar">
