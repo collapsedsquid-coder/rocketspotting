@@ -251,22 +251,21 @@ export interface Voyage {
   id: Id;
   notes?: string; // free text: what the voyage is for, reminders
   // draft: being planned. active: running. suspended: no new runs start; trains finish their current run and wait
-  // at the opening stay. halted: emergency stop; nothing departs again, and trains in transit stop at their next stay.
+  // at their closing stay. halted: emergency stop; nothing departs again, and trains in transit stop at their next stay.
   status: 'draft' | 'active' | 'suspended' | 'halted';
   priority?: number;
   repeatable?: boolean;
   movers: Id[]; // mover class ids
   consist: Id[]; // car type ids, in order; a mover class id is a mover carried as a car
-  // The first leg opens with a stay at its origin and the last leg closes with a stay at its
-  // destination, unless closing is 'opening': a repeatable voyage whose closing stay is the
-  // next run's opening stay.
+  // Setup: done once, before the first run, and never repeated. It starts and ends with a stay;
+  // its last stay is at the first leg's origin and is the first run's prep (loading, fuelling).
+  // Stays and locals only: bringing a train from another system is a separate (deadhead) voyage.
+  setup: { phases: SetupPhase[]; notes?: string };
+  // Legs: the first leg has no stay before it leaves (that is the setup's last stay). The last leg
+  // closes with a stay at its destination, unless it ends in a flyby. A repeatable voyage closes at
+  // its origin, and that closing stay is the next run's prep: whatever resets the train goes there.
   legs: Leg[];
-  closing?: 'opening';
-  // Setup: done once, before the first run's opening stay, and never repeated: filling up from cold,
-  // coupling cars that stay on, loading for the first leg, moving locally to the opening stay's node.
-  // Later runs of a loop start as the previous run leaves them and skip it.
-  setup?: { phases: SetupPhase[]; notes?: string };
-  // Drafts with no specific movers assigned: the assumed state before the opening stay.
+  // Drafts with no specific movers assigned: the assumed state before the setup.
   // The train starts empty unless said otherwise; with tanks 'full', tenders not listed in contents start full too.
   assumed?: { day?: Day; tanks?: 'full' | 'empty'; contents?: Record<number, Record<Id, number>> };
 }

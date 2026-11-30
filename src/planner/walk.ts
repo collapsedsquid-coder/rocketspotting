@@ -1,6 +1,6 @@
 import type { CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
-import { placeTransfer, structureProblems } from '../data/voyage';
+import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
@@ -31,6 +31,8 @@ export interface Problem { kind: ProblemKind; message: string }
 
 export interface Row {
   setup?: boolean; // part of the setup, done once before the first run
+  prep?: boolean; // the stay before the first departure: the setup's last stay, or on later runs the closing stay
+  marker?: boolean; // a later run's last row: back to the start, where the closing stay begins the next run
   kind: RowKind;
   label: string;
   day: number; // day the phase starts
@@ -60,7 +62,7 @@ export interface WalkResult {
   initial: TrainState; // before the opening stay
   /** Where the initial state comes from: the draft's assumption, nothing (empty), or the previous run of a loop. */
   startFrom: StartFrom;
-  end?: Contents;
+  end?: Contents; // as the train gets home, before its closing stay
   rows: Row[];
   problems: Problem[];
   hypotheticals: string[];
@@ -74,7 +76,7 @@ export interface PlanCheck {
   structure: string[];
   hardware: WalkResult;
   stock: WalkResult;
-  /** A loop with a setup: its later runs, which skip the setup and start as the previous run leaves the train. */
+  /** A repeatable voyage's later runs, which skip the setup and start as the previous run leaves the train. */
   later?: { hardware: WalkResult; stock: WalkResult };
   hardwareProblems: string[]; // block activation (first run, then later runs)
   fuelWarnings: string[]; // legs that will scrub: confirm before activating
@@ -275,29 +277,26 @@ function nodeIsHypothetical(world: World, node: Id): string | null {
 export interface Contents { cars: { type: Id; contents: Record<Id, number>; carried?: Record<Id, number> }[]; tanks: number[] }
 
 /**
- * Walks a voyage. The train starts as the draft's `assumed` says, empty by default; the opening
- * stay's refuels and loads fill it. With a setup, the first run does the setup first.
- *  - run 'first' (default): the first run. A loop with no setup and nothing assumed has no
- *    distinct first run, so it is walked as its later runs.
- *  - run 'later': a loop's later runs, starting as the previous run leaves the train: walked
- *    until the end state repeats, and that state is the start. Null if the consist changes.
+ * Walks a voyage, one run at a time.
+ *  - run 'first' (default): from the initial state (the draft's `assumed`, empty by default),
+ *    the setup (its last stay is the prep), the legs and the closing stay.
+ *  - run 'later': a repeatable voyage's later runs. The closing stay is the prep, then the legs,
+ *    back to the start. The train starts as the previous run leaves it: walked until that repeats.
+ *    Null when the voyage doesn't repeat, or comes home with different cars.
  */
 export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode = 'stock', run: Run = 'first'): WalkResult {
-  if (run === 'later') return laterRuns(game, model, voyage, mode) ?? walkOnce(game, model, voyage, mode);
-  if (voyage.setup) return walkOnce(game, model, voyage, mode, undefined, true);
-  const a = voyage.assumed;
-  if (voyage.closing === 'opening' && !a?.contents && !a?.tanks) return laterRuns(game, model, voyage, mode) ?? walkOnce(game, model, voyage, mode);
-  return walkOnce(game, model, voyage, mode);
+  if (run === 'later') return laterRuns(game, model, voyage, mode) ?? walkOnce(game, model, voyage, mode, 'first');
+  return walkOnce(game, model, voyage, mode, 'first');
 }
 
-/** A loop's later runs: start as the previous run (the first, or a later one) leaves the train, until that repeats. */
-function laterRuns(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode): WalkResult | null {
-  if (voyage.closing !== 'opening') return null;
-  let r = walkOnce(game, model, voyage, mode, undefined, !!voyage.setup);
+/** A repeatable voyage's later runs, starting as the previous run left the train, until that repeats. */
+export function laterRuns(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode): WalkResult | null {
+  if (!voyage.repeatable) return null;
+  let r = walkOnce(game, model, voyage, mode, 'first');
   for (let i = 0; i < 5; i++) {
-    const end = r.end;
+    const end = r.end; // as the train gets home, before the closing stay
     if (!end) return null;
-    const next = walkOnce(game, model, voyage, mode, end);
+    const next = walkOnce(game, model, voyage, mode, 'later', end);
     // A loop has to come home with the cars it left with.
     if (next.end?.cars.map(c => c.type).join() !== end.cars.map(c => c.type).join()) return null;
     r = { ...next, startFrom: 'previous run' };
@@ -306,7 +305,7 @@ function laterRuns(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   return r;
 }
 
-function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode, start?: Contents, withSetup = false): WalkResult {
+function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode, run: Run, start?: Contents): WalkResult {
   const walkMode = mode;
   const { catalog, world } = game;
   const problems: Problem[] = [];
@@ -366,6 +365,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   let day = startDay;
   let scrubAt = ''; // node of the stay the current leg departs from
   let inSetup = false; // rows pushed while walking the setup are marked as such
+  let inPrep = false; // and the stay before the first departure
 
   const checkCars = (where: string) => {
     if (stack.cars.length > maxCars) hw(`${where}: ${stack.cars.length} cars but the movers can take only ${maxCars}`);
@@ -377,7 +377,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     const propUsedBy: Record<Id, number> = typeof used !== 'number' && used.prop && used.used > 0 ? { [used.prop]: r3(used.used) } : {};
     const left = stack.propLeft();
     for (const k of Object.keys(left)) left[k] = r3(left[k]);
-    rows.push({ ...(inSetup ? { setup: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub });
+    rows.push({ ...(inSetup ? { setup: true } : {}), ...(inPrep ? { prep: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub });
   };
 
   // In a stock walk a shortfall means the leg scrubs and waits for fuel; the walk then carries
@@ -691,18 +691,41 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       scrubAt = edge.to;
   };
 
-  // Setup: once, before the first run's opening stay.
-  if (withSetup && voyage.setup) {
+  // A run's end state is taken as the train gets home, before the closing stay: the closing stay
+  // belongs to the next run (its prep) as much as to this one.
+  let home: Contents | undefined;
+  const snapshot = (): Contents => ({
+    cars: stack.cars.map(c => ({ type: c.type.id, contents: rnd(c.contents), ...(c.carried ? { carried: rnd(c.carried.tanks) } : {}) })),
+    tanks: stack.tanks.map(t => r3(t.amount)),
+  });
+  const closer = closingStay(voyage);
+  const lastLeg = voyage.legs.length - 1;
+
+  if (run === 'first') {
+    // Setup: once, before the first run. Its last stay is the prep.
     inSetup = true;
-    for (const ph of voyage.setup.phases) {
-      if (ph.type === 'stay') { if (!scrubAt) scrubAt = ph.node; runStay(ph, `setup stay ${ph.node}`); continue; }
-      const edge = world.edges.find(e => e.id === ph.edge);
-      if (!edge) continue; // reported by the structure check
+    const ph = voyage.setup?.phases ?? [];
+    ph.forEach((p, k) => {
+      if (p.type === 'stay') {
+        if (!scrubAt) scrubAt = p.node;
+        inPrep = k === ph.length - 1;
+        runStay(p, inPrep ? `stay ${p.node}` : `setup stay ${p.node}`);
+        inPrep = false;
+        return;
+      }
+      const edge = world.edges.find(e => e.id === p.edge);
+      if (!edge) return; // reported by the structure check
       if (edge.hypothetical) hyps.add(`edge ${edge.id}`);
       if (!scrubAt) scrubAt = edge.from;
-      flyEdge(edge, ph, 0);
-    }
+      flyEdge(edge, p, 0);
+    });
     inSetup = false;
+  } else if (closer) {
+    // A later run: the closing stay, where the last run ended, is this run's prep.
+    scrubAt = closer.node;
+    inPrep = true;
+    runStay(closer, `stay ${closer.node}`);
+    inPrep = false;
   }
 
   voyage.legs.forEach((leg, li) => {
@@ -711,15 +734,17 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     if (edge.hypothetical) hyps.add(`edge ${edge.id}`);
     if (!scrubAt) scrubAt = edge.from;
     for (const ph of placeTransfer(leg.phases, edge.to)) {
-      if (ph.type === 'stay') { runStay(ph, `stay ${ph.node}`); continue; }
+      if (ph.type === 'stay') {
+        if (li === lastLeg && ph === closer) {
+          home = snapshot();
+          if (run === 'later') { push('stay', `back to ${ph.node}`, 0, 0, 0, 0, []); rows[rows.length - 1].marker = true; continue; }
+        }
+        runStay(ph, `stay ${ph.node}`);
+        continue;
+      }
       flyEdge(edge, leg, li + 1);
     }
   });
-
-  if (voyage.closing === 'opening') {
-    const open = voyage.legs[0]?.phases?.[0];
-    push('stay', `back to opening stay${open?.type === 'stay' ? ` (${open.node})` : ''}`, 0, 0, 0, 0, []);
-  }
 
   const totals = {
     dvOwn: r1(rows.reduce((a, r) => a + r.dvOwn, 0)),
@@ -728,11 +753,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     propUsedBy: rows.reduce<Record<Id, number>>((a, r) => { for (const [k, q] of Object.entries(r.propUsedBy)) a[k] = r3((a[k] ?? 0) + q); return a; }, {}),
     days: day - startDay,
   };
-  const end: Contents = {
-    cars: stack.cars.map(c => ({ type: c.type.id, contents: rnd(c.contents), ...(c.carried ? { carried: rnd(c.carried.tanks) } : {}) })),
-    tanks: stack.tanks.map(t => r3(t.amount)),
-  };
-  const startFrom: StartFrom = assumed.contents || assumed.tanks ? 'assumed' : 'empty';
+  const end = home ?? snapshot();
+  const startFrom: StartFrom = run === 'later' ? 'previous run' : assumed.contents || assumed.tanks ? 'assumed' : 'empty';
   return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom };
 }
 
@@ -741,10 +763,11 @@ export function checkPlan(game: Game, model: PhysicsModel, voyage: Voyage): Plan
   const structure = structureProblems(game.world, voyage);
   const hardware = walk(game, model, voyage, 'hardware');
   const stock = walk(game, model, voyage, 'stock');
-  // A loop with a setup has a distinct first run; its later runs must fly too.
-  const later = voyage.setup && voyage.closing === 'opening'
-    ? { hardware: walk(game, model, voyage, 'hardware', 'later'), stock: walk(game, model, voyage, 'stock', 'later') }
-    : undefined;
+  // A repeatable voyage's later runs must fly too.
+  const lh = laterRuns(game, model, voyage, 'hardware');
+  const ls = laterRuns(game, model, voyage, 'stock');
+  const later = lh && ls ? { hardware: lh, stock: ls } : undefined;
+  if (voyage.repeatable && !later && structure.length === 0) structure.push('a repeatable voyage has to come home with the cars it left with');
   const firstMsgs = new Set(hardware.problems.map(p => p.message));
   const laterHw = (later?.hardware.problems ?? []).filter(p => !firstMsgs.has(p.message)).map(p => `later runs: ${p.message}`);
   const hardwareProblems = [...structure, ...hardware.problems.map(p => p.message), ...laterHw];

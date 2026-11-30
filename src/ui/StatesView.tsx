@@ -9,7 +9,7 @@ import { days, missionTime, realTime, type RealMode } from './time';
 // between them, state rows show the train at that moment. Time belongs to the states.
 
 const TIPS = {
-  time: 'Mission time of this moment: days after departure (T+), which is the end of the opening stay. The first row is the train before anything happens.',
+  time: 'Mission time of this moment: days after departure (T+), which is the end of the prep stay. The first row is the train before anything happens.',
   when: 'When this moment comes on the first run: time from today, or the calendar date. Click the header to switch. ≥ means a scrub before it will delay it by an unknown amount.',
   mass: 'Everything moving together at this moment. Click for the breakdown.',
   consist: 'The cars in the train at this moment, by group. Click for the individual cars.',
@@ -27,7 +27,7 @@ function groupRows(rows: Row[]): Group[] {
   const out: Group[] = [];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
-    if (r.kind === 'stay' && r.label.startsWith('back to opening stay')) continue; // a loop's closing marker
+    if (r.marker) continue; // a later run's 'back to the start' row
     if (r.kind === 'stay') out.push({ kind: 'stay', rows: [r] });
     else if (r.kind === 'local') out.push({ kind: 'local', rows: [r] });
     else {
@@ -44,9 +44,9 @@ function groupRows(rows: Row[]): Group[] {
 }
 
 const INITIAL_TIP: Record<WalkResult['startFrom'], string> = {
-  'previous run': 'The train before the opening stay, as the previous run of this loop leaves it: the closing stay is the opening stay, so whatever is aboard at the end is aboard at the start.',
-  empty: 'The train before anything is done to it: empty. The setup, if there is one, and the opening stay fill it.',
-  assumed: 'The train before the opening stay, as the draft assumes it.',
+  'previous run': 'The train as the previous run brings it home, before the closing stay: on later runs the closing stay is the prep, so whatever is aboard at the end of one run is aboard at the start of the next.',
+  empty: 'The train before anything is done to it: empty. The setup fills it.',
+  assumed: 'The train before the setup, as the draft assumes it.',
 };
 
 export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, catalog }: {
@@ -54,17 +54,17 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
   realMode: RealMode; setRealMode: (m: RealMode) => void; abbr: (id: string) => string; catalog: Game['catalog'];
 }) {
   const groups = groupRows(w.rows);
-  const open = groups.findIndex(g => !g.rows[0].setup); // the opening stay
+  const open = groups.findIndex(g => g.rows[0].prep); // the stay before the first departure
   const firstScrubDay = w.rows.find(r => r.scrub)?.day;
   const spent = (r: Row) => Object.entries(r.propUsedBy).map(([k, q]) => `−${fmtMass(q)} ${abbr(k)}`).join(', ');
   const notesOf = (rs: Row[]) => rs.flatMap(r => r.notes).filter(n => !n.startsWith('corrections on'));
 
-  const phaseText = (g: Group, idx: number) => {
+  const phaseText = (g: Group) => {
     const bits: React.ReactNode[] = [];
     if (g.kind === 'stay') {
       const r = g.rows[0];
       const node = r.label.replace(/^(setup )?stay /, '');
-      bits.push(<PhaseType key="t">{r.setup ? 'Setup' : idx === open ? 'Prep' : 'Stay'}</PhaseType>, <strong key="h">{node}</strong>, ` · ${days(r.durationD)}`);
+      bits.push(<PhaseType key="t">{r.prep ? 'Prep' : r.setup ? 'Setup' : 'Stay'}</PhaseType>, <strong key="h">{node}</strong>, ` · ${days(r.durationD)}`);
       if (r.bestCase?.length) bits.push(' · ', <span key="b" className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>);
       { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(` · ${n.join('; ')}`); }
     } else if (g.kind === 'local') {
@@ -90,7 +90,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
   type StateRow = { day: number; mass: number; parts: Row['massParts']; cats: Row['massCats']; consist: string[]; left: Record<string, number>; label?: React.ReactNode };
   const after = (g: Group): StateRow => {
     const r = g.rows[g.rows.length - 1];
-    return { day: r.day + r.durationD, mass: r.massAfter, parts: r.massParts, cats: r.massCats, consist: r.consist, left: r.propLeft, ...(r.setup ? { label: 'setup' } : {}) };
+    return { day: r.day + r.durationD, mass: r.massAfter, parts: r.massParts, cats: r.massCats, consist: r.consist, left: r.propLeft, ...(r.setup && !r.prep ? { label: 'setup' } : {}) };
   };
   const stateRow = (s: StateRow, key: string, cls: string) => (
     <tr key={key} className={`state ${cls}`}>
@@ -107,9 +107,9 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
   body.push(stateRow({ day: init.day, mass: init.mass, parts: init.massParts, cats: init.massCats, consist: init.consist, left: init.propLeft, label: <Hint tip={INITIAL_TIP[w.startFrom]}>initial</Hint> }, 'init', ''));
   groups.forEach((g, i) => {
     const scrub = g.rows.some(r => r.scrub);
-    body.push(<tr key={`p${i}`} className={`phase${scrub ? ' scrub' : ''}`}><td colSpan={5}>{phaseText(g, i)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+    body.push(<tr key={`p${i}`} className={`phase${scrub ? ' scrub' : ''}`}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
     const s = after(g);
-    // Green line: the official start, the end of the opening stay.
+    // Green line: the official start, the end of the prep stay.
     const cls = i === open && g.kind === 'stay' ? 'line-start' : '';
     body.push(stateRow(s, `s${i}`, cls));
   });

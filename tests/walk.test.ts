@@ -33,7 +33,7 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.cargoNotes.some(n => n.includes('metals'))).toBe(true); // LEO has no metals today
     expect(r.status).toBe('ok');
     expect(r.activatable).toBe(true);
-    expect(r.stock.rows.at(-1)!.label).toContain('opening stay');
+    expect(r.stock.rows.at(-1)!.label).toBe('stay leo'); // the closing stay, which resets for the next run
   });
 
   it('deuterium via Venus burns about 330 t of LH2 and is draft-only (hypothetical dumps)', () => {
@@ -67,24 +67,25 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.stock.rows.some(x => x.scrub)).toBe(true);
   });
 
-  it('a voyage must open and close with a stay', () => {
+  it('a voyage must have a setup and close with a stay', () => {
     const g = starter();
-    const v = voyage({ id: 'bare', movers: ['liburna'], consist: [], legs: [{ edge: 'leo-llo', variant: 'direct' }] });
+    const v = voyage({ id: 'bare', movers: ['liburna'], consist: [], setup: { phases: [] }, legs: [{ edge: 'leo-llo', variant: 'direct' }] });
     const p = structureProblems(g.world, v);
-    expect(p.some(m => m.includes('open with a stay at leo'))).toBe(true);
+    expect(p.some(m => m.includes('needs a setup: at least a stay at leo'))).toBe(true);
     expect(p.some(m => m.includes('close with a stay at llo'))).toBe(true);
     expect(check(g, v).status).toBe('blocked');
   });
 
-  it('closing at the opening stay needs a loop', () => {
+  it('a repeatable voyage must close where it starts', () => {
     const g = starter();
-    const v = voyage({ id: 'oneway', repeatable: true, movers: ['liburna'], consist: [], closing: 'opening',
-      legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1 }] }] });
-    expect(structureProblems(g.world, v).some(m => m.includes('not at its opening stay'))).toBe(true);
+    const v = voyage({ id: 'oneway', repeatable: true, movers: ['liburna'], consist: [],
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1 }] },
+      legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 1 }] }] });
+    expect(structureProblems(g.world, v).some(m => m.includes('must close where it starts (leo), not at llo'))).toBe(true);
   });
 
   const hop = (edge: string, variant: string, from: string, to: string): Voyage => voyage({ id: 'hop', movers: ['liburna'], consist: [],
-    assumed: { day: 0, tanks: 'full' }, legs: [{ edge, variant, phases: [{ type: 'stay', node: from, duration_d: 0 }, { type: 'stay', node: to, duration_d: 0 }] }] });
+    assumed: { day: 0, tanks: 'full' }, setup: { phases: [{ type: 'stay', node: from, duration_d: 0 }] }, legs: [{ edge, variant, phases: [{ type: 'stay', node: to, duration_d: 0 }] }] });
 
   it('waits for a launch window', () => {
     const g = starter();
@@ -179,12 +180,14 @@ describe('milestone 2: the L0 walk', () => {
 
   it('an unload that finds less than it could reports the best case instead', () => {
     const g = starter();
-    const r = walk(g, new L0Model(g.world), iceHauler(), 'stock'); // the first run, which starts empty
-    expect(r.startFrom).toBe('empty');
-    const open = r.rows.find(x => !x.setup)!;
-    expect(open.bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t water']); // the bulk car arrives empty
-    expect(open.notes.join()).not.toContain('water');
-    expect(r.rows.at(-1)!.notes).toEqual([]);
+    g.snapshot.stocks.callisto_l2.water = 30; // only 30 t of ice to bring home today
+    const r = walk(g, new L0Model(g.world), iceHauler(), 'stock');
+    const close = r.rows.at(-1)!; // the closing stay on Luna
+    expect(close.bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t water']);
+    expect(close.notes.join()).not.toContain('water');
+    const later = walk(g, new L0Model(g.world), iceHauler(), 'stock', 'later');
+    expect(later.rows.at(-1)!.marker).toBe(true); // a later run ends back at the start; its closing stay is the next prep
+    expect(later.rows.at(-1)!.notes).toEqual([]);
   });
 
   it('carries a mover and a cargo tender as cars without counting their fuel as voyage propellant', () => {
@@ -227,7 +230,7 @@ describe('milestone 2: the L0 walk', () => {
     // Leave the full methalox tender somewhere with no station: the methalox would be lost.
     const v = tugDelivery();
     v.legs[2].phases![0] = { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 2 }, { op: 'refuel' }] }; // the Kestrel is car 2 by now
-    v.legs[0].phases!.push({ type: 'stay', node: 'jupiter_capture', duration_d: 1, ops: [{ op: 'decouple', car: 2 }] });
+    (v.legs[0].phases ??= []).push({ type: 'stay', node: 'jupiter_capture', duration_d: 1, ops: [{ op: 'decouple', car: 2 }] });
     const lossy = checkPlan(g, new L0Model(g.world), v);
     expect(lossy.lossWarnings.some(w => w.includes('risk of cargo loss') && w.includes('jupiter_capture'))).toBe(true);
     expect(lossy.status, JSON.stringify(lossy.hardwareProblems)).toBe('confirm');

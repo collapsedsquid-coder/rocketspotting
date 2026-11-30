@@ -8,11 +8,12 @@ import { starter } from './helpers';
 const sp = (s: string) => s.replace(/ /g, ' ');
 
 describe('crew rotation to Europa with a rockhopper', () => {
-  it('comes up half a tonne short leaving Luna, which has no LH2; Callisto L2 lacks the LH2 for both visits today', () => {
+  it('later runs come up half a tonne short leaving Luna, which has no LH2; Callisto L2 lacks the LH2 for both visits today', () => {
     const g = starter();
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     const r = checkPlan(g, new L0Model(g.world), europaCrewRotation());
-    expect(r.hardwareProblems.map(sp)).toEqual(['llo-leo burn: short by 489 kg of LH2 even with full tanks and tenders (needs 58.3 t)']);
+    // The first run flies (the rockhopper's tanks are still empty leaving Luna); later runs are half a tonne short.
+    expect(r.hardwareProblems.map(sp)).toEqual(['later runs: llo-leo burn: short by 489 kg of LH2 even with full tanks and tenders (needs 58.3 t)']);
     expect(r.status).toBe('blocked');
     expect(r.fuelWarnings.some(w => w.includes('callisto_l2'))).toBe(true);
   });
@@ -34,7 +35,7 @@ describe('crew rotation to Europa with a rockhopper', () => {
   it('loads crew by berth, not by tonne', () => {
     const g = starter();
     const r = walk(g, new L0Model(g.world), europaCrewRotation(), 'stock');
-    expect(sp(r.rows[0].notes.join())).toContain('load 24 crew');
-    expect(sp(r.rows[0].notes.join())).toContain('unload 24 crew'); // the last crew, home from Europa
+    expect(sp(r.rows.find(x => x.prep)!.notes.join())).toContain('load 24 crew');
+    expect(sp(r.rows.at(-1)!.notes.join())).toContain('unload 24 crew'); // the closing stay: the crew home from Europa
   });
 });

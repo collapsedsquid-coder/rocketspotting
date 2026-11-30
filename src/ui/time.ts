@@ -1,5 +1,5 @@
 // Display conventions for time. Files store absolute day numbers; nothing here is saved.
-//  - Mission time: T−/T+ days from the voyage's departure (the end of its opening stay).
+//  - Mission time: T−/T+ days from the voyage's departure (the end of its prep stay).
 //  - Real time: "in 12 d" / "12 d ago" from today (the snapshot's now_d), or the calendar date.
 
 export type RealMode = 'today' | 'date';

@@ -37,23 +37,23 @@ function MoverLine({ voyage, catalog }: { voyage: Voyage; catalog: Game['catalog
   })}</p>;
 }
 
-/** Tip for the opening stay: how long it lasts before departure, and how much of that is waiting. */
-function prepTip(r: { day: number; waitD?: number }, t0: number, v: Voyage): string {
+/** Tip for the prep stay: how long it lasts before departure, and how much of that is waiting. */
+function prepTip(r: { day: number; waitD?: number; setup?: boolean }, t0: number, v: Voyage): string {
   const total = t0 - r.day;
   const wait = r.waitD ?? 0;
   const work = total - wait;
-  let tip = `Opening stay: ${days(total)} before departure. `;
+  let tip = `${r.setup ? 'The setup\'s last stay' : 'The closing stay, where the last run ended'}: ${days(total)} before departure. `;
   tip += wait > 0
     ? `${days(work)} of loading and preparation, then ${days(wait)} of cycle wait for the next launch window.`
     : 'All of it is loading and preparation, with no wait for a launch window.';
-  if (v.closing === 'opening') tip += ' This stay is also where the voyage ends and the next run begins, so on later runs the cycle wait depends on when the train gets back.';
+  if (v.repeatable && r.setup) tip += ' On later runs the closing stay does this job instead, and the cycle wait depends on when the train gets back.';
   return tip;
 }
 
 // Column tips, kept together so they're easy to improve.
 const TIPS = {
-  setup: 'Setup: done once, before the first run, and never repeated. Stays and local moves only.',
-  mission: 'Mission time: days after departure (T+), which is the end of the opening stay. Each row shows when its phase starts. The opening stay shows "prep"; hover it for how long it lasts and why.',
+  setup: 'Setup: done once, before the first run, and never repeated. It starts and ends with a stay; stays and local moves only.',
+  mission: 'Mission time: days after departure (T+), which is the end of the prep stay. Each row shows when its phase starts. The prep stay (the setup\'s last stay, or on later runs the closing stay) shows "prep"; hover it for how long it lasts and why.',
   phase: 'What happens: a stay at a node, a departure or arrival burn, a transit between bodies, or a local hop. The number in brackets is how long it lasts.',
   ends: 'When this phase ends on the first run: time from today (in years beyond two years), or the calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
   dv: 'Change in velocity, in km/s: what the movers burn with their own drives, plus (in green) any provided externally, by something outside the train: aerocapture now, assists later.',
@@ -215,8 +215,8 @@ export default function App() {
               </div>
               {(() => {
                 const now = effective.snapshot.now_d;
-                const t0 = w.rows.find(r => !r.setup && r.kind !== 'stay')?.day ?? w.rows[0]?.day ?? now;
-                const open = w.rows.findIndex(r => !r.setup); // the opening stay
+                const open = w.rows.findIndex(r => r.prep); // the stay before the first departure
+                const t0 = w.rows.find((r, k) => k > open && r.kind !== 'stay')?.day ?? w.rows[0]?.day ?? now;
                 const last = w.rows[w.rows.length - 1];
                 const finalStay = last ? (last.kind === 'stay' ? last.day : last.day + last.durationD) : t0;
                 const firstScrub = w.rows.findIndex(r => r.scrub);
@@ -239,15 +239,14 @@ export default function App() {
                       <Th tip={TIPS.left}>Prop left</Th><Th tip={TIPS.notes}>Notes</Th>
                     </tr></thead>
                     <tbody>{w.rows.map((r, k) => {
-                      // Green line: the official start (end of the opening stay).
+                      // Green line: the official start (end of the prep stay).
                       const n = w.rows.length;
                       const lines = [
-                        k === open && r.kind === 'stay' && n > open + 1 ? 'line-start' : '',
+                        k === open && n > open + 1 ? 'line-start' : '',
                       ].filter(Boolean).join(' ');
                       return <tr key={k} className={[r.kind, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', lines].filter(Boolean).join(' ')}>
-                      <td>{r.setup ? <Hint tip={TIPS.setup}>setup</Hint>
-                        : k === open && r.kind === 'stay' && w.rows.length > open + 1
-                        ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
+                      <td>{r.prep ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
+                        : r.setup ? <Hint tip={TIPS.setup}>setup</Hint>
                         : missionTime(r.day, t0)}</td>
                       <td>{r.label.replace(/^setup /, '')}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
