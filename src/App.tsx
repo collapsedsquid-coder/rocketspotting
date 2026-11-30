@@ -70,7 +70,7 @@ function Tonnes({ by, abbr }: { by: Record<string, number>; abbr: (id: string) =
 const TIPS = {
   mission: 'Mission time: days after departure (T+), which is the end of the opening stay. Each row shows when its phase starts. The opening stay shows "prep"; hover it for how long it lasts and why.',
   phase: 'What happens: a stay at a node, a departure or arrival burn, a transit between bodies, or a local hop. The number in brackets is how long it lasts.',
-  ends: 'When this phase ends on the first run: days from today, or the calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
+  ends: 'When this phase ends on the first run: time from today (in years beyond two years), or the calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
   dvOwn: 'Change in velocity the movers make with their own drive, in km/s.',
   dvExt: 'Change in velocity provided for free by something else: aerocapture now, assists later. In km/s.',
   prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',

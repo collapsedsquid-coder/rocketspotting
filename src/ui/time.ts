@@ -11,9 +11,12 @@ export function missionTime(day: number, t0: number): string {
   return `T${rel < 0 ? '−' : '+'}${n(rel)}d`;
 }
 
+/** "in 12 d" / "12 d ago"; beyond two years, in years to one decimal ("in 6.4 y"). */
 export function fromToday(day: number, now: number): string {
   const rel = day - now;
-  return rel === 0 ? 'today' : rel > 0 ? `in ${n(rel)} d` : `${n(rel)} d ago`;
+  if (rel === 0) return 'today';
+  const amount = Math.abs(rel) > 730 ? `${(Math.abs(rel) / 365.25).toFixed(1)} y` : `${n(rel)} d`;
+  return rel > 0 ? `in ${amount}` : `${amount} ago`;
 }
 
 export function calendarDate(day: number, epoch: string | undefined): string {

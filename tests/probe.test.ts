@@ -4,6 +4,7 @@ import { L0Model } from '../src/model/l0';
 import { structureProblems } from '../src/data/voyage';
 import { validate } from '../src/data/validate';
 import { fmtMass } from '../src/format';
+import { fromToday } from '../src/ui/time';
 import { jupiterProbe } from '../src/demo';
 import { starter } from './helpers';
 
@@ -15,6 +16,13 @@ describe('small movers and one-way flybys', () => {
     expect(fmtMass(0.0123)).toBe('12 kg');
     expect(fmtMass(0.0042)).toBe('4.2 kg');
     expect(fmtMass(0)).toBe('0 t');
+  });
+
+  it('shows time from today in days up to two years, then in years', () => {
+    expect(fromToday(120, 0)).toBe('in 120 d');
+    expect(fromToday(730, 0)).toBe('in 730 d');
+    expect(fromToday(1117, 0)).toBe('in 3.1 y');
+    expect(fromToday(0, 2338)).toBe('6.4 y ago');
   });
 
   it('the Plumbatae probe reaches low Jupiter orbit with under a tonne at departure', () => {
