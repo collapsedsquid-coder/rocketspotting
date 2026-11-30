@@ -14,7 +14,7 @@ import { fmtMass } from '../format';
 
 export const G0_KMS = 0.00980665; // km/s per second of Isp
 
-export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'flyby' | 'local';
+export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'escape' | 'local';
 export type WalkMode = 'hardware' | 'stock';
 export type StartFrom = 'assumed' | 'empty' | 'previous run';
 export type Run = 'first' | 'later';
@@ -32,6 +32,7 @@ export interface Problem { kind: ProblemKind; message: string }
 export interface Row {
   setup?: boolean; // part of the setup, done once before the first run
   prep?: boolean; // the stay before the first departure: the setup's last stay, or on later runs the closing stay
+  closing?: boolean; // the closing stay, run in full at the end of the first run
   marker?: boolean; // a later run's last row: back to the start, where the closing stay begins the next run
   kind: RowKind;
   label: string;
@@ -678,7 +679,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         day += cost.tripDays;
         if (cost.flyby) {
           const body = world.nodes.find(n => n.id === edge.to)?.body ?? edge.to;
-          push('flyby', `fly by ${body}`, 0, 0, 0, 0, ['one-way: the voyage ends here']);
+          // A flyby ending: the train escapes past the body and is gone. Nothing is reported after it.
+          push('escape', `escape past ${body.charAt(0).toUpperCase() + body.slice(1)}`, 0, 0, 0, 0, ['flyby: one-way, the voyage ends here']);
           scrubAt = edge.to;
           return;
         }
@@ -740,6 +742,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
           if (run === 'later') { push('stay', `back to ${ph.node}`, 0, 0, 0, 0, []); rows[rows.length - 1].marker = true; continue; }
         }
         runStay(ph, `stay ${ph.node}`);
+        if (li === lastLeg && ph === closer) rows[rows.length - 1].closing = true;
         continue;
       }
       flyEdge(edge, leg, li + 1);

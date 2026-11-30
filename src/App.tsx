@@ -216,6 +216,7 @@ export default function App() {
               {(() => {
                 const now = effective.snapshot.now_d;
                 const open = w.rows.findIndex(r => r.prep); // the stay before the first departure
+                const endRow = (() => { const k = w.rows.findIndex(r => r.closing || r.marker || r.kind === 'escape'); return k === -1 ? w.rows.length : k; })();
                 const t0 = w.rows.find((r, k) => k > open && r.kind !== 'stay')?.day ?? w.rows[0]?.day ?? now;
                 const last = w.rows[w.rows.length - 1];
                 const finalStay = last ? (last.kind === 'stay' ? last.day : last.day + last.durationD) : t0;
@@ -225,7 +226,7 @@ export default function App() {
                 return <>
                   <MoverLine voyage={v} catalog={effective.catalog} />
                   <p className="muted">Δv <Dv own={w.totals.dvOwn} ext={w.totals.dvExt} /> km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${fmtMass(q)} ${abbr(k)}`).join(' + ') || '0 t'}</p>
-                  <p className="muted">Departs {both(t0)} · {last?.kind === 'flyby' ? last.label.replace(/^fly/, 'flies') : 'reaches its final stay'} {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way{last?.kind === 'flyby' ? ' · one-way' : ''}</p>
+                  <p className="muted">Departs {both(t0)} · {last?.kind === 'escape' ? last.label.replace(/^escape/, 'escapes') : 'reaches its final stay'} {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way{last?.kind === 'escape' ? ' · one-way' : ''}</p>
                   {options.voyageView === 'states'
                     ? <StatesView w={w} t0={t0} now={now} epoch={epoch} realMode={realMode} setRealMode={setRealMode} abbr={abbr} catalog={effective.catalog} />
                     : <>
@@ -239,10 +240,12 @@ export default function App() {
                       <Th tip={TIPS.left}>Prop left</Th><Th tip={TIPS.notes}>Notes</Th>
                     </tr></thead>
                     <tbody>{w.rows.map((r, k) => {
-                      // Green line: the official start (end of the prep stay).
+                      // Green line: the official start (end of the prep stay). Amber line: the end of the run,
+                      // just before the closing stay, the escape, or a later run's return to the start.
                       const n = w.rows.length;
                       const lines = [
                         k === open && n > open + 1 ? 'line-start' : '',
+                        k === endRow - 1 ? 'line-end' : '',
                       ].filter(Boolean).join(' ');
                       return <tr key={k} className={[r.kind, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', lines].filter(Boolean).join(' ')}>
                       <td>{r.prep ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
@@ -251,9 +254,10 @@ export default function App() {
                       <td>{r.label.replace(/^setup /, '')}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
                       <td><Dv own={r.dvOwn} ext={r.dvExt} /></td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
+                      {r.kind === 'escape' ? <><td /><td /><td /></> /* gone: no manifest after the escape */ : <>
                       <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} cats={r.massCats} /></ClickTip></td>
                       <td><Consist cars={r.consist} catalog={effective.catalog} /></td>
-                      <td><Tonnes by={r.propLeft} abbr={abbr} /></td>
+                      <td><Tonnes by={r.propLeft} abbr={abbr} /></td></>}
                       <td>{r.bestCase && <span className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>}{r.bestCase && r.notes.length ? '; ' : ''}{r.notes.join('; ')}</td>
                     </tr>;
                     })}</tbody>

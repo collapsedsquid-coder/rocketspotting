@@ -48,7 +48,8 @@ describe('small movers and one-way flybys', () => {
     const r = checkPlan(g, new L0Model(g.world), v);
     expect(r.status).toBe('ok');
     expect(r.stock.rows.some(x => x.kind === 'arrival')).toBe(false);
-    expect(r.stock.rows.at(-1)!.kind).toBe('flyby');
+    expect(r.stock.rows.at(-1)!.kind).toBe('escape');
+    expect(r.stock.rows.at(-1)!.label).toBe('escape past Jupiter');
     const dep = r.stock.rows.find(x => x.kind === 'departure')!;
     expect(dep.massAfter + dep.propUsed).toBeLessThan(1);
   });

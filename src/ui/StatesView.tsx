@@ -21,7 +21,7 @@ function PhaseType({ children }: { children: string }) {
   return <span className="phase-type">{children}: </span>;
 }
 
-type Group = { kind: 'stay' | 'local' | 'crossing'; rows: Row[] };
+type Group = { kind: 'stay' | 'local' | 'crossing' | 'escape'; rows: Row[] };
 
 function groupRows(rows: Row[]): Group[] {
   const out: Group[] = [];
@@ -32,12 +32,15 @@ function groupRows(rows: Row[]): Group[] {
     else if (r.kind === 'local') out.push({ kind: 'local', rows: [r] });
     else {
       const g: Row[] = [];
+      let escape: Row | undefined;
       while (i < rows.length) {
+        if (rows[i].kind === 'escape') { escape = rows[i]; break; }
         g.push(rows[i]);
-        if (rows[i].kind === 'arrival' || rows[i].kind === 'flyby') break;
+        if (rows[i].kind === 'arrival') break;
         i++;
       }
       out.push({ kind: 'crossing', rows: g });
+      if (escape) out.push({ kind: 'escape', rows: [escape] }); // the end of a one-way flyby: nothing after it
     }
   }
   return out;
@@ -72,15 +75,16 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
       bits.push(<PhaseType key="t">{r.setup ? 'Setup local' : 'Local'}</PhaseType>, <strong key="h">{r.label}</strong>, r.variant ? ` (${r.variant})` : '', ` · ${days(r.durationD)} · Δv `, <Dv key="dv" own={r.dvOwn} ext={r.dvExt} />);
       if (spent(r)) bits.push(` · ${spent(r)}`);
       { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(` · ${n.join('; ')}`); }
+    } else if (g.kind === 'escape') {
+      bits.push(<PhaseType key="t">Escape</PhaseType>, <strong key="h">{g.rows[0].label.replace(/^escape /, '')}</strong>, <span key="f" className="flyby-text"> · one-way flyby: the train is gone and the voyage ends here</span>);
     } else {
       const dep = g.rows.find(r => r.kind === 'departure');
       const tr = g.rows.find(r => r.kind === 'transit');
-      const end = g.rows.find(r => r.kind === 'arrival' || r.kind === 'flyby');
+      const end = g.rows.find(r => r.kind === 'arrival');
       bits.push(<PhaseType key="t">Transit</PhaseType>, <strong key="h">{tr?.label ?? ''}</strong>, tr?.variant && tr.variant !== 'hohmann' ? ` (${tr.variant})` : '', ` · ${days(tr?.durationD ?? 0)}`);
       if (dep) bits.push(' · leave: Δv ', <Dv key="d" own={dep.dvOwn} ext={dep.dvExt} />, spent(dep) ? `, ${spent(dep)}` : '');
       if (tr && (tr.dvOwn || spent(tr))) bits.push(' · corrections: Δv ', <Dv key="c" own={tr.dvOwn} ext={0} />, spent(tr) ? `, ${spent(tr)}` : '');
-      if (end?.kind === 'flyby') bits.push(<span key="f" className="flyby-text"> · {end.label} (one-way: the voyage ends here)</span>);
-      else if (end) bits.push(' · arrive: Δv ', <Dv key="a" own={end.dvOwn} ext={end.dvExt} />, spent(end) ? `, ${spent(end)}` : '');
+      if (end) bits.push(' · arrive: Δv ', <Dv key="a" own={end.dvOwn} ext={end.dvExt} />, spent(end) ? `, ${spent(end)}` : '');
       const extra = notesOf(g.rows).filter(n => !n.startsWith('one-way') && !n.startsWith('scrub'));
       if (extra.length) bits.push(` · ${extra.join('; ')}`);
     }
@@ -105,13 +109,16 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
   const body: React.ReactNode[] = [];
   const init = w.initial;
   body.push(stateRow({ day: init.day, mass: init.mass, parts: init.massParts, cats: init.massCats, consist: init.consist, left: init.propLeft, label: <Hint tip={INITIAL_TIP[w.startFrom]}>initial</Hint> }, 'init', ''));
+  // Amber line: the end of the run, just before the closing stay (or the escape, or on later runs the
+  // return to the start, whose closing stay is the next run's prep).
+  const endAt = (() => { const k = groups.findIndex(g => g.rows[0].closing || g.kind === 'escape'); return k === -1 ? groups.length : k; })();
   groups.forEach((g, i) => {
     const scrub = g.rows.some(r => r.scrub);
     body.push(<tr key={`p${i}`} className={`phase${scrub ? ' scrub' : ''}`}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
-    const s = after(g);
+    if (g.kind === 'escape') return; // gone: no state after it
     // Green line: the official start, the end of the prep stay.
-    const cls = i === open && g.kind === 'stay' ? 'line-start' : '';
-    body.push(stateRow(s, `s${i}`, cls));
+    const cls = [i === open && g.kind === 'stay' ? 'line-start' : '', i === endAt - 1 ? 'line-end' : ''].filter(Boolean).join(' ');
+    body.push(stateRow(after(g), `s${i}`, cls));
   });
 
   return <table className="states-view">
