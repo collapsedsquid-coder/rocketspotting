@@ -7,6 +7,9 @@
   --good: #1a7f4b; --bad: #b42318; --warn: #a15c00;
   --tip-bg: #dcd9e2; --tip-fg: #4a4656; --bubble-bg: #1b1a20; --bubble-fg: #ffffff;
   --shadow: 0 8px 24px rgba(0, 0, 0, .12);
+  /* Mass-by-role categories: validated categorical slots 1-6 (light), neutral gray for other. */
+  --cat-movers: #257de0; --cat-propellant: #f47230; --cat-cargo: #00b894; --cat-tare: #f2a600;
+  --cat-enablers: #ee7fac; --cat-modules: #6a4ce2; --cat-other: #8a8a8a;
 }
 [data-theme='dark'] {
   color-scheme: dark;
@@ -16,6 +19,8 @@
   --good: #4cc38a; --bad: #ff7a6b; --warn: #f0b04a;
   --tip-bg: #353a4a; --tip-fg: #c8ccd9; --bubble-bg: #e4e6ee; --bubble-fg: #0f1117;
   --shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  --cat-movers: #338ced; --cat-propellant: #e76624; --cat-cargo: #00a888; --cat-tare: #d28e05;
+  --cat-enablers: #e24d8b; --cat-modules: #9887ef; --cat-other: #7d8290;
 }
 
 :root { font: 15px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif; }
@@ -104,3 +109,15 @@ table.states-view tr.phase.scrub > td { background: var(--row-scrub); }
 table.states-view .flyby-text { color: var(--accent); }
 table.states-view tr.state > td { background: var(--surface); }
 table.states-view .phase-type { font-weight: 600; color: var(--accent); }
+
+/* Mass-by-role bar in the breakdown popover: a thin segmented bar with a legend. */
+.massbar { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); white-space: normal; }
+.massbar .bar-track { display: flex; gap: 2px; height: 10px; }
+.massbar .seg { min-width: 2px; flex-basis: 0; }
+.massbar .seg:first-child { border-radius: 5px 0 0 5px; }
+.massbar .seg:last-child { border-radius: 0 5px 5px 0; }
+.massbar .seg:only-child { border-radius: 5px; }
+.massbar .bar-legend { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; font-size: 12px; color: var(--text); }
+.massbar .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.cat-movers { background: var(--cat-movers); } .cat-propellant { background: var(--cat-propellant); } .cat-cargo { background: var(--cat-cargo); }
+.cat-tare { background: var(--cat-tare); } .cat-enablers { background: var(--cat-enablers); } .cat-modules { background: var(--cat-modules); } .cat-other { background: var(--cat-other); }

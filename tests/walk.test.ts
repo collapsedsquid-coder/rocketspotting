@@ -219,3 +219,17 @@ describe('milestone 2: the L0 walk', () => {
     expect(lossy.status, JSON.stringify(lossy.hardwareProblems)).toBe('confirm');
   });
 });
+
+describe('mass by role', () => {
+  it('the role categories add up to the stack mass on every row, for every demo voyage', async () => {
+    const { demoVoyages } = await import('../src/demo');
+    const g = starter();
+    for (const v of demoVoyages()) {
+      const r = check(g, v);
+      for (const row of [...r.hardware.rows, ...r.stock.rows]) {
+        const sum = Object.values(row.massCats).reduce((a, b) => a + b, 0);
+        expect(sum, `${v.id} ${row.label}`).toBeCloseTo(row.massAfter, 2);
+      }
+    }
+  });
+});

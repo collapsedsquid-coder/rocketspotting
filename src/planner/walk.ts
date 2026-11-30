@@ -18,6 +18,10 @@ export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'flyby' | '
 export type WalkMode = 'hardware' | 'stock';
 export type ProblemKind = 'hardware' | 'fuel' | 'cargo' | 'loss';
 
+/** Mass by role, for the breakdown bar. Tare is the dry mass of cars that carry things. */
+export type MassCat = 'movers' | 'propellant' | 'cargo' | 'tare' | 'enablers' | 'modules' | 'other';
+export type MassCats = Record<MassCat, number>;
+
 /** One line of a mass breakdown: a mover class (dry), a thing carried (with the payload itself in contents), or a car that carries nothing. */
 export interface MassPart { label: string; t: number; contents?: Record<Id, number> }
 
@@ -36,6 +40,7 @@ export interface Row {
   massAfter: number;
   propLeft: Record<Id, number>; // by propellant, tanks + tenders
   massParts: MassPart[]; // what the mass after is made of
+  massCats: MassCats; // the same mass by role, for the bar
   consist: Id[]; // car type ids after this phase, in order
   notes: string[];
   scrub?: boolean; // in a stock walk: this burn would scrub its leg
@@ -44,7 +49,7 @@ export interface Row {
 }
 
 /** The train at one moment: what a state row in the phases-and-states view shows. */
-export interface TrainState { day: number; mass: number; massParts: MassPart[]; consist: Id[]; propLeft: Record<Id, number> }
+export interface TrainState { day: number; mass: number; massParts: MassPart[]; massCats: MassCats; consist: Id[]; propLeft: Record<Id, number> }
 
 export interface WalkResult {
   voyage: Id;
@@ -201,6 +206,31 @@ class Stack {
     }
     return order.map(k => { const p = parts.get(k)!; return { ...p, t: r3(p.t), contents: p.contents && Object.fromEntries(Object.entries(p.contents).map(([k2, q]) => [k2, r3(q)])) }; });
   }
+  /**
+   * Mass by role. Movers: the voyage's movers dry. Propellant: what they can burn (their tanks and
+   * tenders of it). Cargo: everything carried for delivery, including other propellants, crew and
+   * carried movers with their fuel. Tare: the dry mass of tenders, freight cars, sleepers and cradles.
+   * Enablers and modules: those cars' dry mass. Other: a cradled mover and its fuel.
+   */
+  categories(): MassCats {
+    const c: MassCats = { movers: 0, propellant: 0, cargo: 0, tare: 0, enablers: 0, modules: 0, other: 0 };
+    const usable = this.usable();
+    for (const m of this.movers) c.movers += m.dry_t;
+    for (const t of this.tanks) c.propellant += t.amount;
+    for (const car of this.cars) {
+      const k = car.type.kind;
+      const load = this.cargoMass(car.contents);
+      if (k === 'mover') { c.cargo += car.type.dry_t + load; continue; }
+      if (k === 'tender') { if (usable.has(car.type.holds?.[0] ?? '')) c.propellant += load; else c.cargo += load; c.tare += car.type.dry_t; continue; }
+      if (k === 'aeroshell' || k === 'enabler') { c.enablers += car.type.dry_t; c.cargo += load; continue; }
+      if (['cargo', 'tank', 'parcel', 'crew', 'cradle'].includes(k)) c.tare += car.type.dry_t;
+      else c.modules += car.type.dry_t;
+      c.cargo += load;
+      if (car.carried) c.other += carriedMass(car);
+    }
+    for (const key of Object.keys(c) as MassCat[]) c[key] = r3(c[key]);
+    return c;
+  }
   hasAeroshell() { return this.cars.some(c => c.type.kind === 'aeroshell') }
 }
 
@@ -282,7 +312,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   const stocks = stockCopy(game);
   const startLeft = stack.propLeft();
   for (const k of Object.keys(startLeft)) startLeft[k] = r3(startLeft[k]);
-  const initial: TrainState = { day: voyage.assumed?.day ?? game.snapshot.now_d, mass: r3(stack.mass()), massParts: stack.breakdown(), consist: stack.cars.map(c => c.type.id), propLeft: startLeft };
+  const initial: TrainState = { day: voyage.assumed?.day ?? game.snapshot.now_d, mass: r3(stack.mass()), massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), propLeft: startLeft };
   const maxCars = movers.reduce((a, m) => a + m.max_cars, 0);
   const primary = movers[0]?.modes.find(m => m.primary)?.id ?? movers[0]?.modes[0]?.id;
   const startDay = assumed.day ?? game.snapshot.now_d;
@@ -299,7 +329,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     const propUsedBy: Record<Id, number> = typeof used !== 'number' && used.prop && used.used > 0 ? { [used.prop]: r3(used.used) } : {};
     const left = stack.propLeft();
     for (const k of Object.keys(left)) left[k] = r3(left[k]);
-    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), consist: stack.cars.map(c => c.type.id), notes, scrub });
+    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub });
   };
 
   // In a stock walk a shortfall means the leg scrubs and waits for fuel; the walk then carries

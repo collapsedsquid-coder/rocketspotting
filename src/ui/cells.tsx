@@ -1,13 +1,38 @@
 import type { Game } from '../data/schema';
-import type { MassPart } from '../planner/walk';
+import type { MassCat, MassCats, MassPart } from '../planner/walk';
 import { fmtMass } from '../format';
 import { ClickTip } from './Th';
 
 // Cell renderers shared by the table view and the phases-and-states view.
 
-/** The "Mass after" breakdown: what it takes to carry each thing, with the payload itself in brackets. */
-export function MassBreakdown({ parts }: { parts: MassPart[] }) {
-  return <table className="breakdown"><tbody>
+const CAT_ORDER: [MassCat, string][] = [
+  ['movers', 'movers'], ['propellant', 'propellant'], ['cargo', 'cargo'], ['tare', 'tare'],
+  ['enablers', 'enablers'], ['modules', 'modules'], ['other', 'other'],
+];
+
+/**
+ * A thin segmented bar of the mass by role, with a legend. A different cut from the text list above it:
+ * the list says what it takes to carry each thing; the bar says where the mass goes.
+ */
+export function MassBar({ cats }: { cats: MassCats }) {
+  const total = Object.values(cats).reduce((a, b) => a + b, 0);
+  if (total <= 0) return null;
+  const parts = CAT_ORDER.filter(([k]) => cats[k] > 0.0005);
+  const pct = (t: number) => `${Math.round((t / total) * 100)}%`;
+  return <div className="massbar">
+    <div className="bar-track" role="img" aria-label={parts.map(([k, n]) => `${n} ${fmtMass(cats[k])} (${pct(cats[k])})`).join(', ')}>
+      {parts.map(([k, n]) => <span key={k} className={`seg cat-${k}`} style={{ flexGrow: cats[k] }} title={`${n}: ${fmtMass(cats[k])} (${pct(cats[k])})`} />)}
+    </div>
+    <ul className="bar-legend">
+      {parts.map(([k, n]) => <li key={k}><span className={`swatch cat-${k}`} />{n} <span className="muted">{fmtMass(cats[k])} · {pct(cats[k])}</span></li>)}
+    </ul>
+  </div>;
+}
+
+/** The "Mass after" breakdown: what it takes to carry each thing, with the payload itself in brackets,
+ *  then the bar by role. */
+export function MassBreakdown({ parts, cats }: { parts: MassPart[]; cats?: MassCats }) {
+  return <><table className="breakdown"><tbody>
     {parts.map((p, i) => {
       const payload = p.contents ? Object.values(p.contents).reduce((a, b) => a + b, 0) : undefined;
       return <tr key={i}>
@@ -15,7 +40,7 @@ export function MassBreakdown({ parts }: { parts: MassPart[] }) {
         <td>{fmtMass(p.t)}{payload !== undefined && Math.abs(payload - p.t) > 0.0005 ? <span className="muted"> ({fmtMass(payload)})</span> : null}</td>
       </tr>;
     })}
-  </tbody></table>;
+  </tbody></table>{cats && <MassBar cats={cats} />}</>;
 }
 
 /** Car groups for the Consist column. Crew cars are their own group; aeroshells, instrument pods

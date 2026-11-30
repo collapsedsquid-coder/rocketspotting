@@ -80,16 +80,16 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     return bits;
   };
 
-  type StateRow = { day: number; mass: number; parts: Row['massParts']; consist: string[]; left: Record<string, number>; label?: string };
+  type StateRow = { day: number; mass: number; parts: Row['massParts']; cats: Row['massCats']; consist: string[]; left: Record<string, number>; label?: string };
   const after = (g: Group): StateRow => {
     const r = g.rows[g.rows.length - 1];
-    return { day: r.day + r.durationD, mass: r.massAfter, parts: r.massParts, consist: r.consist, left: r.propLeft };
+    return { day: r.day + r.durationD, mass: r.massAfter, parts: r.massParts, cats: r.massCats, consist: r.consist, left: r.propLeft };
   };
   const stateRow = (s: StateRow, key: string, cls: string) => (
     <tr key={key} className={`state ${cls}`}>
       <td>{s.label ?? missionTime(s.day, t0)}</td>
       <td>{firstScrubDay !== undefined && s.day > firstScrubDay ? '≥ ' : ''}{realTime(s.day, realMode, now, epoch)}</td>
-      <td><ClickTip label={fmtMass(s.mass)}><MassBreakdown parts={s.parts} /></ClickTip></td>
+      <td><ClickTip label={fmtMass(s.mass)}><MassBreakdown parts={s.parts} cats={s.cats} /></ClickTip></td>
       <td><Consist cars={s.consist} catalog={catalog} /></td>
       <td><Tonnes by={s.left} abbr={abbr} /></td>
     </tr>
@@ -97,7 +97,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
 
   const body: React.ReactNode[] = [];
   const init = w.initial;
-  body.push(stateRow({ day: init.day, mass: init.mass, parts: init.massParts, consist: init.consist, left: init.propLeft, label: 'start' }, 'init', ''));
+  body.push(stateRow({ day: init.day, mass: init.mass, parts: init.massParts, cats: init.massCats, consist: init.consist, left: init.propLeft, label: 'start' }, 'init', ''));
   groups.forEach((g, i) => {
     const scrub = g.rows.some(r => r.scrub);
     body.push(<tr key={`p${i}`} className={`phase${scrub ? ' scrub' : ''}`}><td colSpan={5}>{phaseText(g, i)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);

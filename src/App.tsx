@@ -246,7 +246,7 @@ export default function App() {
                       <td>{r.label}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
                       <td><Dv own={r.dvOwn} ext={r.dvExt} /></td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
-                      <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} /></ClickTip></td>
+                      <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} cats={r.massCats} /></ClickTip></td>
                       <td><Consist cars={r.consist} catalog={effective.catalog} /></td>
                       <td><Tonnes by={r.propLeft} abbr={abbr} /></td>
                       <td>{r.bestCase && <span className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>}{r.bestCase && r.notes.length ? '; ' : ''}{r.notes.join('; ')}</td>
