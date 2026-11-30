@@ -49,6 +49,27 @@ export function structureProblems(world: World, v: Voyage): string[] {
     out.push(`the voyage must close with a stay at ${last.to}`);
   }
 
+  // Setup: stays and locals only, joined end to end, finishing where the opening stay is.
+  if (v.setup) {
+    let at: Id | undefined;
+    v.setup.phases.forEach((ph, k) => {
+      const where = `setup phase ${k + 1}`;
+      if (ph.type === 'stay') {
+        if (at && ph.node !== at) out.push(`${where}: a stay at ${ph.node}, but the train is at ${at}`);
+        at = ph.node;
+      } else if (ph.type === 'local') {
+        const e = world.edges.find(x => x.id === ph.edge);
+        if (!e) { out.push(`${where}: unknown edge ${ph.edge}`); return; }
+        if (e.kind !== 'local') { out.push(`${where}: ${ph.edge} is not a local edge; a setup has only stays and locals (move a train between systems with a separate voyage)`); return; }
+        if (at && e.from !== at) out.push(`${where}: ${ph.edge} leaves from ${e.from}, but the train is at ${at}`);
+        at = e.to;
+      } else {
+        out.push(`${where}: a setup has only stays and locals`);
+      }
+    });
+    if (at && at !== first.from) out.push(`the setup ends at ${at}, but the voyage opens at ${first.from}`);
+  }
+
   v.legs.forEach((leg, i) => {
     const e = edges[i]!;
     if (i > 0 && e.from !== edges[i - 1]!.to) out.push(`leg ${i + 1} leaves from ${e.from}, but leg ${i} arrived at ${edges[i - 1]!.to}`);

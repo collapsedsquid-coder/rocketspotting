@@ -45,7 +45,7 @@ function groupRows(rows: Row[]): Group[] {
 
 const INITIAL_TIP: Record<WalkResult['startFrom'], string> = {
   'previous run': 'The train before the opening stay, as the previous run of this loop leaves it: the closing stay is the opening stay, so whatever is aboard at the end is aboard at the start.',
-  empty: 'The train before the opening stay: empty. The opening stay\'s refuels and loads fill it.',
+  empty: 'The train before anything is done to it: empty. The setup, if there is one, and the opening stay fill it.',
   assumed: 'The train before the opening stay, as the draft assumes it.',
 };
 
@@ -54,6 +54,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
   realMode: RealMode; setRealMode: (m: RealMode) => void; abbr: (id: string) => string; catalog: Game['catalog'];
 }) {
   const groups = groupRows(w.rows);
+  const open = groups.findIndex(g => !g.rows[0].setup); // the opening stay
   const firstScrubDay = w.rows.find(r => r.scrub)?.day;
   const spent = (r: Row) => Object.entries(r.propUsedBy).map(([k, q]) => `−${fmtMass(q)} ${abbr(k)}`).join(', ');
   const notesOf = (rs: Row[]) => rs.flatMap(r => r.notes).filter(n => !n.startsWith('corrections on'));
@@ -62,13 +63,13 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     const bits: React.ReactNode[] = [];
     if (g.kind === 'stay') {
       const r = g.rows[0];
-      const node = r.label.replace(/^stay /, '');
-      bits.push(<PhaseType key="t">{idx === 0 ? 'Prep' : 'Stay'}</PhaseType>, <strong key="h">{node}</strong>, ` · ${days(r.durationD)}`);
+      const node = r.label.replace(/^(setup )?stay /, '');
+      bits.push(<PhaseType key="t">{r.setup ? 'Setup' : idx === open ? 'Prep' : 'Stay'}</PhaseType>, <strong key="h">{node}</strong>, ` · ${days(r.durationD)}`);
       if (r.bestCase?.length) bits.push(' · ', <span key="b" className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>);
       { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(` · ${n.join('; ')}`); }
     } else if (g.kind === 'local') {
       const r = g.rows[0];
-      bits.push(<PhaseType key="t">Local</PhaseType>, <strong key="h">{r.label}</strong>, r.variant ? ` (${r.variant})` : '', ` · ${days(r.durationD)} · Δv `, <Dv key="dv" own={r.dvOwn} ext={r.dvExt} />);
+      bits.push(<PhaseType key="t">{r.setup ? 'Setup local' : 'Local'}</PhaseType>, <strong key="h">{r.label}</strong>, r.variant ? ` (${r.variant})` : '', ` · ${days(r.durationD)} · Δv `, <Dv key="dv" own={r.dvOwn} ext={r.dvExt} />);
       if (spent(r)) bits.push(` · ${spent(r)}`);
       { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(` · ${n.join('; ')}`); }
     } else {
@@ -89,7 +90,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
   type StateRow = { day: number; mass: number; parts: Row['massParts']; cats: Row['massCats']; consist: string[]; left: Record<string, number>; label?: React.ReactNode };
   const after = (g: Group): StateRow => {
     const r = g.rows[g.rows.length - 1];
-    return { day: r.day + r.durationD, mass: r.massAfter, parts: r.massParts, cats: r.massCats, consist: r.consist, left: r.propLeft };
+    return { day: r.day + r.durationD, mass: r.massAfter, parts: r.massParts, cats: r.massCats, consist: r.consist, left: r.propLeft, ...(r.setup ? { label: 'setup' } : {}) };
   };
   const stateRow = (s: StateRow, key: string, cls: string) => (
     <tr key={key} className={`state ${cls}`}>
@@ -108,7 +109,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     const scrub = g.rows.some(r => r.scrub);
     body.push(<tr key={`p${i}`} className={`phase${scrub ? ' scrub' : ''}`}><td colSpan={5}>{phaseText(g, i)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
     const s = after(g);
-    const cls = [i === 0 && g.kind === 'stay' ? 'line-start' : '', i === groups.length - 1 ? 'line-end' : ''].filter(Boolean).join(' ');
+    const cls = [i === open && g.kind === 'stay' ? 'line-start' : '', i === groups.length - 1 ? 'line-end' : ''].filter(Boolean).join(' ');
     body.push(stateRow(s, `s${i}`, cls));
   });
 

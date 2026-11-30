@@ -19,6 +19,7 @@ const GLOSSARY: [string, string][] = [
   ['Voyage', 'A movers\' itinerary: a chain of legs that opens and closes with a stay. A loop closes at its own opening stay; a one-way voyage may end in a flyby.'],
   ['Leg', 'One edge between two places: the stays at either end plus the burns and the transfer between them.'],
   ['Stay', 'Time at a place: loading, unloading, refuelling, coupling and leaving cars, or just waiting for a launch window.'],
+  ['Setup', 'Done once, before a voyage\'s first run, and never repeated: filling up from cold, coupling cars that stay on, loading for the first leg, moving locally to where the voyage opens. Stays and local moves only; bringing a train from another planet\'s system takes a separate voyage. Later runs of a loop skip it and start as the previous run left the train.'],
   ['Prep', 'The opening stay, before the official start of the voyage. Hover it to see how much is loading and how much is cycle wait for the launch window.'],
   ['Mission time', 'T+ days from departure, the end of the opening stay.'],
   ['Δv', 'Change in velocity, in km/s. Shown as own + external: what the movers burn with their own drives, plus (in green) what something outside the train provides, such as aerocapture now and assists later.'],

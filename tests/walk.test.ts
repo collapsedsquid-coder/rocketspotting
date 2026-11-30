@@ -159,7 +159,8 @@ describe('milestone 2: the L0 walk', () => {
     const g = starter();
     const r = checkPlan(g, new L0Model(g.world), iceHauler());
     // The loop starts as the previous run leaves it: landed on Luna with what was left from the LEO refuel.
-    expect(r.hardware.startFrom).toBe('previous run');
+    expect(r.hardware.startFrom).toBe('empty'); // the first run: set up at LEO, then down to Luna
+    expect(r.later!.hardware.startFrom).toBe('previous run');
     expect(r.status).toBe('blocked');
     expect(r.hardwareProblems.some(p => p.startsWith('llo-leo burn: short'))).toBe(true);
     const notes = r.stock.rows.flatMap(x => x.notes).join('; ').replace(/\u00a0/g, ' ');
@@ -170,7 +171,7 @@ describe('milestone 2: the L0 walk', () => {
 
   it('a loop starts as the previous run leaves it, so the bulk car comes home with water to unload', () => {
     const g = starter();
-    const r = walk(g, new L0Model(g.world), iceHauler(), 'stock');
+    const r = walk(g, new L0Model(g.world), iceHauler(), 'stock', 'later');
     expect(r.initial.massParts.find(p => p.label === 'water')?.contents?.water).toBeCloseTo(100, 3);
     expect(r.rows[0].notes.map(x => x.replace(/\u00a0/g, ' '))).toContain('unload 100 t water');
     expect(r.rows[0].bestCase ?? []).toEqual([]);
@@ -178,12 +179,11 @@ describe('milestone 2: the L0 walk', () => {
 
   it('an unload that finds less than it could reports the best case instead', () => {
     const g = starter();
-    const v = iceHauler();
-    v.assumed = { tanks: 'empty' }; // a first run from empty, not the steady loop
-    const r = walk(g, new L0Model(g.world), v, 'stock');
-    expect(r.startFrom).toBe('assumed');
-    expect(r.rows[0].bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t water']); // the bulk car arrives empty
-    expect(r.rows[0].notes.join()).not.toContain('water');
+    const r = walk(g, new L0Model(g.world), iceHauler(), 'stock'); // the first run, which starts empty
+    expect(r.startFrom).toBe('empty');
+    const open = r.rows.find(x => !x.setup)!;
+    expect(open.bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t water']); // the bulk car arrives empty
+    expect(open.notes.join()).not.toContain('water');
     expect(r.rows.at(-1)!.notes).toEqual([]);
   });
 

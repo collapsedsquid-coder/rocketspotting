@@ -227,6 +227,17 @@ export interface TransferMarker {
 
 export type LegPhase = StayPhase | TransferMarker;
 
+/** A hop along a local edge (an ascent, a landing, a move between orbits around one body). */
+export interface LocalPhase {
+  type: 'local';
+  edge: Id; // must be a local edge
+  variant: Id;
+  mode?: Id;
+}
+
+/** Setup phases: stays and locals only. Bringing a train from another system is a separate (deadhead) voyage. */
+export type SetupPhase = StayPhase | LocalPhase;
+
 export interface Leg {
   edge: Id;
   variant: Id;
@@ -251,6 +262,10 @@ export interface Voyage {
   // next run's opening stay.
   legs: Leg[];
   closing?: 'opening';
+  // Setup: done once, before the first run's opening stay, and never repeated: filling up from cold,
+  // coupling cars that stay on, loading for the first leg, moving locally to the opening stay's node.
+  // Later runs of a loop start as the previous run leaves them and skip it.
+  setup?: { phases: SetupPhase[]; notes?: string };
   // Drafts with no specific movers assigned: the assumed state before the opening stay.
   // The train starts empty unless said otherwise; with tanks 'full', tenders not listed in contents start full too.
   assumed?: { day?: Day; tanks?: 'full' | 'empty'; contents?: Record<number, Record<Id, number>> };

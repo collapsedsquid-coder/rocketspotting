@@ -52,6 +52,7 @@ function prepTip(r: { day: number; waitD?: number }, t0: number, v: Voyage): str
 
 // Column tips, kept together so they're easy to improve.
 const TIPS = {
+  setup: 'Setup: done once, before the first run, and never repeated. Stays and local moves only.',
   mission: 'Mission time: days after departure (T+), which is the end of the opening stay. Each row shows when its phase starts. The opening stay shows "prep"; hover it for how long it lasts and why.',
   phase: 'What happens: a stay at a node, a departure or arrival burn, a transit between bodies, or a local hop. The number in brackets is how long it lasts.',
   ends: 'When this phase ends on the first run: time from today (in years beyond two years), or the calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
@@ -80,6 +81,7 @@ export default function App() {
   }, [options]);
   const [selected, setSelected] = useState(0);
   const [view, setView] = useState<'stock' | 'hardware'>('stock');
+  const [run, setRun] = useState<'first' | 'later'>('first');
 
   const effective = useMemo(() => (dumps ? withHypotheticalDumps(game) : game), [game, dumps]);
   const issues = useMemo(() => validate(effective), [effective]);
@@ -185,7 +187,8 @@ export default function App() {
           {check && 'error' in check && <p className="bad">{check.error}</p>}
           {check && !('error' in check) && (() => {
             const v = voyages[selected];
-            const w = view === 'stock' ? check.stock : check.hardware;
+            const src = run === 'later' && check.later ? check.later : check;
+            const w = view === 'stock' ? src.stock : src.hardware;
             const badge = check.status === 'blocked' ? <span className="bad">blocked</span>
               : check.status === 'confirm' ? <span className="warn">{check.fuelWarnings.length ? 'will scrub' : 'cargo at risk'}: needs confirmation</span>
               : <span className="good">ready</span>;
@@ -206,10 +209,14 @@ export default function App() {
                 <label>Walk with <select value={view} onChange={e => setView(e.target.value as 'stock' | 'hardware')}>
                   <option value="stock">today's stock</option><option value="hardware">full stock (hardware check)</option>
                 </select></label>
+                {check.later && <label>Run <select value={run} onChange={e => setRun(e.target.value as 'first' | 'later')}>
+                  <option value="first">first run (with setup)</option><option value="later">later runs</option>
+                </select></label>}
               </div>
               {(() => {
                 const now = effective.snapshot.now_d;
-                const t0 = w.rows.find(r => r.kind !== 'stay')?.day ?? w.rows[0]?.day ?? now;
+                const t0 = w.rows.find(r => !r.setup && r.kind !== 'stay')?.day ?? w.rows[0]?.day ?? now;
+                const open = w.rows.findIndex(r => !r.setup); // the opening stay
                 const last = w.rows[w.rows.length - 1];
                 const finalStay = last ? (last.kind === 'stay' ? last.day : last.day + last.durationD) : t0;
                 const firstScrub = w.rows.findIndex(r => r.scrub);
@@ -236,14 +243,15 @@ export default function App() {
                       // above the closing row of a loop, or at the bottom of a one-way voyage.
                       const n = w.rows.length;
                       const lines = [
-                        k === 0 && r.kind === 'stay' && n > 1 ? 'line-start' : '',
+                        k === open && r.kind === 'stay' && n > open + 1 ? 'line-start' : '',
                         v.closing === 'opening' ? (k === n - 2 ? 'line-end' : '') : (k === n - 1 ? 'line-end' : ''),
                       ].filter(Boolean).join(' ');
-                      return <tr key={k} className={[r.kind, r.scrub ? 'scrub' : '', lines].filter(Boolean).join(' ')}>
-                      <td>{k === 0 && r.kind === 'stay' && w.rows.length > 1
+                      return <tr key={k} className={[r.kind, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', lines].filter(Boolean).join(' ')}>
+                      <td>{r.setup ? <Hint tip={TIPS.setup}>setup</Hint>
+                        : k === open && r.kind === 'stay' && w.rows.length > open + 1
                         ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
                         : missionTime(r.day, t0)}</td>
-                      <td>{r.label}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
+                      <td>{r.label.replace(/^setup /, '')}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
                       <td><Dv own={r.dvOwn} ext={r.dvExt} /></td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
                       <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} cats={r.massCats} /></ClickTip></td>

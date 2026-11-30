@@ -89,6 +89,12 @@ export const iceHauler = (): Voyage => voyage({
   repeatable: true,
   movers: ['liburna'],
   consist: ['tender_lh2_225', 'bulk_100', 'tender_xe_20', 'aeroshell'],
+  // First run only: the train is made up at LEO, fills up there and goes down to Luna on locals.
+  setup: { phases: [
+    { type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] },
+    { type: 'local', edge: 'leo-llo', variant: 'direct' },
+    { type: 'local', edge: 'llo-luna_surface', variant: 'landing' },
+  ] },
   legs: [
     { edge: 'luna_surface-llo', variant: 'ascent', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 3, ops: [
       { op: 'unload', car: 1, cargo: 'water', qty: 'all' },
