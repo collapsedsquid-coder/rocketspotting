@@ -18,7 +18,7 @@ export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'flyby' | '
 export type WalkMode = 'hardware' | 'stock';
 export type ProblemKind = 'hardware' | 'fuel' | 'cargo';
 
-/** One line of a mass breakdown: a mover (dry), its tanks, or a car with whatever is in it. */
+/** One line of a mass breakdown: a mover class (dry), a thing carried (with the payload itself in contents), or a car that carries nothing. */
 export interface MassPart { label: string; t: number; contents?: Record<Id, number> }
 
 export interface Problem { kind: ProblemKind; message: string }
@@ -135,22 +135,42 @@ class Stack {
     for (const tk of this.tanks) if (tk.mode === modeId) t += tk.amount;
     return t;
   }
-  /** Movers dry, each mover's tanks, and each car with its contents. */
+  /**
+   * What it takes to carry each thing: movers dry, then for each propellant or cargo the
+   * tonnes it costs to carry (contents plus the dry mass of the cars holding it; a mover's own
+   * tanks add only their contents). Cars that hold nothing (aeroshells, instrument pods) are
+   * listed by what they are. A car holding several kinds splits its dry mass by content.
+   */
   breakdown(): MassPart[] {
-    const parts: MassPart[] = [];
-    this.movers.forEach((m, i) => {
-      parts.push({ label: `${m.name}, dry`, t: r3(m.dry_t) });
-      const tanks: Record<Id, number> = {};
-      for (const t of this.tanks) if (t.mover === i && t.amount > 1e-9) tanks[t.propellant] = r3((tanks[t.propellant] ?? 0) + t.amount);
-      const sum = Object.values(tanks).reduce((a, b) => a + b, 0);
-      if (sum > 0) parts.push({ label: `${m.name} tanks`, t: r3(sum), contents: tanks });
-    });
-    this.cars.forEach((c, i) => {
-      const contents: Record<Id, number> = {};
-      for (const [k, q] of Object.entries(c.contents)) if (q > 1e-9) contents[k] = r3(q);
-      parts.push({ label: `car ${i}: ${c.type.id}`, t: r3(c.type.dry_t + this.cargoMass(c.contents)), contents });
-    });
-    return parts;
+    const order: string[] = [];
+    const parts = new Map<string, MassPart>();
+    const add = (key: string, label: string, t: number, cargo?: Id, q?: number) => {
+      let p = parts.get(key);
+      if (!p) { p = { label, t: 0 }; parts.set(key, p); order.push(key); }
+      p.t += t;
+      if (cargo !== undefined) p.contents = { ...p.contents, [cargo]: (p.contents?.[cargo] ?? 0) + (q ?? 0) };
+    };
+    const name = (id: Id) => this.catalog.cargo_types.find(c => c.id === id)?.abbr ?? id;
+    const counts = new Map<MoverClass, number>();
+    for (const m of this.movers) counts.set(m, (counts.get(m) ?? 0) + 1);
+    for (const [m, n] of counts) add(`mover:${m.id}`, n > 1 ? `${n} × ${m.name}` : m.name, m.dry_t * n);
+    for (const t of this.tanks) if (t.amount > 1e-9) add(`cargo:${t.propellant}`, name(t.propellant), t.amount, t.propellant, t.amount);
+    for (const c of this.cars) {
+      const items = Object.entries(c.contents).filter(([, q]) => q > 1e-9);
+      if (items.length) {
+        const total = items.reduce((a, [k, q]) => a + this.cargoMass({ [k]: q }), 0);
+        for (const [k, q] of items) {
+          const m = this.cargoMass({ [k]: q });
+          add(`cargo:${k}`, name(k), m + c.type.dry_t * (m / total), k, m); // contents in tonnes (crew converted)
+        }
+      } else if (c.type.kind === 'tender' && c.type.holds?.[0]) {
+        add(`cargo:${c.type.holds[0]}`, name(c.type.holds[0]), c.type.dry_t, c.type.holds[0], 0);
+      } else {
+        const what = (c.type.equipment?.[0] ?? (c.type.holds?.length ? `empty ${c.type.id}` : c.type.id)).replace(/_/g, ' ');
+        add(`car:${what}`, what, c.type.dry_t);
+      }
+    }
+    return order.map(k => { const p = parts.get(k)!; return { ...p, t: r3(p.t), contents: p.contents && Object.fromEntries(Object.entries(p.contents).map(([k2, q]) => [k2, r3(q)])) }; });
   }
   hasAeroshell() { return this.cars.some(c => c.type.kind === 'aeroshell') }
 }
