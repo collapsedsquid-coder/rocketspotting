@@ -236,7 +236,9 @@ export interface Leg {
 export interface Voyage {
   id: Id;
   notes?: string; // free text: what the voyage is for, reminders
-  status: 'draft' | 'active';
+  // draft: being planned. active: running. suspended: no new runs start; trains finish their current run and wait
+  // at the opening stay. halted: emergency stop; nothing departs again, and trains in transit stop at their next stay.
+  status: 'draft' | 'active' | 'suspended' | 'halted';
   priority?: number;
   repeatable?: boolean;
   movers: Id[]; // mover class ids
