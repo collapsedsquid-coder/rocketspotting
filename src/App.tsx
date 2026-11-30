@@ -12,6 +12,7 @@ import { OptionsMenu } from './ui/OptionsMenu';
 import { HelpMenu } from './ui/HelpMenu';
 import { VoyageNotes } from './ui/VoyageNotes';
 import { StatesView } from './ui/StatesView';
+import { Timeline } from './ui/Timeline';
 import { Atlas } from './ui/Atlas';
 import { GameCtx } from './ui/game';
 import { Linkify } from './ui/NodeLink';
@@ -88,6 +89,13 @@ export default function App() {
   const [selected, setSelected] = useState(0);
   const [view, setView] = useState<'stock' | 'hardware'>('stock');
   const [run, setRun] = useState<'first' | 'later'>('first');
+  // The phase picked on the timeline (a walk row index), highlighted in the view below.
+  const [picked, setPicked] = useState<number | undefined>();
+  useEffect(() => setPicked(undefined), [selected, run, view]);
+  const pick = (row: number) => {
+    setPicked(row);
+    requestAnimationFrame(() => document.querySelector(`[data-rows~="${row}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  };
 
   const effective = useMemo(() => (dumps ? withHypotheticalDumps(game) : game), [game, dumps]);
   const issues = useMemo(() => validate(effective), [effective]);
@@ -239,8 +247,9 @@ export default function App() {
                   <MoverLine voyage={v} catalog={effective.catalog} />
                   <p className="muted">Δv <Dv own={w.totals.dvOwn} ext={w.totals.dvExt} /> km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${fmtMass(q)} ${abbr(k)}`).join(' + ') || '0 t'}</p>
                   <p className="muted">Departs {both(t0)} · {last?.kind === 'escape' ? last.label.replace(/^escape/, 'escapes') : 'reaches its final stay'} {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way{last?.kind === 'escape' ? ' · one-way' : ''}</p>
+                  <Timeline rows={w.rows} selected={picked} onSelect={pick} />
                   {options.voyageView === 'states'
-                    ? <StatesView w={w} t0={t0} now={now} epoch={epoch} realMode={realMode} setRealMode={setRealMode} abbr={abbr} catalog={effective.catalog} />
+                    ? <StatesView w={w} t0={t0} now={now} epoch={epoch} realMode={realMode} setRealMode={setRealMode} abbr={abbr} catalog={effective.catalog} selected={picked} onSelect={setPicked} />
                     : <>
                   <table>
                     <thead><tr>
@@ -259,7 +268,7 @@ export default function App() {
                         k === open && n > open + 1 ? 'line-start' : '',
                         k === endRow - 1 ? 'line-end' : '',
                       ].filter(Boolean).join(' ');
-                      return <tr key={k} className={[r.kind, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', lines].filter(Boolean).join(' ')}>
+                      return <tr key={k} data-rows={` ${k} `} onClick={() => setPicked(k)} className={[r.kind, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', lines, k === picked ? 'selected' : ''].filter(Boolean).join(' ')}>
                       <td>{r.prep ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
                         : r.setup ? <Hint tip={TIPS.setup}>setup</Hint>
                         : missionTime(r.day, t0)}</td>

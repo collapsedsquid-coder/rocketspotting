@@ -53,9 +53,10 @@ const INITIAL_TIP: Record<WalkResult['startFrom'], string> = {
   assumed: 'The train before the setup, as the draft assumes it.',
 };
 
-export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, catalog }: {
+export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, catalog, selected, onSelect }: {
   w: WalkResult; t0: number; now: number; epoch?: string;
   realMode: RealMode; setRealMode: (m: RealMode) => void; abbr: (id: string) => string; catalog: Game['catalog'];
+  selected?: number; onSelect?: (row: number) => void; // a walk row index, shared with the timeline
 }) {
   const groups = groupRows(w.rows);
   const open = groups.findIndex(g => g.rows[0].prep); // the stay before the first departure
@@ -98,7 +99,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     return { day: r.day + r.durationD, mass: r.massAfter, parts: r.massParts, cats: r.massCats, consist: r.consist, left: r.propLeft, ...(r.setup && !r.prep ? { label: 'setup' } : {}) };
   };
   const stateRow = (s: StateRow, key: string, cls: string) => (
-    <tr key={key} className={`state ${cls}`}>
+    <tr key={key} className={`state ${cls}`.trim()}>
       <td>{s.label ?? missionTime(s.day, t0)}</td>
       <td>{firstScrubDay !== undefined && s.day > firstScrubDay ? '≥ ' : ''}{realTime(s.day, realMode, now, epoch)}</td>
       <td><ClickTip label={fmtMass(s.mass)}><MassBreakdown parts={s.parts} cats={s.cats} /></ClickTip></td>
@@ -115,10 +116,14 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
   const endAt = (() => { const k = groups.findIndex(g => g.rows[0].closing || g.kind === 'escape'); return k === -1 ? groups.length : k; })();
   groups.forEach((g, i) => {
     const scrub = g.rows.some(r => r.scrub);
-    body.push(<tr key={`p${i}`} className={`phase${scrub ? ' scrub' : ''}`}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+    // A phase line stands for all its walk rows (a crossing: departure, transit, arrival), so the
+    // timeline can find it from any of them.
+    const idx = g.rows.map(r => w.rows.indexOf(r));
+    const sel = selected !== undefined && idx.includes(selected) ? ' selected' : '';
+    body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase${scrub ? ' scrub' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
     if (g.kind === 'escape') return; // gone: no state after it
     // Green line: the official start, the end of the prep stay.
-    const cls = [i === open && g.kind === 'stay' ? 'line-start' : '', i === endAt - 1 ? 'line-end' : ''].filter(Boolean).join(' ');
+    const cls = [i === open && g.kind === 'stay' ? 'line-start' : '', i === endAt - 1 ? 'line-end' : '', sel.trim()].filter(Boolean).join(' ');
     body.push(stateRow(after(g), `s${i}`, cls));
   });
 
