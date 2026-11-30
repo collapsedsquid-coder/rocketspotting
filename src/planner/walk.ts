@@ -25,7 +25,7 @@ export interface Row {
   label: string;
   day: number; // day the phase starts
   durationD: number;
-  waitD?: number; // days waited for a launch window before this phase
+  waitD?: number; // days waited for a launch window: on a stay, the part of it spent waiting; on a departure, the wait before it
   dvOwn: number;
   dvExt: number;
   propUsed: number; // total, all propellants
@@ -333,6 +333,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       const prev = rows[rows.length - 1];
       if (wait > 0 && prev?.kind === 'stay') {
         prev.durationD += wait;
+        prev.waitD = (prev.waitD ?? 0) + wait;
         prev.notes.push(`incl. ${wait.toLocaleString('en-US')} d waiting for the window`);
       }
       const lowMode = modeObj && (modeObj.kind === 'ion' || modeObj.kind === 'sail');

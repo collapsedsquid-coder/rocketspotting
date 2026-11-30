@@ -9,3 +9,8 @@ export function Th({ children, tip }: { children: ReactNode; tip: string }) {
     </th>
   );
 }
+
+/** Inline text with a hover/focus tip, e.g. "prep" in the mission-time column. */
+export function Hint({ children, tip }: { children: ReactNode; tip: string }) {
+  return <span className="hint" tabIndex={0} aria-label={tip}>{children}<span className="bubble">{tip}</span></span>;
+}

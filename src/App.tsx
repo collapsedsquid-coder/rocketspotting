@@ -6,7 +6,7 @@ import { L0Model } from './model/l0';
 import { checkPlan } from './planner/walk';
 import { demoVoyages, withHypotheticalDumps } from './demo';
 import { fmtMass } from './format';
-import { Th } from './ui/Th';
+import { Hint, Th } from './ui/Th';
 import { OptionsMenu } from './ui/OptionsMenu';
 import { applyTheme, loadOptions, saveOptions, type Options } from './ui/options';
 import { calendarDate, days, fromToday, missionTime, realTime, type RealMode } from './ui/time';
@@ -33,6 +33,19 @@ function MoverLine({ voyage, catalog }: { voyage: Voyage; catalog: Game['catalog
   })}</p>;
 }
 
+/** Tip for the opening stay: how long it lasts before departure, and how much of that is waiting. */
+function prepTip(r: { day: number; waitD?: number }, t0: number, v: Voyage): string {
+  const total = t0 - r.day;
+  const wait = r.waitD ?? 0;
+  const work = total - wait;
+  let tip = `Opening stay: ${days(total)} before departure. `;
+  tip += wait > 0
+    ? `${days(work)} of loading and preparation, then ${days(wait)} of cycle wait for the next launch window.`
+    : 'All of it is loading and preparation, with no wait for a launch window.';
+  if (v.closing === 'opening') tip += ' This stay is also where the voyage ends and the next run begins, so on later runs the cycle wait depends on when the train gets back.';
+  return tip;
+}
+
 /** Mass by propellant, one line each: "64.9 t LH2", "12 kg H2/O2". */
 function Tonnes({ by, abbr }: { by: Record<string, number>; abbr: (id: string) => string }) {
   const entries = Object.entries(by);
@@ -42,7 +55,7 @@ function Tonnes({ by, abbr }: { by: Record<string, number>; abbr: (id: string) =
 
 // Column tips, kept together so they're easy to improve.
 const TIPS = {
-  mission: 'Mission time: days before (T−) or after (T+) departure, which is the end of the opening stay. Each row shows when its phase starts.',
+  mission: 'Mission time: days after departure (T+), which is the end of the opening stay. Each row shows when its phase starts. The opening stay shows "prep"; hover it for how long it lasts and why.',
   phase: 'What happens: a stay at a node, a departure or arrival burn, a transit between bodies, or a local hop. The number in brackets is how long it lasts.',
   ends: 'When this phase ends on the first run: days from today, or the calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
   dvOwn: 'Change in velocity the movers make with their own drive, in km/s.',
@@ -196,7 +209,9 @@ export default function App() {
                       <Th tip={TIPS.left}>Prop left</Th><Th tip={TIPS.notes}>Notes</Th>
                     </tr></thead>
                     <tbody>{w.rows.map((r, k) => <tr key={k} className={r.kind + (r.scrub ? ' scrub' : '')}>
-                      <td>{missionTime(r.day, t0)}</td>
+                      <td>{k === 0 && r.kind === 'stay' && w.rows.length > 1
+                        ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
+                        : missionTime(r.day, t0)}</td>
                       <td>{r.label}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
                       <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
