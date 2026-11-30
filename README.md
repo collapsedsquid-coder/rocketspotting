@@ -14,6 +14,8 @@ npm test         # runs the tests: starter validates, worked examples match the 
 npm run dev      # starts the app; open the address it prints (usually http://localhost:5173)
 ```
 
+Shortcuts: on Windows, double-click `setup.bat` once, then `launcher.bat` to start the app and open it in your browser. On macOS or Linux, run `./setup.sh` once, then `./launcher.sh`.
+
 `npm run build` makes a static site in `dist/` that you can host anywhere (GitHub Pages later).
 
 ## What's here
