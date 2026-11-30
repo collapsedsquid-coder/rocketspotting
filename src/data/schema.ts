@@ -110,6 +110,12 @@ export interface Position {
 
 export interface Body {
   id: Id;
+  name?: string; // display name; default: the id, capitalised
+  kind?: 'star' | 'planet' | 'moon' | 'asteroid' | 'dwarf_planet' | 'comet';
+  // The Atlas groups bodies for the player: by default a planet with its moons (the Jupiter system);
+  // `group` puts a body in a named group of the world's `groups` instead (an asteroid field).
+  group?: Id;
+  tags?: string[]; // for filtering later: 'major', 'metallic', ...
   parent: Id | null;
   atmosphere?: boolean;
   position?: Position;
@@ -121,6 +127,7 @@ export type NodeKind = 'surface' | 'orbit' | 'lpoint' | 'asteroid' | 'atmosphere
 
 export interface WorldNode {
   id: Id;
+  name?: string; // display name; default: from the id
   body: Id;
   kind: NodeKind;
   hypothetical?: boolean;
@@ -184,6 +191,7 @@ export interface World extends FileHeader {
   epoch?: string;
   // Transit corrections at accuracy 1: base_kms + per_year_kms × years in transit.
   corrections?: { base_kms: number; per_year_kms: number };
+  groups?: { id: Id; name: string; note?: string }[]; // player-facing groupings for the Atlas, beyond planetary systems
   bodies: Body[];
   nodes: WorldNode[];
   edges: Edge[];

@@ -12,6 +12,10 @@ import { OptionsMenu } from './ui/OptionsMenu';
 import { HelpMenu } from './ui/HelpMenu';
 import { VoyageNotes } from './ui/VoyageNotes';
 import { StatesView } from './ui/StatesView';
+import { Atlas } from './ui/Atlas';
+import { GameCtx } from './ui/game';
+import { Linkify } from './ui/NodeLink';
+import { href, useRoute } from './ui/route';
 import { applyTheme, loadOptions, saveOptions, type Options } from './ui/options';
 import { calendarDate, days, fromToday, missionTime, realTime, type RealMode } from './ui/time';
 import catalog from '../scenarios/starter/catalog.json';
@@ -65,6 +69,8 @@ const TIPS = {
 };
 
 export default function App() {
+  const route = useRoute();
+  const screen = route[0] === 'atlas' ? 'atlas' : 'planner';
   const [game, setGame] = useState<Game>(STARTER);
   const [loadMsg, setLoadMsg] = useState<string>('Starter scenario loaded.');
   const [dumps, setDumps] = useState(true);
@@ -153,11 +159,16 @@ export default function App() {
   const epoch = effective.world.epoch;
 
   return (
+    <GameCtx.Provider value={effective}>
     <main>
       <header>
         <div>
           <h1>Rocketspotting</h1>
           <p className="sub">Milestones 1–2: data layer and level-0 voyage walk</p>
+          <nav className="tabs">
+            <a href={href()} className={screen === 'planner' ? 'sel' : ''}>Planner</a>
+            <a href={href('atlas')} className={screen === 'atlas' ? 'sel' : ''}>Atlas</a>
+          </nav>
         </div>
         <div className="header-buttons">
           <HelpMenu catalog={effective.catalog} />
@@ -173,6 +184,7 @@ export default function App() {
       </section>
       <p className="msg">{loadMsg}</p>
 
+      {screen === 'atlas' ? <Atlas route={route.slice(1)} /> : <>
       <section>
         <h2>Validation <span className={errors.length ? 'bad' : 'good'}>{errors.length} errors</span> <span className="muted">{warnings.length} warnings</span></h2>
         {issues.length > 0 && <ul className="issues">{issues.map((i, k) => <li key={k} className={i.level}><code>{i.where}</code> {i.message}</li>)}</ul>}
@@ -195,10 +207,10 @@ export default function App() {
             return <>
               <h2>{v.id} {badge} {check.hypotheticals.length > 0 && <span className="warn">· draft only (hypotheticals)</span>} <span className="muted">· {v.status}</span></h2>
               <VoyageNotes notes={v.notes} onSave={text => saveNotes(v, text)} />
-              {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error">{p}</li>)}</ul></>}
-              {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning">{p}</li>)}</ul></>}
-              {check.lossWarnings.length > 0 && <><h3>Cargo at risk</h3><ul className="issues">{check.lossWarnings.map((p, k) => <li key={k} className="warning">{p}</li>)}</ul></>}
-              {check.cargoNotes.length > 0 && <><h3>Less cargo than asked</h3><ul className="issues">{check.cargoNotes.map((p, k) => <li key={k} className="note">{p}</li>)}</ul></>}
+              {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error"><Linkify text={p} /></li>)}</ul></>}
+              {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
+              {check.lossWarnings.length > 0 && <><h3>Cargo at risk</h3><ul className="issues">{check.lossWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
+              {check.cargoNotes.length > 0 && <><h3>Less cargo than asked</h3><ul className="issues">{check.cargoNotes.map((p, k) => <li key={k} className="note"><Linkify text={p} /></li>)}</ul></>}
               {check.hypotheticals.length > 0 && <p className="warn">Hypothetical: {check.hypotheticals.join('; ')}</p>}
               <div className="bar">
                 <button onClick={() => store(v, 'draft')}>Save as draft</button>
@@ -251,14 +263,14 @@ export default function App() {
                       <td>{r.prep ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
                         : r.setup ? <Hint tip={TIPS.setup}>setup</Hint>
                         : missionTime(r.day, t0)}</td>
-                      <td>{r.label.replace(/^setup /, '')}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
+                      <td><Linkify text={r.label.replace(/^setup /, '')} />{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
                       <td><Dv own={r.dvOwn} ext={r.dvExt} /></td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
                       {r.kind === 'escape' ? <><td /><td /><td /></> /* gone: no manifest after the escape */ : <>
                       <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} cats={r.massCats} /></ClickTip></td>
                       <td><Consist cars={r.consist} catalog={effective.catalog} /></td>
                       <td><Tonnes by={r.propLeft} abbr={abbr} /></td></>}
-                      <td>{r.bestCase && <span className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>}{r.bestCase && r.notes.length ? '; ' : ''}{r.notes.join('; ')}</td>
+                      <td>{r.bestCase && <span className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>}{r.bestCase && r.notes.length ? '; ' : ''}<Linkify text={r.notes.join('; ')} /></td>
                     </tr>;
                     })}</tbody>
                   </table>
@@ -269,6 +281,8 @@ export default function App() {
           })()}
         </div>
       </section>
+      </>}
     </main>
+    </GameCtx.Provider>
   );
 }

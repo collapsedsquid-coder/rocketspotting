@@ -3,6 +3,7 @@ import type { Row, WalkResult } from '../planner/walk';
 import { fmtMass } from '../format';
 import { Consist, Dv, MassBreakdown, Tonnes } from './cells';
 import { ClickTip, Hint, Th } from './Th';
+import { Linkify, NodeLink } from './NodeLink';
 import { days, missionTime, realTime, type RealMode } from './time';
 
 // The phases-and-states view: phases are lines of text (what happens, how long, what it costs);
@@ -67,26 +68,26 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     if (g.kind === 'stay') {
       const r = g.rows[0];
       const node = r.label.replace(/^(setup )?stay /, '');
-      bits.push(<PhaseType key="t">{r.prep ? 'Prep' : r.setup ? 'Setup' : 'Stay'}</PhaseType>, <strong key="h">{node}</strong>, ` · ${days(r.durationD)}`);
+      bits.push(<PhaseType key="t">{r.prep ? 'Prep' : r.setup ? 'Setup' : 'Stay'}</PhaseType>, <strong key="h"><NodeLink id={node} /></strong>, ` · ${days(r.durationD)}`);
       if (r.bestCase?.length) bits.push(' · ', <span key="b" className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>);
-      { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(` · ${n.join('; ')}`); }
+      { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(' · ', <Linkify key="n" text={n.join('; ')} />); }
     } else if (g.kind === 'local') {
       const r = g.rows[0];
-      bits.push(<PhaseType key="t">{r.setup ? 'Setup local' : 'Local'}</PhaseType>, <strong key="h">{r.label}</strong>, r.variant ? ` (${r.variant})` : '', ` · ${days(r.durationD)} · Δv `, <Dv key="dv" own={r.dvOwn} ext={r.dvExt} />);
+      bits.push(<PhaseType key="t">{r.setup ? 'Setup local' : 'Local'}</PhaseType>, <strong key="h"><Linkify text={r.label} /></strong>, r.variant ? ` (${r.variant})` : '', ` · ${days(r.durationD)} · Δv `, <Dv key="dv" own={r.dvOwn} ext={r.dvExt} />);
       if (spent(r)) bits.push(` · ${spent(r)}`);
-      { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(` · ${n.join('; ')}`); }
+      { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(' · ', <Linkify key="n" text={n.join('; ')} />); }
     } else if (g.kind === 'escape') {
       bits.push(<PhaseType key="t">Escape</PhaseType>, <strong key="h">{g.rows[0].label.replace(/^escape /, '')}</strong>, <span key="f" className="flyby-text"> · one-way flyby: the train is gone and the voyage ends here</span>);
     } else {
       const dep = g.rows.find(r => r.kind === 'departure');
       const tr = g.rows.find(r => r.kind === 'transit');
       const end = g.rows.find(r => r.kind === 'arrival');
-      bits.push(<PhaseType key="t">Transit</PhaseType>, <strong key="h">{tr?.label ?? ''}</strong>, tr?.variant && tr.variant !== 'hohmann' ? ` (${tr.variant})` : '', ` · ${days(tr?.durationD ?? 0)}`);
+      bits.push(<PhaseType key="t">Transit</PhaseType>, <strong key="h"><Linkify text={tr?.label ?? ''} /></strong>, tr?.variant && tr.variant !== 'hohmann' ? ` (${tr.variant})` : '', ` · ${days(tr?.durationD ?? 0)}`);
       if (dep) bits.push(' · leave: Δv ', <Dv key="d" own={dep.dvOwn} ext={dep.dvExt} />, spent(dep) ? `, ${spent(dep)}` : '');
       if (tr && (tr.dvOwn || spent(tr))) bits.push(' · corrections: Δv ', <Dv key="c" own={tr.dvOwn} ext={0} />, spent(tr) ? `, ${spent(tr)}` : '');
       if (end) bits.push(' · arrive: Δv ', <Dv key="a" own={end.dvOwn} ext={end.dvExt} />, spent(end) ? `, ${spent(end)}` : '');
       const extra = notesOf(g.rows).filter(n => !n.startsWith('one-way') && !n.startsWith('scrub'));
-      if (extra.length) bits.push(` · ${extra.join('; ')}`);
+      if (extra.length) bits.push(' · ', <Linkify key="n" text={extra.join('; ')} />);
     }
     return bits;
   };
