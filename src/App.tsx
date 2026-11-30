@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Game, Voyage } from './data/schema';
 import { applyFiles, isComplete, parseFile, toBundle, LoadError } from './data/load';
 import { validate } from './data/validate';
@@ -6,6 +6,8 @@ import { L0Model } from './model/l0';
 import { checkPlan } from './planner/walk';
 import { demoVoyages, withHypotheticalDumps } from './demo';
 import { Th } from './ui/Th';
+import { OptionsMenu } from './ui/OptionsMenu';
+import { applyTheme, loadOptions, saveOptions, type Options } from './ui/options';
 import { calendarDate, days, fromToday, missionTime, realTime, type RealMode } from './ui/time';
 import catalog from '../scenarios/starter/catalog.json';
 import world from '../scenarios/starter/world.json';
@@ -55,6 +57,16 @@ export default function App() {
   const [loadMsg, setLoadMsg] = useState<string>('Starter scenario loaded.');
   const [dumps, setDumps] = useState(true);
   const [realMode, setRealMode] = useState<RealMode>('today');
+  const [options, setOptions] = useState<Options>(loadOptions);
+  useEffect(() => {
+    applyTheme(options.theme);
+    saveOptions(options);
+    if (options.theme !== 'system') return;
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const follow = () => applyTheme('system');
+    mq?.addEventListener('change', follow);
+    return () => mq?.removeEventListener('change', follow);
+  }, [options]);
   const [selected, setSelected] = useState(0);
   const [view, setView] = useState<'stock' | 'hardware'>('stock');
 
@@ -115,8 +127,11 @@ export default function App() {
   return (
     <main>
       <header>
-        <h1>Rocketspotting</h1>
-        <p className="sub">Milestones 1–2: data layer and level-0 voyage walk</p>
+        <div>
+          <h1>Rocketspotting</h1>
+          <p className="sub">Milestones 1–2: data layer and level-0 voyage walk</p>
+        </div>
+        <OptionsMenu options={options} onChange={setOptions} />
       </header>
 
       <section className="bar">
