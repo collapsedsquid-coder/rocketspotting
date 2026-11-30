@@ -77,7 +77,7 @@ function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }
   const groups = new Map<string, number>();
   for (const id of cars) { const g = carGroup(kind(id)); groups.set(g, (groups.get(g) ?? 0) + 1); }
   const order = ['tender', 'cargo', 'crew', 'module'].filter(g => groups.has(g));
-  const summary = order.map(g => { const n = groups.get(g)!; return `${n} ${GROUP_WORDS[g][n === 1 ? 0 : 1]}`; }).join(' · ');
+  const summary = order.map(g => { const n = groups.get(g)!; return `${n}\u00a0${GROUP_WORDS[g][n === 1 ? 0 : 1]}`; }).join(' · '); // non-breaking space: "1 module" never splits
   const types = new Map<string, number>();
   for (const id of cars) types.set(id, (types.get(id) ?? 0) + 1);
   return <ClickTip label={summary}>
@@ -91,7 +91,7 @@ function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }
 function Tonnes({ by, abbr }: { by: Record<string, number>; abbr: (id: string) => string }) {
   const entries = Object.entries(by);
   if (entries.length === 0) return null;
-  return <>{entries.map(([k, q]) => <div key={k}>{fmtMass(q)} {abbr(k)}</div>)}</>;
+  return <>{entries.map(([k, q]) => <div key={k}>{fmtMass(q)}{'\u00a0'}{abbr(k)}</div>)}</>;
 }
 
 // Column tips, kept together so they're easy to improve.

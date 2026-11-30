@@ -3,10 +3,14 @@ import { checkPlan } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
 import { structureProblems } from '../src/data/voyage';
 import { validate } from '../src/data/validate';
-import { fmtMass } from '../src/format';
-import { fromToday } from '../src/ui/time';
+import { fmtMass as fmtMassNb } from '../src/format';
+import { fromToday as fromTodayNb } from '../src/ui/time';
+const sp = (s: string) => s.replace(/\u00a0/g, ' ');
+const fromToday = (d: number, n: number) => sp(fromTodayNb(d, n));
 import { jupiterProbe } from '../src/demo';
 import { starter } from './helpers';
+
+const fmtMass = (t: number) => fmtMassNb(t).replace(/\u00a0/g, ' ');
 
 describe('small movers and one-way flybys', () => {
   it('formats masses below a tonne in kilograms', () => {

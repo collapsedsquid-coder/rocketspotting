@@ -15,7 +15,7 @@ export function missionTime(day: number, t0: number): string {
 export function fromToday(day: number, now: number): string {
   const rel = day - now;
   if (rel === 0) return 'today';
-  const amount = Math.abs(rel) > 730 ? `${(Math.abs(rel) / 365.25).toFixed(1)} y` : `${n(rel)} d`;
+  const amount = Math.abs(rel) > 730 ? `${(Math.abs(rel) / 365.25).toFixed(1)}\u00a0y` : `${n(rel)}\u00a0d`;
   return rel > 0 ? `in ${amount}` : `${amount} ago`;
 }
 
@@ -28,4 +28,4 @@ export function realTime(day: number, mode: RealMode, now: number, epoch: string
   return mode === 'today' ? fromToday(day, now) : calendarDate(day, epoch);
 }
 
-export const days = (d: number) => `${n(d)} d`;
+export const days = (d: number) => `${n(d)}\u00a0d`;
