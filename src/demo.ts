@@ -247,6 +247,33 @@ export const heronDelivery = (): Voyage => voyage({
   ],
 });
 
+/**
+ * Metals for the Europa drilling request, hauled straight from Callisto L2 to the Europa surface by
+ * a Heron, landing under its own power. Kept as a blocked draft on purpose: the round trip is
+ * 5.5 km/s each way, a mass ratio of about 12 on hydrolox, and a fuelled Heron has about 4.3.
+ */
+export const heronMetalsToEuropa = (): Voyage => voyage({
+  id: 'heron_metals_europa',
+  operation: 'Operation Laelaps',
+  notes: 'Metals for the Europa drilling request, hauled from Callisto L2 straight down to the Europa surface by a Heron landing under its own power, then back up for the next load. Kept as an example of a plan the hardware check blocks: 5.5 km/s each way is a mass ratio of about 12 on hydrolox, and even a fuelled Heron with nothing attached has about 4.3. Alternatives: the Heron as a lander between Europa orbit and the surface, supplied by a Liburna; hydrolox made on Europa; or lithobraking cargo, later. Needs a Heron at Callisto L2 to activate (heron_delivery takes one there).',
+  repeatable: true,
+  movers: ['heron'],
+  setup: { phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [
+    couple('tender_hx_40', 'hx'),
+    couple('bulk_100', 'bulk'),
+    { op: 'refuel' },
+    { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 },
+  ] }] },
+  legs: [
+    { edge: 'callisto_l2-europa_surface', variant: 'transfer_landing', phases: [
+      { type: 'stay', node: 'europa_surface', duration_d: 2, ops: [{ op: 'deliver', car: 'bulk', request: 'europa_drilling', cargo: 'metals', qty: 'all' }] },
+    ] },
+    { edge: 'europa_surface-callisto_l2', variant: 'ascent_transfer', phases: [
+      { type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [{ op: 'refuel' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 }] },
+    ] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It comes up 9.3 t short, so the hardware check blocks it."),
   moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -258,6 +285,7 @@ export const demoVoyages = (): Voyage[] => [
   tugDelivery(),
   heronDelivery(),
   europaCrewRotation(),
+  heronMetalsToEuropa(),
 ];
 
 /** Hypothetical fuel dumps at Iapetus and Venus orbit, as in the deuterium voyage overviews. */

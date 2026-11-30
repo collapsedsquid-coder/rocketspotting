@@ -250,3 +250,16 @@ describe('mass by role', () => {
     }
   });
 });
+
+describe('a Heron hauling metals straight from Callisto L2 to the Europa surface', () => {
+  it('is blocked: 5.5 km/s each way is beyond a hydrolox tug', async () => {
+    const { heronMetalsToEuropa } = await import('../src/demo');
+    const g = starter();
+    const r = checkPlan(g, new L0Model(g.world), heronMetalsToEuropa());
+    expect(r.structure).toEqual([]);
+    expect(r.status).toBe('blocked');
+    expect(r.hardwareProblems[0]).toMatch(/^callisto_l2-europa_surface burn: short by/);
+    expect(r.cargoNotes.join()).toContain('metals'); // Callisto L2 has no metals in store today
+    expect(r.hardware.rows.find(x => x.label === 'stay europa_surface')!.notes.join()).toContain('deliver to europa_drilling');
+  });
+});
