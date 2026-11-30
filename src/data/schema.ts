@@ -27,7 +27,7 @@ export interface CargoType {
 export interface CarType {
   id: Id;
   name?: string; // display name, e.g. "100 t bulk"; the id is shown if missing
-  kind: string; // tender, tank, cargo, parcel, crew, aeroshell, module
+  kind: string; // tender, microtender, tank, cargo, parcel, crew, aeroshell, module
   dry_t: number;
   capacity_t?: number;
   capacity_persons?: number;
@@ -280,3 +280,6 @@ export interface Game {
 }
 
 export const SCHEMA_VERSION = '0.1';
+
+/** Tenders feed the movers' engines. A microtender is a small probe-scale tender that works the same way. */
+export const isTender = (kind: string) => kind === 'tender' || kind === 'microtender';

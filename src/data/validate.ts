@@ -1,4 +1,5 @@
 import type { Game, Id } from './schema';
+import { isTender } from './schema';
 import { structureProblems } from './voyage';
 
 // Checks that every reference in a game resolves, plus a few structural rules
@@ -51,7 +52,7 @@ export function validate(g: Game): Issue[] {
   const holdable = (h: Id) => cargo.has(h) || classes.has(h) || h in groups;
   for (const ct of c.car_types) {
     for (const h of ct.holds ?? []) if (!holdable(h)) err(`catalog.car_types[${ct.id}].holds`, `"${h}" is not a cargo id, class or group`);
-    if (ct.kind === 'tender' && (ct.holds?.length ?? 0) !== 1)
+    if (isTender(ct.kind) && (ct.holds?.length ?? 0) !== 1)
       err(`catalog.car_types[${ct.id}].holds`, 'a tender must hold exactly one propellant');
     for (const e of ct.equipment ?? []) if (!facilities.has(e)) err(`catalog.car_types[${ct.id}].equipment`, `unknown facility type "${e}"`);
   }

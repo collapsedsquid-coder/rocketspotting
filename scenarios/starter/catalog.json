@@ -26,7 +26,7 @@
     {"id": "tender_lh2_225", "name": "225 t LH2 tender", "kind": "tender", "dry_t": 15, "capacity_t": 225, "holds": ["lh2"]},
     {"id": "tender_xe_20", "name": "20 t Xe tender", "kind": "tender", "dry_t": 2, "capacity_t": 20, "holds": ["xenon"]},
     {"id": "tender_mx_40", "name": "40 t methalox tender", "kind": "tender", "dry_t": 3, "capacity_t": 40, "holds": ["methalox"]},
-    {"id": "tender_hx_small", "name": "850 kg hydrolox tender", "kind": "tender", "dry_t": 0.07, "capacity_t": 0.85, "holds": ["hydrolox"]},
+    {"id": "tender_hx_small", "name": "850 kg hydrolox microtender", "kind": "microtender", "dry_t": 0.07, "capacity_t": 0.85, "holds": ["hydrolox"]},
     {"id": "trd_pod", "name": "radiation detector pod", "kind": "module", "dry_t": 0.025, "equipment": ["trapped_radiation_detector"]},
     {"id": "cryo_tank_40", "name": "40 t cryo tank", "kind": "tank", "dry_t": 3, "capacity_t": 40, "holds": ["cryogenic"]},
     {"id": "bulk_100", "name": "100 t bulk", "kind": "cargo", "dry_t": 8, "capacity_t": 100, "holds": ["bulk", "special"]},
