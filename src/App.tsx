@@ -93,10 +93,10 @@ function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }
   </ClickTip>;
 }
 
-/** Δv as "own + free", the free part in green; blank when both are zero. */
+/** Δv as "own + external", the external part in green; blank when both are zero. */
 function Dv({ own, ext }: { own: number; ext: number }) {
   if (!own && !ext) return null;
-  return <span className="dv">{own || 0}{ext ? <> + <span className="free">{ext}</span></> : null}</span>;
+  return <span className="dv">{own || 0}{ext ? <> + <span className="ext">{ext}</span></> : null}</span>;
 }
 
 /** Mass by propellant, one line each: "64.9 t LH2", "12 kg H2/O2". */
@@ -111,7 +111,7 @@ const TIPS = {
   mission: 'Mission time: days after departure (T+), which is the end of the opening stay. Each row shows when its phase starts. The opening stay shows "prep"; hover it for how long it lasts and why.',
   phase: 'What happens: a stay at a node, a departure or arrival burn, a transit between bodies, or a local hop. The number in brackets is how long it lasts.',
   ends: 'When this phase ends on the first run: time from today (in years beyond two years), or the calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
-  dv: 'Change in velocity, in km/s: what the movers burn with their own drives, plus (in green) any given for free by something else, such as aerocapture now and assists later.',
+  dv: 'Change in velocity, in km/s: what the movers burn with their own drives, plus (in green) any provided externally, by something outside the train: aerocapture now, assists later.',
   prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',
   mass: 'Everything moving together after this phase. Click a value for the breakdown: the movers dry, then what it takes to carry each propellant and cargo (cars included), with the payload itself in brackets.',
   consist: 'The cars in the train after this phase, by group: tenders (whether they feed this voyage or ride as cargo), freight (cargo cars), sleepers (crew cars), cradles (each carrying a small mover such as a rockhopper), carried movers, enablers (cars that help the voyage itself, such as aeroshells) and modules (cars for the voyage\'s task, such as instrument pods). Click for the individual cars.',

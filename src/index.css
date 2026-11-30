@@ -96,4 +96,4 @@ table.breakdown td.muted, table.breakdown .muted { color: var(--muted); }
 .help .entry ul { padding-left: 18px; }
 .help .note-text { color: var(--text-2); font-style: italic; }
 .help table.cars { background: none; font-size: 13px; }
-.dv { white-space: nowrap; } .dv .free { color: var(--good); }
+.dv { white-space: nowrap; } .dv .ext { color: var(--good); }

@@ -21,7 +21,7 @@ const GLOSSARY: [string, string][] = [
   ['Stay', 'Time at a place: loading, unloading, refuelling, coupling and leaving cars, or just waiting for a launch window.'],
   ['Prep', 'The opening stay, before the official start of the voyage. Hover it to see how much is loading and how much is cycle wait for the launch window.'],
   ['Mission time', 'T+ days from departure, the end of the opening stay.'],
-  ['Δv', 'Change in velocity, in km/s: what a burn costs. "Own" is what the movers burn; "ext" is given free, by aerocapture for now.'],
+  ['Δv', 'Change in velocity, in km/s. Shown as own + external: what the movers burn with their own drives, plus (in green) what something outside the train provides, such as aerocapture now and assists later.'],
   ['Aerocapture', 'Braking in a planet\'s atmosphere behind an aeroshell instead of with the engines.'],
   ['Corrections', 'Small course-correction burns on every interplanetary transit. They cost less with a more accurate drive.'],
   ['Accuracy', 'How precisely a drive can be steered. Lower-thrust drives are usually more accurate; corrections are divided by it.'],
