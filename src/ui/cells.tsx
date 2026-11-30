@@ -21,7 +21,7 @@ export function MassBar({ cats }: { cats: MassCats }) {
   const pct = (t: number) => `${Math.round((t / total) * 100)}%`;
   return <div className="massbar">
     <div className="bar-track" role="img" aria-label={parts.map(([k, n]) => `${n} ${fmtMass(cats[k])} (${pct(cats[k])})`).join(', ')}>
-      {parts.map(([k, n]) => <span key={k} className={`seg cat-${k}`} style={{ flexGrow: cats[k] }} title={`${n}: ${fmtMass(cats[k])} (${pct(cats[k])})`} />)}
+      {parts.map(([k, n]) => <span key={k} className={`seg cat-${k}`} style={{ flexGrow: cats[k] / total }} title={`${n}: ${fmtMass(cats[k])} (${pct(cats[k])})`} />)}
     </div>
     <ul className="bar-legend">
       {parts.map(([k, n]) => <li key={k}><span className={`swatch cat-${k}`} />{n} <span className="muted">{fmtMass(cats[k])} · {pct(cats[k])}</span></li>)}
