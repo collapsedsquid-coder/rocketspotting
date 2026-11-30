@@ -64,18 +64,19 @@ export class L0Model implements PhysicsModel {
     const slope = w ? off * w.dv_slope_kms_per_d : 0;
     const thrust = v.thrust === 'low' ? 'low' : 'high';
     if (e.kind === 'local') {
-      return { kind: 'local', departureKms: (v.dv_kms ?? 0) + slope, transitKms: 0, arrivalKms: 0, aerocaptureKms: 0, tripDays: v.time_d, departDay: depart, offOptimumDays: off, thrust };
+      return { kind: 'local', departureKms: (v.dv_kms ?? 0) + slope, transitKms: 0, arrivalKms: 0, aerocaptureKms: 0, tripDays: v.time_d, departDay: depart, offOptimumDays: off, thrust, flyby: false };
     }
     return {
       kind: 'interplanetary',
       departureKms: (v.departure_kms ?? 0) + slope,
       transitKms: v.transit_kms ?? this.correctionKms(v.time_d),
-      arrivalKms: v.arrival_kms ?? 0,
+      arrivalKms: v.flyby ? 0 : v.arrival_kms ?? 0,
       aerocaptureKms: v.aerocapture_kms ?? 0,
       tripDays: v.time_d,
       departDay: depart,
       offOptimumDays: off,
       thrust,
+      flyby: !!v.flyby,
     };
   }
 }

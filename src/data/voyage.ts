@@ -30,7 +30,19 @@ export function structureProblems(world: World, v: Voyage): string[] {
   const last = edges[edges.length - 1]!;
   const lastPhases = v.legs[v.legs.length - 1].phases ?? [];
   const closer = lastPhases[lastPhases.length - 1];
-  if (v.closing === 'opening') {
+  const variantOf = (i: number) => edges[i]!.variants.find(x => x.id === v.legs[i].variant);
+  v.legs.forEach((_, i) => {
+    if (variantOf(i)?.flyby && i < v.legs.length - 1) out.push(`leg ${i + 1} is a flyby; for now a flyby can only end a voyage`);
+  });
+  if (variantOf(v.legs.length - 1)?.flyby) {
+    // One-way exception: a voyage that ends in a flyby has no closing stay.
+    if (v.closing === 'opening' || v.repeatable) out.push(`a voyage that ends in a flyby is one-way: it can't repeat or close at its opening stay`);
+    let after = false;
+    for (const ph of placeTransfer(lastPhases, last.to)) {
+      if (ph.type === 'transfer') after = true;
+      else if (after) out.push(`a voyage that ends in a flyby can't have a stay after it (${ph.node})`);
+    }
+  } else if (v.closing === 'opening') {
     if (!v.repeatable) out.push(`closing at the opening stay needs a repeatable voyage`);
     if (open && last.to !== open.node) out.push(`the voyage ends at ${last.to}, not at its opening stay (${open.node})`);
   } else if (closer?.type !== 'stay' || closer.node !== last.to) {

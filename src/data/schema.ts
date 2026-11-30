@@ -60,11 +60,12 @@ export interface MoverClass {
   hold?: Hold;
   equipment?: Id[];
   sail?: { wear_per_trip: number; refit_below: number };
+  note?: string;
 }
 
 export interface FacilityType {
   id: Id;
-  kind: 'producer' | 'assist' | 'lift' | 'depot' | 'refit' | 'habitat' | 'power' | string;
+  kind: 'producer' | 'assist' | 'lift' | 'depot' | 'refit' | 'habitat' | 'power' | 'instrument' | string;
   site: 'surface' | 'orbit' | 'atmosphere' | 'any';
   operates?: 'parked' | 'always';
   crew?: number;
@@ -131,6 +132,7 @@ export interface Window {
 export interface Variant {
   id: Id;
   thrust?: 'low';
+  flyby?: boolean; // passes the destination without stopping; for now it can only end a voyage
   window?: Window | null; // null = always open, overrides the edge window
   // local edges
   dv_kms?: number;

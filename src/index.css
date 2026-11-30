@@ -60,3 +60,4 @@ th:last-child .tip .bubble, th:nth-last-child(2) .tip .bubble { left: auto; righ
 .options-panel h2 { margin: 0 0 10px; font-size: 15px; }
 .options-panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0; }
 .options-panel .muted { font-size: 12px; margin: 12px 0 0; }
+tr.flyby td { color: var(--accent); }

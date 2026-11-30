@@ -52,11 +52,33 @@ export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
   });
 };
 
+/**
+ * A small one-way probe, loosely after Pioneer 10: a Plumbatae bus with a small hydrolox tender, loaded with what the trip needs,
+ * and a trapped-radiation-detector pod, from LEO to a low-perijove Jupiter capture orbit,
+ * or past Jupiter on a faster flyby (one-way: no closing stay).
+ */
+export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
+  id: ending === 'orbit' ? 'probe_jupiter_orbit' : 'probe_jupiter_flyby',
+  movers: ['plumbatae'],
+  consist: ['tender_hx_small', 'trd_pod'],
+  assumed: { contents: { 0: { hydrolox: 0 } } },
+  legs: [{
+    edge: 'leo-jupiter_low_orbit',
+    variant: ending === 'orbit' ? 'hohmann' : 'pioneer_flyby',
+    phases: [
+      { type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'refuel', qty: ending === 'orbit' ? 0.68 : 0.82 }] },
+      ...(ending === 'orbit' ? [{ type: 'stay' as const, node: 'jupiter_low_orbit', duration_d: 0 }] : []),
+    ],
+  }],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(['tender_lh2_60', 'bulk_100'], 'moon_run_one_tender'),
   moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100'], 'moon_run_two_tenders'),
   deuteriumRun('venus'),
   deuteriumRun('earth'),
+  jupiterProbe('orbit'),
+  jupiterProbe('flyby'),
 ];
 
 /** Hypothetical fuel dumps at Iapetus and Venus orbit, as in the deuterium voyage overviews. */

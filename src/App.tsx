@@ -5,6 +5,7 @@ import { validate } from './data/validate';
 import { L0Model } from './model/l0';
 import { checkPlan } from './planner/walk';
 import { demoVoyages, withHypotheticalDumps } from './demo';
+import { fmtMass } from './format';
 import { Th } from './ui/Th';
 import { OptionsMenu } from './ui/OptionsMenu';
 import { applyTheme, loadOptions, saveOptions, type Options } from './ui/options';
@@ -32,11 +33,11 @@ function MoverLine({ voyage, catalog }: { voyage: Voyage; catalog: Game['catalog
   })}</p>;
 }
 
-/** Tonnes by propellant, one line each: "64.9 t LH2". */
+/** Mass by propellant, one line each: "64.9 t LH2", "12 kg H2/O2". */
 function Tonnes({ by, abbr }: { by: Record<string, number>; abbr: (id: string) => string }) {
   const entries = Object.entries(by);
   if (entries.length === 0) return null;
-  return <>{entries.map(([k, q]) => <div key={k}>{q.toLocaleString('en-US')} t {abbr(k)}</div>)}</>;
+  return <>{entries.map(([k, q]) => <div key={k}>{fmtMass(q)} {abbr(k)}</div>)}</>;
 }
 
 // Column tips, kept together so they're easy to improve.
@@ -183,8 +184,8 @@ export default function App() {
                 const both = (d: number) => `${fromToday(d, now)} (${calendarDate(d, epoch)})`;
                 return <>
                   <MoverLine voyage={v} catalog={effective.catalog} />
-                  <p className="muted">Δv own {w.totals.dvOwn} km/s · external {w.totals.dvExt} km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${q.toLocaleString('en-US')} t ${abbr(k)}`).join(' + ') || '0 t'}</p>
-                  <p className="muted">Departs {both(t0)} · reaches its final stay {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way</p>
+                  <p className="muted">Δv own {w.totals.dvOwn} km/s · external {w.totals.dvExt} km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${fmtMass(q)} ${abbr(k)}`).join(' + ') || '0 t'}</p>
+                  <p className="muted">Departs {both(t0)} · {last?.kind === 'flyby' ? last.label.replace(/^fly/, 'flies') : 'reaches its final stay'} {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way{last?.kind === 'flyby' ? ' · one-way' : ''}</p>
                   <table>
                     <thead><tr>
                       <Th tip={TIPS.mission}>Mission time</Th>
@@ -199,7 +200,7 @@ export default function App() {
                       <td>{r.label}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
                       <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
-                      <td>{r.massAfter.toLocaleString('en-US')} t</td>
+                      <td>{fmtMass(r.massAfter)}</td>
                       <td><Tonnes by={r.propLeft} abbr={abbr} /></td>
                       <td>{r.notes.join('; ')}</td>
                     </tr>)}</tbody>

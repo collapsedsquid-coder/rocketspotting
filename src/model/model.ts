@@ -16,6 +16,7 @@ export interface TransferCost {
   departDay: Day; // actual departure (may be later than requested, to reach a window)
   offOptimumDays: number;
   thrust: 'high' | 'low';
+  flyby: boolean; // no arrival: the stack passes the destination
 }
 
 export interface DepartureWindow { optimum: Day; open: Day; close: Day }

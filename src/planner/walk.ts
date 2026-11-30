@@ -1,6 +1,7 @@
 import type { CarType, Catalog, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
 import { placeTransfer, structureProblems } from '../data/voyage';
+import { fmtMass } from '../format';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -13,7 +14,7 @@ import { placeTransfer, structureProblems } from '../data/voyage';
 
 export const G0_KMS = 0.00980665; // km/s per second of Isp
 
-export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'local';
+export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'flyby' | 'local';
 export type WalkMode = 'hardware' | 'stock';
 export type ProblemKind = 'hardware' | 'fuel' | 'cargo';
 
@@ -202,10 +203,10 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
 
   const push = (kind: RowKind, label: string, durationD: number, dvOwn: number, dvExt: number, used: { used: number; prop?: Id } | number, notes: string[], waitD?: number, scrub?: boolean) => {
     const propUsed = typeof used === 'number' ? used : used.used;
-    const propUsedBy: Record<Id, number> = typeof used !== 'number' && used.prop && used.used > 0 ? { [used.prop]: r1(used.used) } : {};
+    const propUsedBy: Record<Id, number> = typeof used !== 'number' && used.prop && used.used > 0 ? { [used.prop]: r3(used.used) } : {};
     const left = stack.propLeft();
-    for (const k of Object.keys(left)) left[k] = r1(left[k]);
-    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r1(propUsed), propUsedBy, massAfter: r1(stack.mass()), propLeft: left, notes, scrub });
+    for (const k of Object.keys(left)) left[k] = r3(left[k]);
+    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, notes, scrub });
   };
 
   // In a stock walk a shortfall means the leg scrubs and waits for fuel; the walk then carries
@@ -214,9 +215,9 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     const b = stack.burn(dv, modeId);
     let scrub = false;
     if (b.short > 1e-6) {
-      if (mode === 'hardware') hw(`${label}: short by ${r1(b.short)} t of ${nm(b.propellant)} even with full tanks and tenders (needs ${r1(b.used + b.short)} t)`);
+      if (mode === 'hardware') hw(`${label}: short by ${fmtMass(b.short)} of ${nm(b.propellant)} even with full tanks and tenders (needs ${fmtMass(b.used + b.short)})`);
       else {
-        problems.push({ kind: 'fuel', message: `leg ${legNo} (${edgeId}) will scrub at ${scrubAt}: ${label} is short by ${r1(b.short)} t of ${nm(b.propellant)} with today's stock` });
+        problems.push({ kind: 'fuel', message: `leg ${legNo} (${edgeId}) will scrub at ${scrubAt}: ${label} is short by ${fmtMass(b.short)} of ${nm(b.propellant)} with today's stock` });
         scrub = true;
       }
     }
@@ -241,12 +242,12 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
         if (!holdsCargo(car.type, o.cargo, catalog)) { hw(`${label}: car ${carIdx} (${car.type.id}) can't hold ${o.cargo}`); continue; }
         const room = (car.type.capacity_t ?? 0) - stack.cargoMass(car.contents);
         const want = o.qty === 'fill' || o.qty === undefined ? room : Number(o.qty);
-        if (want > room + 1e-9) hw(`${label}: ${want} t of ${o.cargo} doesn't fit car ${carIdx} (room ${r1(room)} t)`);
+        if (want > room + 1e-9) hw(`${label}: ${fmtMass(want)} of ${o.cargo} doesn't fit car ${carIdx} (room ${fmtMass(room)})`);
         const q = Math.min(want, room, have(o.cargo));
-        if (q < Math.min(want, room) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${r1(q)} of ${r1(Math.min(want, room))} t of ${o.cargo} in stock at ${node}; leaves with ${r1(q)} t` });
+        if (q < Math.min(want, room) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fmtMass(q)} of ${fmtMass(Math.min(want, room))} of ${o.cargo} in stock at ${node}; leaves with ${fmtMass(q)}` });
         car.contents[o.cargo] = (car.contents[o.cargo] ?? 0) + q;
         take(o.cargo, q);
-        notes.push(`load ${r1(q)} t ${o.cargo}`);
+        notes.push(`load ${fmtMass(q)} ${o.cargo}`);
         const h = nodeIsHypothetical(world, node); if (h) hyps.add(h);
       } else if ((o.op === 'unload' || o.op === 'deliver') && car) {
         const keys = o.cargo ? [o.cargo] : Object.keys(car.contents);
@@ -255,7 +256,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
           const q = o.qty === 'all' || o.qty === undefined ? inCar : Math.min(Number(o.qty), inCar);
           car.contents[k] = inCar - q;
           if (o.op === 'unload') stock[k] = (stock[k] ?? 0) + q;
-          notes.push(`${o.op === 'deliver' ? `deliver to ${o.request}` : 'unload'} ${r1(q)} t ${k}`);
+          notes.push(`${o.op === 'deliver' ? `deliver to ${o.request}` : 'unload'} ${fmtMass(q)} ${k}`);
         }
       } else if (o.op === 'refuel') {
         const target = o.target ?? 'all';
@@ -278,7 +279,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
           const prop = c.type.holds![0];
           fill(prop, (c.type.capacity_t ?? 0) - (c.contents[prop] ?? 0), q => { c.contents[prop] = (c.contents[prop] ?? 0) + q });
         }
-        notes.push(total < wanted - 1e-9 ? `refuel ${r1(total)} of ${r1(wanted)} t` : `refuel ${r1(total)} t`);
+        notes.push(total < wanted - 1e-9 ? `refuel ${fmtMass(total)} of ${fmtMass(wanted)}` : `refuel ${fmtMass(total)}`);
         if (total > 0) { const h = nodeIsHypothetical(world, node); if (h) hyps.add(h); }
       } else if (o.op === 'couple' && o.car_type) {
         stack.cars.push({ type: carType(o.car_type), contents: {} });
@@ -350,6 +351,12 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
         const cNotes = c.dv > 0 ? [`corrections on ${c.mode.id}${c.chosen ? ' (chosen)' : c.fallback ? ' (fallback)' : ''}, accuracy ${c.mode.accuracy ?? 1}`] : [];
         push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, r3(c.dv), 0, b2, b2.scrub ? [...cNotes, 'scrub: waits for fuel'] : cNotes, undefined, b2.scrub);
         day += cost.tripDays;
+        if (cost.flyby) {
+          const body = world.nodes.find(n => n.id === edge.to)?.body ?? edge.to;
+          push('flyby', `fly by ${body}`, 0, 0, 0, 0, ['one-way: the voyage ends here']);
+          scrubAt = edge.to;
+          continue;
+        }
         const aero = stack.hasAeroshell() ? Math.min(cost.aerocaptureKms, cost.arrivalKms) : 0;
         const own = Math.max(0, cost.arrivalKms - aero);
         const b3 = doBurn(`${edge.id} arrival`, legNo, edge.id, own, modeId);
@@ -368,8 +375,8 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   const totals = {
     dvOwn: r1(rows.reduce((a, r) => a + r.dvOwn, 0)),
     dvExt: r1(rows.reduce((a, r) => a + r.dvExt, 0)),
-    propUsed: r1(rows.reduce((a, r) => a + r.propUsed, 0)),
-    propUsedBy: rows.reduce<Record<Id, number>>((a, r) => { for (const [k, q] of Object.entries(r.propUsedBy)) a[k] = r1((a[k] ?? 0) + q); return a; }, {}),
+    propUsed: r3(rows.reduce((a, r) => a + r.propUsed, 0)),
+    propUsedBy: rows.reduce<Record<Id, number>>((a, r) => { for (const [k, q] of Object.entries(r.propUsedBy)) a[k] = r3((a[k] ?? 0) + q); return a; }, {}),
     days: day - startDay,
   };
   return { voyage: voyage.id, mode, rows, problems, hypotheticals: [...hyps], totals };
