@@ -109,8 +109,8 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     const scrub = g.rows.some(r => r.scrub);
     body.push(<tr key={`p${i}`} className={`phase${scrub ? ' scrub' : ''}`}><td colSpan={5}>{phaseText(g, i)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
     const s = after(g);
-    // Amber: the end of the setup (what won't repeat). Green: the official start, the end of the opening stay.
-    const cls = [i === open && g.kind === 'stay' ? 'line-start' : '', i === open - 1 ? 'line-setup' : ''].filter(Boolean).join(' ');
+    // Green line: the official start, the end of the opening stay.
+    const cls = i === open && g.kind === 'stay' ? 'line-start' : '';
     body.push(stateRow(s, `s${i}`, cls));
   });
 

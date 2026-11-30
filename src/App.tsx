@@ -239,12 +239,10 @@ export default function App() {
                       <Th tip={TIPS.left}>Prop left</Th><Th tip={TIPS.notes}>Notes</Th>
                     </tr></thead>
                     <tbody>{w.rows.map((r, k) => {
-                      // Amber line: the end of the setup, the last step that won't repeat.
                       // Green line: the official start (end of the opening stay).
                       const n = w.rows.length;
                       const lines = [
                         k === open && r.kind === 'stay' && n > open + 1 ? 'line-start' : '',
-                        k === open - 1 ? 'line-setup' : '',
                       ].filter(Boolean).join(' ');
                       return <tr key={k} className={[r.kind, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', lines].filter(Boolean).join(' ')}>
                       <td>{r.setup ? <Hint tip={TIPS.setup}>setup</Hint>

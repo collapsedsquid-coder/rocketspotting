@@ -81,7 +81,6 @@ td:nth-child(1), td:nth-child(3) { white-space: nowrap; }
 .voyage-notes.editing .bar { margin-top: 6px; }
 .bestcase { color: var(--warn); }
 tr.line-start > td { border-bottom: 2px solid var(--good); }
-tr.line-setup > td { border-bottom: 2px solid var(--warn); }
 table.breakdown td.muted, table.breakdown .muted { color: var(--muted); }
 .header-buttons { display: flex; gap: 8px; align-items: flex-start; }
 .help-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .35); display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px; }
