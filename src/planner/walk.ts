@@ -38,6 +38,7 @@ export interface Row {
   massParts: MassPart[]; // what the mass after is made of
   notes: string[];
   scrub?: boolean; // in a stock walk: this burn would scrub its leg
+  orders?: string[]; // standing orders shown on a row (a loop's closing row: the shared stay's orders)
 }
 
 export interface WalkResult {
@@ -202,6 +203,21 @@ function nodeIsHypothetical(world: World, node: Id): string | null {
   return null;
 }
 
+/** A stay operation in words, as ordered rather than as carried out. */
+export function describeOp(o: Op, catalog: Catalog): string {
+  const nm = (id?: Id) => (id && catalog.cargo_types.find(c => c.id === id)?.abbr) || id;
+  const car = typeof o.car === 'number' ? `car ${o.car}` : o.car === 'hold' ? 'the hold' : 'a car';
+  switch (o.op) {
+    case 'load': return `load ${o.qty === undefined || o.qty === 'fill' ? 'a full load of' : fmtMass(Number(o.qty))} ${nm(o.cargo)} into ${car}`;
+    case 'unload': return `unload ${o.qty === undefined || o.qty === 'all' ? 'all' : fmtMass(Number(o.qty))} ${o.cargo ? nm(o.cargo) : 'cargo'} from ${car}`;
+    case 'deliver': return `deliver ${o.cargo ? nm(o.cargo) : 'cargo'} from ${car} to ${o.request}`;
+    case 'refuel': return `refuel${typeof o.qty === 'number' ? ` up to ${fmtMass(o.qty)}` : ''}${o.target && o.target !== 'all' ? ` (${o.target} only)` : ''}`;
+    case 'couple': return `couple a ${o.car_type}`;
+    case 'decouple': return `leave ${car}`;
+    default: return o.op.replace(/_/g, ' ');
+  }
+}
+
 export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode = 'stock'): WalkResult {
   const { catalog, world } = game;
   const problems: Problem[] = [];
@@ -297,7 +313,9 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
           const q = o.qty === 'all' || o.qty === undefined ? inCar : Math.min(Number(o.qty), inCar);
           car.contents[k] = inCar - q;
           if (o.op === 'unload') stock[k] = (stock[k] ?? 0) + q;
-          notes.push(`${o.op === 'deliver' ? `deliver to ${o.request}` : 'unload'} ${fmtMass(q)} ${k}`);
+          notes.push(q > 0 || o.qty !== 'all' && o.qty !== undefined
+            ? `${o.op === 'deliver' ? `deliver to ${o.request}` : 'unload'} ${fmtMass(q)} ${k}`
+            : `${o.op === 'deliver' ? 'deliver' : 'unload'} all ${k} (none aboard)`);
         }
       } else if (o.op === 'refuel') {
         const target = o.target ?? 'all';
@@ -423,6 +441,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   if (voyage.closing === 'opening') {
     const open = voyage.legs[0]?.phases?.[0];
     push('stay', `back to opening stay${open?.type === 'stay' ? ` (${open.node})` : ''}`, 0, 0, 0, 0, ['next run starts here']);
+    if (open?.type === 'stay' && open.ops?.length) rows[rows.length - 1].orders = open.ops.map(o => describeOp(o, catalog));
   }
 
   const totals = {

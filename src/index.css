@@ -4,7 +4,7 @@
   --bg: #f7f6f2; --surface: #ffffff; --surface-2: #efeee9; --row-stay: #f4f8ff; --row-scrub: #fff4e0;
   --text: #1b1a20; --text-2: #4a4656; --muted: #6b6375; --border: #c9c6cf; --rule: #e5e4e7;
   --accent: #5b3bd6; --accent-bg: #efeaff;
-  --good: #1a7f4b; --bad: #b42318; --warn: #a15c00;
+  --good: #1a7f4b; --bad: #b42318; --warn: #a15c00; --orders: #9a5b00;
   --tip-bg: #dcd9e2; --tip-fg: #4a4656; --bubble-bg: #1b1a20; --bubble-fg: #ffffff;
   --shadow: 0 8px 24px rgba(0, 0, 0, .12);
 }
@@ -13,7 +13,7 @@
   --bg: #0f1117; --surface: #171a22; --surface-2: #1f2330; --row-stay: #161c2a; --row-scrub: #2b2214;
   --text: #e4e6ee; --text-2: #b8bccb; --muted: #8b90a3; --border: #353a4a; --rule: #262a36;
   --accent: #9d8cff; --accent-bg: #252240;
-  --good: #4cc38a; --bad: #ff7a6b; --warn: #f0b04a;
+  --good: #4cc38a; --bad: #ff7a6b; --warn: #f0b04a; --orders: #f0c060;
   --tip-bg: #353a4a; --tip-fg: #c8ccd9; --bubble-bg: #e4e6ee; --bubble-fg: #0f1117;
   --shadow: 0 8px 24px rgba(0, 0, 0, .5);
 }
@@ -74,3 +74,4 @@ td:nth-child(1), td:nth-child(3) { white-space: nowrap; }
 .voyage-notes .edit { margin-left: 8px; font-size: 12px; color: var(--muted); }
 .voyage-notes textarea { width: 100%; max-width: 900px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; box-sizing: border-box; }
 .voyage-notes.editing .bar { margin-top: 6px; }
+.orders { color: var(--orders); margin-top: 2px; }

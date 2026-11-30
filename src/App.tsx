@@ -77,7 +77,7 @@ const TIPS = {
   prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',
   mass: 'Everything moving together after this phase. Click a value for the breakdown: the movers dry, then what it takes to carry each propellant and cargo (cars included), with the payload itself in brackets.',
   left: 'Propellant left in tanks and tenders after this phase, by type, in tonnes.',
-  notes: 'Stay operations, aerocapture, waits for launch windows and scrubs.',
+  notes: 'What happened: stay operations as carried out, aerocapture, waits for launch windows and scrubs. Standing orders (as written in the plan, not as carried out) are shown in their own colour.',
 };
 
 export default function App() {
@@ -243,7 +243,7 @@ export default function App() {
                       <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
                       <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} /></ClickTip></td>
                       <td><Tonnes by={r.propLeft} abbr={abbr} /></td>
-                      <td>{r.notes.join('; ')}</td>
+                      <td>{r.notes.join('; ')}{r.orders && <div className="orders">Orders here: {r.orders.join('; ')}</div>}</td>
                     </tr>)}</tbody>
                   </table>
                 </>;
