@@ -193,11 +193,9 @@ class Stack {
           const m = this.cargoMass({ [k]: q });
           add(`cargo:${k}`, name(k), m + c.type.dry_t * (m / total), k, m); // contents in tonnes (crew converted)
         }
-      } else if (c.type.kind === 'tender' && c.type.holds?.[0]) {
-        add(`cargo:${c.type.holds[0]}`, name(c.type.holds[0]), c.type.dry_t, c.type.holds[0], 0);
       } else {
-        const nameOf = c.type.name ?? c.type.id.replace(/_/g, ' ');
-        const what = c.type.holds?.length ? `empty ${nameOf}` : nameOf;
+        // An empty car (tender, freight or otherwise) is listed as the car itself.
+        const what = c.type.name ?? c.type.id.replace(/_/g, ' ');
         add(`car:${what}`, what, c.type.dry_t);
       }
     }

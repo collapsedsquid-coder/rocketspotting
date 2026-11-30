@@ -136,8 +136,8 @@ describe('milestone 2: the L0 walk', () => {
     const parts = r.rows[0].massParts; // opening stay at Iapetus
     const byLabel = Object.fromEntries(parts.map(p => [p.label, p]));
     expect(byLabel['Liburna NTER'].t).toBe(40);
-    expect(byLabel['LH2'].t).toBeCloseTo(60 + 15, 3); // tank contents + empty 225 t tender
-    expect(byLabel['LH2'].contents!.lh2).toBeCloseTo(60, 3);
+    expect(byLabel['LH2'].t).toBeCloseTo(60, 3); // the Liburna's tank
+    expect(byLabel['225 t LH2 tender'].t).toBe(15); // an empty tender is listed as the car
     expect(byLabel['aeroshell'].t).toBe(12);
     expect(byLabel['deuterium'].t).toBeCloseTo(8, 3);
     expect(byLabel['deuterium'].contents!.deuterium).toBeCloseTo(5, 3);
