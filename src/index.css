@@ -45,9 +45,9 @@ nav button.sel { border-color: var(--accent); background: var(--accent-bg); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--surface); }
 th, td { border-bottom: 1px solid var(--rule); padding: 5px 8px; text-align: left; vertical-align: top; }
 th { background: var(--surface-2); white-space: nowrap; }
-tr.stay td { background: var(--row-stay); }
-tr.transit td { color: var(--text-2); }
-tr.scrub td { background: var(--row-scrub); }
+tr.stay > td { background: var(--row-stay); }
+tr.transit > td { color: var(--text-2); }
+tr.scrub > td { background: var(--row-scrub); }
 
 .tip { position: relative; display: inline-block; margin-left: 4px; width: 14px; height: 14px; line-height: 14px; text-align: center; border-radius: 50%; background: var(--tip-bg); color: var(--tip-fg); font-size: 10px; font-weight: 600; cursor: help; vertical-align: 1px; }
 .tip .bubble { display: none; position: absolute; top: 18px; left: -8px; z-index: 5; width: 240px; padding: 8px 10px; border-radius: 6px; background: var(--bubble-bg); color: var(--bubble-fg); font-size: 12px; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; }
@@ -60,14 +60,14 @@ th:last-child .tip .bubble, th:nth-last-child(2) .tip .bubble { left: auto; righ
 .options-panel h2 { margin: 0 0 10px; font-size: 15px; }
 .options-panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0; }
 .options-panel .muted { font-size: 12px; margin: 12px 0 0; }
-tr.flyby td { color: var(--accent); }
+tr.flyby > td { color: var(--accent); }
 .hint { position: relative; z-index: 6; cursor: help; text-decoration: underline dotted; color: var(--text-2); }
 .hint .bubble { display: none; position: absolute; top: 20px; left: 0; z-index: 5; width: 280px; padding: 8px 10px; border-radius: 6px; background: var(--bubble-bg); color: var(--bubble-fg); font-size: 12px; line-height: 1.4; white-space: normal; }
 .hint:hover .bubble, .hint:focus .bubble { display: block; }
 .clicktip { position: relative; }
 .clicktip .panel { position: absolute; top: 20px; left: 0; z-index: 8; min-width: 300px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); box-shadow: var(--shadow); white-space: nowrap; }
 table.breakdown { background: none; font-size: 12px; width: auto; }
-table.breakdown td { border: 0; padding: 2px 8px 2px 0; }
+table.breakdown td { border: 0 !important; background: none !important; color: var(--text); padding: 2px 8px 2px 0; }
 table.breakdown td:last-child { text-align: right; padding-right: 0; }
 td:nth-child(1), td:nth-child(3) { white-space: nowrap; }
 .voyage-notes { margin: 0 0 8px; max-width: 900px; color: var(--text-2); }
@@ -75,5 +75,6 @@ td:nth-child(1), td:nth-child(3) { white-space: nowrap; }
 .voyage-notes textarea { width: 100%; max-width: 900px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; box-sizing: border-box; }
 .voyage-notes.editing .bar { margin-top: 6px; }
 .bestcase { color: var(--warn); }
-tr.line-start td { border-bottom: 2px solid var(--good); }
-tr.line-end td { border-bottom: 2px solid var(--warn); }
+tr.line-start > td { border-bottom: 2px solid var(--good); }
+tr.line-end > td { border-bottom: 2px solid var(--warn); }
+table.breakdown td.muted, table.breakdown .muted { color: var(--muted); }

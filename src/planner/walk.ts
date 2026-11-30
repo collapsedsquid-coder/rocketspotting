@@ -36,6 +36,7 @@ export interface Row {
   massAfter: number;
   propLeft: Record<Id, number>; // by propellant, tanks + tenders
   massParts: MassPart[]; // what the mass after is made of
+  consist: Id[]; // car type ids after this phase, in order
   notes: string[];
   scrub?: boolean; // in a stock walk: this burn would scrub its leg
   bestCase?: string[]; // stay operations reported at their best case because this run moves less (shown as warnings)
@@ -248,7 +249,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     const propUsedBy: Record<Id, number> = typeof used !== 'number' && used.prop && used.used > 0 ? { [used.prop]: r3(used.used) } : {};
     const left = stack.propLeft();
     for (const k of Object.keys(left)) left[k] = r3(left[k]);
-    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), notes, scrub });
+    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), consist: stack.cars.map(c => c.type.id), notes, scrub });
   };
 
   // In a stock walk a shortfall means the leg scrubs and waits for fuel; the walk then carries
