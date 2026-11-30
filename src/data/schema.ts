@@ -16,6 +16,7 @@ export type CargoClass = 'commodity' | 'mail' | 'samples' | 'special' | 'crew';
 
 export interface CargoType {
   id: Id;
+  abbr?: string; // short display name, e.g. "LH2", "Xe"
   class: CargoClass;
   unit?: 'person';
   t_per_unit?: number;

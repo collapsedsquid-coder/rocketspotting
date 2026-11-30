@@ -27,7 +27,8 @@ export interface Row {
   waitD?: number; // days waited for a launch window before this phase
   dvOwn: number;
   dvExt: number;
-  propUsed: number;
+  propUsed: number; // total, all propellants
+  propUsedBy: Record<Id, number>; // by propellant
   massAfter: number;
   propLeft: Record<Id, number>; // by propellant, tanks + tenders
   notes: string[];
@@ -40,7 +41,7 @@ export interface WalkResult {
   rows: Row[];
   problems: Problem[];
   hypotheticals: string[];
-  totals: { dvOwn: number; dvExt: number; propUsed: number; days: number };
+  totals: { dvOwn: number; dvExt: number; propUsed: number; propUsedBy: Record<Id, number>; days: number };
 }
 
 export type PlanStatus = 'blocked' | 'confirm' | 'ok';
@@ -155,6 +156,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   const hyps = new Set<string>();
   const rows: Row[] = [];
   const hw = (message: string) => problems.push({ kind: 'hardware', message });
+  const nm = (id: Id | undefined) => (id && catalog.cargo_types.find(c => c.id === id)?.abbr) || id;
 
   const movers = voyage.movers.map(id => {
     const m = catalog.mover_classes.find(x => x.id === id);
@@ -188,10 +190,12 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   };
   checkCars('start');
 
-  const push = (kind: RowKind, label: string, durationD: number, dvOwn: number, dvExt: number, propUsed: number, notes: string[], waitD?: number, scrub?: boolean) => {
+  const push = (kind: RowKind, label: string, durationD: number, dvOwn: number, dvExt: number, used: { used: number; prop?: Id } | number, notes: string[], waitD?: number, scrub?: boolean) => {
+    const propUsed = typeof used === 'number' ? used : used.used;
+    const propUsedBy: Record<Id, number> = typeof used !== 'number' && used.prop && used.used > 0 ? { [used.prop]: r1(used.used) } : {};
     const left = stack.propLeft();
     for (const k of Object.keys(left)) left[k] = r1(left[k]);
-    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r1(propUsed), massAfter: r1(stack.mass()), propLeft: left, notes, scrub });
+    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r1(propUsed), propUsedBy, massAfter: r1(stack.mass()), propLeft: left, notes, scrub });
   };
 
   // In a stock walk a shortfall means the leg scrubs and waits for fuel; the walk then carries
@@ -200,13 +204,13 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     const b = stack.burn(dv, modeId);
     let scrub = false;
     if (b.short > 1e-6) {
-      if (mode === 'hardware') hw(`${label}: short by ${r1(b.short)} t of ${b.propellant} even with full tanks and tenders (needs ${r1(b.used + b.short)} t)`);
+      if (mode === 'hardware') hw(`${label}: short by ${r1(b.short)} t of ${nm(b.propellant)} even with full tanks and tenders (needs ${r1(b.used + b.short)} t)`);
       else {
-        problems.push({ kind: 'fuel', message: `leg ${legNo} (${edgeId}) will scrub at ${scrubAt}: ${label} is short by ${r1(b.short)} t of ${b.propellant} with today's stock` });
+        problems.push({ kind: 'fuel', message: `leg ${legNo} (${edgeId}) will scrub at ${scrubAt}: ${label} is short by ${r1(b.short)} t of ${nm(b.propellant)} with today's stock` });
         scrub = true;
       }
     }
-    return { used: b.used + (mode === 'stock' ? b.short : 0), scrub };
+    return { used: b.used + (mode === 'stock' ? b.short : 0), scrub, prop: b.propellant };
   };
 
   const runStay = (st: StayPhase, label: string) => {
@@ -307,19 +311,19 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       const offNote = cost.offOptimumDays ? [`${cost.offOptimumDays} d off optimum`] : [];
       if (cost.kind === 'local') {
         const b = doBurn(`${edge.id} burn`, legNo, edge.id, cost.departureKms, modeId);
-        push('local', `${edge.from} → ${edge.to}`, cost.tripDays, cost.departureKms, 0, b.used, b.scrub ? [...offNote, 'scrub: waits for fuel'] : offNote, wait || undefined, b.scrub);
+        push('local', `${edge.from} → ${edge.to}`, cost.tripDays, cost.departureKms, 0, b, b.scrub ? [...offNote, 'scrub: waits for fuel'] : offNote, wait || undefined, b.scrub);
         day += cost.tripDays;
       } else {
         const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, cost.departureKms, modeId);
-        push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1.used, b1.scrub ? [...offNote, 'scrub: waits for fuel'] : offNote, wait || undefined, b1.scrub);
+        push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1, b1.scrub ? [...offNote, 'scrub: waits for fuel'] : offNote, wait || undefined, b1.scrub);
         const b2 = doBurn(`${edge.id} corrections`, legNo, edge.id, cost.transitKms, modeId);
-        push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, cost.transitKms, 0, b2.used, b2.scrub ? ['scrub: waits for fuel'] : [], undefined, b2.scrub);
+        push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, cost.transitKms, 0, b2, b2.scrub ? ['scrub: waits for fuel'] : [], undefined, b2.scrub);
         day += cost.tripDays;
         const aero = stack.hasAeroshell() ? Math.min(cost.aerocaptureKms, cost.arrivalKms) : 0;
         const own = Math.max(0, cost.arrivalKms - aero);
         const b3 = doBurn(`${edge.id} arrival`, legNo, edge.id, own, modeId);
         const notes = [...(aero ? ['aerocapture'] : []), ...(b3.scrub ? ['scrub: waits for fuel'] : [])];
-        push('arrival', `arrive ${edge.to}`, 0, r1(own), aero, b3.used, notes, undefined, b3.scrub);
+        push('arrival', `arrive ${edge.to}`, 0, r1(own), aero, b3, notes, undefined, b3.scrub);
       }
       scrubAt = edge.to;
     }
@@ -334,6 +338,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     dvOwn: r1(rows.reduce((a, r) => a + r.dvOwn, 0)),
     dvExt: r1(rows.reduce((a, r) => a + r.dvExt, 0)),
     propUsed: r1(rows.reduce((a, r) => a + r.propUsed, 0)),
+    propUsedBy: rows.reduce<Record<Id, number>>((a, r) => { for (const [k, q] of Object.entries(r.propUsedBy)) a[k] = r1((a[k] ?? 0) + q); return a; }, {}),
     days: day - startDay,
   };
   return { voyage: voyage.id, mode, rows, problems, hypotheticals: [...hyps], totals };

@@ -14,11 +14,18 @@ import snapshot from '../scenarios/starter/snapshot.json';
 
 const STARTER = { catalog, world, plans, snapshot } as unknown as Game;
 
+/** Tonnes by propellant, one line each: "64.9 t LH2". */
+function Tonnes({ by, abbr }: { by: Record<string, number>; abbr: (id: string) => string }) {
+  const entries = Object.entries(by);
+  if (entries.length === 0) return null;
+  return <>{entries.map(([k, q]) => <div key={k}>{q.toLocaleString('en-US')} t {abbr(k)}</div>)}</>;
+}
+
 // Column tips, kept together so they're easy to improve.
 const TIPS = {
   mission: 'Mission time: days before (T−) or after (T+) departure, which is the end of the opening stay. Each row shows when its phase starts.',
   phase: 'What happens: a stay at a node, a departure or arrival burn, a transit between bodies, or a local hop. The number in brackets is how long it lasts.',
-  ends: 'When this phase ends on the first run, counted from today or as a calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
+  ends: 'When this phase ends on the first run: days from today, or the calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
   dvOwn: 'Change in velocity the movers make with their own drive, in km/s.',
   dvExt: 'Change in velocity provided for free by something else: aerocapture now, assists later. In km/s.',
   prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',
@@ -141,26 +148,27 @@ export default function App() {
                 const last = w.rows[w.rows.length - 1];
                 const finalStay = last ? (last.kind === 'stay' ? last.day : last.day + last.durationD) : t0;
                 const firstScrub = w.rows.findIndex(r => r.scrub);
+                const abbr = (id: string) => effective.catalog.cargo_types.find(c => c.id === id)?.abbr ?? id;
                 const both = (d: number) => `${fromToday(d, now)} (${calendarDate(d, epoch)})`;
                 return <>
-                  <p className="muted">Δv own {w.totals.dvOwn} km/s · external {w.totals.dvExt} km/s · propellant {w.totals.propUsed} t</p>
+                  <p className="muted">Δv own {w.totals.dvOwn} km/s · external {w.totals.dvExt} km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${q.toLocaleString('en-US')} t ${abbr(k)}`).join(' + ') || '0 t'}</p>
                   <p className="muted">Departs {both(t0)} · reaches its final stay {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way</p>
                   <table>
                     <thead><tr>
                       <Th tip={TIPS.mission}>Mission time</Th>
                       <Th tip={TIPS.phase}>Phase</Th>
-                      <Th tip={TIPS.ends}><button className="link" onClick={() => setRealMode(realMode === 'today' ? 'date' : 'today')}>Ends ({realMode === 'today' ? 'from today' : 'date'})</button></Th>
+                      <Th tip={TIPS.ends}><button className="link" onClick={() => setRealMode(realMode === 'today' ? 'date' : 'today')}>Ends</button></Th>
                       <Th tip={TIPS.dvOwn}>Δv own</Th><Th tip={TIPS.dvExt}>Δv ext</Th>
-                      <Th tip={TIPS.prop}>Prop used t</Th><Th tip={TIPS.mass}>Mass after t</Th>
-                      <Th tip={TIPS.left}>Prop left t</Th><Th tip={TIPS.notes}>Notes</Th>
+                      <Th tip={TIPS.prop}>Prop used</Th><Th tip={TIPS.mass}>Mass after</Th>
+                      <Th tip={TIPS.left}>Prop left</Th><Th tip={TIPS.notes}>Notes</Th>
                     </tr></thead>
                     <tbody>{w.rows.map((r, k) => <tr key={k} className={r.kind + (r.scrub ? ' scrub' : '')}>
                       <td>{missionTime(r.day, t0)}</td>
                       <td>{r.label}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
-                      <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td>{r.propUsed || ''}</td>
-                      <td>{r.massAfter}</td>
-                      <td>{Object.entries(r.propLeft).map(([p, q]) => `${p} ${q}`).join(', ')}</td>
+                      <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
+                      <td>{r.massAfter.toLocaleString('en-US')} t</td>
+                      <td><Tonnes by={r.propLeft} abbr={abbr} /></td>
                       <td>{r.notes.join('; ')}</td>
                     </tr>)}</tbody>
                   </table>
