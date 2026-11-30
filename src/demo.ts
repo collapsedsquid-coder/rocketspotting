@@ -146,6 +146,7 @@ export const iceHauler = (): Voyage => voyage({
  */
 export const tugDelivery = (): Voyage => voyage({
   id: 'kestrel_delivery',
+  operation: 'Operation Laelaps',
   notes: 'Delivers a Kestrel tug and a full methalox tender to Callisto L2 as cars, then returns to LEO empty. One trip, no loop. Tests a mover carried as a car, a tender carried as cargo (counted with the tenders, but not as voyage propellant), and refuelling that leaves cargo tenders alone.',
   movers: ['liburna'],
   setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [
@@ -221,6 +222,7 @@ export const europaCrewRotation = (): Voyage => voyage({
  */
 export const heronDelivery = (): Voyage => voyage({
   id: 'heron_delivery',
+  operation: 'Operation Laelaps',
   notes: 'The Kestrel delivery redone with a Heron hydrolox tug and an empty hydrolox tender, both left empty at Callisto L2. Intended use: they fill up from Callisto\'s ice-cracker hydrolox, so no tug fuel is hauled from the inner system. Compare the departure mass and margins with kestrel_delivery.',
   movers: ['liburna'],
   setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [
