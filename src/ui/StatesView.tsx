@@ -13,7 +13,7 @@ const TIPS = {
   when: 'When this moment comes on the first run: time from today, or the calendar date. Click the header to switch. ≥ means a scrub before it will delay it by an unknown amount.',
   mass: 'Everything moving together at this moment. Click for the breakdown.',
   consist: 'The cars in the train at this moment, by group. Click for the individual cars.',
-  left: 'Voyage propellant left at this moment: what the voyage\'s own movers can burn.',
+  left: 'Voyage propellant aboard at this moment: what the voyage\'s own movers can burn.',
 };
 
 /** The phase type that opens each phase line ("Transit:"). It will become the link to the phase editor. */
@@ -112,7 +112,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
       <Th tip={TIPS.when}><button className="link" onClick={() => setRealMode(realMode === 'today' ? 'date' : 'today')}>When</button></Th>
       <Th tip={TIPS.mass}>Mass</Th>
       <Th tip={TIPS.consist}>Consist</Th>
-      <Th tip={TIPS.left}>Prop left</Th>
+      <Th tip={TIPS.left}>Prop</Th>
     </tr></thead>
     <tbody>{body}</tbody>
   </table>;
