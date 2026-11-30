@@ -70,7 +70,7 @@ function carGroup(kind: string): 'tender' | 'cargo' | 'crew' | 'mover' | 'cradle
   if (kind === 'cargo' || kind === 'tank' || kind === 'parcel') return 'cargo';
   return 'module';
 }
-const GROUP_WORDS: Record<string, [string, string]> = { tender: ['tender', 'tenders'], cargo: ['cargo', 'cargo'], crew: ['crew', 'crew'], mover: ['mover', 'movers'], cradle: ['cradle', 'cradles'], module: ['module', 'modules'] };
+const GROUP_WORDS: Record<string, [string, string]> = { tender: ['tender', 'tenders'], cargo: ['freight', 'freight'], crew: ['sleeper', 'sleepers'], mover: ['mover', 'movers'], cradle: ['cradle', 'cradles'], module: ['module', 'modules'] };
 
 /** "1 tender · 1 cargo · 2 modules"; groups with no cars are left out. Click for the cars themselves. */
 function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }) {
@@ -107,7 +107,7 @@ const TIPS = {
   dvExt: 'Change in velocity provided for free by something else: aerocapture now, assists later. In km/s.',
   prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',
   mass: 'Everything moving together after this phase. Click a value for the breakdown: the movers dry, then what it takes to carry each propellant and cargo (cars included), with the payload itself in brackets.',
-  consist: 'The cars in the train after this phase, by group: tenders (whether they feed this voyage or ride as cargo), cargo cars, crew cars, cradles (each carrying a small mover such as a rockhopper), carried movers and modules (cars that carry nothing, such as aeroshells and instrument pods). Click for the individual cars.',
+  consist: 'The cars in the train after this phase, by group: tenders (whether they feed this voyage or ride as cargo), freight (cargo cars), sleepers (crew cars), cradles (each carrying a small mover such as a rockhopper), carried movers and modules (cars that carry nothing, such as aeroshells and instrument pods). Click for the individual cars.',
   left: 'Voyage propellant left: what the voyage\'s own movers can burn. Fuel aboard for anyone else (a cargo tender, a carried mover\'s tanks) is cargo and shows in the mass breakdown instead. Shown by type, after this phase.',
   notes: 'What happened: stay operations as carried out, aerocapture, waits for launch windows and scrubs. Orders shown in the warning colour are best cases: this run moves less (for example the car arrives empty), so they show the most the order could move.',
 };
