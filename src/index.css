@@ -195,3 +195,6 @@ tr.strip-burn, tr.strip-escape { --strip: var(--tl-mark); }
 .voyage-op.editing input { margin: 0 6px; }
 .chip.op-chip { margin-left: 0; font-size: 12px; background: var(--accent-bg); color: var(--accent); }
 .op-filter { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.op-panel { font-size: 12px; color: var(--text-2); margin: 0 0 8px; white-space: normal; }
+.op-panel textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.voyage-op .op-desc { font-size: 13px; }

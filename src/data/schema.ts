@@ -284,9 +284,13 @@ export interface Voyage {
   assumed?: { day?: Day; tanks?: 'full' | 'empty' };
 }
 
+export interface Operation { name: string; description?: string }
+
 export interface Plans extends FileHeader {
   file: 'plans';
   voyages: Voyage[];
+  // The player's operations: a voyage's `operation` names one. A short description says what it is for.
+  operations?: Operation[];
   services: unknown[];
   feeders: unknown[];
   streams: unknown[];

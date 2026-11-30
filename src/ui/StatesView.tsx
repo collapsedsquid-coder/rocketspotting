@@ -79,17 +79,25 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
       { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(' · ', <Linkify key="n" text={n.join('; ')} />); }
     } else if (g.kind === 'escape') {
       bits.push(<PhaseType key="t">Escape</PhaseType>, <strong key="h">{g.rows[0].label.replace(/^escape /, '')}</strong>, <span key="f" className="flyby-text"> · one-way flyby: the train is gone and the voyage ends here</span>);
-    } else {
-      const dep = g.rows.find(r => r.kind === 'departure');
-      const tr = g.rows.find(r => r.kind === 'transit');
-      const end = g.rows.find(r => r.kind === 'arrival');
-      bits.push(<PhaseType key="t">Transit</PhaseType>, <strong key="h"><Linkify text={tr?.label ?? ''} /></strong>, tr?.variant && tr.variant !== 'hohmann' ? ` (${tr.variant})` : '', ` · ${days(tr?.durationD ?? 0)}`);
-      if (dep) bits.push(' · leave: Δv ', <Dv key="d" own={dep.dvOwn} ext={dep.dvExt} />, spent(dep) ? `, ${spent(dep)}` : '');
-      if (tr && (tr.dvOwn || spent(tr))) bits.push(' · corrections: Δv ', <Dv key="c" own={tr.dvOwn} ext={0} />, spent(tr) ? `, ${spent(tr)}` : '');
-      if (end) bits.push(' · arrive: Δv ', <Dv key="a" own={end.dvOwn} ext={end.dvExt} />, spent(end) ? `, ${spent(end)}` : '');
-      const extra = notesOf(g.rows).filter(n => !n.startsWith('one-way') && !n.startsWith('scrub'));
-      if (extra.length) bits.push(' · ', <Linkify key="n" text={extra.join('; ')} />);
     }
+    return bits;
+  };
+
+  /** A crossing's lines: departure, transit and arrival, each a phase of its own. They change only
+   *  the fuel, so one state row follows the whole crossing. */
+  const crossingText = (r: Row) => {
+    const bits: React.ReactNode[] = [];
+    const extra = notesOf([r]).filter(n => !n.startsWith('one-way') && !n.startsWith('scrub'));
+    if (r.kind === 'departure') {
+      bits.push(<PhaseType key="t">Departure</PhaseType>, <strong key="h"><NodeLink id={r.label.replace(/^leave /, '')} /></strong>, ' · Δv ', <Dv key="d" own={r.dvOwn} ext={r.dvExt} />);
+    } else if (r.kind === 'arrival') {
+      bits.push(<PhaseType key="t">Arrival</PhaseType>, <strong key="h"><NodeLink id={r.label.replace(/^arrive /, '')} /></strong>, ' · Δv ', <Dv key="a" own={r.dvOwn} ext={r.dvExt} />);
+    } else {
+      bits.push(<PhaseType key="t">Transit</PhaseType>, <strong key="h"><Linkify text={r.label} /></strong>, r.variant && r.variant !== 'hohmann' ? ` (${r.variant})` : '', ` · ${days(r.durationD)}`);
+      if (r.dvOwn || spent(r)) bits.push(' · corrections: Δv ', <Dv key="c" own={r.dvOwn} ext={0} />);
+    }
+    if (spent(r)) bits.push(`, ${spent(r)}`);
+    if (extra.length) bits.push(' · ', <Linkify key="n" text={extra.join('; ')} />);
     return bits;
   };
 
@@ -122,8 +130,16 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     const sel = selected !== undefined && idx.includes(selected) ? ' selected' : '';
     // A strip on the left in the timeline's colour for this kind of phase.
     const r0 = g.rows[0];
-    const strip = g.kind === 'escape' ? 'escape' : g.kind === 'crossing' ? 'transit' : r0.setup && !r0.prep ? 'setup' : g.kind === 'local' ? 'local' : 'stay';
-    body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase strip-${strip}${scrub ? ' scrub' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+    if (g.kind === 'crossing') {
+      g.rows.forEach((r, k) => {
+        const strip = r.kind === 'transit' ? 'transit' : 'burn';
+        const rowSel = selected === idx[k] ? ' selected' : '';
+        body.push(<tr key={`p${i}.${k}`} data-rows={` ${idx[k]} `} className={`phase strip-${strip}${r.scrub ? ' scrub' : ''}${rowSel}`} onClick={() => onSelect?.(idx[k])}><td colSpan={5}>{crossingText(r)}{r.scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+      });
+    } else {
+      const strip = g.kind === 'escape' ? 'escape' : r0.setup && !r0.prep ? 'setup' : g.kind === 'local' ? 'local' : 'stay';
+      body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase strip-${strip}${scrub ? ' scrub' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+    }
     if (g.kind === 'escape') return; // gone: no state after it
     // Green line: the official start, the end of the prep stay.
     const cls = [i === open && g.kind === 'stay' ? 'line-start' : '', i === endAt - 1 ? 'line-end' : '', sel.trim()].filter(Boolean).join(' ');

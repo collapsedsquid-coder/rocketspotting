@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Game, Voyage } from './data/schema';
+import type { Game, Operation, Voyage } from './data/schema';
 import { applyFiles, isComplete, parseFile, toBundle, LoadError } from './data/load';
 import { validate } from './data/validate';
 import { L0Model } from './model/l0';
 import { checkPlan } from './planner/walk';
 import { Consist, Dv, MassBreakdown, Tonnes } from './ui/cells';
-import { demoVoyages, withHypotheticalDumps } from './demo';
+import { demoOperations, demoVoyages, withHypotheticalDumps } from './demo';
 import { fmtMass } from './format';
 import { ClickTip, Hint, Th } from './ui/Th';
 import { OptionsMenu } from './ui/OptionsMenu';
@@ -13,7 +13,7 @@ import { HelpMenu } from './ui/HelpMenu';
 import { VoyageNotes } from './ui/VoyageNotes';
 import { StatesView } from './ui/StatesView';
 import { Timeline } from './ui/Timeline';
-import { VoyageOperation } from './ui/VoyageOperation';
+import { OperationPanel, VoyageOperation } from './ui/VoyageOperation';
 import { Atlas } from './ui/Atlas';
 import { GameCtx } from './ui/game';
 import { Linkify } from './ui/NodeLink';
@@ -134,7 +134,20 @@ export default function App() {
   const saveOperation = (v: Voyage, op: string) => saveField(v, { operation: op || undefined }, 'the operation');
   // The voyage list can be narrowed to one operation ('' = voyages with none; undefined = all).
   const [opFilter, setOpFilter] = useState<string | undefined>();
-  const operations = useMemo(() => [...new Set(voyages.map(v => v.operation).filter((o): o is string => !!o))].sort(), [voyages]);
+  // Operations: the saved ones, then the examples', then any named only on a voyage.
+  const opDefs = useMemo(() => {
+    const out = new Map<string, Operation>();
+    for (const o of [...demoOperations(), ...(game.plans.operations ?? [])]) out.set(o.name, o);
+    for (const v of voyages) if (v.operation && !out.has(v.operation)) out.set(v.operation, { name: v.operation });
+    return out;
+  }, [game, voyages]);
+  const operations = useMemo(() => [...opDefs.keys()].sort(), [opDefs]);
+  function saveOperationDescription(name: string, description: string) {
+    const list = (game.plans.operations ?? []).filter(o => o.name !== name);
+    list.push({ name, ...(description ? { description } : {}) });
+    setGame({ ...game, plans: { ...game.plans, operations: list } });
+    setLoadMsg(`Saved the description of ${name}.`);
+  }
 
   function activate(v: Voyage) {
     if (!check || 'error' in check || !check.activatable) return;
@@ -213,6 +226,7 @@ export default function App() {
             {operations.map(o => <option key={o} value={o}>{o}</option>)}
             <option value="">none</option>
           </select></label>}
+          {opFilter && <OperationPanel op={opDefs.get(opFilter) ?? { name: opFilter }} onSave={d => saveOperationDescription(opFilter, d)} />}
           {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}</button>)}
         </nav>
         <div className="walk">
@@ -226,7 +240,7 @@ export default function App() {
               : <span className="good">ready</span>;
             return <>
               <h2>{v.id} {badge} {check.hypotheticals.length > 0 && <span className="warn">· draft only (hypotheticals)</span>} <span className="muted">· {v.status}</span></h2>
-              <VoyageOperation operation={v.operation} known={operations} onSave={op => saveOperation(v, op)} />
+              <VoyageOperation operation={v.operation} description={v.operation ? opDefs.get(v.operation)?.description : undefined} known={operations} onSave={op => saveOperation(v, op)} />
               <VoyageNotes notes={v.notes} onSave={text => saveNotes(v, text)} />
               {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error"><Linkify text={p} /></li>)}</ul></>}
               {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}

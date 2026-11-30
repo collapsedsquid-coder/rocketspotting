@@ -1,4 +1,4 @@
-import type { Game, Op, Voyage } from './data/schema';
+import type { Game, Op, Operation, Voyage } from './data/schema';
 
 // Example voyages from the rulebook, used by the app's demo list and by the tests.
 // Every voyage starts with a setup, done once, whose last stay is the first run's prep; it closes
@@ -81,6 +81,7 @@ export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
  */
 export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
   id: ending === 'orbit' ? 'probe_jupiter_orbit' : 'probe_jupiter_flyby',
+  operation: 'Operation Vanguard',
   notes: ending === 'orbit'
     ? 'A one-shot science probe after Pioneer 10: a Plumbatae bus, a small hydrolox tender and a radiation detector pod, captured into a low-perijove Jupiter orbit. Tests a mover under a tonne and the kilogram display.'
     : 'The same probe on a faster Pioneer-style flyby: no arrival burn and no closing stay. Tests the one-way flyby ending.',
@@ -273,6 +274,12 @@ export const heronMetalsToEuropa = (): Voyage => voyage({
     ] },
   ],
 });
+
+/** The example operations, with what each is for. Saved plans can rename or redescribe them. */
+export const demoOperations = (): Operation[] => [
+  { name: 'Operation Laelaps', description: 'Start drilling the ice shaft on Europa: deliver deuterium, metals, crew and the driller to the Europa shafthead, and set up the tugs and supply runs at Callisto L2 that it depends on.' },
+  { name: 'Operation Vanguard', description: 'Robotic probes sent ahead of crews, starting with Plumbatae probes to look at Jupiter and its radiation belts.' },
+];
 
 export const demoVoyages = (): Voyage[] => [
   moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),

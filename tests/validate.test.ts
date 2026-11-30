@@ -43,3 +43,17 @@ describe('operations', () => {
     expect(laelaps).toEqual(['callisto_ice_hauler', 'deuterium_via_earth', 'deuterium_via_venus', 'europa_crew_rotation', 'heron_delivery', 'heron_metals_europa', 'kestrel_delivery']);
   });
 });
+
+describe('operation descriptions', () => {
+  it('the Plumbatae probes are Operation Vanguard, and both example operations say what they are for', async () => {
+    const { demoVoyages, demoOperations } = await import('../src/demo');
+    expect(demoVoyages().filter(v => v.operation === 'Operation Vanguard').map(v => v.id).sort()).toEqual(['probe_jupiter_flyby', 'probe_jupiter_orbit']);
+    for (const op of demoOperations()) expect(op.description?.length).toBeGreaterThan(20);
+  });
+
+  it('two operations with the same name are an error', () => {
+    const g = starter();
+    g.plans.operations = [{ name: 'Operation Laelaps' }, { name: 'Operation Laelaps', description: 'again' }];
+    expect(validate(g).some(i => i.level === 'error' && i.message.includes('same name'))).toBe(true);
+  });
+});

@@ -96,6 +96,12 @@ export function validate(g: Game): Issue[] {
   for (const col of w.colonies) if (!nodes.has(col.node)) err(`world.colonies[${col.id}].node`, `unknown node "${col.node}"`);
 
   // --- plans ---
+  const opNames = new Set<string>();
+  for (const op of p.operations ?? []) {
+    if (typeof op.name !== 'string' || !op.name) err('plans.operations', 'an operation needs a name');
+    else if (opNames.has(op.name)) err(`plans.operations[${op.name}]`, 'two operations with the same name');
+    else opNames.add(op.name);
+  }
   for (const v of p.voyages) {
     for (const m of structureProblems(w, v)) (v.status === 'active' ? err : warn)(`plans.voyages[${v.id}]`, m);
     if (v.operation !== undefined && typeof v.operation !== 'string') err(`plans.voyages[${v.id}].operation`, 'an operation is a piece of text, such as "Operation Laelaps"');
