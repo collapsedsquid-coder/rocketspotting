@@ -45,9 +45,9 @@ describe('setup: done once, before the first run', () => {
 
   it('a refuel done only at setup gets the first run going but not the later ones', () => {
     const g = starter();
-    const v = moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100'], 'moon_setup');
+    const v = moonRun(2, 'moon_setup');
     const close = v.legs[1].phases!.at(-1)!;
-    if (close.type === 'stay') close.ops = [{ op: 'load', car: 2, cargo: 'metals', qty: 100 }]; // no refuel at the closing stay
+    if (close.type === 'stay') close.ops = [{ op: 'load', car: 'bulk', cargo: 'metals', qty: 100 }]; // no refuel at the closing stay
     const r = checkPlan(g, new L0Model(g.world), v);
     expect(r.hardware.problems).toEqual([]); // the first run flies
     expect(r.later).toBeDefined();

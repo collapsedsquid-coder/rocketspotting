@@ -1,4 +1,4 @@
-import type { CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
+import type { CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
@@ -89,7 +89,7 @@ export interface PlanCheck {
 }
 
 /** A car; a cradle also carries a mover (its tanks travel fuelled; its hold is empty in transit). */
-interface Car { type: CarType; contents: Record<Id, number>; carried?: { cls: MoverClass; tanks: Record<Id, number> } }
+interface Car { type: CarType; handle?: string; contents: Record<Id, number>; carried?: { cls: MoverClass; tanks: Record<Id, number> } }
 interface Tank { mover: number; mode: Id; propellant: Id; capacity: number; amount: number }
 
 const carriedMass = (c: Car) => (c.carried ? c.carried.cls.dry_t + Object.values(c.carried.tanks).reduce((a, b) => a + b, 0) : 0);
@@ -275,7 +275,7 @@ function nodeIsHypothetical(world: World, node: Id): string | null {
 }
 
 /** What a train holds: each car's contents (and a cradled mover's tanks), and the voyage movers' tanks. */
-export interface Contents { cars: { type: Id; contents: Record<Id, number>; carried?: Record<Id, number> }[]; tanks: number[] }
+export interface Contents { cars: { type: Id; handle?: string; contents: Record<Id, number>; carried?: Record<Id, number> }[]; tanks: number[] }
 
 /**
  * Walks a voyage, one run at a time.
@@ -331,28 +331,16 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     }
     throw new Error(`unknown car type ${id}`);
   };
-  const moverTanksFull = (id: Id) => {
-    const out: Record<Id, number> = {};
-    for (const md of catalog.mover_classes.find(x => x.id === id)?.modes ?? []) if (md.propellant && md.tank_t) out[md.propellant] = (out[md.propellant] ?? 0) + md.tank_t;
-    return out;
-  };
   const assumed = voyage.assumed ?? {};
-  // The train starts as the draft says, empty by default: the opening stay's refuel and loads fill it.
+  // The movers' tanks start as the draft says, empty by default.
   const tanksFull = assumed.tanks === 'full';
-  // Tenders with no contents given start full when tanks are full (the default).
-  // A later run starts with the cars the previous run ended with (a setup may have coupled more).
-  const cars: Car[] = (start ? start.cars.map(c => c.type) : voyage.consist).map((id, i) => {
-    const type = carType(id);
-    const given = start ? start.cars[i]?.contents : assumed.contents?.[i];
-    const contents = given ? { ...given }
-      : !tanksFull ? {}
-      : type.kind === 'tender' ? { [type.holds![0]]: type.capacity_t ?? 0 }
-      : type.kind === 'mover' ? moverTanksFull(id) // a carried mover travels fuelled
-      : {};
-    // A cradle comes with its mover aboard, tanks full unless the draft says tanks are empty.
-    const cls = type.carries?.[0] ? catalog.mover_classes.find(m => m.id === type.carries![0]) : undefined;
-    const carried = cls ? { cls, tanks: start ? { ...(start.cars[i]?.carried ?? {}) } : tanksFull ? moverTanksFull(cls.id) : {} } : undefined;
-    return { type, contents, carried };
+  // A voyage starts with its movers only; the setup couples the cars. A later run starts with the
+  // cars the previous run came home with.
+  const cradleOf = (type: CarType) => (type.carries?.[0] ? catalog.mover_classes.find(m => m.id === type.carries![0]) : undefined);
+  const cars: Car[] = (start?.cars ?? []).map(c => {
+    const type = carType(c.type);
+    const cls = cradleOf(type);
+    return { type, ...(c.handle ? { handle: c.handle } : {}), contents: { ...c.contents }, ...(cls ? { carried: { cls, tanks: { ...(c.carried ?? {}) } } } : {}) };
   });
   const stack = new Stack(movers, cars, catalog, tanksFull);
   if (start) stack.tanks.forEach((t, i) => { t.amount = start.tanks[i] ?? 0; });
@@ -427,10 +415,17 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
    * round trips as it takes. Before each trip it fills its tanks from the train's tenders of its
    * propellant (cargo tenders, as far as the voyage is concerned). Returns days spent and a note.
    */
+  /** A car reference: a handle, or a position in the train now. -1 if there is no such car. */
+  const carAt = (ref: CarRef | 'hold' | undefined): number =>
+    typeof ref === 'number' ? (ref >= 0 && ref < stack.cars.length ? ref : -1)
+    : typeof ref === 'string' && ref !== 'hold' ? stack.cars.findIndex(c => c.handle === ref)
+    : -1;
+  const carName = (ref: CarRef | 'hold' | undefined) => (typeof ref === 'string' ? `'${ref}'` : `car ${ref}`);
+
   const runShuttle = (o: Op, label: string, node: Id) => {
-    const cradle = typeof o.car === 'number' ? stack.cars[o.car] : undefined;
+    const cradle = stack.cars[carAt(o.car)];
     const hop = cradle?.carried;
-    const mother = typeof o.with_car === 'number' ? stack.cars[o.with_car] : undefined;
+    const mother = stack.cars[carAt(o.with_car)];
     if (!hop || !cradle) { hw(`${label}: shuttle needs a cradle with a mover in it (car ${o.car})`); return null; }
     if (!mother || !o.cargo || !o.node) { hw(`${label}: shuttle needs with_car, cargo and node`); return null; }
     const down = world.edges.find(e => e.kind === 'local' && e.from === node && e.to === o.node);
@@ -518,8 +513,9 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     let shuttleDays = 0;
     const ordered = [...ops.filter(o => when(o) === 'start'), ...ops.filter(o => when(o) === 'end')];
     for (const o of ordered) {
-      const carIdx = typeof o.car === 'number' ? o.car : -1;
+      const carIdx = carAt(o.car);
       const car = carIdx >= 0 ? stack.cars[carIdx] : undefined;
+      if (o.car !== undefined && o.car !== 'hold' && !car && o.op !== 'couple') { hw(`${label}: ${o.op}: no ${carName(o.car)} in the train`); continue; }
       if (o.op === 'load' && car?.carried && o.cargo && car.carried.cls.modes.some(md => md.propellant === o.cargo)) {
         // Loading a cradle with its mover's propellant fills the mover's tanks.
         const hop = car.carried;
@@ -589,8 +585,12 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         const r = runShuttle(o, label, node);
         if (r) { shuttleDays += r.days; notes.push(r.note); }
       } else if (o.op === 'couple' && o.car_type) {
-        stack.cars.push({ type: carType(o.car_type), contents: {} });
-        notes.push(`couple ${carType(o.car_type).name ?? o.car_type}`);
+        // Coupled empty; a cradle comes with its mover aboard, tanks empty. Loads and refuels fill them.
+        const type = carType(o.car_type);
+        if (o.as && stack.cars.some(c => c.handle === o.as)) hw(`${label}: two cars called '${o.as}' in the train`);
+        const cls = cradleOf(type);
+        stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), contents: {}, ...(cls ? { carried: { cls, tanks: {} } } : {}) });
+        notes.push(`couple ${type.name ?? o.car_type}`);
         checkCars(label);
       } else if (o.op === 'decouple' && car) {
         stack.cars.splice(carIdx, 1);
@@ -610,6 +610,15 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     }
     let duration = st.duration_d;
     if (shuttleDays > duration) { notes.push(`stay stretched to ${duration = shuttleDays} d by shuttling`); }
+    // One note for all the cars coupled here: "couple 2 × 60 t LH2 tender, 100 t bulk car".
+    const coupled = notes.filter(n => n.startsWith('couple ')).map(n => n.slice(7));
+    if (coupled.length > 1) {
+      const counts = new Map<string, number>();
+      for (const c of coupled) counts.set(c, (counts.get(c) ?? 0) + 1);
+      const merged = `couple ${[...counts].map(([c, n]) => (n > 1 ? `${n} × ${c}` : c)).join(', ')}`;
+      const first = notes.findIndex(n => n.startsWith('couple '));
+      notes.splice(0, notes.length, ...notes.filter((n, k) => k === first || !n.startsWith('couple ')).map((n, k) => (k === first ? merged : n)));
+    }
     push('stay', label, duration, 0, 0, 0, notes);
     if (best_.length) rows[rows.length - 1].bestCase = best_;
     day += duration;
@@ -697,7 +706,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   // belongs to the next run (its prep) as much as to this one.
   let home: Contents | undefined;
   const snapshot = (): Contents => ({
-    cars: stack.cars.map(c => ({ type: c.type.id, contents: rnd(c.contents), ...(c.carried ? { carried: rnd(c.carried.tanks) } : {}) })),
+    cars: stack.cars.map(c => ({ type: c.type.id, ...(c.handle ? { handle: c.handle } : {}), contents: rnd(c.contents), ...(c.carried ? { carried: rnd(c.carried.tanks) } : {}) })),
     tanks: stack.tanks.map(t => r3(t.amount)),
   });
   const closer = closingStay(voyage);
@@ -757,7 +766,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     days: day - startDay,
   };
   const end = home ?? snapshot();
-  const startFrom: StartFrom = run === 'later' ? 'previous run' : assumed.contents || assumed.tanks ? 'assumed' : 'empty';
+  const startFrom: StartFrom = run === 'later' ? 'previous run' : assumed.tanks ? 'assumed' : 'empty';
   return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom };
 }
 

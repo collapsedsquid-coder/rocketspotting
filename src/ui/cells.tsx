@@ -58,7 +58,7 @@ const GROUP_WORDS: Record<string, [string, string]> = { tender: ['tender', 'tend
 
 /** "1 tender · 1 cargo · 2 modules"; groups with no cars are left out. Click for the cars themselves. */
 export function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }) {
-  if (cars.length === 0) return <span className="muted">no cars</span>;
+  if (cars.length === 0) return <span className="muted">movers only</span>;
   const mover = (id: string) => catalog.mover_classes.find(m => m.id === id);
   const kind = (id: string) => catalog.car_types.find(c => c.id === id)?.kind ?? (mover(id) ? 'mover' : 'module');
   const label = (id: string) => catalog.car_types.find(c => c.id === id)?.name ?? (mover(id) ? `${mover(id)!.name} (carried)` : id);

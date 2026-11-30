@@ -198,8 +198,11 @@ export type OpKind = 'load' | 'unload' | 'lift' | 'deploy' | 'deliver' | 'refuel
 export interface Op {
   op: OpKind;
   at?: 'start' | 'end';
-  car?: number | 'hold';
-  car_type?: Id; // for couple
+  // A car is named by the handle its couple order gave it ('bulk'), or by its position in the
+  // train at that moment (0 = first). Handles are better: positions shift as cars come and go.
+  car?: CarRef | 'hold';
+  car_type?: Id; // for couple: a car type, or a mover class to carry as a car
+  as?: string; // for couple: the car's handle, unique among the cars in the train
   cargo?: Id;
   qty?: number | 'all' | 'fill';
   request?: Id;
@@ -211,8 +214,11 @@ export interface Op {
   // a local hop away: 'out' takes it to the node, 'back' brings it from the node. As many trips as needed.
   node?: Id;
   dir?: 'out' | 'back';
-  with_car?: number;
+  with_car?: CarRef;
 }
+
+/** A car in the train: its handle, or its position at that moment. */
+export type CarRef = string | number;
 
 export interface StayPhase {
   type: 'stay';
@@ -255,8 +261,7 @@ export interface Voyage {
   status: 'draft' | 'active' | 'suspended' | 'halted';
   priority?: number;
   repeatable?: boolean;
-  movers: Id[]; // mover class ids
-  consist: Id[]; // car type ids, in order; a mover class id is a mover carried as a car
+  movers: Id[]; // mover class ids. A voyage starts with its movers only: cars are coupled by the setup's couple orders.
   // Setup: done once, before the first run, and never repeated. It starts and ends with a stay;
   // its last stay is at the first leg's origin and is the first run's prep (loading, fuelling).
   // Stays and locals only: bringing a train from another system is a separate (deadhead) voyage.
@@ -265,9 +270,9 @@ export interface Voyage {
   // closes with a stay at its destination, unless it ends in a flyby. A repeatable voyage closes at
   // its origin, and that closing stay is the next run's prep: whatever resets the train goes there.
   legs: Leg[];
-  // Drafts with no specific movers assigned: the assumed state before the setup.
-  // The train starts empty unless said otherwise; with tanks 'full', tenders not listed in contents start full too.
-  assumed?: { day?: Day; tanks?: 'full' | 'empty'; contents?: Record<number, Record<Id, number>> };
+  // Drafts with no specific movers assigned: the assumed state before the setup. The movers'
+  // tanks start empty unless said otherwise.
+  assumed?: { day?: Day; tanks?: 'full' | 'empty' };
 }
 
 export interface Plans extends FileHeader {

@@ -13,7 +13,7 @@ const shortBy = (msgs: string[]) => Number(msgs.find(p => p.includes('short by')
 describe('milestone 2: the L0 walk', () => {
   it('worked example with one tender is blocked: about 9.3 t short even with full stock', () => {
     const g = starter();
-    const r = check(g, moonRun(['tender_lh2_60', 'bulk_100']));
+    const r = check(g, moonRun(1));
     const burn = r.hardware.rows.find(x => x.kind === 'local')!;
     expect(burn.massAfter + burn.propUsed).toBeCloseTo(278.0, 1);
     expect(burn.propUsed).toBeCloseTo(101.3, 1);
@@ -25,7 +25,7 @@ describe('milestone 2: the L0 walk', () => {
 
   it('worked example with two tenders gets home with about 12 t; no metals at LEO is only a note', () => {
     const g = starter();
-    const r = check(g, moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100']));
+    const r = check(g, moonRun(2));
     expect(r.hardwareProblems).toEqual([]);
     expect(r.hardware.rows.find(x => x.kind === 'local')!.propUsed).toBeCloseTo(125.0, 0);
     const lastBurn = r.hardware.rows.filter(x => x.kind === 'local').pop()!;
@@ -69,7 +69,7 @@ describe('milestone 2: the L0 walk', () => {
 
   it('a voyage must have a setup and close with a stay', () => {
     const g = starter();
-    const v = voyage({ id: 'bare', movers: ['liburna'], consist: [], setup: { phases: [] }, legs: [{ edge: 'leo-llo', variant: 'direct' }] });
+    const v = voyage({ id: 'bare', movers: ['liburna'], setup: { phases: [] }, legs: [{ edge: 'leo-llo', variant: 'direct' }] });
     const p = structureProblems(g.world, v);
     expect(p.some(m => m.includes('needs a setup: at least a stay at leo'))).toBe(true);
     expect(p.some(m => m.includes('close with a stay at llo'))).toBe(true);
@@ -78,13 +78,13 @@ describe('milestone 2: the L0 walk', () => {
 
   it('a repeatable voyage must close where it starts', () => {
     const g = starter();
-    const v = voyage({ id: 'oneway', repeatable: true, movers: ['liburna'], consist: [],
+    const v = voyage({ id: 'oneway', repeatable: true, movers: ['liburna'],
       setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1 }] },
       legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 1 }] }] });
     expect(structureProblems(g.world, v).some(m => m.includes('must close where it starts (leo), not at llo'))).toBe(true);
   });
 
-  const hop = (edge: string, variant: string, from: string, to: string): Voyage => voyage({ id: 'hop', movers: ['liburna'], consist: [],
+  const hop = (edge: string, variant: string, from: string, to: string): Voyage => voyage({ id: 'hop', movers: ['liburna'],
     assumed: { day: 0, tanks: 'full' }, setup: { phases: [{ type: 'stay', node: from, duration_d: 0 }] }, legs: [{ edge, variant, phases: [{ type: 'stay', node: to, duration_d: 0 }] }] });
 
   it('waits for a launch window', () => {

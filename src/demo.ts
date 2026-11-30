@@ -1,24 +1,33 @@
-import type { Game, Voyage } from './data/schema';
+import type { Game, Op, Voyage } from './data/schema';
 
 // Example voyages from the rulebook, used by the app's demo list and by the tests.
 // Every voyage starts with a setup, done once, whose last stay is the first run's prep; it closes
 // with a stay (a repeating voyage at its origin, where it resets for the next run), except after a flyby.
+// A voyage starts with its movers only: the setup couples the cars, each with a handle that later
+// orders use to name it.
 
-export const voyage = (v: Partial<Voyage> & Pick<Voyage, 'id' | 'movers' | 'consist' | 'setup' | 'legs'>): Voyage => ({ status: 'draft', ...v });
+export const voyage = (v: Partial<Voyage> & Pick<Voyage, 'id' | 'movers' | 'setup' | 'legs'>): Voyage => ({ status: 'draft', ...v });
+
+/** A couple order: a car type (or a mover class to carry), and the handle later orders call it by. */
+export const couple = (car_type: string, as: string): Op => ({ op: 'couple', car_type, as });
 
 /**
  * Rulebook worked example: Liburna LEO → LLO → LEO at 4.0 km/s each way, 100 t of metals
  * loaded at LEO and dropped at LLO. Repeatable: the closing stay at LEO refuels and reloads for the next run.
  */
-export const moonRun = (consist: string[], id = 'moon_run', notes?: string): Voyage => {
-  const bulk = consist.length - 1;
+export const moonRun = (tenders: number, id = 'moon_run', notes?: string): Voyage => {
+  const bulk = 'bulk';
   return voyage({
     id,
     notes,
     repeatable: true,
     movers: ['liburna'],
-    consist,
-    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [{ op: 'refuel' }, { op: 'load', car: bulk, cargo: 'metals', qty: 100 }] }] },
+    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
+      ...Array.from({ length: tenders }, (_, i) => couple('tender_lh2_60', `lh2_${i + 1}`)),
+      couple('bulk_100', bulk),
+      { op: 'refuel' },
+      { op: 'load', car: bulk, cargo: 'metals', qty: 100 },
+    ] }] },
     legs: [
       { edge: 'leo-llo', variant: 'direct' },
       { edge: 'llo-leo', variant: 'direct', phases: [
@@ -45,18 +54,20 @@ export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
       ? 'Deuterium for the Europa shafthead, routed through Venus: aerocapture there, refuel at a hypothetical dump, then on to Callisto. Tests aerocapture, mid-voyage decoupling and refuelling, and hypotheticals making a plan draft-only. Compare with the Earth route.'
       : 'Deuterium for the Europa shafthead, routed through Earth: aerocapture at LEO, refuel at the real LEO depot, then on to Callisto. Takes a little longer than the Venus route but needs no fuel dump at Venus.',
     movers: ['liburna'],
-    consist: ['cryo_tank_40', 'aeroshell', 'tender_lh2_225'],
     setup: { phases: [{ type: 'stay', node: 'iapetus_orbit', duration_d: 2, ops: [
-      { op: 'load', car: 0, cargo: 'deuterium', qty: 5 },
+      couple('cryo_tank_40', 'cryo'),
+      couple('aeroshell', 'shell'),
+      couple('tender_lh2_225', 'lh2'),
+      { op: 'load', car: 'cryo', cargo: 'deuterium', qty: 5 },
       { op: 'refuel', target: 'tanks' },
       ...(via === 'earth' ? [{ op: 'refuel' as const, target: 'tenders' as const, qty: 10 }] : []),
     ] }] },
     legs: [
       { edge: first, variant: 'hohmann' },
       { edge: second, variant: 'hohmann', phases: [
-        { type: 'stay', node: mid, duration_d: 10, ops: [{ op: 'decouple', car: 1 }, { op: 'refuel' }] },
+        { type: 'stay', node: mid, duration_d: 10, ops: [{ op: 'decouple', car: 'shell' }, { op: 'refuel' }] },
         { type: 'transfer' },
-        { type: 'stay', node: 'callisto_l2', duration_d: 2, ops: [{ op: 'unload', car: 0, cargo: 'deuterium', qty: 'all' }] },
+        { type: 'stay', node: 'callisto_l2', duration_d: 2, ops: [{ op: 'unload', car: 'cryo', cargo: 'deuterium', qty: 'all' }] },
       ] },
     ],
   });
@@ -73,8 +84,11 @@ export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
     ? 'A one-shot science probe after Pioneer 10: a Plumbatae bus, a small hydrolox tender and a radiation detector pod, captured into a low-perijove Jupiter orbit. Tests a mover under a tonne and the kilogram display.'
     : 'The same probe on a faster Pioneer-style flyby: no arrival burn and no closing stay. Tests the one-way flyby ending.',
   movers: ['plumbatae'],
-  consist: ['microtender_hx_850', 'trd_pod'],
-  setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'refuel', qty: ending === 'orbit' ? 0.68 : 0.82 }] }] },
+  setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [
+    couple('microtender_hx_850', 'hx'),
+    couple('trd_pod', 'pod'),
+    { op: 'refuel', qty: ending === 'orbit' ? 0.68 : 0.82 },
+  ] }] },
   legs: [{
     edge: 'leo-jupiter_low_orbit',
     variant: ending === 'orbit' ? 'hohmann' : 'pioneer_flyby',
@@ -92,13 +106,18 @@ export const iceHauler = (): Voyage => voyage({
   notes: 'Loaded both ways: metals from Luna out to Callisto, ice back. Refuels at LEO each way, crosses on the NTR, spirals in to Callisto L2 on the ion drive with a xenon tender, and aerocaptures home. Tests per-leg drive choice, the spiral-time rule and a two-way loop. Blocked for now: Luna has no LH2, and what is left from the LEO refuel after landing does not get it back up to LEO.',
   repeatable: true,
   movers: ['liburna'],
-  consist: ['tender_lh2_225', 'bulk_100', 'tender_xe_20', 'aeroshell'],
   // First run only: the train is made up at LEO, fills up there, goes down to Luna on locals and loads metals.
   setup: { phases: [
-    { type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] },
+    { type: 'stay', node: 'leo', duration_d: 5, ops: [
+      couple('tender_lh2_225', 'lh2'),
+      couple('bulk_100', 'bulk'),
+      couple('tender_xe_20', 'xe'),
+      couple('aeroshell', 'shell'),
+      { op: 'refuel' },
+    ] },
     { type: 'local', edge: 'leo-llo', variant: 'direct' },
     { type: 'local', edge: 'llo-luna_surface', variant: 'landing' },
-    { type: 'stay', node: 'luna_surface', duration_d: 3, ops: [{ op: 'load', car: 1, cargo: 'metals', qty: 100 }] },
+    { type: 'stay', node: 'luna_surface', duration_d: 3, ops: [{ op: 'load', car: 'bulk', cargo: 'metals', qty: 100 }] },
   ] },
   legs: [
     { edge: 'luna_surface-llo', variant: 'ascent' },
@@ -106,14 +125,14 @@ export const iceHauler = (): Voyage => voyage({
     { edge: 'leo-jupiter_capture', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
     { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
-      { op: 'unload', car: 1, cargo: 'metals', qty: 'all' },
-      { op: 'load', car: 1, cargo: 'water', qty: 100 },
+      { op: 'unload', car: 'bulk', cargo: 'metals', qty: 'all' },
+      { op: 'load', car: 'bulk', cargo: 'water', qty: 100 },
       { op: 'refuel' },
     ] }] },
     { edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
     { edge: 'llo-luna_surface', variant: 'landing', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 3, ops: [
-      { op: 'unload', car: 1, cargo: 'water', qty: 'all' },
-      { op: 'load', car: 1, cargo: 'metals', qty: 100 },
+      { op: 'unload', car: 'bulk', cargo: 'water', qty: 'all' },
+      { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 },
     ] }] },
   ],
 });
@@ -127,17 +146,20 @@ export const tugDelivery = (): Voyage => voyage({
   id: 'kestrel_delivery',
   notes: 'Delivers a Kestrel tug and a full methalox tender to Callisto L2 as cars, then returns to LEO empty. One trip, no loop. Tests a mover carried as a car, a tender carried as cargo (counted with the tenders, but not as voyage propellant), and refuelling that leaves cargo tenders alone.',
   movers: ['liburna'],
-  consist: ['tender_lh2_225', 'tender_xe_20', 'tender_mx_40', 'kestrel'],
   setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [
+    couple('tender_lh2_225', 'lh2'),
+    couple('tender_xe_20', 'xe'),
+    couple('tender_mx_40', 'mx'),
+    couple('kestrel', 'kestrel'),
     { op: 'refuel' },
-    { op: 'load', car: 2, cargo: 'methalox', qty: 'fill' },
-    { op: 'load', car: 3, cargo: 'methalox', qty: 'fill' },
+    { op: 'load', car: 'mx', cargo: 'methalox', qty: 'fill' },
+    { op: 'load', car: 'kestrel', cargo: 'methalox', qty: 'fill' },
   ] }] },
   legs: [
     { edge: 'leo-jupiter_capture', variant: 'hohmann' },
     { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [
-      { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 3 }, { op: 'decouple', car: 2 }, { op: 'refuel' }] },
+      { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 'kestrel' }, { op: 'decouple', car: 'mx' }, { op: 'refuel' }] },
       { type: 'transfer' },
       { type: 'stay', node: 'leo', duration_d: 1 },
     ] },
@@ -155,13 +177,18 @@ export const europaCrewRotation = (): Voyage => voyage({
   notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by rockhopper in three trips, back up at the end of the season, home to Luna. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet. Blocked for now by half a tonne: Luna has no LH2, and what is left from the LEO refuel after landing does not quite get it back up to LEO.',
   repeatable: true,
   movers: ['liburna'],
-  consist: ['tender_lh2_225', 'crew_24', 'cradle_hopper', 'tender_mx_40'],
   // First run only: made up at LEO, fuelled there, down to Luna on locals, where the first crew boards.
   setup: { phases: [
-    { type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] },
+    { type: 'stay', node: 'leo', duration_d: 5, ops: [
+      couple('tender_lh2_225', 'lh2'),
+      couple('crew_24', 'sleeper'),
+      couple('cradle_hopper', 'hopper'),
+      couple('tender_mx_40', 'mx'),
+      { op: 'refuel' },
+    ] },
     { type: 'local', edge: 'leo-llo', variant: 'direct' },
     { type: 'local', edge: 'llo-luna_surface', variant: 'landing' },
-    { type: 'stay', node: 'luna_surface', duration_d: 3, ops: [{ op: 'load', car: 1, cargo: 'crew', qty: 24 }] },
+    { type: 'stay', node: 'luna_surface', duration_d: 3, ops: [{ op: 'load', car: 'sleeper', cargo: 'crew', qty: 24 }] },
   ] },
   legs: [
     { edge: 'luna_surface-llo', variant: 'ascent' },
@@ -169,18 +196,18 @@ export const europaCrewRotation = (): Voyage => voyage({
     { edge: 'leo-callisto_l2', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
     { edge: 'callisto_l2-europa_orbit', variant: 'transfer', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [
       { op: 'refuel' },
-      { op: 'load', car: 3, cargo: 'methalox', qty: 'fill' },
-      { op: 'load', car: 2, cargo: 'methalox', qty: 'fill' },
+      { op: 'load', car: 'mx', cargo: 'methalox', qty: 'fill' },
+      { op: 'load', car: 'hopper', cargo: 'methalox', qty: 'fill' },
     ] }] },
     { edge: 'europa_orbit-callisto_l2', variant: 'transfer', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 170, ops: [
-      { op: 'shuttle', car: 2, with_car: 1, cargo: 'crew', qty: 'all', node: 'europa_surface', dir: 'out' },
-      { op: 'shuttle', car: 2, with_car: 1, cargo: 'crew', qty: 24, node: 'europa_surface', dir: 'back' },
+      { op: 'shuttle', car: 'hopper', with_car: 'sleeper', cargo: 'crew', qty: 'all', node: 'europa_surface', dir: 'out' },
+      { op: 'shuttle', car: 'hopper', with_car: 'sleeper', cargo: 'crew', qty: 24, node: 'europa_surface', dir: 'back' },
     ] }] },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [{ op: 'refuel' }] }] },
     { edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
     { edge: 'llo-luna_surface', variant: 'landing', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 3, ops: [
-      { op: 'unload', car: 1, cargo: 'crew', qty: 'all' },
-      { op: 'load', car: 1, cargo: 'crew', qty: 24 },
+      { op: 'unload', car: 'sleeper', cargo: 'crew', qty: 'all' },
+      { op: 'load', car: 'sleeper', cargo: 'crew', qty: 24 },
     ] }] },
   ],
 });
@@ -193,15 +220,20 @@ export const heronDelivery = (): Voyage => voyage({
   id: 'heron_delivery',
   notes: 'The Kestrel delivery redone with a Heron hydrolox tug and an empty hydrolox tender, both left empty at Callisto L2. Intended use: they fill up from Callisto\'s ice-cracker hydrolox, so no tug fuel is hauled from the inner system. Compare the departure mass and margins with kestrel_delivery.',
   movers: ['liburna'],
-  consist: ['tender_lh2_225', 'tender_xe_20', 'tender_hx_40', 'heron'],
-  setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
+  setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [
+    couple('tender_lh2_225', 'lh2'),
+    couple('tender_xe_20', 'xe'),
+    couple('tender_hx_40', 'hx'),
+    couple('heron', 'heron'),
+    { op: 'refuel' },
+  ] }] },
   legs: [
     { edge: 'leo-jupiter_capture', variant: 'hohmann' },
     { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [
       { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
-        { op: 'decouple', car: 3 },
-        { op: 'decouple', car: 2 },
+        { op: 'decouple', car: 'heron' },
+        { op: 'decouple', car: 'hx' },
         { op: 'refuel' },
       ] },
       { type: 'transfer' },
@@ -211,8 +243,8 @@ export const heronDelivery = (): Voyage => voyage({
 });
 
 export const demoVoyages = (): Voyage[] => [
-  moonRun(['tender_lh2_60', 'bulk_100'], 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It comes up 9.3 t short, so the hardware check blocks it."),
-  moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100'], 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
+  moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It comes up 9.3 t short, so the hardware check blocks it."),
+  moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
   deuteriumRun('venus'),
   deuteriumRun('earth'),
   jupiterProbe('orbit'),
