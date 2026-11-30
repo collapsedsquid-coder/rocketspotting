@@ -3,13 +3,13 @@ import type { Catalog, CarType, MoverClass } from '../data/schema';
 import { fmtMass } from '../format';
 
 // Help: a small glossary of the terms the app actually uses, and an encyclopedia whose only section
-// so far is Propulsive Stock, every mover and car in the loaded catalog.
+// so far is Propelled Stock, every mover and car in the loaded catalog.
 
 const GLOSSARY: [string, string][] = [
   ['Mover', 'The rocket that flies a voyage: the locomotive of the train. It has one or more drives (thruster modes), its own tanks, and a limit on how many cars it can pull. Several movers can push one train together.'],
   ['Car', 'Anything a mover pulls: tenders, freight, sleepers, cradles, enablers and modules. Cars can be coupled and left behind at stays.'],
   ['Consist', 'The train as assembled: its movers and the cars behind them, in order. It can change at each stay.'],
-  ['Propulsive stock', 'Every kind of mover and car there is, the space version of a railway\'s rolling stock. Listed in the Encyclopedia.'],
+  ['Propelled stock', 'Every kind of mover and car there is, the space version of a railway\'s rolling stock. Listed in the Encyclopedia.'],
   ['Tender', 'A car holding propellant. It feeds the movers if they can burn what it holds; otherwise it is carried as cargo.'],
   ['Freight', 'Cars that carry cargo: bulk cars, cryo tanks, ore pods, parcel cars.'],
   ['Sleeper', 'A car with berths for crew on the long trips between worlds.'],
@@ -88,7 +88,7 @@ export function HelpMenu({ catalog }: { catalog: Catalog }) {
         <div className="help-body">
           {tab === 'glossary' && <dl className="glossary">{GLOSSARY.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>}
           {tab === 'encyclopedia' && <>
-            <h3>Propulsive stock</h3>
+            <h3>Propelled stock</h3>
             <p className="muted">Every mover and car in the loaded catalog. Loading a mod changes this list.</p>
             <h4 className="section">Movers</h4>
             {catalog.mover_classes.map(m => <MoverEntry key={m.id} m={m} catalog={catalog} />)}
