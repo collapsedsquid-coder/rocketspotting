@@ -1,5 +1,4 @@
 import type { CarType, Catalog, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
-import { isTender } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
 import { placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
@@ -105,7 +104,7 @@ class Stack {
   propLeft(): Record<Id, number> {
     const out: Record<Id, number> = {};
     for (const t of this.tanks) out[t.propellant] = (out[t.propellant] ?? 0) + t.amount;
-    for (const c of this.cars) if (isTender(c.type.kind)) for (const [k, q] of Object.entries(c.contents)) out[k] = (out[k] ?? 0) + q;
+    for (const c of this.cars) if (c.type.kind === 'tender') for (const [k, q] of Object.entries(c.contents)) out[k] = (out[k] ?? 0) + q;
     return out;
   }
   /** Burn dv with a mode. Returns propellant used and any shortfall. */
@@ -116,7 +115,7 @@ class Stack {
     let need = this.mass() * (1 - Math.exp(-dv / ve));
     const want = need;
     for (const c of this.cars) {
-      if (!isTender(c.type.kind) || c.type.holds?.[0] !== mode.propellant) continue;
+      if (c.type.kind !== 'tender' || c.type.holds?.[0] !== mode.propellant) continue;
       const take = Math.min(need, c.contents[mode.propellant] ?? 0);
       c.contents[mode.propellant] = (c.contents[mode.propellant] ?? 0) - take;
       need -= take;
@@ -134,7 +133,7 @@ class Stack {
     const mode = this.movers.flatMap(m => m.modes).find(md => md.id === modeId);
     if (!mode?.propellant) return 0;
     let t = 0;
-    for (const c of this.cars) if (isTender(c.type.kind) && c.type.holds?.[0] === mode.propellant) t += c.contents[mode.propellant] ?? 0;
+    for (const c of this.cars) if (c.type.kind === 'tender' && c.type.holds?.[0] === mode.propellant) t += c.contents[mode.propellant] ?? 0;
     for (const tk of this.tanks) if (tk.mode === modeId) t += tk.amount;
     return t;
   }
@@ -166,7 +165,7 @@ class Stack {
           const m = this.cargoMass({ [k]: q });
           add(`cargo:${k}`, name(k), m + c.type.dry_t * (m / total), k, m); // contents in tonnes (crew converted)
         }
-      } else if (isTender(c.type.kind) && c.type.holds?.[0]) {
+      } else if (c.type.kind === 'tender' && c.type.holds?.[0]) {
         add(`cargo:${c.type.holds[0]}`, name(c.type.holds[0]), c.type.dry_t, c.type.holds[0], 0);
       } else {
         const nameOf = c.type.name ?? c.type.id.replace(/_/g, ' ');
@@ -230,7 +229,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   const cars: Car[] = voyage.consist.map((id, i) => {
     const type = carType(id);
     const given = assumed.contents?.[i];
-    const contents = given ? { ...given } : isTender(type.kind) && tanksFull ? { [type.holds![0]]: type.capacity_t ?? 0 } : {};
+    const contents = given ? { ...given } : type.kind === 'tender' && tanksFull ? { [type.holds![0]]: type.capacity_t ?? 0 } : {};
     return { type, contents };
   });
   const stack = new Stack(movers, cars, catalog, tanksFull);
@@ -326,7 +325,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
         };
         if (target !== 'tenders') for (const t of stack.tanks) fill(t.propellant, t.capacity - t.amount, q => { t.amount += q });
         if (target !== 'tanks') for (const c of stack.cars) {
-          if (!isTender(c.type.kind)) continue;
+          if (c.type.kind !== 'tender') continue;
           const prop = c.type.holds![0];
           fill(prop, (c.type.capacity_t ?? 0) - (c.contents[prop] ?? 0), q => { c.contents[prop] = (c.contents[prop] ?? 0) + q });
         }

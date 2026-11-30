@@ -57,7 +57,7 @@ export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
 };
 
 /**
- * A small one-way probe, loosely after Pioneer 10: a Plumbatae bus with a small hydrolox tender, loaded with what the trip needs,
+ * A small one-way probe, loosely after Pioneer 10: a Plumbatae bus with a hydrolox microtender, loaded with what the trip needs,
  * and a trapped-radiation-detector pod, from LEO to a low-perijove Jupiter capture orbit,
  * or past Jupiter on a faster flyby (one-way: no closing stay).
  */
@@ -67,7 +67,7 @@ export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
     ? 'A one-shot science probe after Pioneer 10: a Plumbatae bus, a small hydrolox tender and a radiation detector pod, captured into a low-perijove Jupiter orbit. Tests a mover under a tonne and the kilogram display.'
     : 'The same probe on a faster Pioneer-style flyby: no arrival burn and no closing stay. Tests the one-way flyby ending.',
   movers: ['plumbatae'],
-  consist: ['tender_hx_small', 'trd_pod'],
+  consist: ['microtender_hx_850', 'trd_pod'],
   assumed: { contents: { 0: { hydrolox: 0 } } },
   legs: [{
     edge: 'leo-jupiter_low_orbit',

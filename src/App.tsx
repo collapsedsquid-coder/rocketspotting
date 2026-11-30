@@ -62,14 +62,13 @@ function MassBreakdown({ parts }: { parts: MassPart[] }) {
 
 /** Car groups for the Consist column. Crew cars are their own group; aeroshells, instrument pods
  *  and other cars that carry nothing are "modules", after the design doc's mission modules. */
-function carGroup(kind: string): 'tender' | 'microtender' | 'cargo' | 'crew' | 'module' {
+function carGroup(kind: string): 'tender' | 'cargo' | 'crew' | 'module' {
   if (kind === 'tender') return 'tender';
-  if (kind === 'microtender') return 'microtender';
   if (kind === 'crew') return 'crew';
   if (kind === 'cargo' || kind === 'tank' || kind === 'parcel') return 'cargo';
   return 'module';
 }
-const GROUP_WORDS: Record<string, [string, string]> = { tender: ['tender', 'tenders'], microtender: ['microtender', 'microtenders'], cargo: ['cargo', 'cargo'], crew: ['crew', 'crew'], module: ['module', 'modules'] };
+const GROUP_WORDS: Record<string, [string, string]> = { tender: ['tender', 'tenders'], cargo: ['cargo', 'cargo'], crew: ['crew', 'crew'], module: ['module', 'modules'] };
 
 /** "1 tender · 1 cargo · 2 modules"; groups with no cars are left out. Click for the cars themselves. */
 function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }) {
@@ -78,7 +77,7 @@ function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }
   const label = (id: string) => catalog.car_types.find(c => c.id === id)?.name ?? id;
   const groups = new Map<string, number>();
   for (const id of cars) { const g = carGroup(kind(id)); groups.set(g, (groups.get(g) ?? 0) + 1); }
-  const order = ['tender', 'microtender', 'cargo', 'crew', 'module'].filter(g => groups.has(g));
+  const order = ['tender', 'cargo', 'crew', 'module'].filter(g => groups.has(g));
   const summary = order.map(g => { const n = groups.get(g)!; return `${n}\u00a0${GROUP_WORDS[g][n === 1 ? 0 : 1]}`; }).join(' · '); // non-breaking space: "1 module" never splits
   const types = new Map<string, number>();
   for (const id of cars) types.set(id, (types.get(id) ?? 0) + 1);
@@ -105,7 +104,7 @@ const TIPS = {
   dvExt: 'Change in velocity provided for free by something else: aerocapture now, assists later. In km/s.',
   prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',
   mass: 'Everything moving together after this phase. Click a value for the breakdown: the movers dry, then what it takes to carry each propellant and cargo (cars included), with the payload itself in brackets.',
-  consist: 'The cars in the train after this phase, by group: tenders (and probe-scale microtenders), cargo cars, crew cars and modules (cars that carry nothing, such as aeroshells and instrument pods). Click for the individual cars.',
+  consist: 'The cars in the train after this phase, by group: tenders, cargo cars, crew cars and modules (cars that carry nothing, such as aeroshells and instrument pods). Click for the individual cars.',
   left: 'Propellant left in tanks and tenders after this phase, by type, in tonnes.',
   notes: 'What happened: stay operations as carried out, aerocapture, waits for launch windows and scrubs. Orders shown in the warning colour are best cases: this run moves less (for example the car arrives empty), so they show the most the order could move.',
 };
