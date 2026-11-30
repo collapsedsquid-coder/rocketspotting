@@ -42,9 +42,13 @@ export interface Row {
   bestCase?: string[]; // stay operations reported at their best case because this run moves less (shown as warnings)
 }
 
+/** The train at one moment: what a state row in the phases-and-states view shows. */
+export interface TrainState { day: number; mass: number; massParts: MassPart[]; consist: Id[]; propLeft: Record<Id, number> }
+
 export interface WalkResult {
   voyage: Id;
   mode: WalkMode;
+  initial: TrainState; // before the opening stay
   rows: Row[];
   problems: Problem[];
   hypotheticals: string[];
@@ -276,6 +280,9 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   });
   const stack = new Stack(movers, cars, catalog, tanksFull);
   const stocks = stockCopy(game);
+  const startLeft = stack.propLeft();
+  for (const k of Object.keys(startLeft)) startLeft[k] = r3(startLeft[k]);
+  const initial: TrainState = { day: voyage.assumed?.day ?? game.snapshot.now_d, mass: r3(stack.mass()), massParts: stack.breakdown(), consist: stack.cars.map(c => c.type.id), propLeft: startLeft };
   const maxCars = movers.reduce((a, m) => a + m.max_cars, 0);
   const primary = movers[0]?.modes.find(m => m.primary)?.id ?? movers[0]?.modes[0]?.id;
   const startDay = assumed.day ?? game.snapshot.now_d;
@@ -434,7 +441,8 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
           const cap = !holdsCargo(car.type, k, catalog) ? 0 : isCrew(catalog, k) ? car.type.capacity_persons ?? 0 : car.type.capacity_t ?? 0;
           const best = o.qty === 'all' || o.qty === undefined ? cap : Math.min(Number(o.qty), cap);
           const verb = o.op === 'deliver' ? `deliver to ${o.request}` : 'unload';
-          if (q + 1e-9 < best) best_.push(`${verb} ${fmtQty(catalog, k, best)}`);
+          // Only a repeating voyage has later runs that might bring more; a one-way walk is exact.
+          if (q + 1e-9 < best && voyage.repeatable) best_.push(`${verb} ${fmtQty(catalog, k, best)}`);
           else notes.push(`${verb} ${fmtQty(catalog, k, q)}`);
         }
       } else if (o.op === 'refuel') {
@@ -577,7 +585,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     propUsedBy: rows.reduce<Record<Id, number>>((a, r) => { for (const [k, q] of Object.entries(r.propUsedBy)) a[k] = r3((a[k] ?? 0) + q); return a; }, {}),
     days: day - startDay,
   };
-  return { voyage: voyage.id, mode, rows, problems, hypotheticals: [...hyps], totals };
+  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */

@@ -1,9 +1,10 @@
 // Player options: display preferences only, kept in this browser (not in saves).
 export type Theme = 'system' | 'light' | 'dark';
-export interface Options { theme: Theme }
+export type VoyageView = 'table' | 'states';
+export interface Options { theme: Theme; voyageView: VoyageView }
 
 const KEY = 'rocketspotting.options';
-export const DEFAULT_OPTIONS: Options = { theme: 'system' };
+export const DEFAULT_OPTIONS: Options = { theme: 'system', voyageView: 'table' };
 
 export function loadOptions(): Options {
   try { return { ...DEFAULT_OPTIONS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; }
