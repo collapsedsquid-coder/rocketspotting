@@ -33,13 +33,15 @@ export function Timeline({ rows, selected, onSelect }: { rows: Row[]; selected?:
         const cls = ['tl-seg', `tl-${s.kind}`, s.r.prep ? 'tl-prep' : '', s.r.scrub ? 'tl-scrub' : '', s.i === selected ? 'tl-sel' : '',
           k === prepAt + 1 && prepAt >= 0 ? 'tl-start' : '', k === endAt && endAt > 0 ? 'tl-end' : ''].filter(Boolean).join(' ');
         const grow = s.kind === 'burn' || s.kind === 'escape' ? 0 : Math.max(s.r.durationD, 0);
-        return <button key={s.i} role="listitem" className={cls} style={{ flexGrow: grow }} title={title(s.r, s.kind)} aria-label={title(s.r, s.kind)}
+        const tip = (k === prepAt + 1 && prepAt >= 0 ? 'T+0, the official start. ' : '') + title(s.r, s.kind);
+        return <button key={s.i} role="listitem" className={cls} style={{ flexGrow: grow }} title={tip} aria-label={tip}
           aria-pressed={s.i === selected} onClick={() => onSelect(s.i)}>{s.kind === 'escape' ? '›' : ''}</button>;
       })}
     </div>
     <ul className="tl-legend">
       {(['setup', 'stay', 'local', 'transit', 'burn', 'escape'] as Kind[]).filter(k => used.has(k)).map(k =>
         <li key={k}><span className={`tl-swatch tl-${k}`} />{k === 'burn' ? 'Burn (departure, arrival)' : WORDS[k]}</li>)}
+      {prepAt >= 0 && <li><span className="tl-arrow" />T+0, the official start</li>}
       <li className="muted">Click a phase to find it below. Short phases are widened to be seen.</li>
     </ul>
   </div>;
