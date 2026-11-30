@@ -23,19 +23,23 @@ npm run dev      # starts the app; open the address it prints (usually http://lo
 | `scenarios/starter/*.json` | The starter scenario (catalog, world, plans, snapshot). These JSON files are canonical. |
 | `src/data/schema.ts` | TypeScript types that mirror the JSON exactly. |
 | `src/data/load.ts` | Reads a save bundle or any of the four files. A mod is just some of the files, loaded on top. |
+| `src/data/voyage.ts` | Voyage structure: opening and closing stays, stays at the right ends of each leg. |
 | `src/data/validate.ts` | Checks every reference resolves, plus rulebook rules (site kinds, one primary mode, tender holds one propellant…). |
 | `src/model/model.ts`, `l0.ts` | The physics interface and the level-0 model (Δv lookup tables, launch windows, off-optimum penalty). |
-| `src/planner/walk.ts` | Walks a voyage: stack mass, burns, tenders drawn first in consist order and then mover tanks, stay operations, aerocapture, shortfalls, hypotheticals. |
+| `src/planner/walk.ts` | `checkPlan` runs the hardware and stock checks. `walk` walks a voyage: stack mass, burns, tenders drawn first in consist order and then mover tanks, stay operations, aerocapture, shortfalls, hypotheticals. |
 | `src/demo.ts` | The rulebook's example voyages (moon run, deuterium via Venus or Earth). |
 | `src/App.tsx` | A bare page: validation results, voyage list, walk table, load/save, days/dates toggle. |
 | `tests/` | Vitest tests. |
 
-## Rules the walk follows (worth checking against the rulebook)
+## Rules the planner follows (from the rulebook)
 
-- Mover tanks start full unless `start.tanks` is `"empty"`. Tenders with no `start.contents` entry also start full.
+- Every voyage opens with a stay at its origin and closes with a stay at its destination. A repeatable voyage can set `"closing": "opening"`: its closing stay is the next run's opening stay.
+- Each plan is walked twice:
+  - **Hardware check:** every refuel and load gets what it asks for. Any problem here (a propellant shortfall, cargo that doesn't fit, the wrong thrust, a broken structure) blocks activation.
+  - **Stock check:** the same walk against today's stocks. A fuel shortfall means that leg will scrub, so activating asks for confirmation. A cargo shortfall is only a note, because trains leave with whatever they could load.
+- A draft assumes full mover tanks; tenders start full unless `assumed.contents` says otherwise.
 - Each burn uses the leg's mode, or the movers' primary mode. Propellant comes from matching tenders in consist order, then from that mode's mover tank.
 - If the consist has an aeroshell car, the arrival burn is reduced by the edge's `aerocapture_kms` (shown as external Δv).
-- Unload, deliver, decouple and deploy happen at the start of a stay. Load and refuel happen at the end.
-- A shortfall is reported and the walk keeps going, so one plan shows all of its problems.
-- Using a hypothetical edge, node or depot makes the plan draft-only: it can be viable but not activatable.
+- Unload, deliver, decouple and deploy happen at the start of a stay; load and refuel at the end, unless an operation says `at`.
+- Using a hypothetical edge, node or depot makes the plan draft-only.
 - Lift, deploy and crew swap are listed in the table but not simulated yet.

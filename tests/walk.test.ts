@@ -1,58 +1,100 @@
 import { describe, expect, it } from 'vitest';
-import { walk } from '../src/planner/walk';
+import { checkPlan, walk } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
+import { structureProblems } from '../src/data/voyage';
 import { starter, voyage, withHypotheticalDumps } from './helpers';
 import { moonRun, deuteriumRun } from '../src/demo';
+import type { Game, Voyage } from '../src/data/schema';
+
+const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
+const shortBy = (msgs: string[]) => Number(msgs.find(p => p.includes('short by'))!.match(/short by ([\d.]+)/)![1]);
 
 describe('milestone 2: the L0 walk', () => {
-  it('worked example with one tender comes up about 9.3 t short', () => {
+  it('worked example with one tender is blocked: about 9.3 t short even with full stock', () => {
     const g = starter();
-    const r = walk(g, new L0Model(g.world), moonRun(['tender_lh2_60', 'bulk_100']));
-    expect(r.rows[0].massAfter + r.rows[0].propUsed).toBeCloseTo(278.0, 1);
-    expect(r.rows[0].propUsed).toBeCloseTo(101.3, 1);
-    expect(r.viable).toBe(false);
-    const short = Number(r.problems.find(p => p.includes('short'))!.match(/short by ([\d.]+)/)![1]);
-    expect(short).toBeGreaterThan(9.1);
-    expect(short).toBeLessThan(9.4);
+    const r = check(g, moonRun(['tender_lh2_60', 'bulk_100']));
+    const burn = r.hardware.rows.find(x => x.kind === 'local')!;
+    expect(burn.massAfter + burn.propUsed).toBeCloseTo(278.0, 1);
+    expect(burn.propUsed).toBeCloseTo(101.3, 1);
+    expect(r.status).toBe('blocked');
+    const s = shortBy(r.hardwareProblems);
+    expect(s).toBeGreaterThan(9.1);
+    expect(s).toBeLessThan(9.4);
   });
 
-  it('worked example with two tenders gets home with about 12 t', () => {
+  it('worked example with two tenders gets home with about 12 t; no metals at LEO is only a note', () => {
     const g = starter();
-    const r = walk(g, new L0Model(g.world), moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100']));
-    expect(r.viable).toBe(true);
-    expect(r.rows[0].propUsed).toBeCloseTo(125.0, 0);
-    const last = r.rows[r.rows.length - 1];
-    expect(last.propLeft.lh2).toBeCloseTo(12.0, 0);
+    const r = check(g, moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100']));
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.hardware.rows.find(x => x.kind === 'local')!.propUsed).toBeCloseTo(125.0, 0);
+    const lastBurn = r.hardware.rows.filter(x => x.kind === 'local').pop()!;
+    expect(lastBurn.propLeft.lh2).toBeCloseTo(12.0, 0);
+    expect(r.cargoNotes.some(n => n.includes('metals'))).toBe(true); // LEO has no metals today
+    expect(r.status).toBe('ok');
+    expect(r.activatable).toBe(true);
+    expect(r.stock.rows.at(-1)!.label).toContain('opening stay');
   });
 
-  it('deuterium via Venus burns about 331 t and is draft-only (hypothetical dump)', () => {
+  it('deuterium via Venus burns about 331 t and is draft-only (hypothetical dumps)', () => {
     const g = withHypotheticalDumps();
-    const r = walk(g, new L0Model(g.world), deuteriumRun('venus'));
-    expect(r.problems).toEqual([]);
-    expect(r.totals.propUsed).toBeCloseTo(331.2, 0);
-    expect(r.rows.find(x => x.kind === 'arrival')!.dvExt).toBeCloseTo(8.9, 5);
+    const r = check(g, deuteriumRun('venus'));
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.fuelWarnings).toEqual([]);
+    expect(r.cargoNotes).toEqual([]);
+    expect(r.hardware.totals.propUsed).toBeCloseTo(331.2, 0);
+    expect(r.hardware.rows.find(x => x.kind === 'arrival')!.dvExt).toBeCloseTo(8.9, 5);
     expect(r.hypotheticals.length).toBeGreaterThan(0);
     expect(r.activatable).toBe(false);
   });
 
-  it('deuterium via Earth burns about 320 t and refuels at a real depot', () => {
+  it('deuterium via Earth burns about 320 t', () => {
     const g = withHypotheticalDumps();
-    const r = walk(g, new L0Model(g.world), deuteriumRun('earth'));
-    expect(r.problems).toEqual([]);
-    expect(r.totals.propUsed).toBeCloseTo(319.6, 0);
-    expect(r.activatable).toBe(true);
+    const r = check(g, deuteriumRun('earth'));
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.fuelWarnings).toEqual([]);
+    expect(r.hardware.totals.propUsed).toBeCloseTo(319.6, 0);
   });
+
+  it('without the dumps the Venus route still passes the hardware check, but will scrub at Venus and carry no deuterium', () => {
+    const g = starter();
+    const r = check(g, deuteriumRun('venus'));
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.status).toBe('confirm');
+    expect(r.fuelWarnings.some(w => w.includes('scrub at venus_orbit'))).toBe(true);
+    expect(r.cargoNotes.some(n => n.includes('deuterium'))).toBe(true);
+    expect(r.stock.rows.some(x => x.scrub)).toBe(true);
+  });
+
+  it('a voyage must open and close with a stay', () => {
+    const g = starter();
+    const v = voyage({ id: 'bare', movers: ['liburna'], consist: [], legs: [{ edge: 'leo-llo', variant: 'direct' }] });
+    const p = structureProblems(g.world, v);
+    expect(p.some(m => m.includes('open with a stay at leo'))).toBe(true);
+    expect(p.some(m => m.includes('close with a stay at llo'))).toBe(true);
+    expect(check(g, v).status).toBe('blocked');
+  });
+
+  it('closing at the opening stay needs a loop', () => {
+    const g = starter();
+    const v = voyage({ id: 'oneway', repeatable: true, movers: ['liburna'], consist: [], closing: 'opening',
+      legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1 }] }] });
+    expect(structureProblems(g.world, v).some(m => m.includes('not at its opening stay'))).toBe(true);
+  });
+
+  const hop = (edge: string, variant: string, from: string, to: string): Voyage => voyage({ id: 'hop', movers: ['liburna'], consist: [],
+    assumed: { day: 0 }, legs: [{ edge, variant, phases: [{ type: 'stay', node: from, duration_d: 0 }, { type: 'stay', node: to, duration_d: 0 }] }] });
 
   it('waits for a launch window', () => {
     const g = starter();
-    const r = walk(g, new L0Model(g.world), voyage({ id: 'w', movers: ['liburna'], consist: [], start: { node: 'leo', day: 0 }, legs: [{ edge: 'leo-venus_orbit', variant: 'hohmann' }] }));
-    expect(r.rows[0].day).toBe(156);
-    expect(r.rows[0].waitD).toBe(156);
+    const r = walk(g, new L0Model(g.world), hop('leo-venus_orbit', 'hohmann', 'leo', 'venus_orbit'));
+    const dep = r.rows.find(x => x.kind === 'departure')!;
+    expect(dep.day).toBe(156);
+    expect(dep.waitD).toBe(156);
   });
 
   it('flags a high-thrust drive on a spiral', () => {
     const g = starter();
-    const r = walk(g, new L0Model(g.world), voyage({ id: 's', movers: ['liburna'], consist: [], start: { node: 'leo', day: 0 }, legs: [{ edge: 'leo-llo', variant: 'spiral' }] }));
-    expect(r.problems.some(p => p.includes('low-thrust'))).toBe(true);
+    const r = check(g, hop('leo-llo', 'spiral', 'leo', 'llo'));
+    expect(r.hardwareProblems.some(p => p.includes('low-thrust'))).toBe(true);
   });
 });

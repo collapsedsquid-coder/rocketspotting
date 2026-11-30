@@ -1,22 +1,34 @@
 import type { Game, Voyage } from './data/schema';
 
 // Example voyages from the rulebook, used by the app's demo list and by the tests.
+// Every voyage opens and closes with a stay; loads come from the stay's stock.
 
 export const voyage = (v: Partial<Voyage> & Pick<Voyage, 'id' | 'movers' | 'consist' | 'legs'>): Voyage => ({ status: 'draft', ...v });
 
-/** Rulebook worked example: Liburna LEO → LLO → LEO at 4.0 km/s each way, 100 t of metals dropped at LLO. */
-export const moonRun = (consist: string[], id = 'moon_run'): Voyage => voyage({
-  id,
-  movers: ['liburna'],
-  consist,
-  start: { node: 'leo', day: 0, contents: { [consist.length - 1]: { metals: 100 } } },
-  legs: [
-    { edge: 'leo-llo', variant: 'direct' },
-    { edge: 'llo-leo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'unload', car: consist.length - 1, cargo: 'metals', qty: 'all' }] }] },
-  ],
-});
+/**
+ * Rulebook worked example: Liburna LEO → LLO → LEO at 4.0 km/s each way, 100 t of metals
+ * loaded at LEO and dropped at LLO. Repeatable: the closing stay is the opening stay.
+ */
+export const moonRun = (consist: string[], id = 'moon_run'): Voyage => {
+  const bulk = consist.length - 1;
+  return voyage({
+    id,
+    repeatable: true,
+    movers: ['liburna'],
+    consist,
+    legs: [
+      { edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [{ op: 'load', car: bulk, cargo: 'metals', qty: 100 }] }] },
+      { edge: 'llo-leo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'unload', car: bulk, cargo: 'metals', qty: 'all' }] }] },
+    ],
+    closing: 'opening',
+  });
+};
 
-/** Deuterium for the Europa request: Iapetus → Venus or Earth → Callisto, aerocapturing at the middle stop. */
+/**
+ * Deuterium for the Europa request: load at Iapetus (tugged up from the aerostat to a fuel dump),
+ * Iapetus → Venus or Earth → Callisto, aerocapturing and refuelling at the middle stop.
+ * The 225 t tender starts empty; on the Earth route it takes 10 t at Iapetus first.
+ */
 export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
   const first = via === 'venus' ? 'iapetus_orbit-venus_orbit' : 'iapetus_orbit-leo';
   const second = via === 'venus' ? 'venus_orbit-callisto_l2' : 'leo-callisto_l2';
@@ -25,10 +37,17 @@ export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
     id: `deuterium_via_${via}`,
     movers: ['liburna'],
     consist: ['cryo_tank_40', 'aeroshell', 'tender_lh2_225'],
-    start: { node: 'iapetus_orbit', day: 0, contents: { 0: { deuterium: 5 }, 2: { lh2: via === 'earth' ? 10 : 0 } } },
+    assumed: { contents: { 2: { lh2: 0 } } },
     legs: [
-      { edge: first, variant: 'hohmann' },
-      { edge: second, variant: 'hohmann', phases: [{ type: 'stay', node: mid, duration_d: 10, ops: [{ op: 'decouple', car: 1 }, { op: 'refuel' }] }, { type: 'transfer' }] },
+      { edge: first, variant: 'hohmann', phases: [{ type: 'stay', node: 'iapetus_orbit', duration_d: 2, ops: [
+        { op: 'load', car: 0, cargo: 'deuterium', qty: 5 },
+        ...(via === 'earth' ? [{ op: 'refuel' as const, target: 'tenders' as const, qty: 10 }] : []),
+      ] }] },
+      { edge: second, variant: 'hohmann', phases: [
+        { type: 'stay', node: mid, duration_d: 10, ops: [{ op: 'decouple', car: 1 }, { op: 'refuel' }] },
+        { type: 'transfer' },
+        { type: 'stay', node: 'callisto_l2', duration_d: 2, ops: [{ op: 'unload', car: 0, cargo: 'deuterium', qty: 'all' }] },
+      ] },
     ],
   });
 };
@@ -40,13 +59,15 @@ export const demoVoyages = (): Voyage[] => [
   deuteriumRun('earth'),
 ];
 
-/** Adds hypothetical LH2 dumps at Iapetus and Venus orbit, as in the deuterium voyage overviews. */
+/** Hypothetical fuel dumps at Iapetus and Venus orbit, as in the deuterium voyage overviews. */
 export function withHypotheticalDumps(g: Game): Game {
   const out = structuredClone(g);
-  for (const node of ['iapetus_orbit', 'venus_orbit']) {
-    if (out.world.structures.some(s => s.id === `${node}_dump`)) continue;
+  const add = (node: string, stock: Record<string, number>) => {
+    if (out.world.structures.some(s => s.id === `${node}_dump`)) return;
     out.world.structures.push({ id: `${node}_dump`, type: 'orbital_depot_small', node, hypothetical: true, note: 'fuel dump (hypothetical)' });
-    out.snapshot.stocks[node] = { ...(out.snapshot.stocks[node] ?? {}), lh2: 1000 };
-  }
+    out.snapshot.stocks[node] = { ...(out.snapshot.stocks[node] ?? {}), ...stock };
+  };
+  add('iapetus_orbit', { lh2: 1000, deuterium: 5 }); // deuterium tugged up from the aerostat
+  add('venus_orbit', { lh2: 1000 });
   return out;
 }

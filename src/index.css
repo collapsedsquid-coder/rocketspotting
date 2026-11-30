@@ -17,3 +17,7 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; background: #ff
 th, td { border-bottom: 1px solid #e5e4e7; padding: 5px 8px; text-align: left; vertical-align: top; }
 th { background: #efeee9; }
 tr.stay td { background: #f4f8ff; } tr.transit td { color: #4a4656; }
+h3 { font-size: 14px; margin: 12px 0 4px; }
+.issues .note { color: #4a4656; }
+tr.scrub td { background: #fff4e0; }
+button:disabled { opacity: .5; cursor: default; }

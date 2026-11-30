@@ -1,4 +1,5 @@
 import type { Game, Id } from './schema';
+import { structureProblems } from './voyage';
 
 // Checks that every reference in a game resolves, plus a few structural rules
 // from the rulebook. Errors make a game unusable; warnings are worth a look.
@@ -94,6 +95,7 @@ export function validate(g: Game): Issue[] {
 
   // --- plans ---
   for (const v of p.voyages) {
+    for (const m of structureProblems(w, v)) (v.status === 'active' ? err : warn)(`plans.voyages[${v.id}]`, m);
     for (const m of v.movers) if (!movers.has(m)) err(`plans.voyages[${v.id}].movers`, `unknown mover class "${m}"`);
     for (const ct of v.consist) if (!cars.has(ct)) err(`plans.voyages[${v.id}].consist`, `unknown car type "${ct}"`);
     v.legs.forEach((leg, i) => {

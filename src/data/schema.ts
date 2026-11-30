@@ -225,8 +225,14 @@ export interface Voyage {
   repeatable?: boolean;
   movers: Id[]; // mover class ids
   consist: Id[]; // car type ids, in order
-  start?: { node: Id; day: Day; tanks?: 'full' | 'empty'; contents?: Record<number, Record<Id, number>> };
+  // The first leg opens with a stay at its origin and the last leg closes with a stay at its
+  // destination, unless closing is 'opening': a repeatable voyage whose closing stay is the
+  // next run's opening stay.
   legs: Leg[];
+  closing?: 'opening';
+  // Drafts with no specific movers assigned: the assumed state before the opening stay.
+  // Tanks default full; tenders not listed in contents start full when tanks are full.
+  assumed?: { day?: Day; tanks?: 'full' | 'empty'; contents?: Record<number, Record<Id, number>> };
 }
 
 export interface Plans extends FileHeader {
