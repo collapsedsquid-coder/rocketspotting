@@ -30,7 +30,7 @@ function MoverLine({ voyage, catalog }: { voyage: Voyage; catalog: Game['catalog
     const p = mc?.modes.find(m => m.primary) ?? mc?.modes[0];
     const kind = p?.kind.replace(/_/g, ' ');
     const specs = [kind, p?.isp_s ? `Isp ${p.isp_s.toLocaleString('en-US')} s` : null, p?.thrust_kn ? fmtThrust(p.thrust_kn * n) + (n > 1 ? ' total' : '') : null].filter(Boolean).join(', ');
-    return <span key={id}>{i > 0 ? ' + ' : ''}{n} × <strong className="mover-name">{mc?.name ?? id}</strong>{specs ? <span className="muted"> · {specs}</span> : null}</span>;
+    return <span key={id}>{i > 0 ? ' + ' : ''}{n} × <strong className="mover-name">{mc?.name ?? id}</strong> {n === 1 ? 'mover' : 'movers'}{specs ? <span className="muted"> · {specs}</span> : null}</span>;
   })}</p>;
 }
 
