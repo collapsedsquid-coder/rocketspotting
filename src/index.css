@@ -1,0 +1,19 @@
+:root { font: 15px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif; color: #1b1a20; background: #f7f6f2; color-scheme: light; }
+body { margin: 0; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+h1 { margin: 0; font-size: 28px; }
+h2 { font-size: 17px; margin: 18px 0 8px; }
+.sub, .muted { color: #6b6375; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+button, .btn { font: inherit; padding: 5px 12px; border: 1px solid #c9c6cf; border-radius: 6px; background: #fff; cursor: pointer; }
+.msg { color: #6b6375; margin: 6px 0 0; }
+.good { color: #1a7f4b; } .bad { color: #b42318; } .warn { color: #a15c00; }
+.issues { margin: 0; padding-left: 18px; } .issues .error { color: #b42318; } .issues .warning { color: #a15c00; }
+code { font: 13px ui-monospace, Consolas, monospace; }
+.split { display: grid; grid-template-columns: 220px 1fr; gap: 20px; }
+nav { display: flex; flex-direction: column; gap: 6px; }
+nav button { text-align: left; } nav button.sel { border-color: #5b3bd6; background: #efeaff; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; background: #fff; }
+th, td { border-bottom: 1px solid #e5e4e7; padding: 5px 8px; text-align: left; vertical-align: top; }
+th { background: #efeee9; }
+tr.stay td { background: #f4f8ff; } tr.transit td { color: #4a4656; }

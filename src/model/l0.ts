@@ -1,0 +1,75 @@
+import type { Day, Edge, Id, Variant, World } from '../data/schema';
+import type { DepartureWindow, PhysicsModel, TransferCost, Vec2 } from './model';
+import { windowsIn } from './model';
+
+// Level 0: the physics is the world file's lookup table.
+
+export class L0Model implements PhysicsModel {
+  level = 0;
+  private edges: Map<Id, Edge>;
+  private world: World;
+  constructor(world: World) {
+    this.world = world;
+    this.edges = new Map(world.edges.map(e => [e.id, e]));
+  }
+
+  private find(edgeId: Id, variantId: Id): { e: Edge; v: Variant } {
+    const e = this.edges.get(edgeId);
+    if (!e) throw new Error(`unknown edge "${edgeId}"`);
+    const v = e.variants.find(x => x.id === variantId);
+    if (!v) throw new Error(`edge ${edgeId} has no variant "${variantId}"`);
+    return { e, v };
+  }
+
+  private windowOf(e: Edge, v: Variant) {
+    if (v.window === null) return null; // variant explicitly always open
+    return v.window ?? e.window ?? null;
+  }
+
+  position(body: Id, t: Day): Vec2 {
+    const b = this.world.bodies.find(x => x.id === body);
+    const p = b?.position as { orbit_au?: number; orbit_km?: number; period_d?: number; phase0_deg?: number } | undefined;
+    if (!p || !p.period_d) return { x: 0, y: 0 };
+    const r = p.orbit_au ?? (p.orbit_km ?? 0) / 1.496e8;
+    const a = ((p.phase0_deg ?? 0) + (360 * t) / p.period_d) * (Math.PI / 180);
+    return { x: r * Math.cos(a), y: r * Math.sin(a) };
+  }
+
+  windows(edgeId: Id, variantId: Id, range: [Day, Day]): DepartureWindow[] {
+    const { e, v } = this.find(edgeId, variantId);
+    const w = this.windowOf(e, v);
+    if (!w) return [{ optimum: range[0], open: range[0], close: range[1] }];
+    return windowsIn(w, range);
+  }
+
+  transfer(edgeId: Id, variantId: Id, earliest: Day): TransferCost {
+    const { e, v } = this.find(edgeId, variantId);
+    const w = this.windowOf(e, v);
+    let depart = earliest;
+    let off = 0;
+    if (w) {
+      // the first window whose band is still open on or after `earliest`
+      const win = windowsIn(w, [earliest, earliest + w.period_d * 2])[0];
+      depart = Math.max(earliest, win.open);
+      // within the band, go as close to the optimum as possible without waiting past it
+      if (depart < win.optimum) depart = win.optimum;
+      off = Math.abs(depart - win.optimum);
+    }
+    const slope = w ? off * w.dv_slope_kms_per_d : 0;
+    const thrust = v.thrust === 'low' ? 'low' : 'high';
+    if (e.kind === 'local') {
+      return { kind: 'local', departureKms: (v.dv_kms ?? 0) + slope, transitKms: 0, arrivalKms: 0, aerocaptureKms: 0, tripDays: v.time_d, departDay: depart, offOptimumDays: off, thrust };
+    }
+    return {
+      kind: 'interplanetary',
+      departureKms: (v.departure_kms ?? 0) + slope,
+      transitKms: v.transit_kms ?? 0,
+      arrivalKms: v.arrival_kms ?? 0,
+      aerocaptureKms: v.aerocapture_kms ?? 0,
+      tripDays: v.time_d,
+      departDay: depart,
+      offOptimumDays: off,
+      thrust,
+    };
+  }
+}

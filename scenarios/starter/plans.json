@@ -1,0 +1,9 @@
+{
+  "file": "plans",
+  "schema_version": "0.1",
+  "model_level": 0,
+  "voyages": [],
+  "services": [],
+  "feeders": [],
+  "streams": []
+}

@@ -1,0 +1,128 @@
+import type { Game, Id } from './schema';
+
+// Checks that every reference in a game resolves, plus a few structural rules
+// from the rulebook. Errors make a game unusable; warnings are worth a look.
+
+export interface Issue {
+  level: 'error' | 'warning';
+  where: string; // e.g. "world.edges[leo-llo].to"
+  message: string;
+}
+
+const SITE_OK: Record<string, string[]> = {
+  surface: ['surface', 'asteroid'],
+  orbit: ['orbit', 'lpoint', 'asteroid'],
+  atmosphere: ['atmosphere', 'asteroid'],
+  any: ['surface', 'orbit', 'lpoint', 'asteroid', 'atmosphere'],
+};
+
+export function validate(g: Game): Issue[] {
+  const issues: Issue[] = [];
+  const err = (where: string, message: string) => issues.push({ level: 'error', where, message });
+  const warn = (where: string, message: string) => issues.push({ level: 'warning', where, message });
+
+  const ids = <T extends { id: Id }>(list: T[], label: string) => {
+    const m = new Map<Id, T>();
+    for (const x of list) {
+      if (m.has(x.id)) err(`${label}[${x.id}]`, `duplicate id "${x.id}"`);
+      m.set(x.id, x);
+    }
+    return m;
+  };
+
+  const { catalog: c, world: w, plans: p, snapshot: s } = g;
+  const cargo = ids(c.cargo_types, 'catalog.cargo_types');
+  const cars = ids(c.car_types, 'catalog.car_types');
+  const movers = ids(c.mover_classes, 'catalog.mover_classes');
+  const facilities = ids(c.facility_types, 'catalog.facility_types');
+  const bodies = ids(w.bodies, 'world.bodies');
+  const nodes = ids(w.nodes, 'world.nodes');
+  const edges = ids(w.edges, 'world.edges');
+  const structures = ids(w.structures, 'world.structures');
+  const groups = c.class_groups ?? {};
+  const classes = new Set(['commodity', 'mail', 'samples', 'special', 'crew']);
+
+  // --- catalog ---
+  for (const [gname, members] of Object.entries(groups))
+    for (const m of members)
+      if (!cargo.has(m) && !classes.has(m)) err(`catalog.class_groups.${gname}`, `"${m}" is not a cargo id or class`);
+
+  const holdable = (h: Id) => cargo.has(h) || classes.has(h) || h in groups;
+  for (const ct of c.car_types) {
+    for (const h of ct.holds ?? []) if (!holdable(h)) err(`catalog.car_types[${ct.id}].holds`, `"${h}" is not a cargo id, class or group`);
+    if (ct.kind === 'tender' && (ct.holds?.length ?? 0) !== 1)
+      err(`catalog.car_types[${ct.id}].holds`, 'a tender must hold exactly one propellant');
+    for (const e of ct.equipment ?? []) if (!facilities.has(e)) err(`catalog.car_types[${ct.id}].equipment`, `unknown facility type "${e}"`);
+  }
+  for (const mc of c.mover_classes) {
+    const prim = mc.modes.filter(m => m.primary).length;
+    if (prim !== 1) err(`catalog.mover_classes[${mc.id}].modes`, `needs exactly one primary mode (has ${prim})`);
+    for (const m of mc.modes) if (m.propellant && !cargo.has(m.propellant)) err(`catalog.mover_classes[${mc.id}].modes[${m.id}]`, `unknown propellant "${m.propellant}"`);
+    for (const h of mc.hold?.holds ?? []) if (!holdable(h)) err(`catalog.mover_classes[${mc.id}].hold`, `"${h}" is not a cargo id, class or group`);
+    for (const e of mc.equipment ?? []) if (!facilities.has(e)) err(`catalog.mover_classes[${mc.id}].equipment`, `unknown facility type "${e}"`);
+  }
+  for (const ct of c.cargo_types)
+    if (ct.deploys && !facilities.has(ct.deploys)) err(`catalog.cargo_types[${ct.id}].deploys`, `unknown facility type "${ct.deploys}"`);
+
+  // every cargo type should fit something
+  const canHold = (cargoId: Id) => {
+    const cls = cargo.get(cargoId)!.class;
+    const all = [...c.car_types.map(x => x.holds ?? []), ...c.mover_classes.map(m => m.hold?.holds ?? [])];
+    return all.some(hs => hs.some(h => h === cargoId || h === cls || (groups[h] ?? []).includes(cargoId) || (groups[h] ?? []).includes(cls)));
+  };
+  for (const ct of c.cargo_types) if (ct.class !== 'crew' && !canHold(ct.id)) warn(`catalog.cargo_types[${ct.id}]`, 'no car or hold can carry this cargo');
+
+  // --- world ---
+  for (const b of w.bodies) if (b.parent !== null && !bodies.has(b.parent)) err(`world.bodies[${b.id}].parent`, `unknown body "${b.parent}"`);
+  for (const n of w.nodes) if (!bodies.has(n.body)) err(`world.nodes[${n.id}].body`, `unknown body "${n.body}"`);
+  for (const e of w.edges) {
+    if (!nodes.has(e.from)) err(`world.edges[${e.id}].from`, `unknown node "${e.from}"`);
+    if (!nodes.has(e.to)) err(`world.edges[${e.id}].to`, `unknown node "${e.to}"`);
+    if (e.variants.length === 0) err(`world.edges[${e.id}].variants`, 'an edge needs at least one variant');
+  }
+  for (const st of w.structures) {
+    const ft = facilities.get(st.type);
+    const node = nodes.get(st.node);
+    if (!ft) err(`world.structures[${st.id}].type`, `unknown facility type "${st.type}"`);
+    if (!node) err(`world.structures[${st.id}].node`, `unknown node "${st.node}"`);
+    if (ft && node && !SITE_OK[ft.site]?.includes(node.kind))
+      err(`world.structures[${st.id}]`, `a ${ft.site} facility can't be built at a ${node.kind} node (${node.id})`);
+    if (st.to && !nodes.has(st.to)) err(`world.structures[${st.id}].to`, `unknown node "${st.to}"`);
+    if (st.serves && !edges.has(st.serves) && !nodes.has(st.serves)) err(`world.structures[${st.id}].serves`, `"${st.serves}" is not an edge or node`);
+  }
+  for (const col of w.colonies) if (!nodes.has(col.node)) err(`world.colonies[${col.id}].node`, `unknown node "${col.node}"`);
+
+  // --- plans ---
+  for (const v of p.voyages) {
+    for (const m of v.movers) if (!movers.has(m)) err(`plans.voyages[${v.id}].movers`, `unknown mover class "${m}"`);
+    for (const ct of v.consist) if (!cars.has(ct)) err(`plans.voyages[${v.id}].consist`, `unknown car type "${ct}"`);
+    v.legs.forEach((leg, i) => {
+      const e = edges.get(leg.edge);
+      if (!e) err(`plans.voyages[${v.id}].legs[${i}].edge`, `unknown edge "${leg.edge}"`);
+      else if (!e.variants.some(x => x.id === leg.variant)) err(`plans.voyages[${v.id}].legs[${i}].variant`, `edge ${e.id} has no variant "${leg.variant}"`);
+      for (const ph of leg.phases ?? []) if (ph.type === 'stay' && !nodes.has(ph.node)) err(`plans.voyages[${v.id}].legs[${i}]`, `stay at unknown node "${ph.node}"`);
+    });
+  }
+
+  // --- snapshot ---
+  for (const m of s.movers) if (!movers.has(m.class)) err(`snapshot.movers[${m.id}].class`, `unknown mover class "${m.class}"`);
+  for (const car of s.cars) {
+    if (!cars.has(car.type)) err(`snapshot.cars[${car.id}].type`, `unknown car type "${car.type}"`);
+    for (const k of Object.keys(car.contents)) if (!cargo.has(k)) err(`snapshot.cars[${car.id}].contents`, `unknown cargo "${k}"`);
+  }
+  for (const [node, stock] of Object.entries(s.stocks)) {
+    if (!nodes.has(node)) err(`snapshot.stocks[${node}]`, `unknown node "${node}"`);
+    for (const k of Object.keys(stock)) if (!cargo.has(k)) err(`snapshot.stocks[${node}]`, `unknown cargo "${k}"`);
+  }
+  for (const id of Object.keys(s.structures)) {
+    const st = structures.get(id);
+    if (!st) err(`snapshot.structures[${id}]`, `unknown structure "${id}"`);
+    else if (st.hypothetical) err(`snapshot.structures[${id}]`, 'a hypothetical structure has no status in the snapshot');
+  }
+  for (const r of s.requests ?? []) {
+    if (!nodes.has(r.node)) err(`snapshot.requests[${r.id}].node`, `unknown node "${r.node}"`);
+    for (const k of Object.keys(r.needs)) if (!cargo.has(k)) err(`snapshot.requests[${r.id}].needs`, `unknown cargo "${k}"`);
+    if (r.on_fulfil?.build && !facilities.has(r.on_fulfil.build)) err(`snapshot.requests[${r.id}].on_fulfil`, `unknown facility type "${r.on_fulfil.build}"`);
+  }
+  return issues;
+}

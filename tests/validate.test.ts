@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { validate } from '../src/data/validate';
+import { parseFile, LoadError, toBundle, loadGame } from '../src/data/load';
+import { starter } from './helpers';
+
+describe('milestone 1: load and validate', () => {
+  it('the starter scenario has no errors', () => {
+    const errors = validate(starter()).filter(i => i.level === 'error');
+    expect(errors).toEqual([]);
+  });
+
+  it('names a broken reference', () => {
+    const g = starter();
+    g.world.edges.find(e => e.id === 'leo-llo')!.to = 'lol';
+    const errors = validate(g).filter(i => i.level === 'error');
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.some(e => e.message.includes('lol') && e.where.includes('leo-llo'))).toBe(true);
+  });
+
+  it('refuses a structure on the wrong kind of site', () => {
+    const g = starter();
+    g.world.structures.push({ id: 'bad', type: 'gas_giant_lifter', node: 'leo' });
+    expect(validate(g).some(i => i.level === 'error' && i.where.includes('bad'))).toBe(true);
+  });
+
+  it('rejects wrong schema versions and non-JSON', () => {
+    expect(() => parseFile('{"file":"world","schema_version":"9"}')).toThrow(LoadError);
+    expect(() => parseFile('not json')).toThrow(LoadError);
+  });
+
+  it('a save bundle round-trips', () => {
+    const g = starter();
+    const text = JSON.stringify(toBundle(g));
+    const back = loadGame([{ name: 'save.json', text }]);
+    expect(back).toEqual(g);
+  });
+});

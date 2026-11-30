@@ -1,0 +1,266 @@
+// Types for the four Rocketspotting game files: catalog, world, plans, snapshot.
+// These mirror the JSON exactly. Units: days, tonnes, km/s, seconds (Isp), persons.
+
+export type Id = string;
+export type Day = number;
+
+export interface FileHeader {
+  file: 'catalog' | 'world' | 'plans' | 'snapshot';
+  schema_version: string;
+  model_level: number;
+}
+
+// ---------- catalog ----------
+
+export type CargoClass = 'commodity' | 'mail' | 'samples' | 'special' | 'crew';
+
+export interface CargoType {
+  id: Id;
+  class: CargoClass;
+  unit?: 'person';
+  t_per_unit?: number;
+  piece_t?: number;
+  deploys?: Id;
+}
+
+export interface CarType {
+  id: Id;
+  kind: string; // tender, tank, cargo, parcel, crew, aeroshell, module
+  dry_t: number;
+  capacity_t?: number;
+  capacity_persons?: number;
+  holds?: Id[]; // cargo classes, cargo ids or class groups
+  equipment?: Id[];
+}
+
+export interface Mode {
+  id: Id;
+  kind: 'chemical' | 'nuclear_thermal' | 'ion' | 'sail' | string;
+  primary?: boolean;
+  isp_s?: number;
+  propellant?: Id;
+  tank_t?: number;
+}
+
+export interface Hold {
+  capacity_t?: number;
+  capacity_persons?: number;
+  holds?: Id[];
+}
+
+export interface MoverClass {
+  id: Id;
+  name: string;
+  dry_t: number;
+  max_cars: number;
+  modes: Mode[];
+  hold?: Hold;
+  equipment?: Id[];
+  sail?: { wear_per_trip: number; refit_below: number };
+}
+
+export interface FacilityType {
+  id: Id;
+  kind: 'producer' | 'assist' | 'lift' | 'depot' | 'refit' | 'habitat' | 'power' | string;
+  site: 'surface' | 'orbit' | 'atmosphere' | 'any';
+  operates?: 'parked' | 'always';
+  crew?: number;
+  inputs?: Record<Id, number>;
+  outputs?: Record<Id, number>;
+  dv_kms?: number;
+  max_t?: number;
+  uses_per_day?: number;
+  payload_t?: number;
+  launches_per_day?: number;
+  lead_d?: number;
+  per_launch?: Record<Id, number>;
+  per_refit?: Record<Id, number>;
+  duration_d?: number;
+  crew_capacity?: number;
+  cryo_capacity_t?: number;
+  fuel_per_d?: Record<Id, number>;
+  hypothetical?: boolean;
+  note?: string;
+}
+
+export interface Catalog extends FileHeader {
+  file: 'catalog';
+  cargo_types: CargoType[];
+  class_groups?: Record<string, Id[]>;
+  car_types: CarType[];
+  mover_classes: MoverClass[];
+  facility_types: FacilityType[];
+}
+
+// ---------- world ----------
+
+export interface Position {
+  model: string; // "L0", "L1", ...
+  [key: string]: unknown;
+}
+
+export interface Body {
+  id: Id;
+  parent: Id | null;
+  atmosphere?: boolean;
+  position?: Position;
+  hypothetical?: boolean;
+  note?: string;
+}
+
+export type NodeKind = 'surface' | 'orbit' | 'lpoint' | 'asteroid' | 'atmosphere';
+
+export interface WorldNode {
+  id: Id;
+  body: Id;
+  kind: NodeKind;
+  hypothetical?: boolean;
+  note?: string;
+}
+
+export interface Window {
+  period_d: number;
+  first_optimum_d: number;
+  half_width_d: number;
+  dv_slope_kms_per_d: number;
+}
+
+export interface Variant {
+  id: Id;
+  thrust?: 'low';
+  window?: Window | null; // null = always open, overrides the edge window
+  // local edges
+  dv_kms?: number;
+  // interplanetary edges
+  departure_kms?: number;
+  transit_kms?: number;
+  arrival_kms?: number;
+  aerocapture_kms?: number;
+  time_d: number;
+}
+
+export interface Edge {
+  id: Id;
+  from: Id;
+  to: Id;
+  kind: 'local' | 'interplanetary';
+  window?: Window;
+  variants: Variant[];
+  hypothetical?: boolean;
+  note?: string;
+}
+
+export interface Structure {
+  id: Id;
+  type: Id;
+  node: Id;
+  serves?: string;
+  to?: Id;
+  hypothetical?: boolean;
+  note?: string;
+}
+
+export interface Colony {
+  id: Id;
+  node: Id;
+  crew_needed: number;
+  upkeep_per_d: Record<Id, number>;
+  hypothetical?: boolean;
+}
+
+export interface World extends FileHeader {
+  file: 'world';
+  mode: 'sandbox' | 'campaign';
+  epoch?: string;
+  bodies: Body[];
+  nodes: WorldNode[];
+  edges: Edge[];
+  structures: Structure[];
+  colonies: Colony[];
+}
+
+// ---------- plans ----------
+
+export type OpKind = 'load' | 'unload' | 'lift' | 'deploy' | 'deliver' | 'refuel' | 'couple' | 'decouple' | 'crew_swap';
+
+export interface Op {
+  op: OpKind;
+  at?: 'start' | 'end';
+  car?: number | 'hold';
+  car_type?: Id; // for couple
+  cargo?: Id;
+  qty?: number | 'all' | 'fill';
+  request?: Id;
+  from?: 'stock';
+  structure?: Id;
+  into?: number | 'stock';
+  target?: 'tanks' | 'tenders' | 'all'; // for refuel
+}
+
+export interface StayPhase {
+  type: 'stay';
+  node: Id;
+  duration_d: number;
+  ops?: Op[];
+}
+
+export interface TransferMarker {
+  type: 'transfer'; // where the edge's generated phases go
+}
+
+export type LegPhase = StayPhase | TransferMarker;
+
+export interface Leg {
+  edge: Id;
+  variant: Id;
+  mode?: Id; // thruster mode; defaults to the movers' primary mode
+  depart_d?: Day; // requested departure; otherwise as soon as possible
+  phases?: LegPhase[];
+}
+
+export interface Voyage {
+  id: Id;
+  status: 'draft' | 'active';
+  priority?: number;
+  repeatable?: boolean;
+  movers: Id[]; // mover class ids
+  consist: Id[]; // car type ids, in order
+  start?: { node: Id; day: Day; tanks?: 'full' | 'empty'; contents?: Record<number, Record<Id, number>> };
+  legs: Leg[];
+}
+
+export interface Plans extends FileHeader {
+  file: 'plans';
+  voyages: Voyage[];
+  services: unknown[];
+  feeders: unknown[];
+  streams: unknown[];
+}
+
+// ---------- snapshot ----------
+
+export type Stock = Record<Id, number | { unlimited: true }>;
+
+export interface Snapshot extends FileHeader {
+  file: 'snapshot';
+  now_d: Day;
+  movers: { id: Id; class: Id; tanks: Record<Id, number>; at: Record<string, unknown>; hold?: Record<Id, number>; sail_condition?: number }[];
+  cars: { id: Id; type: Id; at: Record<string, unknown>; contents: Record<Id, number> }[];
+  stocks: Record<Id, Stock>;
+  structures: Record<Id, { active: boolean }>;
+  feeders: Record<Id, unknown>;
+  requests?: { id: Id; node: Id; from?: Id; note?: string; needs: Record<Id, number>; delivered: Record<Id, number>; on_fulfil?: { build?: Id }; status: string }[];
+  log: { d: Day; event: string }[];
+  rulings: { d: Day; question: string; ruling: string }[];
+}
+
+// ---------- a whole game ----------
+
+export interface Game {
+  catalog: Catalog;
+  world: World;
+  plans: Plans;
+  snapshot: Snapshot;
+}
+
+export const SCHEMA_VERSION = '0.1';

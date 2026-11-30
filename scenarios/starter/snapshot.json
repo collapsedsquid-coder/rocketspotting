@@ -1,0 +1,67 @@
+{
+  "file": "snapshot",
+  "schema_version": "0.1",
+  "model_level": 0,
+  "now_d": 0,
+  "movers": [
+    {"id": "lib_01", "class": "liburna", "tanks": {"ntr": 60, "ion": 5}, "at": {"node": "leo"}},
+    {"id": "lib_02", "class": "liburna", "tanks": {"ntr": 60, "ion": 5}, "at": {"node": "leo"}},
+    {"id": "lib_03", "class": "liburna", "tanks": {"ntr": 60, "ion": 5}, "at": {"node": "leo"}},
+    {"id": "kes_01", "class": "kestrel", "tanks": {"chem": 30}, "at": {"pool": "callisto_tugs", "node": "callisto_l2"}},
+    {"id": "kes_02", "class": "kestrel", "tanks": {"chem": 30}, "at": {"pool": "callisto_tugs", "node": "callisto_l2"}},
+    {"id": "cor_001", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
+    {"id": "cor_002", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
+    {"id": "cor_003", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
+    {"id": "cor_004", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
+    {"id": "cor_005", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
+    {"id": "cor_006", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
+    {"id": "pro_01", "class": "prospector", "tanks": {"ion": 2}, "hold": {}, "at": {"node": "psyche_orbit"}},
+    {"id": "skf_01", "class": "skiff", "tanks": {"ntr": 30}, "hold": {}, "at": {"node": "leo"}}
+  ],
+  "cars": [
+    {"id": "car_0001", "type": "tender_lh2_60", "at": {"node": "leo"}, "contents": {"lh2": 60}},
+    {"id": "car_0002", "type": "tender_lh2_60", "at": {"node": "leo"}, "contents": {"lh2": 60}},
+    {"id": "car_0003", "type": "tender_lh2_60", "at": {"node": "leo"}, "contents": {"lh2": 60}},
+    {"id": "car_0004", "type": "tender_lh2_60", "at": {"node": "leo"}, "contents": {"lh2": 60}},
+    {"id": "car_0005", "type": "tender_lh2_225", "at": {"node": "leo"}, "contents": {"lh2": 225}},
+    {"id": "car_0006", "type": "tender_lh2_225", "at": {"node": "leo"}, "contents": {"lh2": 225}},
+    {"id": "car_0007", "type": "bulk_100", "at": {"node": "leo"}, "contents": {}},
+    {"id": "car_0008", "type": "bulk_100", "at": {"node": "leo"}, "contents": {}},
+    {"id": "car_0009", "type": "bulk_100", "at": {"node": "leo"}, "contents": {}},
+    {"id": "car_0010", "type": "crew_24", "at": {"node": "leo"}, "contents": {}},
+    {"id": "car_0011", "type": "mail_10", "at": {"node": "leo"}, "contents": {}},
+    {"id": "car_0012", "type": "aeroshell", "at": {"node": "leo"}, "contents": {}},
+    {"id": "car_0013", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
+    {"id": "car_0014", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
+    {"id": "car_0015", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
+    {"id": "car_0016", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
+    {"id": "car_0017", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
+    {"id": "car_0018", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
+    {"id": "car_0019", "type": "tender_xe_20", "at": {"node": "leo"}, "contents": {"xenon": 20}},
+    {"id": "car_0020", "type": "tender_mx_40", "at": {"node": "callisto_l2"}, "contents": {"methalox": 40}},
+    {"id": "car_0021", "type": "bulk_100", "at": {"node": "leo"}, "contents": {"station_core": 60}},
+    {"id": "car_0022", "type": "cryo_tank_40", "at": {"node": "leo"}, "contents": {}},
+    {"id": "car_0023", "type": "cryo_tank_40", "at": {"node": "leo"}, "contents": {}}
+  ],
+  "stocks": {
+    "earth_surface": {"food": {"unlimited": true}, "electronics": {"unlimited": true}, "metals": {"unlimited": true}, "lh2": {"unlimited": true}, "xenon": {"unlimited": true}, "methalox": {"unlimited": true}, "sail_film": {"unlimited": true}, "crew": {"unlimited": true}},
+    "leo": {"lh2": 500, "xenon": 5, "sail_film": 3},
+    "luna_surface": {"metals": 400, "ore": 60, "water": 50, "food": 30, "crew": 28, "ice_shaft_driller": 80},
+    "psyche_orbit": {"ore": 200, "food": 20, "xenon": 2, "crew": 12},
+    "callisto_surface": {"water": 40, "food": 6, "crew": 6},
+    "callisto_l2": {"water": 340, "lh2": 120, "methalox": 60, "food": 12.5, "crew": 6},
+    "europa_surface": {},
+    "saturn_aerostat": {"deuterium": 30, "lh2": 100, "food": 900, "crew": 14}
+  },
+  "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_depot_1": {"active": true}, "leo_tug_1": {"active": true}, "leo_depot_1": {"active": true}, "leo_refit_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "callisto_hab_1": {"active": true}, "callisto_cracker_1": {"active": true}, "callisto_depot_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
+  "feeders": {},
+  "requests": [
+    {"id": "europa_drilling", "node": "europa_surface", "from": "europa_shafthead_1", "note": "Start drilling the ice shaft on Europa", "needs": {"deuterium": 5, "metals": 200, "crew": 6, "ice_shaft_driller": 80}, "delivered": {}, "on_fulfil": {"build": "ice_shaft"}, "status": "open"}
+  ],
+  "log": [
+    {"d": 0, "event": "Scenario start"}
+  ],
+  "rulings": [
+    {"d": 0, "question": "Can deuterium be had on Earth?", "ruling": "No. In this scenario deuterium comes only from Saturn."}
+  ]
+}
