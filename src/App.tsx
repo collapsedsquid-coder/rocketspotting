@@ -13,10 +13,13 @@ import snapshot from '../scenarios/starter/snapshot.json';
 const STARTER = { catalog, world, plans, snapshot } as unknown as Game;
 type DateMode = 'days' | 'dates' | 'both';
 
-function fmtDay(d: number, epoch: string | undefined, mode: DateMode) {
-  if (!epoch || mode === 'days') return `d${d}`;
+// Files store absolute day numbers; the UI shows time relative to now (T+12d) and/or the calendar date.
+function fmtDay(d: number, now: number, epoch: string | undefined, mode: DateMode) {
+  const rel = d - now;
+  const t = `T${rel < 0 ? '−' : '+'}${Math.abs(rel).toLocaleString('en-US')}d`;
+  if (!epoch || mode === 'days') return t;
   const date = new Date(Date.parse(epoch + 'T00:00:00Z') + d * 86400000).toISOString().slice(0, 10);
-  return mode === 'dates' ? date : `d${d} · ${date}`;
+  return mode === 'dates' ? date : `${t} · ${date}`;
 }
 
 export default function App() {
@@ -94,7 +97,7 @@ export default function App() {
         <button onClick={() => { setGame(STARTER); setLoadMsg('Starter scenario loaded.'); }}>Reset to starter</button>
         <label><input type="checkbox" checked={dumps} onChange={e => setDumps(e.target.checked)} /> Include hypothetical fuel dumps</label>
         <label>Show <select value={dateMode} onChange={e => setDateMode(e.target.value as DateMode)}>
-          <option value="days">day numbers</option><option value="dates">dates</option><option value="both">both</option>
+          <option value="days">days from now (T+)</option><option value="dates">dates</option><option value="both">both</option>
         </select></label>
       </section>
       <p className="msg">{loadMsg}</p>
@@ -134,7 +137,7 @@ export default function App() {
               <table>
                 <thead><tr><th>Day</th><th>Phase</th><th>Days</th><th>Δv own</th><th>Δv ext</th><th>Prop used t</th><th>Mass after t</th><th>Prop left t</th><th>Notes</th></tr></thead>
                 <tbody>{w.rows.map((r, k) => <tr key={k} className={r.kind + (r.scrub ? ' scrub' : '')}>
-                  <td>{fmtDay(r.day, epoch, dateMode)}{r.waitD ? <span className="muted"> (waited {r.waitD})</span> : null}</td>
+                  <td>{fmtDay(r.day, effective.snapshot.now_d, epoch, dateMode)}{r.waitD ? <span className="muted"> (waited {r.waitD})</span> : null}</td>
                   <td>{r.label}</td><td>{r.durationD || ''}</td>
                   <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td>{r.propUsed || ''}</td>
                   <td>{r.massAfter}</td>
