@@ -8,6 +8,7 @@ import { demoVoyages, withHypotheticalDumps } from './demo';
 import { fmtMass } from './format';
 import { ClickTip, Hint, Th } from './ui/Th';
 import { OptionsMenu } from './ui/OptionsMenu';
+import { VoyageNotes } from './ui/VoyageNotes';
 import { applyTheme, loadOptions, saveOptions, type Options } from './ui/options';
 import { calendarDate, days, fromToday, missionTime, realTime, type RealMode } from './ui/time';
 import catalog from '../scenarios/starter/catalog.json';
@@ -118,6 +119,17 @@ export default function App() {
     setLoadMsg(status === 'active' ? `Activated ${v.id}.` : `Saved ${v.id} as a draft.`);
   }
 
+  /** Notes are saved with the voyage; an example voyage becomes a draft in the plans. */
+  function saveNotes(v: Voyage, notes: string) {
+    const saved = { ...structuredClone(v), notes: notes || undefined };
+    const i = game.plans.voyages.findIndex(x => x.id === v.id);
+    const list = [...game.plans.voyages];
+    if (i >= 0) list[i] = saved; else list.push(saved);
+    setGame({ ...game, plans: { ...game.plans, voyages: list } });
+    setSelected(i >= 0 ? i : list.length - 1);
+    setLoadMsg(i >= 0 ? `Saved notes for ${v.id}.` : `Saved notes; ${v.id} is now a draft in your plans.`);
+  }
+
   function activate(v: Voyage) {
     if (!check || 'error' in check || !check.activatable) return;
     if (check.status === 'confirm' && !window.confirm(`Not enough fuel at a stop with today's stock:\n\n${check.fuelWarnings.join('\n')}\n\nThose legs will scrub and wait for fuel. Activate anyway?`)) return;
@@ -189,6 +201,7 @@ export default function App() {
               : <span className="good">ready</span>;
             return <>
               <h2>{v.id} {badge} {check.hypotheticals.length > 0 && <span className="warn">· draft only (hypotheticals)</span>} <span className="muted">· {v.status}</span></h2>
+              <VoyageNotes notes={v.notes} onSave={text => saveNotes(v, text)} />
               {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error">{p}</li>)}</ul></>}
               {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning">{p}</li>)}</ul></>}
               {check.cargoNotes.length > 0 && <><h3>Less cargo than asked</h3><ul className="issues">{check.cargoNotes.map((p, k) => <li key={k} className="note">{p}</li>)}</ul></>}

@@ -9,10 +9,11 @@ export const voyage = (v: Partial<Voyage> & Pick<Voyage, 'id' | 'movers' | 'cons
  * Rulebook worked example: Liburna LEO → LLO → LEO at 4.0 km/s each way, 100 t of metals
  * loaded at LEO and dropped at LLO. Repeatable: the closing stay is the opening stay.
  */
-export const moonRun = (consist: string[], id = 'moon_run'): Voyage => {
+export const moonRun = (consist: string[], id = 'moon_run', notes?: string): Voyage => {
   const bulk = consist.length - 1;
   return voyage({
     id,
+    notes,
     repeatable: true,
     movers: ['liburna'],
     consist,
@@ -35,6 +36,9 @@ export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
   const mid = via === 'venus' ? 'venus_orbit' : 'leo';
   return voyage({
     id: `deuterium_via_${via}`,
+    notes: via === 'venus'
+      ? 'Deuterium for the Europa shafthead, routed through Venus: aerocapture there, refuel at a hypothetical dump, then on to Callisto. Tests aerocapture, mid-voyage decoupling and refuelling, and hypotheticals making a plan draft-only. Compare with the Earth route.'
+      : 'Deuterium for the Europa shafthead, routed through Earth: aerocapture at LEO, refuel at the real LEO depot, then on to Callisto. Takes a little longer than the Venus route but needs no fuel dump at Venus.',
     movers: ['liburna'],
     consist: ['cryo_tank_40', 'aeroshell', 'tender_lh2_225'],
     assumed: { contents: { 2: { lh2: 0 } } },
@@ -59,6 +63,9 @@ export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
  */
 export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
   id: ending === 'orbit' ? 'probe_jupiter_orbit' : 'probe_jupiter_flyby',
+  notes: ending === 'orbit'
+    ? 'A one-shot science probe after Pioneer 10: a Plumbatae bus, a small hydrolox tender and a radiation detector pod, captured into a low-perijove Jupiter orbit. Tests a mover under a tonne and the kilogram display.'
+    : 'The same probe on a faster Pioneer-style flyby: no arrival burn and no closing stay. Tests the one-way flyby ending.',
   movers: ['plumbatae'],
   consist: ['tender_hx_small', 'trd_pod'],
   assumed: { contents: { 0: { hydrolox: 0 } } },
@@ -79,6 +86,7 @@ export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
  */
 export const iceHauler = (): Voyage => voyage({
   id: 'callisto_ice_hauler',
+  notes: 'Loaded both ways: metals from Luna out to Callisto, ice back. Refuels at LEO each way, crosses on the NTR, spirals in to Callisto L2 on the ion drive with a xenon tender, and aerocaptures home. Tests per-leg drive choice, the spiral-time rule and a two-way loop.',
   repeatable: true,
   movers: ['liburna'],
   consist: ['tender_lh2_225', 'bulk_100', 'tender_xe_20', 'aeroshell'],
@@ -102,8 +110,8 @@ export const iceHauler = (): Voyage => voyage({
 });
 
 export const demoVoyages = (): Voyage[] => [
-  moonRun(['tender_lh2_60', 'bulk_100'], 'moon_run_one_tender'),
-  moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100'], 'moon_run_two_tenders'),
+  moonRun(['tender_lh2_60', 'bulk_100'], 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It comes up 9.3 t short, so the hardware check blocks it."),
+  moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100'], 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
   deuteriumRun('venus'),
   deuteriumRun('earth'),
   jupiterProbe('orbit'),

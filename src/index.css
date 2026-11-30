@@ -70,3 +70,7 @@ table.breakdown { background: none; font-size: 12px; width: auto; }
 table.breakdown td { border: 0; padding: 2px 8px 2px 0; }
 table.breakdown td:last-child { text-align: right; padding-right: 0; }
 td:nth-child(1), td:nth-child(3) { white-space: nowrap; }
+.voyage-notes { margin: 0 0 8px; max-width: 900px; color: var(--text-2); }
+.voyage-notes .edit { margin-left: 8px; font-size: 12px; color: var(--muted); }
+.voyage-notes textarea { width: 100%; max-width: 900px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; box-sizing: border-box; }
+.voyage-notes.editing .bar { margin-top: 6px; }

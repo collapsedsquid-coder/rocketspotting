@@ -228,6 +228,7 @@ export interface Leg {
 
 export interface Voyage {
   id: Id;
+  notes?: string; // free text: what the voyage is for, reminders
   status: 'draft' | 'active';
   priority?: number;
   repeatable?: boolean;
