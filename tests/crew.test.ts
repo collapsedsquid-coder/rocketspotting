@@ -26,8 +26,8 @@ describe('crew rotation to Europa with a rockhopper', () => {
     expect(notes).toContain('24 crew up from europa_surface in 3 trips');
     expect(Object.keys(europa.propLeft)).not.toContain('methalox'); // the hopper's fuel isn't voyage propellant
     const parts = Object.fromEntries(europa.massParts.map(p => [p.label, p]));
-    expect(parts['rockhopper cradle'].t).toBe(2);
-    expect(parts['Rockhopper (carried)'].t).toBe(4);
+    expect(parts['Rockhopper'].t).toBe(6); // cradle 2 t + rockhopper 4 t, one line
+    expect(parts['Rockhopper'].contents!.rockhopper).toBe(4); // the rockhopper itself, shown in brackets
     expect(europa.consist).toEqual(['tender_lh2_225', 'crew_24', 'cradle_hopper', 'tender_mx_40']);
   });
 

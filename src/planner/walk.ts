@@ -173,8 +173,8 @@ class Stack {
     for (const c of this.cars) {
       const items = Object.entries(c.contents).filter(([, q]) => q > 1e-9);
       if (c.carried) {
-        add(`car:${c.type.id}`, c.type.name ?? c.type.id, c.type.dry_t);
-        add(`carried:${c.carried.cls.id}`, `${c.carried.cls.name} (carried)`, c.carried.cls.dry_t);
+        // Like freight: what it takes to carry the mover (cradle + mover), the mover itself in brackets.
+        add(`carried:${c.carried.cls.id}`, c.carried.cls.name, c.type.dry_t + c.carried.cls.dry_t, c.carried.cls.id, c.carried.cls.dry_t);
         for (const [k, q] of Object.entries(c.carried.tanks)) if (q > 1e-9) add(`cargo:${k}`, name(k), q, k, q);
         for (const [k, q] of items) add(`cargo:${k}`, name(k), this.cargoMass({ [k]: q }), k, this.cargoMass({ [k]: q }));
       } else if (c.type.kind === 'mover') {
