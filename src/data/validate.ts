@@ -103,6 +103,11 @@ export function validate(g: Game): Issue[] {
       const e = edges.get(leg.edge);
       if (!e) err(`plans.voyages[${v.id}].legs[${i}].edge`, `unknown edge "${leg.edge}"`);
       else if (!e.variants.some(x => x.id === leg.variant)) err(`plans.voyages[${v.id}].legs[${i}].variant`, `edge ${e.id} has no variant "${leg.variant}"`);
+      if (leg.correction_mode) {
+        const m = v.movers.flatMap(id => movers.get(id)?.modes ?? []).find(md => md.id === leg.correction_mode);
+        if (!m) err(`plans.voyages[${v.id}].legs[${i}].correction_mode`, `the movers have no mode "${leg.correction_mode}"`);
+        else if (!m.propellant || !m.isp_s) err(`plans.voyages[${v.id}].legs[${i}].correction_mode`, `mode "${m.id}" can't burn corrections (no propellant)`);
+      }
       for (const ph of leg.phases ?? []) if (ph.type === 'stay' && !nodes.has(ph.node)) err(`plans.voyages[${v.id}].legs[${i}]`, `stay at unknown node "${ph.node}"`);
     });
   }

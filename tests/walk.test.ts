@@ -117,4 +117,15 @@ describe('milestone 2: the L0 walk', () => {
     expect(t.dvOwn).toBeCloseTo(0.02 + 0.01 * 997 / 365.25, 3);
     expect(Object.keys(t.propUsedBy)).toEqual(['lh2']);
   });
+
+  it('a leg can choose its correction drive, even a worse one', () => {
+    const g = starter();
+    const v = hop('leo-callisto_l2', 'hohmann', 'leo', 'callisto_l2');
+    v.legs[0].correction_mode = 'ntr';
+    const r = walk(g, new L0Model(g.world), v);
+    const t = r.rows.find(x => x.kind === 'transit')!;
+    expect(t.dvOwn).toBeCloseTo(0.02 + 0.01 * 997 / 365.25, 3);
+    expect(Object.keys(t.propUsedBy)).toEqual(['lh2']);
+    expect(t.notes.join()).toContain('(chosen)');
+  });
 });

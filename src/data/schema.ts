@@ -218,6 +218,7 @@ export interface Leg {
   edge: Id;
   variant: Id;
   mode?: Id; // thruster mode; defaults to the movers' primary mode
+  correction_mode?: Id; // drive for transit corrections; default: the most accurate drive with enough propellant
   depart_d?: Day; // requested departure; otherwise as soon as possible
   phases?: LegPhase[];
 }

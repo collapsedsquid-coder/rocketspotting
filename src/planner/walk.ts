@@ -298,17 +298,20 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   // Corrections use the most accurate drive that has enough propellant (ties: the leg's mode).
   // Δv is the edge's correction at accuracy 1 divided by the drive's accuracy. If no drive
   // has enough, the leg's own mode takes it (and comes up short).
-  const pickCorrectionMode = (dv1: number, legMode: Id) => {
+  const pickCorrectionMode = (dv1: number, legMode: Id, chosen?: Id) => {
     const all = movers.flatMap(m => m.modes).filter(m => m.propellant && m.isp_s);
     const acc = (m: { accuracy?: number }) => m.accuracy ?? 1;
+    // The player's choice wins, even a poor one; no fallback.
+    const pick = chosen ? all.find(m => m.id === chosen) : undefined;
+    if (pick) return { mode: pick, dv: dv1 / acc(pick), fallback: false, chosen: true };
     const ranked = [...all].sort((a, b) => acc(b) - acc(a) || (a.id === legMode ? -1 : b.id === legMode ? 1 : 0));
     for (const m of ranked) {
       const dv = dv1 / acc(m);
       const need = stack.mass() * (1 - Math.exp(-dv / (m.isp_s! * G0_KMS)));
-      if (stack.availableFor(m.id) >= need - 1e-9) return { mode: m, dv, fallback: m !== ranked[0] };
+      if (stack.availableFor(m.id) >= need - 1e-9) return { mode: m, dv, fallback: m !== ranked[0], chosen: false };
     }
     const m = all.find(x => x.id === legMode) ?? ranked[0];
-    return { mode: m, dv: m ? dv1 / acc(m) : 0, fallback: true };
+    return { mode: m, dv: m ? dv1 / acc(m) : 0, fallback: true, chosen: false };
   };
 
   voyage.legs.forEach((leg, li) => {
@@ -342,9 +345,9 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       } else {
         const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, cost.departureKms, modeId);
         push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1, b1.scrub ? [...offNote, 'scrub: waits for fuel'] : offNote, wait || undefined, b1.scrub);
-        const c = pickCorrectionMode(cost.transitKms, modeId);
+        const c = pickCorrectionMode(cost.transitKms, modeId, leg.correction_mode);
         const b2 = doBurn(`${edge.id} corrections`, legNo, edge.id, c.dv, c.mode.id);
-        const cNotes = c.dv > 0 ? [`corrections on ${c.mode.id}${c.fallback ? ' (fallback)' : ''}, accuracy ${c.mode.accuracy ?? 1}`] : [];
+        const cNotes = c.dv > 0 ? [`corrections on ${c.mode.id}${c.chosen ? ' (chosen)' : c.fallback ? ' (fallback)' : ''}, accuracy ${c.mode.accuracy ?? 1}`] : [];
         push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, r3(c.dv), 0, b2, b2.scrub ? [...cNotes, 'scrub: waits for fuel'] : cNotes, undefined, b2.scrub);
         day += cost.tripDays;
         const aero = stack.hasAeroshell() ? Math.min(cost.aerocaptureKms, cost.arrivalKms) : 0;
