@@ -66,8 +66,14 @@ export interface PlanCheck {
   activatable: boolean; // not blocked and nothing hypothetical (may still need confirmation)
 }
 
-interface Car { type: CarType; contents: Record<Id, number> }
+/** A car; a cradle also carries a mover (its tanks travel fuelled; its hold is empty in transit). */
+interface Car { type: CarType; contents: Record<Id, number>; carried?: { cls: MoverClass; tanks: Record<Id, number> } }
 interface Tank { mover: number; mode: Id; propellant: Id; capacity: number; amount: number }
+
+const carriedMass = (c: Car) => (c.carried ? c.carried.cls.dry_t + Object.values(c.carried.tanks).reduce((a, b) => a + b, 0) : 0);
+const isCrew = (catalog: Catalog, id: Id) => catalog.cargo_types.find(c => c.id === id)?.class === 'crew';
+/** "24 crew" for people, tonnes or kilograms for everything else. */
+const fmtQty = (catalog: Catalog, id: Id, q: number) => (isCrew(catalog, id) ? `${Math.round(q)}\u00a0crew` : `${fmtMass(q)} ${id}`);
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -98,7 +104,7 @@ class Stack {
     let m = 0;
     for (const mv of this.movers) m += mv.dry_t;
     for (const t of this.tanks) m += t.amount;
-    for (const c of this.cars) m += c.type.dry_t + this.cargoMass(c.contents);
+    for (const c of this.cars) m += c.type.dry_t + this.cargoMass(c.contents) + carriedMass(c);
     return m;
   }
   /** Propellants the voyage's own movers can burn. Anything else aboard (a cargo tender of another
@@ -166,7 +172,12 @@ class Stack {
     for (const t of this.tanks) if (t.amount > 1e-9) add(`cargo:${t.propellant}`, name(t.propellant), t.amount, t.propellant, t.amount);
     for (const c of this.cars) {
       const items = Object.entries(c.contents).filter(([, q]) => q > 1e-9);
-      if (c.type.kind === 'mover') {
+      if (c.carried) {
+        add(`car:${c.type.id}`, c.type.name ?? c.type.id, c.type.dry_t);
+        add(`carried:${c.carried.cls.id}`, `${c.carried.cls.name} (carried)`, c.carried.cls.dry_t);
+        for (const [k, q] of Object.entries(c.carried.tanks)) if (q > 1e-9) add(`cargo:${k}`, name(k), q, k, q);
+        for (const [k, q] of items) add(`cargo:${k}`, name(k), this.cargoMass({ [k]: q }), k, this.cargoMass({ [k]: q }));
+      } else if (c.type.kind === 'mover') {
         // A carried mover: its dry mass on its own line (like the voyage's movers), its fuel with that propellant.
         add(`carried:${c.type.id}`, `${c.type.name ?? c.type.id} (carried)`, c.type.dry_t);
         for (const [k, q] of items) add(`cargo:${k}`, name(k), q, k, q);
@@ -203,6 +214,7 @@ function stockCopy(g: Game): StockMap {
 function holdsCargo(car: CarType, cargoId: Id, catalog: Catalog): boolean {
   const ct = catalog.cargo_types.find(c => c.id === cargoId);
   if (!ct) return false;
+  if (ct.class === 'crew') return (car.capacity_persons ?? 0) > 0; // people ride in cars with berths
   const groups = catalog.class_groups ?? {};
   return (car.holds ?? []).some(h => h === cargoId || h === ct.class || (groups[h] ?? []).includes(cargoId) || (groups[h] ?? []).includes(ct.class));
 }
@@ -217,6 +229,7 @@ function nodeIsHypothetical(world: World, node: Id): string | null {
 }
 
 export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode = 'stock'): WalkResult {
+  const walkMode = mode;
   const { catalog, world } = game;
   const problems: Problem[] = [];
   const hyps = new Set<string>();
@@ -256,7 +269,10 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       : type.kind === 'tender' ? { [type.holds![0]]: type.capacity_t ?? 0 }
       : type.kind === 'mover' ? moverTanksFull(id) // a carried mover travels fuelled
       : {};
-    return { type, contents };
+    // A cradle comes with its mover aboard, tanks full unless the draft says tanks are empty.
+    const cls = type.carries?.[0] ? catalog.mover_classes.find(m => m.id === type.carries![0]) : undefined;
+    const carried = cls ? { cls, tanks: tanksFull ? moverTanksFull(cls.id) : {} } : undefined;
+    return { type, contents, carried };
   });
   const stack = new Stack(movers, cars, catalog, tanksFull);
   const stocks = stockCopy(game);
@@ -294,6 +310,88 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     return { used: b.used + (mode === 'stock' ? b.short : 0), scrub, prop: b.propellant };
   };
 
+  /**
+   * A cradle's mover ferries cargo between a car and the stock at a node one local hop away, as many
+   * round trips as it takes. Before each trip it fills its tanks from the train's tenders of its
+   * propellant (cargo tenders, as far as the voyage is concerned). Returns days spent and a note.
+   */
+  const runShuttle = (o: Op, label: string, node: Id) => {
+    const cradle = typeof o.car === 'number' ? stack.cars[o.car] : undefined;
+    const hop = cradle?.carried;
+    const mother = typeof o.with_car === 'number' ? stack.cars[o.with_car] : undefined;
+    if (!hop || !cradle) { hw(`${label}: shuttle needs a cradle with a mover in it (car ${o.car})`); return null; }
+    if (!mother || !o.cargo || !o.node) { hw(`${label}: shuttle needs with_car, cargo and node`); return null; }
+    const down = world.edges.find(e => e.kind === 'local' && e.from === node && e.to === o.node);
+    const up = world.edges.find(e => e.kind === 'local' && e.from === o.node && e.to === node);
+    if (!down || !up) { hw(`${label}: no local route between ${node} and ${o.node} for the ${hop.cls.name}`); return null; }
+    const mode = hop.cls.modes.find(m => m.primary) ?? hop.cls.modes[0];
+    if (!mode?.isp_s || !mode.propellant) { hw(`${label}: the ${hop.cls.name} has no drive to shuttle with`); return null; }
+    const hold = hop.cls.hold;
+    const crew = isCrew(catalog, o.cargo);
+    const ct = { holds: hold?.holds ?? [], kind: 'hold', id: 'hold', dry_t: 0 } as CarType;
+    const perTrip = crew ? hold?.capacity_persons ?? 0 : hold?.capacity_t ?? 0;
+    if (!holdsCargo(ct, o.cargo, catalog) && !(crew && perTrip > 0) || perTrip <= 0) { hw(`${label}: the ${hop.cls.name} can't carry ${o.cargo}`); return null; }
+    const fq = (q: number) => fmtQty(catalog, o.cargo!, q);
+    // How much to move.
+    const aboard = mother.contents[o.cargo] ?? 0;
+    const roomInMother = crew ? (mother.type.capacity_persons ?? 0) - aboard : (mother.type.capacity_t ?? 0) - stack.cargoMass({ [o.cargo]: aboard });
+    let amount: number;
+    if (o.dir === 'back') {
+      const want = o.qty === 'fill' || o.qty === 'all' || o.qty === undefined ? roomInMother : Math.min(Number(o.qty), roomInMother);
+      const remote = stocks[o.node]?.[o.cargo] ?? 0;
+      amount = walkMode === 'hardware' ? want : Math.min(want, remote);
+      if (amount < want - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(amount)} of ${fq(want)} waiting at ${o.node}` });
+    } else {
+      amount = o.qty === 'all' || o.qty === undefined ? aboard : Math.min(Number(o.qty), aboard);
+    }
+    const trips = Math.ceil(amount / perTrip - 1e-9);
+    const ve = mode.isp_s * G0_KMS;
+    const dvDown = down.variants[0].dv_kms ?? 0, dvUp = up.variants[0].dv_kms ?? 0;
+    const tankCap = hop.cls.modes.filter(m => m.propellant === mode.propellant).reduce((a, m) => a + (m.tank_t ?? 0), 0);
+    let used = 0, short = 0, left = amount;
+    for (let i = 0; i < trips; i++) {
+      // Top up from the train's tenders of this propellant.
+      let need = tankCap - (hop.tanks[mode.propellant] ?? 0);
+      for (const c of stack.cars) {
+        if (need <= 1e-9) break;
+        if (c.type.kind !== 'tender' || c.type.holds?.[0] !== mode.propellant) continue;
+        const q = Math.min(need, c.contents[mode.propellant] ?? 0);
+        c.contents[mode.propellant] = (c.contents[mode.propellant] ?? 0) - q;
+        hop.tanks[mode.propellant] = (hop.tanks[mode.propellant] ?? 0) + q;
+        need -= q;
+      }
+      const load = Math.min(perTrip, left);
+      const payload = stack.cargoMass({ [o.cargo]: load });
+      // Down then up; the payload rides down on 'out' trips and up on 'back' trips.
+      let m = hop.cls.dry_t + (hop.tanks[mode.propellant] ?? 0) + (o.dir === 'back' ? 0 : payload);
+      const b1 = m * (1 - Math.exp(-dvDown / ve));
+      m -= b1 + (o.dir === 'back' ? -payload : payload);
+      const b2 = m * (1 - Math.exp(-dvUp / ve));
+      const burn = b1 + b2;
+      const inTank = hop.tanks[mode.propellant] ?? 0;
+      if (burn > inTank + 1e-9) short += burn - inTank;
+      hop.tanks[mode.propellant] = Math.max(0, inTank - burn);
+      used += burn;
+      left -= load;
+    }
+    // Move the cargo.
+    if (o.dir === 'back') {
+      mother.contents[o.cargo] = aboard + amount;
+      if (walkMode === 'stock') stocks[o.node][o.cargo] = (stocks[o.node][o.cargo] ?? 0) - amount;
+    } else {
+      mother.contents[o.cargo] = aboard - amount;
+      stocks[o.node] ??= {};
+      stocks[o.node][o.cargo] = (stocks[o.node][o.cargo] ?? 0) + amount;
+    }
+    if (short > 1e-6) {
+      const msg = `${label}: the ${hop.cls.name} runs ${fmtMass(short)} of ${nm(mode.propellant)} short over ${trips} trips (needs ${fmtMass(used)})`;
+      if (walkMode === 'hardware') hw(msg); else problems.push({ kind: 'fuel', message: msg });
+    }
+    const days = trips * ((down.variants[0].time_d ?? 0) + (up.variants[0].time_d ?? 0));
+    const dirWord = o.dir === 'back' ? `up from ${o.node}` : `down to ${o.node}`;
+    return { days, note: `${hop.cls.name}: ${fq(amount)} ${dirWord} in ${trips} trip${trips === 1 ? '' : 's'}, ${fmtMass(used)} ${nm(mode.propellant)}, ${trips === 0 ? 0 : days} d` };
+  };
+
   const runStay = (st: StayPhase, label: string) => {
     const notes: string[] = [];
     const best_: string[] = [];
@@ -304,21 +402,26 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     const have = (k: Id) => (mode === 'hardware' ? Infinity : stock[k] ?? 0);
     const take = (k: Id, q: number) => { if (mode === 'stock') stock[k] = (stock[k] ?? 0) - q; };
     const ops = st.ops ?? [];
-    const when = (o: Op) => o.at ?? (['unload', 'deliver', 'decouple', 'deploy'].includes(o.op) ? 'start' : 'end');
+    const when = (o: Op) => o.at ?? (['unload', 'deliver', 'decouple', 'deploy'].includes(o.op) || (o.op === 'shuttle' && o.dir !== 'back') ? 'start' : 'end');
+    let shuttleDays = 0;
     const ordered = [...ops.filter(o => when(o) === 'start'), ...ops.filter(o => when(o) === 'end')];
     for (const o of ordered) {
       const carIdx = typeof o.car === 'number' ? o.car : -1;
       const car = carIdx >= 0 ? stack.cars[carIdx] : undefined;
       if (o.op === 'load' && car && o.cargo) {
         if (!holdsCargo(car.type, o.cargo, catalog)) { hw(`${label}: car ${carIdx} (${car.type.name ?? car.type.id}) can't hold ${o.cargo}`); continue; }
-        const room = (car.type.capacity_t ?? 0) - stack.cargoMass(car.contents);
+        const crew = isCrew(catalog, o.cargo);
+        const room = crew
+          ? (car.type.capacity_persons ?? 0) - Object.entries(car.contents).filter(([k]) => isCrew(catalog, k)).reduce((a, [, q]) => a + q, 0)
+          : (car.type.capacity_t ?? 0) - stack.cargoMass(Object.fromEntries(Object.entries(car.contents).filter(([k]) => !isCrew(catalog, k))));
         const want = o.qty === 'fill' || o.qty === undefined ? room : Number(o.qty);
-        if (want > room + 1e-9) hw(`${label}: ${fmtMass(want)} of ${o.cargo} doesn't fit car ${carIdx} (room ${fmtMass(room)})`);
+        const fq = (q: number) => fmtQty(catalog, o.cargo!, q);
+        if (want > room + 1e-9) hw(`${label}: ${fq(want)} doesn't fit car ${carIdx} (room for ${fq(room)})`);
         const q = Math.min(want, room, have(o.cargo));
-        if (q < Math.min(want, room) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fmtMass(q)} of ${fmtMass(Math.min(want, room))} of ${o.cargo} in stock at ${node}; leaves with ${fmtMass(q)}` });
+        if (q < Math.min(want, room) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(q)} of ${fq(Math.min(want, room))} at ${node}; leaves with ${fq(q)}` });
         car.contents[o.cargo] = (car.contents[o.cargo] ?? 0) + q;
         take(o.cargo, q);
-        notes.push(`load ${fmtMass(q)} ${o.cargo}`);
+        notes.push(`load ${fq(q)}`);
         const h = nodeIsHypothetical(world, node); if (h) hyps.add(h);
       } else if ((o.op === 'unload' || o.op === 'deliver') && car) {
         const keys = o.cargo ? [o.cargo] : Object.keys(car.contents);
@@ -328,11 +431,11 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
           car.contents[k] = inCar - q;
           if (o.op === 'unload') stock[k] = (stock[k] ?? 0) + q;
           // Best case: the most this order could move (the car full of it, or the amount asked).
-          const cap = holdsCargo(car.type, k, catalog) ? car.type.capacity_t ?? 0 : 0;
+          const cap = !holdsCargo(car.type, k, catalog) ? 0 : isCrew(catalog, k) ? car.type.capacity_persons ?? 0 : car.type.capacity_t ?? 0;
           const best = o.qty === 'all' || o.qty === undefined ? cap : Math.min(Number(o.qty), cap);
           const verb = o.op === 'deliver' ? `deliver to ${o.request}` : 'unload';
-          if (q + 1e-9 < best) best_.push(`${verb} ${fmtMass(best)} ${k}`);
-          else notes.push(`${verb} ${fmtMass(q)} ${k}`);
+          if (q + 1e-9 < best) best_.push(`${verb} ${fmtQty(catalog, k, best)}`);
+          else notes.push(`${verb} ${fmtQty(catalog, k, q)}`);
         }
       } else if (o.op === 'refuel') {
         const target = o.target ?? 'all';
@@ -358,6 +461,9 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
         }
         notes.push(total < wanted - 1e-9 ? `refuel ${fmtMass(total)} of ${fmtMass(wanted)}` : `refuel ${fmtMass(total)}`);
         if (total > 0) { const h = nodeIsHypothetical(world, node); if (h) hyps.add(h); }
+      } else if (o.op === 'shuttle') {
+        const r = runShuttle(o, label, node);
+        if (r) { shuttleDays += r.days; notes.push(r.note); }
       } else if (o.op === 'couple' && o.car_type) {
         stack.cars.push({ type: carType(o.car_type), contents: {} });
         notes.push(`couple ${carType(o.car_type).name ?? o.car_type}`);
@@ -369,9 +475,11 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
         notes.push(`${o.op} (not simulated yet)`);
       }
     }
-    push('stay', label, st.duration_d, 0, 0, 0, notes);
+    let duration = st.duration_d;
+    if (shuttleDays > duration) { notes.push(`stay stretched to ${duration = shuttleDays} d by shuttling`); }
+    push('stay', label, duration, 0, 0, 0, notes);
     if (best_.length) rows[rows.length - 1].bestCase = best_;
-    day += st.duration_d;
+    day += duration;
   };
 
   // Corrections use the most accurate drive that has enough propellant (ties: the leg's mode).

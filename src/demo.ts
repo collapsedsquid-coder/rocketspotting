@@ -134,6 +134,41 @@ export const tugDelivery = (): Voyage => voyage({
   ],
 });
 
+/**
+ * Crew rotation to Europa: a Liburna takes 24 people from Luna to Europa orbit by way of Callisto L2,
+ * where it refuels and fills a methalox tender for the rockhopper. The hopper ferries everyone down
+ * in three trips, the ship waits out the season in orbit, the hopper brings everyone back up, and the
+ * ship returns through Callisto to Luna, where the next crew boards.
+ */
+export const europaCrewRotation = (): Voyage => voyage({
+  id: 'europa_crew_rotation',
+  notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by rockhopper in three trips, back up at the end of the season, home to Luna. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet.',
+  repeatable: true,
+  movers: ['liburna'],
+  consist: ['tender_lh2_225', 'crew_24', 'cradle_hopper', 'tender_mx_40'],
+  assumed: { contents: { 3: { methalox: 0 } } },
+  legs: [
+    { edge: 'luna_surface-llo', variant: 'ascent', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 3, ops: [
+      { op: 'unload', car: 1, cargo: 'crew', qty: 'all' },
+      { op: 'load', car: 1, cargo: 'crew', qty: 24 },
+    ] }] },
+    { edge: 'llo-leo', variant: 'direct' },
+    { edge: 'leo-callisto_l2', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
+    { edge: 'callisto_l2-europa_orbit', variant: 'transfer', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [
+      { op: 'refuel' },
+      { op: 'load', car: 3, cargo: 'methalox', qty: 'fill' },
+    ] }] },
+    { edge: 'europa_orbit-callisto_l2', variant: 'transfer', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 170, ops: [
+      { op: 'shuttle', car: 2, with_car: 1, cargo: 'crew', qty: 'all', node: 'europa_surface', dir: 'out' },
+      { op: 'shuttle', car: 2, with_car: 1, cargo: 'crew', qty: 24, node: 'europa_surface', dir: 'back' },
+    ] }] },
+    { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [{ op: 'refuel' }] }] },
+    { edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
+    { edge: 'llo-luna_surface', variant: 'landing' },
+  ],
+  closing: 'opening',
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(['tender_lh2_60', 'bulk_100'], 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It comes up 9.3 t short, so the hardware check blocks it."),
   moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100'], 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -143,6 +178,7 @@ export const demoVoyages = (): Voyage[] => [
   jupiterProbe('flyby'),
   iceHauler(),
   tugDelivery(),
+  europaCrewRotation(),
 ];
 
 /** Hypothetical fuel dumps at Iapetus and Venus orbit, as in the deuterium voyage overviews. */

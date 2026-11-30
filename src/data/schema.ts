@@ -33,6 +33,7 @@ export interface CarType {
   capacity_persons?: number;
   holds?: Id[]; // cargo classes, cargo ids or class groups
   equipment?: Id[];
+  carries?: Id[]; // a cradle: the mover classes it can carry
 }
 
 export interface Mode {
@@ -189,7 +190,7 @@ export interface World extends FileHeader {
 
 // ---------- plans ----------
 
-export type OpKind = 'load' | 'unload' | 'lift' | 'deploy' | 'deliver' | 'refuel' | 'couple' | 'decouple' | 'crew_swap';
+export type OpKind = 'load' | 'unload' | 'lift' | 'deploy' | 'deliver' | 'refuel' | 'couple' | 'decouple' | 'crew_swap' | 'shuttle';
 
 export interface Op {
   op: OpKind;
@@ -203,6 +204,11 @@ export interface Op {
   structure?: Id;
   into?: number | 'stock';
   target?: 'tanks' | 'tenders' | 'all'; // for refuel
+  // shuttle: the mover in cradle `car` ferries `cargo` between car `with_car` and the stock at `node`,
+  // a local hop away: 'out' takes it to the node, 'back' brings it from the node. As many trips as needed.
+  node?: Id;
+  dir?: 'out' | 'back';
+  with_car?: number;
 }
 
 export interface StayPhase {
