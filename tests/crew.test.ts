@@ -8,12 +8,12 @@ import { starter } from './helpers';
 const sp = (s: string) => s.replace(/ /g, ' ');
 
 describe('crew rotation to Europa with a rockhopper', () => {
-  it('passes the hardware check; Callisto L2 lacks the LH2 for both visits today', () => {
+  it('comes up half a tonne short leaving Luna, which has no LH2; Callisto L2 lacks the LH2 for both visits today', () => {
     const g = starter();
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     const r = checkPlan(g, new L0Model(g.world), europaCrewRotation());
-    expect(r.hardwareProblems).toEqual([]);
-    expect(r.status).toBe('confirm');
+    expect(r.hardwareProblems.map(sp)).toEqual(['llo-leo burn: short by 489 kg of LH2 even with full tanks and tenders (needs 58.3 t)']);
+    expect(r.status).toBe('blocked');
     expect(r.fuelWarnings.some(w => w.includes('callisto_l2'))).toBe(true);
   });
 
@@ -35,6 +35,6 @@ describe('crew rotation to Europa with a rockhopper', () => {
     const g = starter();
     const r = walk(g, new L0Model(g.world), europaCrewRotation(), 'stock');
     expect(sp(r.rows[0].notes.join())).toContain('load 24 crew');
-    expect(r.rows[0].bestCase!.map(sp)).toEqual(['unload 24 crew']); // nobody aboard yet on the first run
+    expect(sp(r.rows[0].notes.join())).toContain('unload 24 crew'); // the last crew, home from Europa
   });
 });

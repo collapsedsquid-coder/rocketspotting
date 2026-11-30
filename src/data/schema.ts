@@ -252,7 +252,7 @@ export interface Voyage {
   legs: Leg[];
   closing?: 'opening';
   // Drafts with no specific movers assigned: the assumed state before the opening stay.
-  // Tanks default full; tenders not listed in contents start full when tanks are full.
+  // The train starts empty unless said otherwise; with tanks 'full', tenders not listed in contents start full too.
   assumed?: { day?: Day; tanks?: 'full' | 'empty'; contents?: Record<number, Record<Id, number>> };
 }
 

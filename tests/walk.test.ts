@@ -84,7 +84,7 @@ describe('milestone 2: the L0 walk', () => {
   });
 
   const hop = (edge: string, variant: string, from: string, to: string): Voyage => voyage({ id: 'hop', movers: ['liburna'], consist: [],
-    assumed: { day: 0 }, legs: [{ edge, variant, phases: [{ type: 'stay', node: from, duration_d: 0 }, { type: 'stay', node: to, duration_d: 0 }] }] });
+    assumed: { day: 0, tanks: 'full' }, legs: [{ edge, variant, phases: [{ type: 'stay', node: from, duration_d: 0 }, { type: 'stay', node: to, duration_d: 0 }] }] });
 
   it('waits for a launch window', () => {
     const g = starter();
@@ -155,20 +155,34 @@ describe('milestone 2: the L0 walk', () => {
     expect(Object.keys(spiral.propUsedBy)).toEqual(['xenon']);
   });
 
-  it('the Callisto ice hauler carries metals out and ice back, refuelling at LEO both ways', () => {
+  it('the Callisto ice hauler carries metals out and ice back, but Luna has no LH2 to get it back up to LEO', () => {
     const g = starter();
     const r = checkPlan(g, new L0Model(g.world), iceHauler());
-    expect(r.status).toBe('ok');
+    // The loop starts as the previous run leaves it: landed on Luna with what was left from the LEO refuel.
+    expect(r.hardware.startFrom).toBe('previous run');
+    expect(r.status).toBe('blocked');
+    expect(r.hardwareProblems.some(p => p.startsWith('llo-leo burn: short'))).toBe(true);
     const notes = r.stock.rows.flatMap(x => x.notes).join('; ').replace(/\u00a0/g, ' ');
     expect(notes).toContain('unload 100 t metals');
     expect(notes).toContain('load 100 t water');
     expect(r.stock.rows.some(x => x.dvExt > 0)).toBe(true); // aerocapture at Earth
   });
 
-  it('an unload that finds less than it could reports the best case instead', () => {
+  it('a loop starts as the previous run leaves it, so the bulk car comes home with water to unload', () => {
     const g = starter();
     const r = walk(g, new L0Model(g.world), iceHauler(), 'stock');
-    expect(r.rows[0].bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t water']); // the bulk car arrives empty on the first run
+    expect(r.initial.massParts.find(p => p.label === 'water')?.contents?.water).toBeCloseTo(100, 3);
+    expect(r.rows[0].notes.map(x => x.replace(/\u00a0/g, ' '))).toContain('unload 100 t water');
+    expect(r.rows[0].bestCase ?? []).toEqual([]);
+  });
+
+  it('an unload that finds less than it could reports the best case instead', () => {
+    const g = starter();
+    const v = iceHauler();
+    v.assumed = { tanks: 'empty' }; // a first run from empty, not the steady loop
+    const r = walk(g, new L0Model(g.world), v, 'stock');
+    expect(r.startFrom).toBe('assumed');
+    expect(r.rows[0].bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t water']); // the bulk car arrives empty
     expect(r.rows[0].notes.join()).not.toContain('water');
     expect(r.rows.at(-1)!.notes).toEqual([]);
   });
@@ -179,8 +193,8 @@ describe('milestone 2: the L0 walk', () => {
     const r = checkPlan(g, new L0Model(g.world), tugDelivery());
     expect(r.status).toBe('ok');
     const first = r.stock.rows[0];
-    // LEO stocks methalox, but refuelling leaves the cargo tender alone; the load order fills it.
-    expect(first.notes.map(n => n.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining(['refuel 0 t', 'load 40 t methalox']));
+    // LEO stocks methalox, but refuelling leaves the cargo tender alone; load orders fill it and the Kestrel.
+    expect(first.notes.map(n => n.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining(['refuel 310 t', 'load 40 t methalox', 'load 30 t methalox']));
     expect(first.consist).toEqual(['tender_lh2_225', 'tender_xe_20', 'tender_mx_40', 'kestrel']);
     expect(Object.keys(first.propLeft).sort()).toEqual(['lh2', 'xenon']); // no methalox: the Liburna can't burn it
     const parts = Object.fromEntries(first.massParts.map(p => [p.label, p]));

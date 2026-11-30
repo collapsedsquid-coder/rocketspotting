@@ -16,6 +16,7 @@ export const G0_KMS = 0.00980665; // km/s per second of Isp
 
 export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'flyby' | 'local';
 export type WalkMode = 'hardware' | 'stock';
+export type StartFrom = 'assumed' | 'empty' | 'previous run';
 export type ProblemKind = 'hardware' | 'fuel' | 'cargo' | 'loss';
 
 /** Mass by role, for the breakdown bar. Tare is the dry mass of cars that carry things. */
@@ -55,6 +56,9 @@ export interface WalkResult {
   voyage: Id;
   mode: WalkMode;
   initial: TrainState; // before the opening stay
+  /** Where the initial state comes from: the draft's assumption, nothing (empty), or the previous run of a loop. */
+  startFrom: StartFrom;
+  end?: Contents;
   rows: Row[];
   problems: Problem[];
   hypotheticals: string[];
@@ -88,6 +92,7 @@ const fmtQty = (catalog: Catalog, id: Id, q: number) => (isCrew(catalog, id) ? `
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
+const rnd = (o: Record<Id, number>) => Object.fromEntries(Object.entries(o).map(([k, q]) => [k, r3(q)]));
 
 class Stack {
   movers: MoverClass[];
@@ -262,7 +267,31 @@ function nodeIsHypothetical(world: World, node: Id): string | null {
   return null;
 }
 
+/** What a train holds: each car's contents (and a cradled mover's tanks), and the voyage movers' tanks. */
+export interface Contents { cars: { contents: Record<Id, number>; carried?: Record<Id, number> }[]; tanks: number[] }
+
+/**
+ * Walks a voyage. The train starts as the draft's `assumed` says, empty by default; the opening
+ * stay's refuels and loads fill it. A loop with nothing assumed starts instead as the previous run
+ * leaves it: the loop is walked until its end state repeats, and that state is the start.
+ */
 export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode = 'stock'): WalkResult {
+  const a = voyage.assumed;
+  const steady = voyage.closing === 'opening' && !a?.contents && !a?.tanks;
+  let r = walkOnce(game, model, voyage, mode);
+  if (!steady) return r;
+  for (let i = 0; i < 4; i++) {
+    const end = r.end;
+    if (!end || end.cars.length !== voyage.consist.length) return r; // the consist changed: no steady state
+    const next = walkOnce(game, model, voyage, mode, end);
+    const same = JSON.stringify(next.end) === JSON.stringify(end);
+    r = { ...next, startFrom: 'previous run' };
+    if (same) break;
+  }
+  return r;
+}
+
+function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode, start?: Contents): WalkResult {
   const walkMode = mode;
   const { catalog, world } = game;
   const problems: Problem[] = [];
@@ -293,11 +322,12 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     return out;
   };
   const assumed = voyage.assumed ?? {};
-  const tanksFull = assumed.tanks !== 'empty';
+  // The train starts as the draft says, empty by default: the opening stay's refuel and loads fill it.
+  const tanksFull = assumed.tanks === 'full';
   // Tenders with no contents given start full when tanks are full (the default).
   const cars: Car[] = voyage.consist.map((id, i) => {
     const type = carType(id);
-    const given = assumed.contents?.[i];
+    const given = start ? start.cars[i]?.contents : assumed.contents?.[i];
     const contents = given ? { ...given }
       : !tanksFull ? {}
       : type.kind === 'tender' ? { [type.holds![0]]: type.capacity_t ?? 0 }
@@ -305,10 +335,11 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       : {};
     // A cradle comes with its mover aboard, tanks full unless the draft says tanks are empty.
     const cls = type.carries?.[0] ? catalog.mover_classes.find(m => m.id === type.carries![0]) : undefined;
-    const carried = cls ? { cls, tanks: tanksFull ? moverTanksFull(cls.id) : {} } : undefined;
+    const carried = cls ? { cls, tanks: start ? { ...(start.cars[i]?.carried ?? {}) } : tanksFull ? moverTanksFull(cls.id) : {} } : undefined;
     return { type, contents, carried };
   });
   const stack = new Stack(movers, cars, catalog, tanksFull);
+  if (start) stack.tanks.forEach((t, i) => { t.amount = start.tanks[i] ?? 0; });
   const stocks = stockCopy(game);
   const startLeft = stack.propLeft();
   for (const k of Object.keys(startLeft)) startLeft[k] = r3(startLeft[k]);
@@ -471,7 +502,18 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     for (const o of ordered) {
       const carIdx = typeof o.car === 'number' ? o.car : -1;
       const car = carIdx >= 0 ? stack.cars[carIdx] : undefined;
-      if (o.op === 'load' && car && o.cargo) {
+      if (o.op === 'load' && car?.carried && o.cargo && car.carried.cls.modes.some(md => md.propellant === o.cargo)) {
+        // Loading a cradle with its mover's propellant fills the mover's tanks.
+        const hop = car.carried;
+        const cap = hop.cls.modes.filter(md => md.propellant === o.cargo).reduce((a, md) => a + (md.tank_t ?? 0), 0);
+        const room = cap - (hop.tanks[o.cargo] ?? 0);
+        const want = o.qty === 'fill' || o.qty === undefined ? room : Math.min(Number(o.qty), room);
+        const q = Math.min(want, have(o.cargo));
+        if (q < want - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fmtMass(q)} of ${fmtMass(want)} ${nm(o.cargo)} for the ${hop.cls.name} at ${node}` });
+        hop.tanks[o.cargo] = (hop.tanks[o.cargo] ?? 0) + q;
+        take(o.cargo, q);
+        notes.push(`fuel ${hop.cls.name} ${fmtMass(q)} ${nm(o.cargo)}`);
+      } else if (o.op === 'load' && car && o.cargo) {
         if (!holdsCargo(car.type, o.cargo, catalog)) { hw(`${label}: car ${carIdx} (${car.type.name ?? car.type.id}) can't hold ${o.cargo}`); continue; }
         const crew = isCrew(catalog, o.cargo);
         const room = crew
@@ -652,7 +694,12 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     propUsedBy: rows.reduce<Record<Id, number>>((a, r) => { for (const [k, q] of Object.entries(r.propUsedBy)) a[k] = r3((a[k] ?? 0) + q); return a; }, {}),
     days: day - startDay,
   };
-  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals };
+  const end: Contents = {
+    cars: stack.cars.map(c => ({ contents: rnd(c.contents), ...(c.carried ? { carried: rnd(c.carried.tanks) } : {}) })),
+    tanks: stack.tanks.map(t => r3(t.amount)),
+  };
+  const startFrom: StartFrom = assumed.contents || assumed.tanks ? 'assumed' : 'empty';
+  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */
