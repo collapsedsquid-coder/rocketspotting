@@ -93,6 +93,12 @@ function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }
   </ClickTip>;
 }
 
+/** Δv as "own + free", the free part in green; blank when both are zero. */
+function Dv({ own, ext }: { own: number; ext: number }) {
+  if (!own && !ext) return null;
+  return <span className="dv">{own || 0}{ext ? <> + <span className="free">{ext}</span></> : null}</span>;
+}
+
 /** Mass by propellant, one line each: "64.9 t LH2", "12 kg H2/O2". */
 function Tonnes({ by, abbr }: { by: Record<string, number>; abbr: (id: string) => string }) {
   const entries = Object.entries(by);
@@ -105,8 +111,7 @@ const TIPS = {
   mission: 'Mission time: days after departure (T+), which is the end of the opening stay. Each row shows when its phase starts. The opening stay shows "prep"; hover it for how long it lasts and why.',
   phase: 'What happens: a stay at a node, a departure or arrival burn, a transit between bodies, or a local hop. The number in brackets is how long it lasts.',
   ends: 'When this phase ends on the first run: time from today (in years beyond two years), or the calendar date. Click the header to switch. A ≥ means a scrub before it will delay it by an unknown amount.',
-  dvOwn: 'Change in velocity the movers make with their own drive, in km/s.',
-  dvExt: 'Change in velocity provided for free by something else: aerocapture now, assists later. In km/s.',
+  dv: 'Change in velocity, in km/s: what the movers burn with their own drives, plus (in green) any given for free by something else, such as aerocapture now and assists later.',
   prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',
   mass: 'Everything moving together after this phase. Click a value for the breakdown: the movers dry, then what it takes to carry each propellant and cargo (cars included), with the payload itself in brackets.',
   consist: 'The cars in the train after this phase, by group: tenders (whether they feed this voyage or ride as cargo), freight (cargo cars), sleepers (crew cars), cradles (each carrying a small mover such as a rockhopper), carried movers, enablers (cars that help the voyage itself, such as aeroshells) and modules (cars for the voyage\'s task, such as instrument pods). Click for the individual cars.',
@@ -260,14 +265,14 @@ export default function App() {
                 const both = (d: number) => `${fromToday(d, now)} (${calendarDate(d, epoch)})`;
                 return <>
                   <MoverLine voyage={v} catalog={effective.catalog} />
-                  <p className="muted">Δv own {w.totals.dvOwn} km/s · external {w.totals.dvExt} km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${fmtMass(q)} ${abbr(k)}`).join(' + ') || '0 t'}</p>
+                  <p className="muted">Δv <Dv own={w.totals.dvOwn} ext={w.totals.dvExt} /> km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${fmtMass(q)} ${abbr(k)}`).join(' + ') || '0 t'}</p>
                   <p className="muted">Departs {both(t0)} · {last?.kind === 'flyby' ? last.label.replace(/^fly/, 'flies') : 'reaches its final stay'} {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way{last?.kind === 'flyby' ? ' · one-way' : ''}</p>
                   <table>
                     <thead><tr>
                       <Th tip={TIPS.mission}>Mission time</Th>
                       <Th tip={TIPS.phase}>Phase</Th>
                       <Th tip={TIPS.ends}><button className="link" onClick={() => setRealMode(realMode === 'today' ? 'date' : 'today')}>Ends</button></Th>
-                      <Th tip={TIPS.dvOwn}>Δv own</Th><Th tip={TIPS.dvExt}>Δv ext</Th>
+                      <Th tip={TIPS.dv}>Δv</Th>
                       <Th tip={TIPS.prop}>Prop used</Th><Th tip={TIPS.mass}>Mass after</Th><Th tip={TIPS.consist}>Consist</Th>
                       <Th tip={TIPS.left}>Prop left</Th><Th tip={TIPS.notes}>Notes</Th>
                     </tr></thead>
@@ -285,7 +290,7 @@ export default function App() {
                         : missionTime(r.day, t0)}</td>
                       <td>{r.label}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
-                      <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
+                      <td><Dv own={r.dvOwn} ext={r.dvExt} /></td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
                       <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} /></ClickTip></td>
                       <td><Consist cars={r.consist} catalog={effective.catalog} /></td>
                       <td><Tonnes by={r.propLeft} abbr={abbr} /></td>
