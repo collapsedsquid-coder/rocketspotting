@@ -7,14 +7,15 @@ import { fmtMass } from '../format';
 
 const GLOSSARY: [string, string][] = [
   ['Mover', 'The rocket that flies a voyage: the locomotive of the train. It has one or more drives (thruster modes), its own tanks, and a limit on how many cars it can pull. Several movers can push one train together.'],
-  ['Car', 'Anything a mover pulls: tenders, freight, sleepers, cradles and modules. Cars can be coupled and left behind at stays.'],
+  ['Car', 'Anything a mover pulls: tenders, freight, sleepers, cradles, enablers and modules. Cars can be coupled and left behind at stays.'],
   ['Consist', 'The train as assembled: its movers and the cars behind them, in order. It can change at each stay.'],
   ['Propulsive stock', 'Every kind of mover and car there is, the space version of a railway\'s rolling stock. Listed in the Encyclopedia.'],
   ['Tender', 'A car holding propellant. It feeds the movers if they can burn what it holds; otherwise it is carried as cargo.'],
   ['Freight', 'Cars that carry cargo: bulk cars, cryo tanks, ore pods, parcel cars.'],
   ['Sleeper', 'A car with berths for crew on the long trips between worlds.'],
   ['Cradle', 'A car that carries a small mover, such as a rockhopper, so cargo and people can move between the train and that mover on site without docking.'],
-  ['Module', 'A car that carries no cargo: an aeroshell, an instrument pod.'],
+  ['Enabler', 'A car that helps the voyage itself but carries nothing and burns nothing: an aeroshell for braking in an atmosphere, and later things like radiation shields.'],
+  ['Module', 'A car for the voyage\'s task rather than the voyage itself: an instrument pod, later survey imagers and mining rigs.'],
   ['Voyage', 'A movers\' itinerary: a chain of legs that opens and closes with a stay. A loop closes at its own opening stay; a one-way voyage may end in a flyby.'],
   ['Leg', 'One edge between two places: the stays at either end plus the burns and the transfer between them.'],
   ['Stay', 'Time at a place: loading, unloading, refuelling, coupling and leaving cars, or just waiting for a launch window.'],
