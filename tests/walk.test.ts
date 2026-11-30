@@ -35,24 +35,25 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.stock.rows.at(-1)!.label).toContain('opening stay');
   });
 
-  it('deuterium via Venus burns about 331 t and is draft-only (hypothetical dumps)', () => {
+  it('deuterium via Venus burns about 330 t of LH2 and is draft-only (hypothetical dumps)', () => {
     const g = withHypotheticalDumps();
     const r = check(g, deuteriumRun('venus'));
     expect(r.hardwareProblems).toEqual([]);
     expect(r.fuelWarnings).toEqual([]);
     expect(r.cargoNotes).toEqual([]);
-    expect(r.hardware.totals.propUsed).toBeCloseTo(331.2, 0);
+    expect(r.hardware.totals.propUsedBy.lh2).toBeCloseTo(329.7, 0);
+    expect(r.hardware.totals.propUsedBy.xenon).toBeCloseTo(0.2, 1); // corrections on the ion drive
     expect(r.hardware.rows.find(x => x.kind === 'arrival')!.dvExt).toBeCloseTo(8.9, 5);
     expect(r.hypotheticals.length).toBeGreaterThan(0);
     expect(r.activatable).toBe(false);
   });
 
-  it('deuterium via Earth burns about 320 t', () => {
+  it('deuterium via Earth burns about 318 t of LH2', () => {
     const g = withHypotheticalDumps();
     const r = check(g, deuteriumRun('earth'));
     expect(r.hardwareProblems).toEqual([]);
     expect(r.fuelWarnings).toEqual([]);
-    expect(r.hardware.totals.propUsed).toBeCloseTo(319.6, 0);
+    expect(r.hardware.totals.propUsedBy.lh2).toBeCloseTo(318.2, 0);
   });
 
   it('without the dumps the Venus route still passes the hardware check, but will scrub at Venus and carry no deuterium', () => {
@@ -98,5 +99,22 @@ describe('milestone 2: the L0 walk', () => {
     const g = starter();
     const r = check(g, hop('leo-llo', 'spiral', 'leo', 'llo'));
     expect(r.hardwareProblems.some(p => p.includes('low-thrust'))).toBe(true);
+  });
+
+  it('corrections use the most accurate drive: (20 m/s + 10 m/s per year) ÷ 2 on the ion drive', () => {
+    const g = starter();
+    const r = walk(g, new L0Model(g.world), hop('leo-callisto_l2', 'hohmann', 'leo', 'callisto_l2'));
+    const t = r.rows.find(x => x.kind === 'transit')!;
+    expect(t.dvOwn).toBeCloseTo((0.02 + 0.01 * 997 / 365.25) / 2, 3);
+    expect(Object.keys(t.propUsedBy)).toEqual(['xenon']);
+  });
+
+  it('with no xenon, corrections fall back to the main drive at its own accuracy', () => {
+    const g = starter();
+    g.catalog.mover_classes.find(m => m.id === 'liburna')!.modes.find(m => m.id === 'ion')!.tank_t = 0;
+    const r = walk(g, new L0Model(g.world), hop('leo-callisto_l2', 'hohmann', 'leo', 'callisto_l2'));
+    const t = r.rows.find(x => x.kind === 'transit')!;
+    expect(t.dvOwn).toBeCloseTo(0.02 + 0.01 * 997 / 365.25, 3);
+    expect(Object.keys(t.propUsedBy)).toEqual(['lh2']);
   });
 });

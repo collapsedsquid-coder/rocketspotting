@@ -63,6 +63,7 @@ interface Car { type: CarType; contents: Record<Id, number> }
 interface Tank { mover: number; mode: Id; propellant: Id; capacity: number; amount: number }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
 class Stack {
   movers: MoverClass[];
@@ -119,6 +120,15 @@ class Stack {
       need -= take;
     }
     return { used: want - need, short: need, propellant: mode.propellant };
+  }
+  /** Propellant a mode can draw on: matching tenders plus that mode's tanks. */
+  availableFor(modeId: Id): number {
+    const mode = this.movers.flatMap(m => m.modes).find(md => md.id === modeId);
+    if (!mode?.propellant) return 0;
+    let t = 0;
+    for (const c of this.cars) if (c.type.kind === 'tender' && c.type.holds?.[0] === mode.propellant) t += c.contents[mode.propellant] ?? 0;
+    for (const tk of this.tanks) if (tk.mode === modeId) t += tk.amount;
+    return t;
   }
   hasAeroshell() { return this.cars.some(c => c.type.kind === 'aeroshell') }
 }
@@ -285,6 +295,22 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     day += st.duration_d;
   };
 
+  // Corrections use the most accurate drive that has enough propellant (ties: the leg's mode).
+  // Δv is the edge's correction at accuracy 1 divided by the drive's accuracy. If no drive
+  // has enough, the leg's own mode takes it (and comes up short).
+  const pickCorrectionMode = (dv1: number, legMode: Id) => {
+    const all = movers.flatMap(m => m.modes).filter(m => m.propellant && m.isp_s);
+    const acc = (m: { accuracy?: number }) => m.accuracy ?? 1;
+    const ranked = [...all].sort((a, b) => acc(b) - acc(a) || (a.id === legMode ? -1 : b.id === legMode ? 1 : 0));
+    for (const m of ranked) {
+      const dv = dv1 / acc(m);
+      const need = stack.mass() * (1 - Math.exp(-dv / (m.isp_s! * G0_KMS)));
+      if (stack.availableFor(m.id) >= need - 1e-9) return { mode: m, dv, fallback: m !== ranked[0] };
+    }
+    const m = all.find(x => x.id === legMode) ?? ranked[0];
+    return { mode: m, dv: m ? dv1 / acc(m) : 0, fallback: true };
+  };
+
   voyage.legs.forEach((leg, li) => {
     const edge = world.edges.find(e => e.id === leg.edge);
     if (!edge) { hw(`leg ${li + 1}: unknown edge ${leg.edge}`); return; }
@@ -316,8 +342,10 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       } else {
         const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, cost.departureKms, modeId);
         push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1, b1.scrub ? [...offNote, 'scrub: waits for fuel'] : offNote, wait || undefined, b1.scrub);
-        const b2 = doBurn(`${edge.id} corrections`, legNo, edge.id, cost.transitKms, modeId);
-        push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, cost.transitKms, 0, b2, b2.scrub ? ['scrub: waits for fuel'] : [], undefined, b2.scrub);
+        const c = pickCorrectionMode(cost.transitKms, modeId);
+        const b2 = doBurn(`${edge.id} corrections`, legNo, edge.id, c.dv, c.mode.id);
+        const cNotes = c.dv > 0 ? [`corrections on ${c.mode.id}${c.fallback ? ' (fallback)' : ''}, accuracy ${c.mode.accuracy ?? 1}`] : [];
+        push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, r3(c.dv), 0, b2, b2.scrub ? [...cNotes, 'scrub: waits for fuel'] : cNotes, undefined, b2.scrub);
         day += cost.tripDays;
         const aero = stack.hasAeroshell() ? Math.min(cost.aerocaptureKms, cost.arrivalKms) : 0;
         const own = Math.max(0, cost.arrivalKms - aero);

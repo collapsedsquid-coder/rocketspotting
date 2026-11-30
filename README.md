@@ -41,6 +41,7 @@ Shortcuts: on Windows, double-click `setup.bat` once, then `launcher.bat` to sta
   - **Stock check:** the same walk against today's stocks. A fuel shortfall means that leg will scrub, so activating asks for confirmation. A cargo shortfall is only a note, because trains leave with whatever they could load.
 - A draft assumes full mover tanks; tenders start full unless `assumed.contents` says otherwise.
 - Each burn uses the leg's mode, or the movers' primary mode. Propellant comes from matching tenders in consist order, then from that mode's mover tank.
+- Transit corrections: (20 m/s + 10 m/s per year in transit) ÷ the drive's `accuracy`, burned by the most accurate drive that has enough propellant (ion drives 2, NTR 1, chemical 0.5). Rates are in the world file; a variant's `transit_kms` overrides them.
 - If the consist has an aeroshell car, the arrival burn is reduced by the edge's `aerocapture_kms` (shown as external Δv).
 - Unload, deliver, decouple and deploy happen at the start of a stay; load and refuel at the end, unless an operation says `at`.
 - Using a hypothetical edge, node or depot makes the plan draft-only.

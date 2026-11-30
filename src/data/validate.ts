@@ -58,6 +58,7 @@ export function validate(g: Game): Issue[] {
   for (const mc of c.mover_classes) {
     const prim = mc.modes.filter(m => m.primary).length;
     if (prim !== 1) err(`catalog.mover_classes[${mc.id}].modes`, `needs exactly one primary mode (has ${prim})`);
+    for (const md of mc.modes) if (md.accuracy !== undefined && !(md.accuracy > 0)) err(`catalog.mover_classes[${mc.id}].modes[${md.id}].accuracy`, `must be greater than 0`);
     for (const m of mc.modes) if (m.propellant && !cargo.has(m.propellant)) err(`catalog.mover_classes[${mc.id}].modes[${m.id}]`, `unknown propellant "${m.propellant}"`);
     for (const h of mc.hold?.holds ?? []) if (!holdable(h)) err(`catalog.mover_classes[${mc.id}].hold`, `"${h}" is not a cargo id, class or group`);
     for (const e of mc.equipment ?? []) if (!facilities.has(e)) err(`catalog.mover_classes[${mc.id}].equipment`, `unknown facility type "${e}"`);

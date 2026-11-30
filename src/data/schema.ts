@@ -38,6 +38,7 @@ export interface Mode {
   id: Id;
   kind: 'chemical' | 'nuclear_thermal' | 'ion' | 'sail' | string;
   primary?: boolean;
+  accuracy?: number; // divides correction Δv; default 1. Lower-thrust drives are usually more accurate.
   isp_s?: number;
   propellant?: Id;
   tank_t?: number;
@@ -134,7 +135,7 @@ export interface Variant {
   dv_kms?: number;
   // interplanetary edges
   departure_kms?: number;
-  transit_kms?: number;
+  transit_kms?: number; // optional override of the world's correction rule (at accuracy 1)
   arrival_kms?: number;
   aerocapture_kms?: number;
   time_d: number;
@@ -173,6 +174,8 @@ export interface World extends FileHeader {
   file: 'world';
   mode: 'sandbox' | 'campaign';
   epoch?: string;
+  // Transit corrections at accuracy 1: base_kms + per_year_kms × years in transit.
+  corrections?: { base_kms: number; per_year_kms: number };
   bodies: Body[];
   nodes: WorldNode[];
   edges: Edge[];

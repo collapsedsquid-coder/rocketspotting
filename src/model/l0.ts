@@ -21,6 +21,12 @@ export class L0Model implements PhysicsModel {
     return { e, v };
   }
 
+  /** Correction Δv at accuracy 1 for a transit of this many days (world rule). */
+  correctionKms(days: number): number {
+    const c = this.world.corrections;
+    return c ? c.base_kms + c.per_year_kms * (days / 365.25) : 0;
+  }
+
   private windowOf(e: Edge, v: Variant) {
     if (v.window === null) return null; // variant explicitly always open
     return v.window ?? e.window ?? null;
@@ -63,7 +69,7 @@ export class L0Model implements PhysicsModel {
     return {
       kind: 'interplanetary',
       departureKms: (v.departure_kms ?? 0) + slope,
-      transitKms: v.transit_kms ?? 0,
+      transitKms: v.transit_kms ?? this.correctionKms(v.time_d),
       arrivalKms: v.arrival_kms ?? 0,
       aerocaptureKms: v.aerocapture_kms ?? 0,
       tripDays: v.time_d,
