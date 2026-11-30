@@ -18,6 +18,9 @@ export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'flyby' | '
 export type WalkMode = 'hardware' | 'stock';
 export type ProblemKind = 'hardware' | 'fuel' | 'cargo';
 
+/** One line of a mass breakdown: a mover (dry), its tanks, or a car with whatever is in it. */
+export interface MassPart { label: string; t: number; contents?: Record<Id, number> }
+
 export interface Problem { kind: ProblemKind; message: string }
 
 export interface Row {
@@ -32,6 +35,7 @@ export interface Row {
   propUsedBy: Record<Id, number>; // by propellant
   massAfter: number;
   propLeft: Record<Id, number>; // by propellant, tanks + tenders
+  massParts: MassPart[]; // what the mass after is made of
   notes: string[];
   scrub?: boolean; // in a stock walk: this burn would scrub its leg
 }
@@ -131,6 +135,23 @@ class Stack {
     for (const tk of this.tanks) if (tk.mode === modeId) t += tk.amount;
     return t;
   }
+  /** Movers dry, each mover's tanks, and each car with its contents. */
+  breakdown(): MassPart[] {
+    const parts: MassPart[] = [];
+    this.movers.forEach((m, i) => {
+      parts.push({ label: `${m.name}, dry`, t: r3(m.dry_t) });
+      const tanks: Record<Id, number> = {};
+      for (const t of this.tanks) if (t.mover === i && t.amount > 1e-9) tanks[t.propellant] = r3((tanks[t.propellant] ?? 0) + t.amount);
+      const sum = Object.values(tanks).reduce((a, b) => a + b, 0);
+      if (sum > 0) parts.push({ label: `${m.name} tanks`, t: r3(sum), contents: tanks });
+    });
+    this.cars.forEach((c, i) => {
+      const contents: Record<Id, number> = {};
+      for (const [k, q] of Object.entries(c.contents)) if (q > 1e-9) contents[k] = r3(q);
+      parts.push({ label: `car ${i}: ${c.type.id}`, t: r3(c.type.dry_t + this.cargoMass(c.contents)), contents });
+    });
+    return parts;
+  }
   hasAeroshell() { return this.cars.some(c => c.type.kind === 'aeroshell') }
 }
 
@@ -206,7 +227,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
     const propUsedBy: Record<Id, number> = typeof used !== 'number' && used.prop && used.used > 0 ? { [used.prop]: r3(used.used) } : {};
     const left = stack.propLeft();
     for (const k of Object.keys(left)) left[k] = r3(left[k]);
-    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, notes, scrub });
+    rows.push({ kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), notes, scrub });
   };
 
   // In a stock walk a shortfall means the leg scrubs and waits for fuel; the walk then carries

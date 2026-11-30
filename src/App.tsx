@@ -3,10 +3,10 @@ import type { Game, Voyage } from './data/schema';
 import { applyFiles, isComplete, parseFile, toBundle, LoadError } from './data/load';
 import { validate } from './data/validate';
 import { L0Model } from './model/l0';
-import { checkPlan } from './planner/walk';
+import { checkPlan, type MassPart } from './planner/walk';
 import { demoVoyages, withHypotheticalDumps } from './demo';
 import { fmtMass } from './format';
-import { Hint, Th } from './ui/Th';
+import { ClickTip, Hint, Th } from './ui/Th';
 import { OptionsMenu } from './ui/OptionsMenu';
 import { applyTheme, loadOptions, saveOptions, type Options } from './ui/options';
 import { calendarDate, days, fromToday, missionTime, realTime, type RealMode } from './ui/time';
@@ -46,6 +46,17 @@ function prepTip(r: { day: number; waitD?: number }, t0: number, v: Voyage): str
   return tip;
 }
 
+/** The "Mass after" breakdown: movers dry, their tanks, and each car with its contents. */
+function MassBreakdown({ parts, abbr }: { parts: MassPart[]; abbr: (id: string) => string }) {
+  return <table className="breakdown"><tbody>
+    {parts.map((p, i) => <tr key={i}>
+      <td>{p.label}{p.contents && Object.keys(p.contents).length > 0
+        ? <span className="muted"> ({Object.entries(p.contents).map(([k, q]) => `${fmtMass(q)} ${abbr(k)}`).join(', ')})</span> : null}</td>
+      <td>{fmtMass(p.t)}</td>
+    </tr>)}
+  </tbody></table>;
+}
+
 /** Mass by propellant, one line each: "64.9 t LH2", "12 kg H2/O2". */
 function Tonnes({ by, abbr }: { by: Record<string, number>; abbr: (id: string) => string }) {
   const entries = Object.entries(by);
@@ -61,7 +72,7 @@ const TIPS = {
   dvOwn: 'Change in velocity the movers make with their own drive, in km/s.',
   dvExt: 'Change in velocity provided for free by something else: aerocapture now, assists later. In km/s.',
   prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',
-  mass: 'Everything moving together after this phase: movers, tanks, cars and their contents, in tonnes.',
+  mass: 'Everything moving together after this phase. Click a value for the breakdown: movers dry, their tanks, and each car with its contents.',
   left: 'Propellant left in tanks and tenders after this phase, by type, in tonnes.',
   notes: 'Stay operations, aerocapture, waits for launch windows and scrubs.',
 };
@@ -215,7 +226,7 @@ export default function App() {
                       <td>{r.label}{r.durationD ? <span className="muted"> ({days(r.durationD)})</span> : null}</td>
                       <td>{firstScrub >= 0 && k >= firstScrub ? '≥ ' : ''}{realTime(r.day + r.durationD, realMode, now, epoch)}</td>
                       <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
-                      <td>{fmtMass(r.massAfter)}</td>
+                      <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} abbr={abbr} /></ClickTip></td>
                       <td><Tonnes by={r.propLeft} abbr={abbr} /></td>
                       <td>{r.notes.join('; ')}</td>
                     </tr>)}</tbody>
