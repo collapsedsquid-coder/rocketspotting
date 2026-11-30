@@ -163,4 +163,12 @@ describe('milestone 2: the L0 walk', () => {
     expect(notes).toContain('load 100 t water');
     expect(r.stock.rows.some(x => x.dvExt > 0)).toBe(true); // aerocapture at Earth
   });
+
+  it('an unload that finds less than it could reports the best case instead', () => {
+    const g = starter();
+    const r = walk(g, new L0Model(g.world), iceHauler(), 'stock');
+    expect(r.rows[0].bestCase).toEqual(['unload 100 t water']); // the bulk car arrives empty on the first run
+    expect(r.rows[0].notes.join()).not.toContain('water');
+    expect(r.rows.at(-1)!.notes).toEqual([]);
+  });
 });

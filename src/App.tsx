@@ -77,7 +77,7 @@ const TIPS = {
   prop: 'Propellant burned in this phase, in tonnes. It comes from tenders first, in consist order, then from the movers\' tanks.',
   mass: 'Everything moving together after this phase. Click a value for the breakdown: the movers dry, then what it takes to carry each propellant and cargo (cars included), with the payload itself in brackets.',
   left: 'Propellant left in tanks and tenders after this phase, by type, in tonnes.',
-  notes: 'What happened: stay operations as carried out, aerocapture, waits for launch windows and scrubs. Standing orders (as written in the plan, not as carried out) are shown in their own colour.',
+  notes: 'What happened: stay operations as carried out, aerocapture, waits for launch windows and scrubs. Orders shown in the warning colour are best cases: this run moves less (for example the car arrives empty), so they show the most the order could move.',
 };
 
 export default function App() {
@@ -243,7 +243,7 @@ export default function App() {
                       <td>{r.dvOwn || ''}</td><td>{r.dvExt || ''}</td><td><Tonnes by={r.propUsedBy} abbr={abbr} /></td>
                       <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} /></ClickTip></td>
                       <td><Tonnes by={r.propLeft} abbr={abbr} /></td>
-                      <td>{r.notes.join('; ')}{r.orders && <div className="orders">Orders here: {r.orders.join('; ')}</div>}</td>
+                      <td>{r.bestCase && <span className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>}{r.bestCase && r.notes.length ? '; ' : ''}{r.notes.join('; ')}</td>
                     </tr>)}</tbody>
                   </table>
                 </>;

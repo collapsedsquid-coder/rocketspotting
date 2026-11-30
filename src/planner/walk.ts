@@ -38,7 +38,7 @@ export interface Row {
   massParts: MassPart[]; // what the mass after is made of
   notes: string[];
   scrub?: boolean; // in a stock walk: this burn would scrub its leg
-  orders?: string[]; // standing orders shown on a row (a loop's closing row: the shared stay's orders)
+  bestCase?: string[]; // stay operations reported at their best case because this run moves less (shown as warnings)
 }
 
 export interface WalkResult {
@@ -203,21 +203,6 @@ function nodeIsHypothetical(world: World, node: Id): string | null {
   return null;
 }
 
-/** A stay operation in words, as ordered rather than as carried out. */
-export function describeOp(o: Op, catalog: Catalog): string {
-  const nm = (id?: Id) => (id && catalog.cargo_types.find(c => c.id === id)?.abbr) || id;
-  const car = typeof o.car === 'number' ? `car ${o.car}` : o.car === 'hold' ? 'the hold' : 'a car';
-  switch (o.op) {
-    case 'load': return `load ${o.qty === undefined || o.qty === 'fill' ? 'a full load of' : fmtMass(Number(o.qty))} ${nm(o.cargo)} into ${car}`;
-    case 'unload': return `unload ${o.qty === undefined || o.qty === 'all' ? 'all' : fmtMass(Number(o.qty))} ${o.cargo ? nm(o.cargo) : 'cargo'} from ${car}`;
-    case 'deliver': return `deliver ${o.cargo ? nm(o.cargo) : 'cargo'} from ${car} to ${o.request}`;
-    case 'refuel': return `refuel${typeof o.qty === 'number' ? ` up to ${fmtMass(o.qty)}` : ''}${o.target && o.target !== 'all' ? ` (${o.target} only)` : ''}`;
-    case 'couple': return `couple a ${o.car_type}`;
-    case 'decouple': return `leave ${car}`;
-    default: return o.op.replace(/_/g, ' ');
-  }
-}
-
 export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode = 'stock'): WalkResult {
   const { catalog, world } = game;
   const problems: Problem[] = [];
@@ -283,6 +268,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
 
   const runStay = (st: StayPhase, label: string) => {
     const notes: string[] = [];
+    const best_: string[] = [];
     const node = st.node;
     scrubAt = node;
     stocks[node] ??= {};
@@ -313,9 +299,12 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
           const q = o.qty === 'all' || o.qty === undefined ? inCar : Math.min(Number(o.qty), inCar);
           car.contents[k] = inCar - q;
           if (o.op === 'unload') stock[k] = (stock[k] ?? 0) + q;
-          notes.push(q > 0 || o.qty !== 'all' && o.qty !== undefined
-            ? `${o.op === 'deliver' ? `deliver to ${o.request}` : 'unload'} ${fmtMass(q)} ${k}`
-            : `${o.op === 'deliver' ? 'deliver' : 'unload'} all ${k} (none aboard)`);
+          // Best case: the most this order could move (the car full of it, or the amount asked).
+          const cap = holdsCargo(car.type, k, catalog) ? car.type.capacity_t ?? 0 : 0;
+          const best = o.qty === 'all' || o.qty === undefined ? cap : Math.min(Number(o.qty), cap);
+          const verb = o.op === 'deliver' ? `deliver to ${o.request}` : 'unload';
+          if (q + 1e-9 < best) best_.push(`${verb} ${fmtMass(best)} ${k}`);
+          else notes.push(`${verb} ${fmtMass(q)} ${k}`);
         }
       } else if (o.op === 'refuel') {
         const target = o.target ?? 'all';
@@ -352,6 +341,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       }
     }
     push('stay', label, st.duration_d, 0, 0, 0, notes);
+    if (best_.length) rows[rows.length - 1].bestCase = best_;
     day += st.duration_d;
   };
 
@@ -440,8 +430,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
 
   if (voyage.closing === 'opening') {
     const open = voyage.legs[0]?.phases?.[0];
-    push('stay', `back to opening stay${open?.type === 'stay' ? ` (${open.node})` : ''}`, 0, 0, 0, 0, ['next run starts here']);
-    if (open?.type === 'stay' && open.ops?.length) rows[rows.length - 1].orders = open.ops.map(o => describeOp(o, catalog));
+    push('stay', `back to opening stay${open?.type === 'stay' ? ` (${open.node})` : ''}`, 0, 0, 0, 0, []);
   }
 
   const totals = {
