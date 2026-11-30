@@ -189,3 +189,9 @@ tr.strip-burn, tr.strip-escape { --strip: var(--tl-mark); }
 /* Burns stand out: they reach a little above and below the bar. */
 .tl-burn { margin: -4px 0; }
 .tl-legend .tl-swatch.tl-burn { margin: 0 5px 0 0; }
+
+/* Operations: the player's own grouping of voyages. */
+.voyage-op { margin: 2px 0 4px; }
+.voyage-op.editing input { margin: 0 6px; }
+.chip.op-chip { margin-left: 0; font-size: 12px; background: var(--accent-bg); color: var(--accent); }
+.op-filter { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }

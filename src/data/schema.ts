@@ -264,6 +264,7 @@ export interface Leg {
 export interface Voyage {
   id: Id;
   notes?: string; // free text: what the voyage is for, reminders
+  operation?: string; // the player's own grouping, any text ("Operation Laelaps"): for filtering, and for seeing what belongs together
   // draft: being planned. active: running. suspended: no new runs start; trains finish their current run and wait
   // at their closing stay. halted: emergency stop; nothing departs again, and trains in transit stop at their next stay.
   status: 'draft' | 'active' | 'suspended' | 'halted';

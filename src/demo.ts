@@ -50,6 +50,7 @@ export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
   const mid = via === 'venus' ? 'venus_orbit' : 'leo';
   return voyage({
     id: `deuterium_via_${via}`,
+    operation: 'Operation Laelaps',
     notes: via === 'venus'
       ? 'Deuterium for the Europa shafthead, routed through Venus: aerocapture there, refuel at a hypothetical dump, then on to Callisto. Tests aerocapture, mid-voyage decoupling and refuelling, and hypotheticals making a plan draft-only. Compare with the Earth route.'
       : 'Deuterium for the Europa shafthead, routed through Earth: aerocapture at LEO, refuel at the real LEO depot, then on to Callisto. Takes a little longer than the Venus route but needs no fuel dump at Venus.',
@@ -103,6 +104,7 @@ export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
  */
 export const iceHauler = (): Voyage => voyage({
   id: 'callisto_ice_hauler',
+  operation: 'Operation Laelaps',
   notes: 'Loaded both ways: metals from Luna out to Callisto, ice back. Refuels at LEO each way, crosses on the NTR, spirals in to Callisto L2 on the ion drive with a xenon tender, and aerocaptures home. Tests per-leg drive choice, the spiral-time rule and a two-way loop. Blocked for now: Luna has no LH2, and what is left from the LEO refuel after landing does not get it back up to LEO.',
   repeatable: true,
   movers: ['liburna'],
@@ -174,6 +176,7 @@ export const tugDelivery = (): Voyage => voyage({
  */
 export const europaCrewRotation = (): Voyage => voyage({
   id: 'europa_crew_rotation',
+  operation: 'Operation Laelaps',
   notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by rockhopper in three trips, back up at the end of the season, home to Luna. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet. Blocked for now by half a tonne: Luna has no LH2, and what is left from the LEO refuel after landing does not quite get it back up to LEO.',
   repeatable: true,
   movers: ['liburna'],

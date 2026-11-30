@@ -98,6 +98,7 @@ export function validate(g: Game): Issue[] {
   // --- plans ---
   for (const v of p.voyages) {
     for (const m of structureProblems(w, v)) (v.status === 'active' ? err : warn)(`plans.voyages[${v.id}]`, m);
+    if (v.operation !== undefined && typeof v.operation !== 'string') err(`plans.voyages[${v.id}].operation`, 'an operation is a piece of text, such as "Operation Laelaps"');
     for (const m of v.movers) if (!movers.has(m)) err(`plans.voyages[${v.id}].movers`, `unknown mover class "${m}"`);
     // Couple orders name a car type, or a mover class to carry as a car.
     const stays = [...v.setup.phases, ...v.legs.flatMap(l => l.phases ?? [])].filter(p => p.type === 'stay');

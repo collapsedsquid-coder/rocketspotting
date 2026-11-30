@@ -13,6 +13,7 @@ import { HelpMenu } from './ui/HelpMenu';
 import { VoyageNotes } from './ui/VoyageNotes';
 import { StatesView } from './ui/StatesView';
 import { Timeline } from './ui/Timeline';
+import { VoyageOperation } from './ui/VoyageOperation';
 import { Atlas } from './ui/Atlas';
 import { GameCtx } from './ui/game';
 import { Linkify } from './ui/NodeLink';
@@ -119,15 +120,21 @@ export default function App() {
   }
 
   /** Notes are saved with the voyage; an example voyage becomes a draft in the plans. */
-  function saveNotes(v: Voyage, notes: string) {
-    const saved = { ...structuredClone(v), notes: notes || undefined };
+  /** Notes and the operation are saved with the voyage; an example voyage becomes a draft in the plans. */
+  function saveField(v: Voyage, patch: Partial<Voyage>, what: string) {
+    const saved = { ...structuredClone(v), ...patch };
     const i = game.plans.voyages.findIndex(x => x.id === v.id);
     const list = [...game.plans.voyages];
     if (i >= 0) list[i] = saved; else list.push(saved);
     setGame({ ...game, plans: { ...game.plans, voyages: list } });
     setSelected(i >= 0 ? i : list.length - 1);
-    setLoadMsg(i >= 0 ? `Saved notes for ${v.id}.` : `Saved notes; ${v.id} is now a draft in your plans.`);
+    setLoadMsg(i >= 0 ? `Saved ${what} for ${v.id}.` : `Saved ${what}; ${v.id} is now a draft in your plans.`);
   }
+  const saveNotes = (v: Voyage, notes: string) => saveField(v, { notes: notes || undefined }, 'notes');
+  const saveOperation = (v: Voyage, op: string) => saveField(v, { operation: op || undefined }, 'the operation');
+  // The voyage list can be narrowed to one operation ('' = voyages with none; undefined = all).
+  const [opFilter, setOpFilter] = useState<string | undefined>();
+  const operations = useMemo(() => [...new Set(voyages.map(v => v.operation).filter((o): o is string => !!o))].sort(), [voyages]);
 
   function activate(v: Voyage) {
     if (!check || 'error' in check || !check.activatable) return;
@@ -201,7 +208,12 @@ export default function App() {
       <section className="split">
         <nav>
           <h2>Voyages</h2>
-          {voyages.map((v, i) => <button key={v.id + i} className={i === selected ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}</button>)}
+          {operations.length > 0 && <label className="op-filter">Operation <select value={opFilter ?? '*'} onChange={e => setOpFilter(e.target.value === '*' ? undefined : e.target.value)}>
+            <option value="*">all</option>
+            {operations.map(o => <option key={o} value={o}>{o}</option>)}
+            <option value="">none</option>
+          </select></label>}
+          {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}</button>)}
         </nav>
         <div className="walk">
           {check && 'error' in check && <p className="bad">{check.error}</p>}
@@ -214,6 +226,7 @@ export default function App() {
               : <span className="good">ready</span>;
             return <>
               <h2>{v.id} {badge} {check.hypotheticals.length > 0 && <span className="warn">· draft only (hypotheticals)</span>} <span className="muted">· {v.status}</span></h2>
+              <VoyageOperation operation={v.operation} known={operations} onSave={op => saveOperation(v, op)} />
               <VoyageNotes notes={v.notes} onSave={text => saveNotes(v, text)} />
               {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error"><Linkify text={p} /></li>)}</ul></>}
               {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
