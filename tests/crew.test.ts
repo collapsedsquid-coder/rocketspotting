@@ -8,12 +8,12 @@ import { starter } from './helpers';
 const sp = (s: string) => s.replace(/ /g, ' ');
 
 describe('crew rotation to Europa with a rockhopper', () => {
-  it('later runs come up half a tonne short leaving Luna, which has no LH2; Callisto L2 lacks the LH2 for both visits today', () => {
+  it('later runs come up 770 kg short leaving Luna, which has no LH2; Callisto L2 lacks the LH2 for both visits today', () => {
     const g = starter();
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     const r = checkPlan(g, new L0Model(g.world), europaCrewRotation());
-    // The first run flies (the rockhopper's tanks are still empty leaving Luna); later runs are half a tonne short.
-    expect(r.hardwareProblems.map(sp)).toEqual(['later runs: llo-leo burn: short by 489 kg of LH2 even with full tanks and tenders (needs 58.3 t)']);
+    // The first run flies (the rockhopper's tanks are still empty leaving Luna); later runs are 770 kg short.
+    expect(r.hardwareProblems.map(sp)).toEqual(['later runs: llo-leo burn: short by 770 kg of LH2 even with full tanks and tenders (needs 58.6 t)']);
     expect(r.status).toBe('blocked');
     expect(r.fuelWarnings.some(w => w.includes('callisto_l2'))).toBe(true);
   });

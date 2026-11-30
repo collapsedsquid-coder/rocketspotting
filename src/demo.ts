@@ -178,7 +178,7 @@ export const tugDelivery = (): Voyage => voyage({
 export const europaCrewRotation = (): Voyage => voyage({
   id: 'europa_crew_rotation',
   operation: 'Operation Laelaps',
-  notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by rockhopper in three trips, back up at the end of the season, home to Luna. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet. Blocked for now by half a tonne: Luna has no LH2, and what is left from the LEO refuel after landing does not quite get it back up to LEO.',
+  notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by rockhopper in three trips, back up at the end of the season, home to Luna. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet. Blocked for now by 770 kg: Luna has no LH2, and what is left from the LEO refuel after landing does not quite get it back up to LEO.',
   repeatable: true,
   movers: ['liburna'],
   // First run only: made up at LEO, fuelled there, down to Luna on locals, where the first crew boards.
@@ -275,7 +275,7 @@ export const heronMetalsToEuropa = (): Voyage => voyage({
 });
 
 export const demoVoyages = (): Voyage[] => [
-  moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It comes up 9.3 t short, so the hardware check blocks it."),
+  moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),
   moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
   deuteriumRun('venus'),
   deuteriumRun('earth'),

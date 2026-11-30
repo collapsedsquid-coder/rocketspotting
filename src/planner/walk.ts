@@ -162,7 +162,10 @@ class Stack {
       t.amount -= take;
       need -= take;
     }
-    return { used: want - need, short: need, propellant: mode.propellant };
+    // Short by: the extra propellant the stack would have to bring. Not just what the burn lacks:
+    // the extra propellant is itself mass to push, so it is that lack times the burn's mass ratio.
+    // (Bringing X more: (m + X) / (m - aboard) = e^(dv/ve), so X = e^(dv/ve) × (need - aboard).)
+    return { used: want - need, short: need > 1e-9 ? need * Math.exp(dv / ve) : 0, propellant: mode.propellant };
   }
   /** Propellant a mode can draw on: matching tenders plus that mode's tanks. */
   availableFor(modeId: Id): number {

@@ -11,7 +11,7 @@ const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
 const shortBy = (msgs: string[]) => Number(msgs.find(p => p.includes('short by'))!.match(/short by ([\d.]+)/)![1]);
 
 describe('milestone 2: the L0 walk', () => {
-  it('worked example with one tender is blocked: about 9.3 t short even with full stock', () => {
+  it('worked example with one tender is blocked: it would have to bring about 14.6 t more LH2, even with full stock', () => {
     const g = starter();
     const r = check(g, moonRun(1));
     const burn = r.hardware.rows.find(x => x.kind === 'local')!;
@@ -19,8 +19,8 @@ describe('milestone 2: the L0 walk', () => {
     expect(burn.propUsed).toBeCloseTo(101.3, 1);
     expect(r.status).toBe('blocked');
     const s = shortBy(r.hardwareProblems);
-    expect(s).toBeGreaterThan(9.1);
-    expect(s).toBeLessThan(9.4);
+    expect(s).toBeGreaterThan(14.4); // the 9.3 t the burn lacks, times its mass ratio of 1.57: the extra LH2 is itself mass to push
+    expect(s).toBeLessThan(14.8);
   });
 
   it('worked example with two tenders gets home with about 12 t; no metals at LEO is only a note', () => {
