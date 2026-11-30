@@ -170,12 +170,12 @@ export const europaCrewRotation = (): Voyage => voyage({
 });
 
 /**
- * The same delivery with a Heron, the hydrolox tug. The Heron and its tender travel empty: Callisto
- * L2's ice cracker makes hydrolox, so both are filled there before the Liburna leaves them.
+ * The same delivery with a Heron, the hydrolox tug. The Heron and its tender travel and are left empty:
+ * fuelling them from Callisto L2's ice-cracker hydrolox is their intended use, not part of this voyage.
  */
 export const heronDelivery = (): Voyage => voyage({
   id: 'heron_delivery',
-  notes: 'The Kestrel delivery redone with a Heron hydrolox tug and an empty hydrolox tender. Nothing is hauled out for the tug: both are filled from Callisto L2\'s ice-cracker hydrolox before the Liburna leaves them. Compare the departure mass and margins with kestrel_delivery.',
+  notes: 'The Kestrel delivery redone with a Heron hydrolox tug and an empty hydrolox tender, both left empty at Callisto L2. Intended use: they fill up from Callisto\'s ice-cracker hydrolox, so no tug fuel is hauled from the inner system. Compare the departure mass and margins with kestrel_delivery.',
   movers: ['liburna'],
   consist: ['tender_lh2_225', 'tender_xe_20', 'tender_hx_40', 'heron'],
   assumed: { contents: { 2: { hydrolox: 0 }, 3: { hydrolox: 0 } } },
@@ -184,8 +184,6 @@ export const heronDelivery = (): Voyage => voyage({
     { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [
       { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
-        { op: 'load', at: 'start', car: 3, cargo: 'hydrolox', qty: 'fill' },
-        { op: 'load', at: 'start', car: 2, cargo: 'hydrolox', qty: 'fill' },
         { op: 'decouple', car: 3 },
         { op: 'decouple', car: 2 },
         { op: 'refuel' },

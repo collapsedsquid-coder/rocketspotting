@@ -192,7 +192,7 @@ describe('milestone 2: the L0 walk', () => {
     expect(callisto.notes.find(n => n.startsWith('refuel'))).toBe('refuel 120\u00a0t of 260.3\u00a0t'); // only LH2 and Xe: the methalox tender is gone and was never refuelled
   });
 
-  it('a Heron delivery hauls no tug fuel: it is filled from Callisto hydrolox', () => {
+  it('a Heron delivery hauls no tug fuel', () => {
     const g = starter();
     const heron = checkPlan(g, new L0Model(g.world), heronDelivery());
     const kestrel = checkPlan(g, new L0Model(g.world), tugDelivery());
@@ -200,7 +200,22 @@ describe('milestone 2: the L0 walk', () => {
     const fuelAt = (parts: { label: string; contents?: Record<string, number> }[], k: string) => parts.find(p => p.label === k)?.contents?.[k] ?? 0;
     expect(fuelAt(heron.stock.rows[0].massParts, 'H2/O2')).toBe(0); // nothing hauled from LEO
     const callisto = heron.stock.rows.find(x => x.label === 'stay callisto_l2')!;
-    expect(callisto.notes.map(n => n.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining(['load 30 t hydrolox', 'load 40 t hydrolox']));
+    expect(callisto.notes.join()).toContain('leave Heron tug'); // left empty: fuelling it there is its intended use
     expect(heron.stock.rows[0].massAfter).toBeLessThan(kestrel.stock.rows[0].massAfter - 60);
+  });
+
+  it('a car left behind is emptied into the stock there; what cannot be stored is at risk', () => {
+    const g = starter();
+    const kestrel = checkPlan(g, new L0Model(g.world), tugDelivery());
+    const callisto = kestrel.stock.rows.find(x => x.label === 'stay callisto_l2')!;
+    expect(callisto.notes.map(n => n.replace(/\u00a0/g, ' ')).join()).toContain('leave 40 t methalox tender (40 t methalox put in store)');
+    expect(kestrel.lossWarnings).toEqual([]);
+    // Leave the full methalox tender somewhere with no station: the methalox would be lost.
+    const v = tugDelivery();
+    v.legs[2].phases![0] = { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 2 }, { op: 'refuel' }] }; // the Kestrel is car 2 by now
+    v.legs[0].phases!.push({ type: 'stay', node: 'jupiter_capture', duration_d: 1, ops: [{ op: 'decouple', car: 2 }] });
+    const lossy = checkPlan(g, new L0Model(g.world), v);
+    expect(lossy.lossWarnings.some(w => w.includes('risk of cargo loss') && w.includes('jupiter_capture'))).toBe(true);
+    expect(lossy.status, JSON.stringify(lossy.hardwareProblems)).toBe('confirm');
   });
 });

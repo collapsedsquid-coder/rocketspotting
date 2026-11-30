@@ -16,7 +16,7 @@ export const G0_KMS = 0.00980665; // km/s per second of Isp
 
 export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'flyby' | 'local';
 export type WalkMode = 'hardware' | 'stock';
-export type ProblemKind = 'hardware' | 'fuel' | 'cargo';
+export type ProblemKind = 'hardware' | 'fuel' | 'cargo' | 'loss';
 
 /** One line of a mass breakdown: a mover class (dry), a thing carried (with the payload itself in contents), or a car that carries nothing. */
 export interface MassPart { label: string; t: number; contents?: Record<Id, number> }
@@ -66,6 +66,7 @@ export interface PlanCheck {
   hardwareProblems: string[]; // block activation
   fuelWarnings: string[]; // legs that will scrub: confirm before activating
   cargoNotes: string[]; // less cargo than asked: no confirmation
+  lossWarnings: string[]; // cargo that would be lost for want of storage: confirm before activating
   hypotheticals: string[]; // draft only
   status: PlanStatus;
   activatable: boolean; // not blocked and nothing hypothetical (may still need confirmation)
@@ -319,6 +320,32 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
   };
 
   /**
+   * Put cargo into a node's stock, as an unload or as the contents of a car left behind (left cars are
+   * always emptied into the stock). Stations (nodes with any structure) take bulk, parcels and other
+   * cargo without limit; cryogenic cargo is limited by their depots' cryo capacity. Whatever can't be
+   * stored is lost, and the stock walk warns about it.
+   */
+  const storeAt = (node: Id, cargo: Id, q: number, label: string): number => {
+    if (q <= 1e-9) return 0;
+    stocks[node] ??= {};
+    const st = stocks[node];
+    const here = world.structures.filter(x => x.node === node);
+    let room = here.length ? Infinity : 0;
+    const cryo = (catalog.class_groups?.cryogenic ?? []).includes(cargo);
+    if (cryo && here.length) {
+      const cap = here.reduce((a, x) => a + (catalog.facility_types.find(f => f.id === x.type)?.cryo_capacity_t ?? 0), 0);
+      const used = (catalog.class_groups?.cryogenic ?? []).reduce((a, k) => a + (st[k] ?? 0), 0);
+      room = Number.isFinite(used) ? Math.max(0, cap - used) : Infinity;
+    }
+    const kept = Math.min(q, room);
+    st[cargo] = (st[cargo] ?? 0) + kept;
+    if (kept < q - 1e-9 && walkMode === 'stock') {
+      problems.push({ kind: 'loss', message: `${label}: risk of cargo loss: ${fmtQty(catalog, cargo, q - kept)} can't be stored at ${node} (${here.length ? 'cryogenic storage full' : 'no station there'}) and would be lost` });
+    }
+    return kept;
+  };
+
+  /**
    * A cradle's mover ferries cargo between a car and the stock at a node one local hop away, as many
    * round trips as it takes. Before each trip it fills its tanks from the train's tenders of its
    * propellant (cargo tenders, as far as the voyage is concerned). Returns days spent and a note.
@@ -437,7 +464,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
           const inCar = car.contents[k] ?? 0;
           const q = o.qty === 'all' || o.qty === undefined ? inCar : Math.min(Number(o.qty), inCar);
           car.contents[k] = inCar - q;
-          if (o.op === 'unload') stock[k] = (stock[k] ?? 0) + q;
+          if (o.op === 'unload') storeAt(node, k, q, label);
           // Best case: the most this order could move (the car full of it, or the amount asked).
           const cap = !holdsCargo(car.type, k, catalog) ? 0 : isCrew(catalog, k) ? car.type.capacity_persons ?? 0 : car.type.capacity_t ?? 0;
           const best = o.qty === 'all' || o.qty === undefined ? cap : Math.min(Number(o.qty), cap);
@@ -479,7 +506,16 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
         checkCars(label);
       } else if (o.op === 'decouple' && car) {
         stack.cars.splice(carIdx, 1);
-        notes.push(`leave ${car.type.name ?? car.type.id}`);
+        // A car left behind is emptied into the stock where it is left. A carried mover keeps the
+        // fuel in its own tanks: it is a vehicle, not a parked car.
+        const stored: string[] = [];
+        if (car.type.kind !== 'mover') for (const [k, q] of Object.entries(car.contents)) {
+          if (q <= 1e-9) continue;
+          const kept = storeAt(node, k, q, label);
+          if (kept > 1e-9) stored.push(fmtQty(catalog, k, kept));
+          car.contents[k] = 0;
+        }
+        notes.push(`leave ${car.type.name ?? car.type.id}${stored.length ? ` (${stored.join(', ')} put in store)` : ''}`);
       } else {
         notes.push(`${o.op} (not simulated yet)`);
       }
@@ -599,7 +635,8 @@ export function checkPlan(game: Game, model: PhysicsModel, voyage: Voyage): Plan
   const hardwareProblems = [...structure, ...hardware.problems.map(p => p.message)];
   const fuelWarnings = stock.problems.filter(p => p.kind === 'fuel').map(p => p.message);
   const cargoNotes = stock.problems.filter(p => p.kind === 'cargo').map(p => p.message);
+  const lossWarnings = stock.problems.filter(p => p.kind === 'loss').map(p => p.message);
   const hypotheticals = [...new Set([...hardware.hypotheticals, ...stock.hypotheticals])];
-  const status: PlanStatus = hardwareProblems.length ? 'blocked' : fuelWarnings.length ? 'confirm' : 'ok';
-  return { voyage: voyage.id, structure, hardware, stock, hardwareProblems, fuelWarnings, cargoNotes, hypotheticals, status, activatable: status !== 'blocked' && hypotheticals.length === 0 };
+  const status: PlanStatus = hardwareProblems.length ? 'blocked' : fuelWarnings.length || lossWarnings.length ? 'confirm' : 'ok';
+  return { voyage: voyage.id, structure, hardware, stock, hardwareProblems, fuelWarnings, cargoNotes, lossWarnings, hypotheticals, status, activatable: status !== 'blocked' && hypotheticals.length === 0 };
 }

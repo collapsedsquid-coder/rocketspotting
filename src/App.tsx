@@ -115,7 +115,11 @@ export default function App() {
 
   function activate(v: Voyage) {
     if (!check || 'error' in check || !check.activatable) return;
-    if (check.status === 'confirm' && !window.confirm(`Not enough fuel at a stop with today's stock:\n\n${check.fuelWarnings.join('\n')}\n\nThose legs will scrub and wait for fuel. Activate anyway?`)) return;
+    const parts = [
+      check.fuelWarnings.length ? `Not enough fuel at a stop with today's stock (those legs will scrub and wait for fuel):\n${check.fuelWarnings.join('\n')}` : '',
+      check.lossWarnings.length ? `Cargo that can't be stored and would be lost:\n${check.lossWarnings.join('\n')}` : '',
+    ].filter(Boolean);
+    if (check.status === 'confirm' && !window.confirm(`${parts.join('\n\n')}\n\nActivate anyway?`)) return;
     store(v, 'active');
   }
 
@@ -183,13 +187,14 @@ export default function App() {
             const v = voyages[selected];
             const w = view === 'stock' ? check.stock : check.hardware;
             const badge = check.status === 'blocked' ? <span className="bad">blocked</span>
-              : check.status === 'confirm' ? <span className="warn">will scrub: needs confirmation</span>
+              : check.status === 'confirm' ? <span className="warn">{check.fuelWarnings.length ? 'will scrub' : 'cargo at risk'}: needs confirmation</span>
               : <span className="good">ready</span>;
             return <>
               <h2>{v.id} {badge} {check.hypotheticals.length > 0 && <span className="warn">· draft only (hypotheticals)</span>} <span className="muted">· {v.status}</span></h2>
               <VoyageNotes notes={v.notes} onSave={text => saveNotes(v, text)} />
               {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error">{p}</li>)}</ul></>}
               {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning">{p}</li>)}</ul></>}
+              {check.lossWarnings.length > 0 && <><h3>Cargo at risk</h3><ul className="issues">{check.lossWarnings.map((p, k) => <li key={k} className="warning">{p}</li>)}</ul></>}
               {check.cargoNotes.length > 0 && <><h3>Less cargo than asked</h3><ul className="issues">{check.cargoNotes.map((p, k) => <li key={k} className="note">{p}</li>)}</ul></>}
               {check.hypotheticals.length > 0 && <p className="warn">Hypothetical: {check.hypotheticals.join('; ')}</p>}
               <div className="bar">
