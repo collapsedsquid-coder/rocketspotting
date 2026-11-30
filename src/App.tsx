@@ -234,7 +234,15 @@ export default function App() {
                       <Th tip={TIPS.prop}>Prop used</Th><Th tip={TIPS.mass}>Mass after</Th>
                       <Th tip={TIPS.left}>Prop left</Th><Th tip={TIPS.notes}>Notes</Th>
                     </tr></thead>
-                    <tbody>{w.rows.map((r, k) => <tr key={k} className={r.kind + (r.scrub ? ' scrub' : '')}>
+                    <tbody>{w.rows.map((r, k) => {
+                      // Green line: the official start (end of the opening stay). Warning line: the end,
+                      // above the closing row of a loop, or at the bottom of a one-way voyage.
+                      const n = w.rows.length;
+                      const lines = [
+                        k === 0 && r.kind === 'stay' && n > 1 ? 'line-start' : '',
+                        v.closing === 'opening' ? (k === n - 2 ? 'line-end' : '') : (k === n - 1 ? 'line-end' : ''),
+                      ].filter(Boolean).join(' ');
+                      return <tr key={k} className={[r.kind, r.scrub ? 'scrub' : '', lines].filter(Boolean).join(' ')}>
                       <td>{k === 0 && r.kind === 'stay' && w.rows.length > 1
                         ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
                         : missionTime(r.day, t0)}</td>
@@ -244,7 +252,8 @@ export default function App() {
                       <td><ClickTip label={fmtMass(r.massAfter)}><MassBreakdown parts={r.massParts} /></ClickTip></td>
                       <td><Tonnes by={r.propLeft} abbr={abbr} /></td>
                       <td>{r.bestCase && <span className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>}{r.bestCase && r.notes.length ? '; ' : ''}{r.notes.join('; ')}</td>
-                    </tr>)}</tbody>
+                    </tr>;
+                    })}</tbody>
                   </table>
                 </>;
               })()}

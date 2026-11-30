@@ -75,3 +75,5 @@ td:nth-child(1), td:nth-child(3) { white-space: nowrap; }
 .voyage-notes textarea { width: 100%; max-width: 900px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; box-sizing: border-box; }
 .voyage-notes.editing .bar { margin-top: 6px; }
 .bestcase { color: var(--warn); }
+tr.line-start td { border-bottom: 2px solid var(--good); }
+tr.line-end td { border-bottom: 2px solid var(--warn); }
