@@ -177,3 +177,15 @@ tr[data-rows] { cursor: pointer; }
 .timeline { padding-top: 9px; }
 .tl-start::before { content: ''; position: absolute; left: -7px; top: -10px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--good); pointer-events: none; }
 .tl-legend .tl-arrow { display: inline-block; margin-right: 5px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--good); vertical-align: 1px; }
+
+/* Phase strips: a short bar on the left of each phase, in the timeline's colours. */
+tr[class*='strip-'] > td:first-child { box-shadow: inset 4px 0 0 var(--strip); }
+tr.strip-setup { --strip: var(--tl-setup); }
+tr.strip-stay { --strip: var(--tl-stay); }
+tr.strip-local { --strip: var(--tl-local); }
+tr.strip-transit { --strip: var(--tl-transit); }
+tr.strip-burn, tr.strip-escape { --strip: var(--tl-mark); }
+
+/* Burns stand out: they reach a little above and below the bar. */
+.tl-burn { margin: -4px 0; }
+.tl-legend .tl-swatch.tl-burn { margin: 0 5px 0 0; }

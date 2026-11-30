@@ -120,7 +120,10 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     // timeline can find it from any of them.
     const idx = g.rows.map(r => w.rows.indexOf(r));
     const sel = selected !== undefined && idx.includes(selected) ? ' selected' : '';
-    body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase${scrub ? ' scrub' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+    // A strip on the left in the timeline's colour for this kind of phase.
+    const r0 = g.rows[0];
+    const strip = g.kind === 'escape' ? 'escape' : g.kind === 'crossing' ? 'transit' : r0.setup && !r0.prep ? 'setup' : g.kind === 'local' ? 'local' : 'stay';
+    body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase strip-${strip}${scrub ? ' scrub' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
     if (g.kind === 'escape') return; // gone: no state after it
     // Green line: the official start, the end of the prep stay.
     const cls = [i === open && g.kind === 'stay' ? 'line-start' : '', i === endAt - 1 ? 'line-end' : '', sel.trim()].filter(Boolean).join(' ');
