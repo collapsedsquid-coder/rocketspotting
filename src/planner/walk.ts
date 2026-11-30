@@ -168,7 +168,8 @@ class Stack {
       } else if (c.type.kind === 'tender' && c.type.holds?.[0]) {
         add(`cargo:${c.type.holds[0]}`, name(c.type.holds[0]), c.type.dry_t, c.type.holds[0], 0);
       } else {
-        const what = (c.type.equipment?.[0] ?? (c.type.holds?.length ? `empty ${c.type.id}` : c.type.id)).replace(/_/g, ' ');
+        const nameOf = c.type.name ?? c.type.id.replace(/_/g, ' ');
+        const what = c.type.holds?.length ? `empty ${nameOf}` : nameOf;
         add(`car:${what}`, what, c.type.dry_t);
       }
     }
@@ -283,7 +284,7 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
       const carIdx = typeof o.car === 'number' ? o.car : -1;
       const car = carIdx >= 0 ? stack.cars[carIdx] : undefined;
       if (o.op === 'load' && car && o.cargo) {
-        if (!holdsCargo(car.type, o.cargo, catalog)) { hw(`${label}: car ${carIdx} (${car.type.id}) can't hold ${o.cargo}`); continue; }
+        if (!holdsCargo(car.type, o.cargo, catalog)) { hw(`${label}: car ${carIdx} (${car.type.name ?? car.type.id}) can't hold ${o.cargo}`); continue; }
         const room = (car.type.capacity_t ?? 0) - stack.cargoMass(car.contents);
         const want = o.qty === 'fill' || o.qty === undefined ? room : Number(o.qty);
         if (want > room + 1e-9) hw(`${label}: ${fmtMass(want)} of ${o.cargo} doesn't fit car ${carIdx} (room ${fmtMass(room)})`);
@@ -332,11 +333,11 @@ export function walk(game: Game, model: PhysicsModel, voyage: Voyage, mode: Walk
         if (total > 0) { const h = nodeIsHypothetical(world, node); if (h) hyps.add(h); }
       } else if (o.op === 'couple' && o.car_type) {
         stack.cars.push({ type: carType(o.car_type), contents: {} });
-        notes.push(`couple ${o.car_type}`);
+        notes.push(`couple ${carType(o.car_type).name ?? o.car_type}`);
         checkCars(label);
       } else if (o.op === 'decouple' && car) {
         stack.cars.splice(carIdx, 1);
-        notes.push(`leave ${car.type.id}`);
+        notes.push(`leave ${car.type.name ?? car.type.id}`);
       } else {
         notes.push(`${o.op} (not simulated yet)`);
       }

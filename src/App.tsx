@@ -74,6 +74,7 @@ const GROUP_WORDS: Record<string, [string, string]> = { tender: ['tender', 'tend
 function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }) {
   if (cars.length === 0) return <span className="muted">no cars</span>;
   const kind = (id: string) => catalog.car_types.find(c => c.id === id)?.kind ?? 'module';
+  const label = (id: string) => catalog.car_types.find(c => c.id === id)?.name ?? id;
   const groups = new Map<string, number>();
   for (const id of cars) { const g = carGroup(kind(id)); groups.set(g, (groups.get(g) ?? 0) + 1); }
   const order = ['tender', 'cargo', 'crew', 'module'].filter(g => groups.has(g));
@@ -82,7 +83,7 @@ function Consist({ cars, catalog }: { cars: string[]; catalog: Game['catalog'] }
   for (const id of cars) types.set(id, (types.get(id) ?? 0) + 1);
   return <ClickTip label={summary}>
     <table className="breakdown"><tbody>
-      {[...types].map(([id, n]) => <tr key={id}><td>{n} ×</td><td>{id}</td><td className="muted">{kind(id)}</td></tr>)}
+      {[...types].map(([id, n]) => <tr key={id}><td>{n} ×</td><td>{label(id)}</td></tr>)}
     </tbody></table>
   </ClickTip>;
 }

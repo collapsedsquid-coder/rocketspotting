@@ -26,6 +26,7 @@ export interface CargoType {
 
 export interface CarType {
   id: Id;
+  name?: string; // display name, e.g. "100 t bulk"; the id is shown if missing
   kind: string; // tender, tank, cargo, parcel, crew, aeroshell, module
   dry_t: number;
   capacity_t?: number;
