@@ -4,7 +4,7 @@ import { checkPlan, walk } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
 import { structureProblems } from '../src/data/voyage';
 import { starter, voyage, withHypotheticalDumps } from './helpers';
-import { moonRun, deuteriumRun, iceHauler, tugDelivery } from '../src/demo';
+import { moonRun, deuteriumRun, iceHauler, tugDelivery, heronDelivery } from '../src/demo';
 import type { Game, Voyage } from '../src/data/schema';
 
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
@@ -190,5 +190,17 @@ describe('milestone 2: the L0 walk', () => {
     const callisto = r.stock.rows.find(x => x.label === 'stay callisto_l2')!;
     expect(callisto.consist).toEqual(['tender_lh2_225', 'tender_xe_20']);
     expect(callisto.notes.find(n => n.startsWith('refuel'))).toBe('refuel 120\u00a0t of 260.3\u00a0t'); // only LH2 and Xe: the methalox tender is gone and was never refuelled
+  });
+
+  it('a Heron delivery hauls no tug fuel: it is filled from Callisto hydrolox', () => {
+    const g = starter();
+    const heron = checkPlan(g, new L0Model(g.world), heronDelivery());
+    const kestrel = checkPlan(g, new L0Model(g.world), tugDelivery());
+    expect(heron.status).toBe('ok');
+    const fuelAt = (parts: { label: string; contents?: Record<string, number> }[], k: string) => parts.find(p => p.label === k)?.contents?.[k] ?? 0;
+    expect(fuelAt(heron.stock.rows[0].massParts, 'H2/O2')).toBe(0); // nothing hauled from LEO
+    const callisto = heron.stock.rows.find(x => x.label === 'stay callisto_l2')!;
+    expect(callisto.notes.map(n => n.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining(['load 30 t hydrolox', 'load 40 t hydrolox']));
+    expect(heron.stock.rows[0].massAfter).toBeLessThan(kestrel.stock.rows[0].massAfter - 60);
   });
 });

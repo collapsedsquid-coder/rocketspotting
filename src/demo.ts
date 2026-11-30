@@ -169,6 +169,33 @@ export const europaCrewRotation = (): Voyage => voyage({
   closing: 'opening',
 });
 
+/**
+ * The same delivery with a Heron, the hydrolox tug. The Heron and its tender travel empty: Callisto
+ * L2's ice cracker makes hydrolox, so both are filled there before the Liburna leaves them.
+ */
+export const heronDelivery = (): Voyage => voyage({
+  id: 'heron_delivery',
+  notes: 'The Kestrel delivery redone with a Heron hydrolox tug and an empty hydrolox tender. Nothing is hauled out for the tug: both are filled from Callisto L2\'s ice-cracker hydrolox before the Liburna leaves them. Compare the departure mass and margins with kestrel_delivery.',
+  movers: ['liburna'],
+  consist: ['tender_lh2_225', 'tender_xe_20', 'tender_hx_40', 'heron'],
+  assumed: { contents: { 2: { hydrolox: 0 }, 3: { hydrolox: 0 } } },
+  legs: [
+    { edge: 'leo-jupiter_capture', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
+    { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
+    { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [
+      { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
+        { op: 'load', at: 'start', car: 3, cargo: 'hydrolox', qty: 'fill' },
+        { op: 'load', at: 'start', car: 2, cargo: 'hydrolox', qty: 'fill' },
+        { op: 'decouple', car: 3 },
+        { op: 'decouple', car: 2 },
+        { op: 'refuel' },
+      ] },
+      { type: 'transfer' },
+      { type: 'stay', node: 'leo', duration_d: 1 },
+    ] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(['tender_lh2_60', 'bulk_100'], 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It comes up 9.3 t short, so the hardware check blocks it."),
   moonRun(['tender_lh2_60', 'tender_lh2_60', 'bulk_100'], 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -178,6 +205,7 @@ export const demoVoyages = (): Voyage[] => [
   jupiterProbe('flyby'),
   iceHauler(),
   tugDelivery(),
+  heronDelivery(),
   europaCrewRotation(),
 ];
 

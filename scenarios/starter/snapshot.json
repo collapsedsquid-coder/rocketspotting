@@ -49,7 +49,7 @@
     "luna_surface": {"metals": 400, "ore": 60, "water": 50, "food": 30, "crew": 28, "ice_shaft_driller": 80},
     "psyche_orbit": {"ore": 200, "food": 20, "xenon": 2, "crew": 12},
     "callisto_surface": {"water": 40, "food": 6, "crew": 6},
-    "callisto_l2": {"water": 340, "lh2": 120, "methalox": 60, "food": 12.5, "crew": 6},
+    "callisto_l2": {"water": 340, "lh2": 120, "hydrolox": 80, "methalox": 60, "food": 12.5, "crew": 6},
     "europa_surface": {},
     "saturn_aerostat": {"deuterium": 30, "lh2": 100, "food": 900, "crew": 14}
   },
