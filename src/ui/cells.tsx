@@ -76,9 +76,10 @@ export function Consist({ cars, catalog }: { cars: string[]; catalog: Game['cata
 }
 
 /** Δv as "own + external", the external part in green; blank when both are zero. */
-export function Dv({ own, ext }: { own: number; ext: number }) {
+export function Dv({ own, ext, strong }: { own: number; ext: number; strong?: boolean }) {
   if (!own && !ext) return null;
-  return <span className="dv">{own || 0}{ext ? <> + <span className="ext">{ext}</span></> : null}</span>;
+  const base = strong ? <strong className="key-stat">{own || 0}</strong> : (own || 0);
+  return <span className="dv">{base}{ext ? <> + <span className="ext">{ext}</span></> : null}</span>;
 }
 
 /** Mass by propellant, one line each: "64.9 t LH2", "12 kg H2/O2". */

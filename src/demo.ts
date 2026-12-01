@@ -289,7 +289,7 @@ export const demoOperations = (): Operation[] => [
 export const heronMetalsViaEuropaOrbit = (): Voyage => voyage({
   id: 'heron_metals_via_europa_orbit',
   operation: 'Operation Laelaps',
-  notes: 'The Heron metals haul made viable by a hypothetical hydrolox depot in Europa orbit: refuel there on the way down and on the way back up. The 4.1 km/s crossing from Callisto L2 limits the load to about 24 t with full tanks and tender, so 20 t a trip: ten trips for the 200 t the drilling request needs. Wasteful of time and hydrolox, but it flies. Draft-only until the depot exists; compare heron_metals_europa, which tries it without the depot.',
+  notes: 'The Heron metals haul made viable by a hypothetical hydrolox depot in Europa orbit: refuel there on the way down and on the way back up. The 4.1 km/s crossing from Callisto L2 limits the load to about 24 t with full tanks and tender, so 20 t a trip: ten trips for the 200 t the drilling request needs. Wasteful of time and hydrolox, but in Jupiter space there\'s plenty of both. Draft-only until the depot exists; compare heron_metals_europa, which tries it without the depot.',
   repeatable: true,
   movers: ['heron'],
   setup: { phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [

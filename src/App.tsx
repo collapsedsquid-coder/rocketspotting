@@ -272,8 +272,8 @@ export default function App() {
                 const both = (d: number) => `${fromToday(d, now)} (${calendarDate(d, epoch)})`;
                 return <>
                   <MoverLine voyage={v} catalog={effective.catalog} />
-                  <p className="muted">Δv <Dv own={w.totals.dvOwn} ext={w.totals.dvExt} /> km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${fmtMass(q)} ${abbr(k)}`).join(' + ') || '0 t'}</p>
-                  <p className="muted">Departs {both(t0)} · {last?.kind === 'escape' ? last.label.replace(/^escape/, 'escapes') : 'reaches its final stay'} {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · {days(finalStay - t0)} under way{last?.kind === 'escape' ? ' · one-way' : ''}</p>
+                  <p className="muted">Δv <Dv own={w.totals.dvOwn} ext={w.totals.dvExt} strong /> km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${fmtMass(q)} ${abbr(k)}`).join(' + ') || '0 t'}</p>
+                  <p className="muted">Departs {both(t0)} · {last?.kind === 'escape' ? last.label.replace(/^escape/, 'escapes') : 'reaches its final stay'} {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · <strong className="key-stat">{days(finalStay - t0)}</strong> under way{last?.kind === 'escape' ? ' · one-way' : ''}</p>
                   <Timeline rows={w.rows} selected={picked} onSelect={pick} />
                   {options.voyageView === 'states'
                     ? <StatesView w={w} t0={t0} now={now} epoch={epoch} realMode={realMode} setRealMode={setRealMode} abbr={abbr} catalog={effective.catalog} selected={picked} onSelect={setPicked} />
