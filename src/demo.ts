@@ -99,17 +99,18 @@ export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
 });
 
 /**
- * Metals out, ice back: a Liburna loop from Luna's surface to Callisto L2 and home. It refuels at
- * LEO both ways, crosses to a loose Jupiter capture orbit on the NTR, spirals in to Callisto L2 on
- * its ion drive (xenon tender), swaps metals for ice and aerocaptures back at Earth.
+ * Metals out, ice back: a Liburna loop based at the Luna L2 station. It never lands: Kestrels work
+ * the Luna surface below (kestrelLunaShuttle). Out by LEO, where it refuels, then the NTR crossing
+ * to a loose Jupiter capture orbit and an ion spiral to Callisto L2 (xenon tender); metals swapped
+ * for ice there, then home with aerocapture at Earth, a refuel at LEO, and up to L2.
  */
 export const iceHauler = (): Voyage => voyage({
   id: 'callisto_ice_hauler',
   operation: 'Operation Laelaps',
-  notes: 'Loaded both ways: metals from Luna out to Callisto, ice back. Refuels at LEO each way, crosses on the NTR, spirals in to Callisto L2 on the ion drive with a xenon tender, and aerocaptures home. Tests per-leg drive choice, the spiral-time rule and a two-way loop. Blocked for now: Luna has no LH2, and what is left from the LEO refuel after landing does not get it back up to LEO.',
+  notes: 'Loaded both ways: metals out to Callisto, ice back, based at the Luna L2 station. The train never lands: a Liburna can\'t put it on Luna (thrust-to-weight under 0.8), so Kestrels shuttle between L2 and the surface. Refuels at L2 and LEO each way, crosses on the NTR, spirals in to Callisto L2 on the ion drive with a xenon tender, and aerocaptures home. Tests per-leg drive choice, the spiral-time rule and a two-way loop.',
   repeatable: true,
   movers: ['liburna'],
-  // First run only: the train is made up at LEO, fills up there, goes down to Luna on locals and loads metals.
+  // First run only: made up at LEO, filled there, up to L2, where it loads metals.
   setup: { phases: [
     { type: 'stay', node: 'leo', duration_d: 5, ops: [
       couple('tender_lh2_225', 'lh2'),
@@ -118,13 +119,11 @@ export const iceHauler = (): Voyage => voyage({
       couple('aeroshell', 'shell'),
       { op: 'refuel' },
     ] },
-    { type: 'local', edge: 'leo-llo', variant: 'direct' },
-    { type: 'local', edge: 'llo-luna_surface', variant: 'landing' },
-    { type: 'stay', node: 'luna_surface', duration_d: 3, ops: [{ op: 'load', car: 'bulk', cargo: 'metals', qty: 100 }] },
+    { type: 'local', edge: 'leo-luna_l2', variant: 'direct' },
+    { type: 'stay', node: 'luna_l2', duration_d: 3, ops: [{ op: 'refuel' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 }] },
   ] },
   legs: [
-    { edge: 'luna_surface-llo', variant: 'ascent' },
-    { edge: 'llo-leo', variant: 'direct' },
+    { edge: 'luna_l2-leo', variant: 'direct' },
     { edge: 'leo-jupiter_capture', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
     { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
@@ -132,10 +131,44 @@ export const iceHauler = (): Voyage => voyage({
       { op: 'load', car: 'bulk', cargo: 'water', qty: 100 },
       { op: 'refuel' },
     ] }] },
-    { edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
-    { edge: 'llo-luna_surface', variant: 'landing', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 3, ops: [
+    { edge: 'leo-luna_l2', variant: 'direct', phases: [
+      { type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] },
+      { type: 'transfer' },
+      { type: 'stay', node: 'luna_l2', duration_d: 3, ops: [
+        { op: 'unload', car: 'bulk', cargo: 'water', qty: 'all' },
+        { op: 'refuel' },
+        { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 },
+      ] },
+    ] },
+  ],
+});
+
+/**
+ * The Luna L2 station's lander service: a Kestrel takes ice (as water) down from L2 to the Luna
+ * surface and brings metals back up. Methalox both ways, from a tender: Luna has no carbon, so
+ * nothing to refuel with on the surface.
+ */
+export const kestrelLunaShuttle = (load: number, id = 'kestrel_luna_shuttle', notes?: string): Voyage => voyage({
+  id,
+  operation: 'Operation Laelaps',
+  notes: notes ?? `A Kestrel shuttling between the Luna L2 station and the surface: ${load} t of ice (water) down, ${load} t of metals up, with a 40 t methalox tender for the round trip (Luna has no carbon, so no methalox on the surface).`,
+  repeatable: true,
+  movers: ['kestrel'],
+  setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [
+    couple('tender_mx_40', 'mx'),
+    couple('bulk_100', 'bulk'),
+    { op: 'refuel' },
+    { op: 'load', car: 'bulk', cargo: 'water', qty: load },
+  ] }] },
+  legs: [
+    { edge: 'luna_l2-luna_surface', variant: 'landing', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 2, ops: [
       { op: 'unload', car: 'bulk', cargo: 'water', qty: 'all' },
-      { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 },
+      { op: 'load', car: 'bulk', cargo: 'metals', qty: load },
+    ] }] },
+    { edge: 'luna_surface-luna_l2', variant: 'ascent', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [
+      { op: 'unload', car: 'bulk', cargo: 'metals', qty: 'all' },
+      { op: 'refuel' },
+      { op: 'load', car: 'bulk', cargo: 'water', qty: load },
     ] }] },
   ],
 });
@@ -373,6 +406,8 @@ export const demoVoyages = (): Voyage[] => [
   jupiterProbe('orbit'),
   jupiterProbe('flyby'),
   iceHauler(),
+  kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no carbon, so no methalox on the surface). Blocked: 2.5 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 54 t on the ground (thrust-to-weight 1.03, needs 1.2), and it is 25.5 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can actually do.'),
+  kestrelLunaShuttle(3, 'kestrel_luna_shuttle_3t', 'The Kestrel Luna shuttle cut down to what one Kestrel can do: 3 t of ice down and 3 t of metals up per trip. About 3.5 t is the limit, set by fuel for the climb back (the Kestrel carries all of it from L2) with thrust nearly as tight. Viable, but a poor way to move metals: the Luna mass driver, or a lander that refuels on Luna\'s own hydrolox, would do far better.'),
   tugDelivery(),
   heronDelivery(),
   europaCrewRotation(),

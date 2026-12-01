@@ -5,7 +5,7 @@ import { L0Model } from '../src/model/l0';
 import { structureProblems } from '../src/data/voyage';
 import { starter, voyage, withHypotheticalDumps } from './helpers';
 import { couple } from '../src/demo';
-import { moonRun, deuteriumRun, iceHauler, tugDelivery, heronDelivery } from '../src/demo';
+import { moonRun, deuteriumRun, iceHauler, tugDelivery, heronDelivery, europaCrewRotation } from '../src/demo';
 import type { Game, Voyage } from '../src/data/schema';
 
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
@@ -157,16 +157,17 @@ describe('milestone 2: the L0 walk', () => {
     expect(Object.keys(spiral.propUsedBy)).toEqual(['xenon']);
   });
 
-  it('the Callisto ice hauler carries metals out and ice back, but Luna has no LH2 to get it back up to LEO', () => {
+  it('the Callisto ice hauler, based at Luna L2, carries metals out and ice back and never lands', () => {
     const g = starter();
     const r = checkPlan(g, new L0Model(g.world), iceHauler());
-    // The loop starts as the previous run leaves it: landed on Luna with what was left from the LEO refuel.
-    expect(r.hardware.startFrom).toBe('empty'); // the first run: set up at LEO, then down to Luna
+    expect(r.hardware.startFrom).toBe('empty'); // the first run: set up at LEO, then up to L2
     expect(r.later!.hardware.startFrom).toBe('previous run');
-    expect(r.status).toBe('blocked');
-    expect(r.hardwareProblems.some(p => p.startsWith('llo-leo burn: short'))).toBe(true);
-    const notes = r.stock.rows.flatMap(x => x.notes).join('; ').replace(/\u00a0/g, ' ');
-    expect(notes).toContain('unload 100 t metals');
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.fuelWarnings).toEqual([]);
+    expect(r.cargoNotes.some(n => n.replace(/\u00a0/g, ' ').includes('only 0 t metals'))).toBe(true); // L2 has no metals until the Kestrels bring them up
+    expect(r.hardware.rows.some(x => x.label.includes('surface'))).toBe(false);
+    const notes = r.later!.stock.rows.flatMap(x => x.notes).join('; ').replace(/\u00a0/g, ' ');
+    expect(notes).toContain('unload 100 t water');
     expect(notes).toContain('load 100 t water');
     expect(r.stock.rows.some(x => x.dvExt > 0)).toBe(true); // aerocapture at Earth
   });
@@ -358,10 +359,13 @@ describe('cycle rates', () => {
     const { iceHauler } = await import('../src/demo');
     const g = starter();
     const w = checkPlan(g, new L0Model(g.world), iceHauler()).later!.hardware;
-    expect(w.ledger.luna_surface).toEqual({ takes: { metals: 100 }, gives: { water: 100 } });
+    expect(w.ledger.luna_l2.takes.metals).toBe(100);
+    expect(w.ledger.luna_l2.gives).toEqual({ water: 100 });
+    expect(w.ledger.luna_l2.takes.lh2).toBeGreaterThan(100); // the L2 station fuels it too
+    expect(w.ledger.luna_surface).toBeUndefined(); // the train never lands
     expect(w.ledger.callisto_l2.takes.water).toBe(100);
     expect(w.ledger.callisto_l2.gives.metals).toBe(100);
-    expect(w.ledger.leo.takes.lh2).toBeGreaterThan(400);
+    expect(w.ledger.leo.takes.lh2).toBeGreaterThan(350);
     expect(w.totals.days).toBeGreaterThan(2000);
   });
 
@@ -377,17 +381,18 @@ describe('cycle rates', () => {
 describe('where a scrub shows', () => {
   it('the burn that runs short cannot complete; the stay before it is where the train waits for fuel', () => {
     const g = starter();
-    const r = checkPlan(g, new L0Model(g.world), iceHauler());
+    const r = checkPlan(g, new L0Model(g.world), europaCrewRotation());
     const rows = r.stock.rows;
-    const burn = rows.findIndex(x => x.label === 'llo → leo');
+    const burn = rows.map(x => x.label).lastIndexOf('llo → luna_surface'); // the landing home, not the setup's
     expect(rows[burn].scrub).toBe(true);
     expect(rows[burn].notes).toContain('cannot complete: insufficient propellant');
-    // No stay at LLO: it waits on the Luna surface, the last stay before the burn.
+    // No stay at LLO: it waits at LEO, the last stay before the burn, two phases back.
     const hold = rows.slice(0, burn).map(x => x.kind).lastIndexOf('stay');
-    expect(rows[hold].label).toBe('stay luna_surface');
+    expect(rows[hold].label).toBe('stay leo');
+    expect(burn - hold).toBe(2);
     expect(rows[hold].waits).toBe(true);
     expect(rows[hold].notes).toContain('scrub: waits here for fuel');
-    expect(r.fuelWarnings[0]).toMatch(/^leg 2 \(llo-leo\) will scrub at luna_surface:/);
+    expect(r.fuelWarnings.some(w => w.startsWith('leg 8 (llo-luna_surface) will scrub at leo:'))).toBe(true);
   });
 });
 
@@ -419,5 +424,20 @@ describe('the Heron landing the ice shaft driller', () => {
     const g = withHypotheticalDumps();
     g.world.rules = { min_surface_twr: 1.3 };
     expect(checkPlan(g, new L0Model(g.world), heronDrillerToEuropa()).hardwareProblems[0]).toMatch(/thrust-to-weight 1\.26 .* needs 1\.3$/);
+  });
+});
+
+describe('the Kestrel shuttle between Luna L2 and the surface', () => {
+  it('cannot carry 20 t each way (thrust and fuel), but can carry 3 t', async () => {
+    const { demoVoyages } = await import('../src/demo');
+    const g = starter();
+    const v = (id: string) => demoVoyages().find(x => x.id === id)!;
+    const big = checkPlan(g, new L0Model(g.world), v('kestrel_luna_shuttle'));
+    const p = big.hardwareProblems.map(x => x.replace(/ /g, ' '));
+    expect(p.some(x => x.startsWith("luna_l2-luna_surface burn: can't land on Luna: thrust-to-weight 1.03"))).toBe(true);
+    expect(p.some(x => x.startsWith('luna_surface-luna_l2 burn: short by 25.5 t of methalox'))).toBe(true);
+    const small = checkPlan(g, new L0Model(g.world), v('kestrel_luna_shuttle_3t'));
+    expect(small.hardwareProblems).toEqual([]);
+    expect(small.later!.hardware.ledger.luna_surface).toEqual({ takes: { metals: 3 }, gives: { water: 3 } });
   });
 });

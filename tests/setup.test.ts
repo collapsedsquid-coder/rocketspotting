@@ -14,17 +14,17 @@ describe('setup: done once, before the first run', () => {
     const p = structureProblems(g.world, v).join();
     expect(p).toContain('the setup must start with a stay');
     expect(p).toContain('not a local edge');
-    v.setup = { phases: [{ type: 'stay', node: 'leo', duration_d: 1 }, { type: 'local', edge: 'leo-llo', variant: 'direct' }] };
-    expect(structureProblems(g.world, v).join()).toContain('the setup must end with a stay at luna_surface');
+    v.setup = { phases: [{ type: 'stay', node: 'leo', duration_d: 1 }, { type: 'local', edge: 'leo-luna_l2', variant: 'direct' }] };
+    expect(structureProblems(g.world, v).join()).toContain('the setup must end with a stay at luna_l2');
     v.setup = { phases: [{ type: 'stay', node: 'leo', duration_d: 1 }] };
-    expect(structureProblems(g.world, v).join()).toContain('the setup ends at leo, but the first leg leaves from luna_surface');
+    expect(structureProblems(g.world, v).join()).toContain('the setup ends at leo, but the first leg leaves from luna_l2');
   });
 
   it("the first leg can't have its own stay before leaving: that's the setup's last stay", () => {
     const g = starter();
     const v = iceHauler();
-    v.legs[0].phases = [{ type: 'stay', node: 'luna_surface', duration_d: 1 }];
-    expect(structureProblems(g.world, v).join()).toContain("leg 1 has a stay at luna_surface before it leaves");
+    v.legs[0].phases = [{ type: 'stay', node: 'luna_l2', duration_d: 1 }];
+    expect(structureProblems(g.world, v).join()).toContain("leg 1 has a stay at luna_l2 before it leaves");
   });
 
   it('the first run does the setup, its last stay the prep; later runs start from the closing stay', () => {
@@ -32,9 +32,9 @@ describe('setup: done once, before the first run', () => {
     const v = iceHauler();
     const first = walk(g, new L0Model(g.world), v, 'hardware');
     expect(first.startFrom).toBe('empty');
-    expect(first.rows.filter(r => r.setup).map(r => r.label)).toEqual(['setup stay leo', 'leo → llo', 'llo → luna_surface', 'stay luna_surface']);
-    expect(first.rows.filter(r => r.prep).map(r => r.label)).toEqual(['stay luna_surface']);
-    expect(first.rows.at(-1)!.label).toBe('stay luna_surface'); // the closing stay, run in full
+    expect(first.rows.filter(r => r.setup).map(r => r.label)).toEqual(['setup stay leo', 'leo → luna_l2', 'stay luna_l2']);
+    expect(first.rows.filter(r => r.prep).map(r => r.label)).toEqual(['stay luna_l2']);
+    expect(first.rows.at(-1)!.label).toBe('stay luna_l2'); // the closing stay, run in full
     const later = walk(g, new L0Model(g.world), v, 'hardware', 'later');
     expect(later.startFrom).toBe('previous run');
     expect(later.rows.some(r => r.setup)).toBe(false);
