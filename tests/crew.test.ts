@@ -61,7 +61,7 @@ describe('crew rates on a rotation', () => {
     expect(e.perCycle).toBe(24);
     expect(Math.round(e.tourD)).toBe(170); // down at the start of the Europa orbit stay, up at its end
     expect(e.posts).toBeCloseTo(24 * 170 / r.later!.hardware.totals.days, 6);
-    expect(c.stretches.map(Math.round)).toEqual([1123, 1042]); // out, back
-    expect(Math.round(c.underwayD)).toBe(2165);
+    expect(c.stretches.map(Math.round)).toEqual([1286, 1041]); // out (a long wait at LEO for the window), back
+    expect(Math.round(c.underwayD)).toBe(2327);
   });
 });

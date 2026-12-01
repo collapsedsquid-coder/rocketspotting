@@ -37,28 +37,28 @@ None.
 | europa_surface-callisto_l2 · ascent_transfer | 5.50 | 3.57 + 2.26 | +6% | 6 | 5 | — | — | Hohmann in jupiter's system, patched conics |
 | saturn_orbit-iapetus_orbit · transfer | 12.30 | 10.01 + 2.34 | +0% | 14 | 14 | — | — | Hohmann in saturn's system, patched conics |
 | iapetus_orbit-saturn_orbit · transfer | 12.30 | 2.34 + 10.01 | +0% | 14 | 14 | — | — | Hohmann in saturn's system, patched conics |
-| iapetus_orbit-callisto_l2 · hohmann | 1.60 + 3.50 | 1.31 + 3.54 | -5% | 3,660 | 3,654 | 7,253 | 7,255 | heliocentric Hohmann, patched conics; departure: burn at iapetus's distance, not at periapsis (no Oberth from saturn); arrival: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
-| callisto_l2-iapetus_orbit · hohmann | 3.50 + 1.60 | 3.54 + 1.31 | -5% | 3,660 | 3,654 | 7,253 | 7,255 | heliocentric Hohmann, patched conics; departure: burn at callisto's distance, not at periapsis (no Oberth from jupiter); arrival: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
-| leo-iapetus_orbit · hohmann | 7.30 + 3.90 | 7.28 + 3.53 | -3% | 2,214 | 2,209 | 378 | 378 | heliocentric Hohmann, patched conics; arrival: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
-| iapetus_orbit-leo · hohmann | 3.90 + 7.30 | 3.53 + 7.28 | -3% | 2,214 | 2,209 | 378 | 378 | heliocentric Hohmann, patched conics; departure: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
-| leo-venus_orbit · hohmann | 3.50 + 3.30 | 3.46 + 3.32 | 0% | 146 | 146 | 584 | 584 | heliocentric Hohmann, patched conics |
-| venus_orbit-leo · hohmann | 3.30 + 3.50 | 3.32 + 3.46 | 0% | 146 | 146 | 584 | 584 | heliocentric Hohmann, patched conics |
-| callisto_l2-venus_orbit · hohmann | 5.10 + 8.10 | 5.15 + 8.08 | +0% | 931 | 931 | 237 | 237 | heliocentric Hohmann, patched conics; departure: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
-| venus_orbit-callisto_l2 · hohmann | 8.10 + 5.10 | 8.08 + 5.15 | +0% | 931 | 931 | 237 | 237 | heliocentric Hohmann, patched conics; arrival: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
-| venus_orbit-iapetus_orbit · hohmann | 9.10 + 4.30 | 9.11 + 3.98 | -2% | 2,128 | 2,123 | 229 | 229 | heliocentric Hohmann, patched conics; arrival: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
-| iapetus_orbit-venus_orbit · hohmann | 4.30 + 9.10 | 3.98 + 9.11 | -2% | 2,128 | 2,123 | 229 | 229 | heliocentric Hohmann, patched conics; departure: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
-| leo-psyche_orbit · hohmann | 4.60 + 4.80 | 5.01 + 4.90 | +5% | 501 | 501 | 456 | 457 | heliocentric Hohmann, patched conics |
-| psyche_orbit-leo · hohmann | 4.80 + 4.60 | 4.90 + 5.01 | +5% | 501 | 501 | 456 | 457 | heliocentric Hohmann, patched conics |
+| iapetus_orbit-callisto_l2 · hohmann | 1.30 + 3.60 | 1.31 + 3.54 | -1% | 3,660 | 3,654 | 7,253 | 7,255 | heliocentric Hohmann, patched conics; departure: burn at iapetus's distance, not at periapsis (no Oberth from saturn); arrival: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
+| callisto_l2-iapetus_orbit · hohmann | 3.60 + 1.30 | 3.54 + 1.31 | -1% | 3,660 | 3,654 | 7,253 | 7,255 | heliocentric Hohmann, patched conics; departure: burn at callisto's distance, not at periapsis (no Oberth from jupiter); arrival: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
+| leo-iapetus_orbit · hohmann | 7.60 + 3.70 | 7.28 + 3.53 | -4% | 2,214 | 2,209 | 378 | 378 | heliocentric Hohmann, patched conics; arrival: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
+| iapetus_orbit-leo · hohmann | 3.80 + 8.40 | 3.53 + 7.28 | -11% | 2,214 | 2,209 | 378 | 378 | heliocentric Hohmann, patched conics; departure: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
+| leo-venus_orbit · hohmann | 3.50 + 3.70 | 3.46 + 3.32 | -6% | 146 | 146 | 584 | 584 | heliocentric Hohmann, patched conics |
+| venus_orbit-leo · hohmann | 3.50 + 3.50 | 3.32 + 3.46 | -3% | 146 | 146 | 584 | 584 | heliocentric Hohmann, patched conics |
+| callisto_l2-venus_orbit · hohmann | 5.10 + 9.30 | 5.15 + 8.08 | -8% | 931 | 931 | 237 | 237 | heliocentric Hohmann, patched conics; departure: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
+| venus_orbit-callisto_l2 · hohmann | 8.70 + 5.20 | 8.08 + 5.15 | -5% | 931 | 931 | 237 | 237 | heliocentric Hohmann, patched conics; arrival: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
+| venus_orbit-iapetus_orbit · hohmann | 10.50 + 4.40 | 9.11 + 3.98 | -12% | 2,128 | 2,123 | 229 | 229 | heliocentric Hohmann, patched conics; arrival: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
+| iapetus_orbit-venus_orbit · hohmann | 4.20 + 9.40 | 3.98 + 9.11 | -4% | 2,128 | 2,123 | 229 | 229 | heliocentric Hohmann, patched conics; departure: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
+| leo-psyche_orbit · hohmann | 5.30 + 5.40 | 5.01 + 4.90 | -7% | 501 | 501 | 456 | 457 | heliocentric Hohmann, patched conics |
+| psyche_orbit-leo · hohmann | 4.90 + 5.60 | 4.90 + 5.01 | -6% | 501 | 501 | 456 | 457 | heliocentric Hohmann, patched conics |
 | europa_orbit-europa_surface · landing | 1.40 | 1.48 | +5% | 1 | — | — | — | Hohmann descent or ascent, ideal |
 | europa_surface-europa_orbit · ascent | 1.40 | 1.48 | +5% | 1 | — | — | — | Hohmann descent or ascent, ideal |
 | callisto_l2-europa_orbit · transfer | 4.10 | 2.26 + 2.15 | +7% | 6 | 5 | — | — | Hohmann in jupiter's system, patched conics |
 | europa_orbit-callisto_l2 · transfer | 4.10 | 2.15 + 2.26 | +7% | 6 | 5 | — | — | Hohmann in jupiter's system, patched conics |
-| leo-europa_orbit · hohmann | 6.30 + 6.00 | 6.29 + 5.40 | -5% | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; arrival: burn at europa's distance, not at periapsis (no Oberth from jupiter) |
-| europa_orbit-leo · hohmann | 6.00 + 6.30 | 5.40 + 6.29 | -5% | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; departure: burn at europa's distance, not at periapsis (no Oberth from jupiter) |
-| leo-jupiter_capture · hohmann | 6.30 + 0.60 | — |  | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; arrival: jupiter_capture: orbit shape not in the data (an elliptical or loose orbit); excess speed at jupiter: 5.64 km/s |
-| leo-jupiter_low_orbit · hohmann | 6.30 + 0.80 | — |  | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; arrival: jupiter_low_orbit: orbit shape not in the data (an elliptical or loose orbit); excess speed at jupiter: 5.64 km/s |
-| leo-callisto_l2 · hohmann | 6.30 + 4.70 | 6.29 + 4.70 | 0% | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; arrival: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
-| callisto_l2-leo · hohmann | 4.70 + 6.30 | 4.70 + 6.29 | 0% | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; departure: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
+| leo-europa_orbit · hohmann | 6.40 + 5.50 | 6.29 + 5.40 | -2% | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; arrival: burn at europa's distance, not at periapsis (no Oberth from jupiter) |
+| europa_orbit-leo · hohmann | 5.40 + 6.80 | 5.40 + 6.29 | -4% | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; departure: burn at europa's distance, not at periapsis (no Oberth from jupiter) |
+| leo-jupiter_capture · hohmann | 6.40 + 0.60 | — |  | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; arrival: jupiter_capture: orbit shape not in the data (an elliptical or loose orbit); excess speed at jupiter: 5.64 km/s |
+| leo-jupiter_low_orbit · hohmann | 6.40 + 0.80 | — |  | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; arrival: jupiter_low_orbit: orbit shape not in the data (an elliptical or loose orbit); excess speed at jupiter: 5.64 km/s |
+| leo-callisto_l2 · hohmann | 6.40 + 4.80 | 6.29 + 4.70 | -2% | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; arrival: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
+| callisto_l2-leo · hohmann | 4.60 + 6.80 | 4.70 + 6.29 | -4% | 997 | 997 | 399 | 399 | heliocentric Hohmann, patched conics; departure: burn at callisto's distance, not at periapsis (no Oberth from jupiter) |
 
 ## Not modelled at level 1
 

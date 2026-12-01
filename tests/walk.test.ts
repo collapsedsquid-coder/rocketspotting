@@ -37,25 +37,23 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.stock.rows.at(-1)!.label).toBe('stay leo'); // the closing stay, which resets for the next run
   });
 
-  it('deuterium via Venus burns about 330 t of LH2 and is draft-only (hypothetical dumps)', () => {
+  it('deuterium via Venus burns about 338 t of LH2 and is draft-only (hypothetical dumps)', () => {
     const g = withHypotheticalDumps();
     const r = check(g, deuteriumRun('venus'));
     expect(r.hardwareProblems).toEqual([]);
     expect(r.fuelWarnings).toEqual([]);
     expect(r.cargoNotes).toEqual([]);
-    expect(r.hardware.totals.propUsedBy.lh2).toBeCloseTo(329.7, 0);
+    expect(r.hardware.totals.propUsedBy.lh2).toBeCloseTo(337.7, 0);
     expect(r.hardware.totals.propUsedBy.xenon).toBeCloseTo(0.2, 1); // corrections on the ion drive
     expect(r.hardware.rows.find(x => x.kind === 'arrival')!.dvExt).toBeCloseTo(8.9, 5);
     expect(r.hypotheticals.length).toBeGreaterThan(0);
     expect(r.activatable).toBe(false);
   });
 
-  it('deuterium via Earth burns about 318 t of LH2', () => {
+  it('deuterium via Earth is 7.4 t of LH2 short getting into LEO, since the real arrival from Saturn costs 8.4 km/s', () => {
     const g = withHypotheticalDumps();
     const r = check(g, deuteriumRun('earth'));
-    expect(r.hardwareProblems).toEqual([]);
-    expect(r.fuelWarnings).toEqual([]);
-    expect(r.hardware.totals.propUsedBy.lh2).toBeCloseTo(318.2, 0);
+    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['iapetus_orbit-leo arrival: short by 7.4 t of LH2 even with full tanks and tenders (needs 25 t)']);
   });
 
   it('without the dumps the Venus route still passes the hardware check, but will scrub at Venus and carry no deuterium', () => {
@@ -92,9 +90,9 @@ describe('milestone 2: the L0 walk', () => {
     const g = starter();
     const r = walk(g, new L0Model(g.world), hop('leo-venus_orbit', 'hohmann', 'leo', 'venus_orbit'));
     const dep = r.rows.find(x => x.kind === 'departure')!;
-    expect(dep.day).toBe(156);
-    expect(dep.waitD).toBe(156);
-    expect(r.rows[0].durationD).toBe(156); // the wait lengthens the opening stay
+    expect(dep.day).toBe(83);
+    expect(dep.waitD).toBe(83);
+    expect(r.rows[0].durationD).toBe(83); // the wait lengthens the opening stay
     expect(r.rows[0].notes.join()).toContain('waiting for the window');
   });
 
@@ -163,7 +161,8 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.hardware.startFrom).toBe('empty'); // the first run: set up at LEO, then up to L2
     expect(r.later!.hardware.startFrom).toBe('previous run');
     expect(r.hardwareProblems).toEqual([]);
-    expect(r.fuelWarnings).toEqual([]);
+    // Today's LEO stock runs 10 t short for the last hop home to L2, after the refuels on the way out.
+    expect(r.fuelWarnings.map(x => x.replace(/\u00a0/g, ' '))).toEqual(["leg 5 (leo-luna_l2) will scrub at leo: leo-luna_l2 burn is short by 10 t of LH2 with today's stock"]);
     expect(r.cargoNotes.some(n => n.replace(/\u00a0/g, ' ').includes('only 0 t metals'))).toBe(true); // L2 has no metals until the Kestrels bring them up
     expect(r.hardware.rows.some(x => x.label.includes('surface'))).toBe(false);
     const notes = r.later!.stock.rows.flatMap(x => x.notes).join('; ').replace(/\u00a0/g, ' ');
@@ -196,7 +195,8 @@ describe('milestone 2: the L0 walk', () => {
     const g = starter();
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     const r = checkPlan(g, new L0Model(g.world), tugDelivery());
-    expect(r.status).toBe('ok');
+    expect(r.status).toBe('confirm'); // Callisto L2's LH2 runs 6.8 t short for the trip home today
+    expect(r.hardwareProblems).toEqual([]);
     const first = r.stock.rows[0];
     // LEO stocks methalox, but refuelling leaves the cargo tender alone; load orders fill it and the Kestrel.
     expect(first.notes.map(n => n.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining(['refuel 310 t', 'load 40 t methalox', 'load 30 t methalox']));
@@ -208,7 +208,7 @@ describe('milestone 2: the L0 walk', () => {
     expect(parts['methalox'].t).toBeCloseTo(73, 3);
     const callisto = r.stock.rows.find(x => x.label === 'stay callisto_l2')!;
     expect(callisto.consist).toEqual(['tender_lh2_225', 'tender_xe_20']);
-    expect(callisto.notes.find(n => n.startsWith('refuel'))).toBe('refuel 120\u00a0t of 260.3\u00a0t'); // only LH2 and Xe: the methalox tender is gone and was never refuelled
+    expect(callisto.notes.find(n => n.startsWith('refuel'))).toBe('refuel 120\u00a0t of 262.4\u00a0t'); // only LH2 and Xe: the methalox tender is gone and was never refuelled
   });
 
   it('a Heron delivery hauls no tug fuel', () => {

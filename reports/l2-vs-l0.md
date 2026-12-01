@@ -17,39 +17,39 @@ zero point here.)
 
 | Planet | Level 0 phase | Real longitude | Real − level 0 |
 |---|---|---|---|
-| Earth | 180° | 159.4° | -21° |
-| Venus | 30° | 65.9° | +36° |
-| 16 Psyche | 160° | 162.0° | +2° |
-| Jupiter | 277° | 162.5° | -115° |
-| Saturn | 116° | 30.1° | -86° |
+| Earth | 159.4° | 159.4° | +0° |
+| Venus | 65.9° | 65.9° | +0° |
+| 16 Psyche | 162° | 162.0° | +0° |
+| Jupiter | 162.5° | 162.5° | -0° |
+| Saturn | 30.1° | 30.1° | +0° |
 
 ## Summary
 
 | Edge · variant | Stored first optimum | Found first optimum | Stored − found, d | Stored Δv | Found Δv, range over windows | Stored period | Found mean spacing | Stored slope | Found slope |
 |---|---|---|---|---|---|---|---|---|---|
-| iapetus_orbit-callisto_l2 · hohmann | 1,522 | 2,597 | -1,075 | 5.10 | 4.89–4.90 | 7,253 | 6,984 | 0.003 | 0.000 |
-| callisto_l2-iapetus_orbit · hohmann | 2,843 | 3,800 | -957 | 5.10 | 4.83–4.94 | 7,253 | 6,957 | 0.003 | 0.000 |
-| leo-iapetus_orbit · hohmann | 200 | 136 | +64 | 11.20 | 11.05–11.63 | 378 | 373 | 0.020 | 0.034 |
-| iapetus_orbit-leo · hohmann | 106 | 49 | +57 | 11.20 | 12.09–12.29 | 378 | 379 | 0.020 | 0.098 |
-| leo-venus_orbit · hohmann | 156 | 83 | +73 | 6.80 | 6.86–7.45 | 584 | 560 | 0.020 | 0.016 |
-| venus_orbit-leo · hohmann | 185 | 112 | +73 | 6.80 | 6.88–7.75 | 584 | 563 | 0.020 | 0.022 |
-| callisto_l2-venus_orbit · hohmann | 10 | 156 | -146 | 13.20 | 13.99–14.70 | 237 | 237 | 0.020 | 0.035 |
-| venus_orbit-callisto_l2 · hohmann | 95 | 231 | -136 | 13.20 | 13.41–14.39 | 237 | 231 | 0.020 | 0.070 |
-| venus_orbit-iapetus_orbit · hohmann | 215 | 134 | +81 | 13.40 | 14.81–14.86 | 229 | 230 | 0.020 | 0.053 |
-| iapetus_orbit-venus_orbit · hohmann | 62 | 217 | -155 | 13.40 | 13.44–13.91 | 229 | 231 | 0.020 | 0.021 |
-| leo-psyche_orbit · hohmann | 60 | 308 | -248 | 9.40 | 9.59–12.24 | 456 | 487 | 0.020 | 0.018 |
-| psyche_orbit-leo · hohmann | 222 | 41 | +181 | 9.40 | 10.49–11.23 | 456 | 464 | 0.020 | 0.016 |
-| leo-europa_orbit · hohmann | 120 | 283 | -163 | 12.30 | 11.75–12.10 | 399 | 406 | 0.010 | 0.025 |
-| leo-europa_orbit · fast | 120 | 288 | -168 | 18.40 | 13.11–13.56 | 399 | 396 | 0.010 | 0.047 |
-| europa_orbit-leo · hohmann | 134 | 296 | -162 | 12.30 | 11.95–12.28 | 399 | 409 | 0.010 | 0.001 |
-| europa_orbit-leo · fast | 134 | 268 | -134 | 18.40 | 13.21–13.72 | 399 | 397 | 0.010 | 0.047 |
-| leo-jupiter_capture · hohmann | 120 | 283 | -163 | 6.30 | 6.25–6.61 | 399 | 406 | 0.010 | 0.025 |
-| leo-jupiter_low_orbit · hohmann | 120 | 283 | -163 | 6.30 | 6.25–6.61 | 399 | 406 | 0.010 | 0.025 |
-| leo-jupiter_low_orbit · pioneer_flyby | 120 | 287 | -167 | 7.80 | 6.57–6.83 | 399 | 396 | 0.010 | 0.048 |
-| leo-callisto_l2 · hohmann | 120 | 283 | -163 | 11.00 | 11.09–11.47 | 399 | 406 | 0.010 | 0.026 |
-| leo-callisto_l2 · fast | 120 | 289 | -169 | 16.80 | 13.05–13.60 | 399 | 396 | 0.010 | 0.046 |
-| callisto_l2-leo · hohmann | 134 | 296 | -162 | 11.00 | 11.23–11.56 | 399 | 409 | 0.010 | 0.001 |
-| callisto_l2-leo · fast | 134 | 267 | -133 | 16.80 | 13.08–13.73 | 399 | 397 | 0.010 | 0.047 |
+| iapetus_orbit-callisto_l2 · hohmann | 2,597 | 2,597 | +0 | 4.90 | 4.89–4.90 | 7,253 | 6,984 | 0.001 | 0.000 |
+| callisto_l2-iapetus_orbit · hohmann | 3,800 | 3,800 | +0 | 4.90 | 4.83–4.94 | 7,253 | 6,957 | 0.001 | 0.000 |
+| leo-iapetus_orbit · hohmann | 136 | 136 | -0 | 11.30 | 11.05–11.63 | 378 | 373 | 0.033 | 0.034 |
+| iapetus_orbit-leo · hohmann | 49 | 49 | -0 | 12.20 | 12.09–12.29 | 378 | 379 | 0.098 | 0.098 |
+| leo-venus_orbit · hohmann | 83 | 83 | +0 | 7.20 | 6.86–7.45 | 584 | 560 | 0.017 | 0.016 |
+| venus_orbit-leo · hohmann | 112 | 112 | +0 | 7.00 | 6.88–7.75 | 584 | 563 | 0.018 | 0.022 |
+| callisto_l2-venus_orbit · hohmann | 156 | 156 | -0 | 14.40 | 13.99–14.70 | 237 | 237 | 0.035 | 0.035 |
+| venus_orbit-callisto_l2 · hohmann | 231 | 231 | -0 | 13.90 | 13.41–14.39 | 237 | 231 | 0.068 | 0.070 |
+| venus_orbit-iapetus_orbit · hohmann | 134 | 134 | +0 | 14.90 | 14.81–14.86 | 229 | 230 | 0.052 | 0.053 |
+| iapetus_orbit-venus_orbit · hohmann | 217 | 217 | -0 | 13.60 | 13.44–13.91 | 229 | 231 | 0.019 | 0.021 |
+| leo-psyche_orbit · hohmann | 308 | 308 | -0 | 10.70 | 9.59–12.24 | 456 | 487 | 0.018 | 0.018 |
+| psyche_orbit-leo · hohmann | 41 | 41 | -0 | 10.50 | 10.49–11.23 | 456 | 464 | 0.003 | 0.016 |
+| leo-europa_orbit · hohmann | 283 | 283 | +0 | 11.90 | 11.75–12.10 | 399 | 406 | 0.025 | 0.025 |
+| leo-europa_orbit · fast | 283 | 288 | -5 | 13.40 | 13.11–13.56 | 399 | 396 | 0.025 | 0.047 |
+| europa_orbit-leo · hohmann | 296 | 296 | +0 | 12.20 | 11.95–12.28 | 399 | 409 | 0.001 | 0.001 |
+| europa_orbit-leo · fast | 296 | 268 | +28 | 13.60 | 13.21–13.72 | 399 | 397 | 0.001 | 0.047 |
+| leo-jupiter_capture · hohmann | 283 | 283 | +0 | 6.40 | 6.25–6.61 | 399 | 406 | 0.025 | 0.025 |
+| leo-jupiter_low_orbit · hohmann | 283 | 283 | +0 | 6.40 | 6.25–6.61 | 399 | 406 | 0.025 | 0.025 |
+| leo-jupiter_low_orbit · pioneer_flyby | 283 | 287 | -4 | 6.70 | 6.57–6.83 | 399 | 396 | 0.025 | 0.048 |
+| leo-callisto_l2 · hohmann | 283 | 283 | +0 | 11.20 | 11.09–11.47 | 399 | 406 | 0.026 | 0.026 |
+| leo-callisto_l2 · fast | 283 | 289 | -6 | 13.40 | 13.05–13.60 | 399 | 396 | 0.026 | 0.046 |
+| callisto_l2-leo · hohmann | 296 | 296 | +0 | 11.40 | 11.23–11.56 | 399 | 409 | 0.001 | 0.001 |
+| callisto_l2-leo · fast | 296 | 267 | +29 | 13.50 | 13.08–13.73 | 399 | 397 | 0.001 | 0.047 |
 
 ## Not searched
 
@@ -60,277 +60,277 @@ zero point here.)
 
 ### iapetus_orbit-callisto_l2 · hohmann
 
-Stored: first optimum day 1,522, every 7,253 d, half-width 120 d, slope 0.003 km/s per day; 1.60 + 3.50 km/s in 3,660 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 2,597, every 7,253 d, half-width 120 d, slope 0.001 km/s per day; 1.30 + 3.60 km/s in 3,660 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 2,597 (2094-04-09) | 1,522 (-1,075 d) | 1.37 + 3.51 | 3,440 | 0.000 |
-| 2 | 9,612 (2113-06-25) | 8,775 (-837 d) | 1.28 + 3.60 | 3,294 | 0.000 |
-| 3 | 16,565 (2132-07-07) | 16,028 (-537 d) | 1.32 + 3.58 | 4,026 | 0.000 |
+| 1 | 2,597 (2094-04-09) | 2,597 (+0 d) | 1.37 + 3.51 | 3,440 | 0.000 |
+| 2 | 9,612 (2113-06-25) | 9,850 (+238 d) | 1.28 + 3.60 | 3,294 | 0.000 |
+| 3 | 16,565 (2132-07-07) | 17,103 (+538 d) | 1.32 + 3.58 | 4,026 | 0.000 |
 
 _0.2 s_
 
 ### callisto_l2-iapetus_orbit · hohmann
 
-Stored: first optimum day 2,843, every 7,253 d, half-width 120 d, slope 0.003 km/s per day; 3.50 + 1.60 km/s in 3,660 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 3,800, every 7,253 d, half-width 120 d, slope 0.001 km/s per day; 3.60 + 1.30 km/s in 3,660 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 3,800 (2097-07-25) | 2,843 (-957 d) | 3.57 + 1.26 | 3,733 | 0.000 |
-| 2 | 10,640 (2116-04-18) | 10,096 (-544 d) | 3.54 + 1.38 | 3,440 | 0.000 |
-| 3 | 17,714 (2135-08-30) | 17,349 (-365 d) | 3.61 + 1.33 | 4,026 | 0.000 |
+| 1 | 3,800 (2097-07-25) | 3,800 (+0 d) | 3.57 + 1.26 | 3,733 | 0.000 |
+| 2 | 10,640 (2116-04-18) | 11,053 (+413 d) | 3.54 + 1.38 | 3,440 | 0.000 |
+| 3 | 17,714 (2135-08-30) | 18,306 (+592 d) | 3.61 + 1.33 | 4,026 | 0.000 |
 
 _0.1 s_
 
 ### leo-iapetus_orbit · hohmann
 
-Stored: first optimum day 200, every 378 d, half-width 20 d, slope 0.02 km/s per day; 7.30 + 3.90 km/s in 2,214 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 136, every 378 d, half-width 20 d, slope 0.033 km/s per day; 7.60 + 3.70 km/s in 2,214 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 136 (2087-07-15) | 200 (+64 d) | 7.30 + 3.75 | 2,125 | 0.033 |
-| 2 | 507 (2088-07-20) | 578 (+71 d) | 7.60 + 3.72 | 2,037 | 0.033 |
-| 3 | 882 (2089-07-30) | 956 (+74 d) | 7.93 + 3.70 | 2,037 | 0.036 |
+| 1 | 136 (2087-07-15) | 136 (-0 d) | 7.30 + 3.75 | 2,125 | 0.033 |
+| 2 | 507 (2088-07-20) | 514 (+7 d) | 7.60 + 3.72 | 2,037 | 0.033 |
+| 3 | 882 (2089-07-30) | 892 (+10 d) | 7.93 + 3.70 | 2,037 | 0.036 |
 
 _0.1 s_
 
 ### iapetus_orbit-leo · hohmann
 
-Stored: first optimum day 106, every 378 d, half-width 20 d, slope 0.02 km/s per day; 3.90 + 7.30 km/s in 2,214 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 49, every 378 d, half-width 20 d, slope 0.098 km/s per day; 3.80 + 8.40 km/s in 2,214 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 49 (2087-04-19) | 106 (+57 d) | 3.75 + 8.54 | 2,214 | 0.099 |
-| 2 | 428 (2088-05-02) | 484 (+56 d) | 3.79 + 8.44 | 2,214 | 0.098 |
-| 3 | 807 (2089-05-15) | 862 (+55 d) | 3.81 + 8.29 | 2,214 | 0.096 |
+| 1 | 49 (2087-04-19) | 49 (-0 d) | 3.75 + 8.54 | 2,214 | 0.099 |
+| 2 | 428 (2088-05-02) | 427 (-1 d) | 3.79 + 8.44 | 2,214 | 0.098 |
+| 3 | 807 (2089-05-15) | 805 (-2 d) | 3.81 + 8.29 | 2,214 | 0.096 |
 
 _0.2 s_
 
 ### leo-venus_orbit · hohmann
 
-Stored: first optimum day 156, every 584 d, half-width 15 d, slope 0.02 km/s per day; 3.50 + 3.30 km/s in 146 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 83, every 584 d, half-width 15 d, slope 0.017 km/s per day; 3.50 + 3.70 km/s in 146 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 83 (2087-05-22) | 156 (+73 d) | 3.57 + 3.88 | 152 | 0.006 |
-| 2 | 647 (2088-12-07) | 740 (+93 d) | 3.54 + 3.32 | 146 | 0.017 |
-| 3 | 1,202 (2090-06-14) | 1,324 (+122 d) | 3.54 + 3.69 | 152 | 0.026 |
+| 1 | 83 (2087-05-22) | 83 (+0 d) | 3.57 + 3.88 | 152 | 0.006 |
+| 2 | 647 (2088-12-07) | 667 (+20 d) | 3.54 + 3.32 | 146 | 0.017 |
+| 3 | 1,202 (2090-06-14) | 1,251 (+49 d) | 3.54 + 3.69 | 152 | 0.026 |
 
 _0.1 s_
 
 ### venus_orbit-leo · hohmann
 
-Stored: first optimum day 185, every 584 d, half-width 15 d, slope 0.02 km/s per day; 3.30 + 3.50 km/s in 146 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 112, every 584 d, half-width 15 d, slope 0.018 km/s per day; 3.50 + 3.50 km/s in 146 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 112 (2087-06-20) | 185 (+73 d) | 4.18 + 3.57 | 131 | 0.035 |
-| 2 | 679 (2089-01-07) | 769 (+90 d) | 3.36 + 3.51 | 152 | 0.018 |
-| 3 | 1,239 (2090-07-21) | 1,353 (+114 d) | 3.50 + 3.55 | 146 | 0.015 |
+| 1 | 112 (2087-06-20) | 112 (+0 d) | 4.18 + 3.57 | 131 | 0.035 |
+| 2 | 679 (2089-01-07) | 696 (+17 d) | 3.36 + 3.51 | 152 | 0.018 |
+| 3 | 1,239 (2090-07-21) | 1,280 (+41 d) | 3.50 + 3.55 | 146 | 0.015 |
 
 _0.1 s_
 
 ### callisto_l2-venus_orbit · hohmann
 
-Stored: first optimum day 10, every 237 d, half-width 15 d, slope 0.02 km/s per day; 5.10 + 8.10 km/s in 931 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 156, every 237 d, half-width 15 d, slope 0.035 km/s per day; 5.10 + 9.30 km/s in 931 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 156 (2087-08-04) | 10 (-146 d) | 5.11 + 9.59 | 912 | 0.026 |
-| 2 | 392 (2088-03-27) | 247 (-145 d) | 5.08 + 9.31 | 912 | 0.035 |
-| 3 | 630 (2088-11-19) | 484 (-146 d) | 5.06 + 8.93 | 912 | 0.044 |
+| 1 | 156 (2087-08-04) | 156 (-0 d) | 5.11 + 9.59 | 912 | 0.026 |
+| 2 | 392 (2088-03-27) | 393 (+1 d) | 5.08 + 9.31 | 912 | 0.035 |
+| 3 | 630 (2088-11-19) | 630 (+0 d) | 5.06 + 8.93 | 912 | 0.044 |
 
 _0.2 s_
 
 ### venus_orbit-callisto_l2 · hohmann
 
-Stored: first optimum day 95, every 237 d, half-width 15 d, slope 0.02 km/s per day; 8.10 + 5.10 km/s in 931 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 231, every 237 d, half-width 15 d, slope 0.068 km/s per day; 8.70 + 5.20 km/s in 931 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 231 (2087-10-18) | 95 (-136 d) | 8.25 + 5.15 | 894 | 0.080 |
-| 2 | 470 (2088-06-13) | 332 (-138 d) | 8.68 + 5.24 | 875 | 0.068 |
-| 3 | 693 (2089-01-22) | 569 (-124 d) | 9.17 + 5.22 | 987 | 0.063 |
+| 1 | 231 (2087-10-18) | 231 (-0 d) | 8.25 + 5.15 | 894 | 0.080 |
+| 2 | 470 (2088-06-13) | 468 (-2 d) | 8.68 + 5.24 | 875 | 0.068 |
+| 3 | 693 (2089-01-22) | 705 (+12 d) | 9.17 + 5.22 | 987 | 0.063 |
 
 _0.1 s_
 
 ### venus_orbit-iapetus_orbit · hohmann
 
-Stored: first optimum day 215, every 229 d, half-width 15 d, slope 0.02 km/s per day; 9.10 + 4.30 km/s in 2,128 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 134, every 229 d, half-width 15 d, slope 0.052 km/s per day; 10.50 + 4.40 km/s in 2,128 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 134 (2087-07-12) | 215 (+81 d) | 10.45 + 4.41 | 2,256 | 0.048 |
-| 2 | 363 (2088-02-27) | 444 (+81 d) | 10.46 + 4.40 | 2,256 | 0.052 |
-| 3 | 593 (2088-10-13) | 673 (+80 d) | 10.46 + 4.35 | 2,213 | 0.058 |
+| 1 | 134 (2087-07-12) | 134 (+0 d) | 10.45 + 4.41 | 2,256 | 0.048 |
+| 2 | 363 (2088-02-27) | 363 (-0 d) | 10.46 + 4.40 | 2,256 | 0.052 |
+| 3 | 593 (2088-10-13) | 592 (-1 d) | 10.46 + 4.35 | 2,213 | 0.058 |
 
 _0.1 s_
 
 ### iapetus_orbit-venus_orbit · hohmann
 
-Stored: first optimum day 62, every 229 d, half-width 15 d, slope 0.02 km/s per day; 4.30 + 9.10 km/s in 2,128 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 217, every 229 d, half-width 15 d, slope 0.019 km/s per day; 4.20 + 9.40 km/s in 2,128 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 217 (2087-10-04) | 62 (-155 d) | 4.21 + 9.23 | 2,128 | 0.026 |
-| 2 | 449 (2088-05-22) | 291 (-158 d) | 4.25 + 9.43 | 2,128 | 0.019 |
-| 3 | 680 (2089-01-08) | 520 (-160 d) | 4.29 + 9.62 | 2,128 | 0.018 |
+| 1 | 217 (2087-10-04) | 217 (-0 d) | 4.21 + 9.23 | 2,128 | 0.026 |
+| 2 | 449 (2088-05-22) | 446 (-3 d) | 4.25 + 9.43 | 2,128 | 0.019 |
+| 3 | 680 (2089-01-08) | 675 (-5 d) | 4.29 + 9.62 | 2,128 | 0.018 |
 
-_0.1 s_
+_0.2 s_
 
 ### leo-psyche_orbit · hohmann
 
-Stored: first optimum day 60, every 456 d, half-width 15 d, slope 0.02 km/s per day; 4.60 + 4.80 km/s in 501 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 308, every 456 d, half-width 15 d, slope 0.018 km/s per day; 5.30 + 5.40 km/s in 501 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 308 (2088-01-03) | 60 (-248 d) | 5.28 + 5.44 | 551 | 0.024 |
-| 2 | 772 (2089-04-11) | 516 (-256 d) | 5.90 + 6.34 | 481 | 0.013 |
-| 3 | 1,282 (2090-09-03) | 972 (-310 d) | 5.27 + 4.32 | 481 | 0.018 |
+| 1 | 308 (2088-01-03) | 308 (-0 d) | 5.28 + 5.44 | 551 | 0.024 |
+| 2 | 772 (2089-04-11) | 764 (-8 d) | 5.90 + 6.34 | 481 | 0.013 |
+| 3 | 1,282 (2090-09-03) | 1,220 (-62 d) | 5.27 + 4.32 | 481 | 0.018 |
 
 _0.1 s_
 
 ### psyche_orbit-leo · hohmann
 
-Stored: first optimum day 222, every 456 d, half-width 15 d, slope 0.02 km/s per day; 4.80 + 4.60 km/s in 501 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 41, every 456 d, half-width 15 d, slope 0.003 km/s per day; 4.90 + 5.60 km/s in 501 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 41 (2087-04-11) | 222 (+181 d) | 4.92 + 5.57 | 501 | 0.003 |
-| 2 | 522 (2088-08-04) | 678 (+156 d) | 4.61 + 6.09 | 451 | 0.042 |
-| 3 | 970 (2089-10-26) | 1,134 (+164 d) | 6.46 + 4.78 | 491 | 0.002 |
+| 1 | 41 (2087-04-11) | 41 (-0 d) | 4.92 + 5.57 | 501 | 0.003 |
+| 2 | 522 (2088-08-04) | 497 (-25 d) | 4.61 + 6.09 | 451 | 0.042 |
+| 3 | 970 (2089-10-26) | 953 (-17 d) | 6.46 + 4.78 | 491 | 0.002 |
 
 _0.1 s_
 
 ### leo-europa_orbit · hohmann
 
-Stored: first optimum day 120, every 399 d, half-width 20 d, slope 0.01 km/s per day; 6.30 + 6.00 km/s in 997 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 283, every 399 d, half-width 20 d, slope 0.025 km/s per day; 6.40 + 5.50 km/s in 997 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 283 (2087-12-08) | 120 (-163 d) | 6.40 + 5.39 | 1,057 | 0.028 |
-| 2 | 688 (2089-01-17) | 519 (-169 d) | 6.29 + 5.46 | 937 | 0.025 |
-| 3 | 1,094 (2090-02-26) | 918 (-176 d) | 6.61 + 5.50 | 917 | 0.023 |
+| 1 | 283 (2087-12-08) | 283 (+0 d) | 6.40 + 5.39 | 1,057 | 0.028 |
+| 2 | 688 (2089-01-17) | 682 (-6 d) | 6.29 + 5.46 | 937 | 0.025 |
+| 3 | 1,094 (2090-02-26) | 1,081 (-13 d) | 6.61 + 5.50 | 917 | 0.023 |
 
 _0.1 s_
 
 ### leo-europa_orbit · fast
 
-Stored: first optimum day 120, every 399 d, half-width 20 d, slope 0.01 km/s per day; 9.80 + 8.60 km/s in 640 d. Searched at the variant's own 640 d flight time.
+Stored: first optimum day 283, every 399 d, half-width 20 d, slope 0.025 km/s per day; 6.70 + 6.70 km/s in 640 d. Searched at the variant's own 640 d flight time.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 288 (2087-12-14) | 120 (-168 d) | 6.83 + 6.73 | 640 | 0.053 |
-| 2 | 683 (2089-01-11) | 519 (-164 d) | 6.68 + 6.67 | 640 | 0.045 |
-| 3 | 1,080 (2090-02-12) | 918 (-162 d) | 6.57 + 6.53 | 640 | 0.043 |
+| 1 | 288 (2087-12-14) | 283 (-5 d) | 6.83 + 6.73 | 640 | 0.053 |
+| 2 | 683 (2089-01-11) | 682 (-1 d) | 6.68 + 6.67 | 640 | 0.045 |
+| 3 | 1,080 (2090-02-12) | 1,081 (+1 d) | 6.57 + 6.53 | 640 | 0.043 |
 
 _0.0 s_
 
 ### europa_orbit-leo · hohmann
 
-Stored: first optimum day 134, every 399 d, half-width 20 d, slope 0.01 km/s per day; 6.00 + 6.30 km/s in 997 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 296, every 399 d, half-width 20 d, slope 0.001 km/s per day; 5.40 + 6.80 km/s in 997 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 296 (2087-12-21) | 134 (-162 d) | 5.35 + 6.94 | 997 | 0.001 |
-| 2 | 692 (2089-01-21) | 533 (-159 d) | 5.35 + 6.85 | 997 | 0.001 |
-| 3 | 1,113 (2090-03-18) | 932 (-181 d) | 5.37 + 6.57 | 977 | 0.001 |
+| 1 | 296 (2087-12-21) | 296 (+0 d) | 5.35 + 6.94 | 997 | 0.001 |
+| 2 | 692 (2089-01-21) | 695 (+3 d) | 5.35 + 6.85 | 997 | 0.001 |
+| 3 | 1,113 (2090-03-18) | 1,094 (-19 d) | 5.37 + 6.57 | 977 | 0.001 |
 
 _0.1 s_
 
 ### europa_orbit-leo · fast
 
-Stored: first optimum day 134, every 399 d, half-width 20 d, slope 0.01 km/s per day; 8.60 + 9.80 km/s in 640 d. Searched at the variant's own 640 d flight time.
+Stored: first optimum day 296, every 399 d, half-width 20 d, slope 0.001 km/s per day; 6.60 + 7.00 km/s in 640 d. Searched at the variant's own 640 d flight time.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 268 (2087-11-23) | 134 (-134 d) | 6.68 + 7.04 | 640 | 0.048 |
-| 2 | 664 (2088-12-24) | 533 (-131 d) | 6.56 + 6.97 | 640 | 0.048 |
-| 3 | 1,062 (2090-01-26) | 932 (-130 d) | 6.39 + 6.82 | 640 | 0.045 |
+| 1 | 268 (2087-11-23) | 296 (+28 d) | 6.68 + 7.04 | 640 | 0.048 |
+| 2 | 664 (2088-12-24) | 695 (+31 d) | 6.56 + 6.97 | 640 | 0.048 |
+| 3 | 1,062 (2090-01-26) | 1,094 (+32 d) | 6.39 + 6.82 | 640 | 0.045 |
 
 _0.0 s_
 
 ### leo-jupiter_capture · hohmann
 
-Stored: first optimum day 120, every 399 d, half-width 20 d, slope 0.01 km/s per day; 6.30 + 0.60 km/s in 997 d. Searched over flight times 90–110% of the stored one. The arrival orbit's shape isn't in the data, so cost is the departure only; the arrival excess speed is shown.
+Stored: first optimum day 283, every 399 d, half-width 20 d, slope 0.025 km/s per day; 6.40 + 0.60 km/s in 997 d. Searched over flight times 90–110% of the stored one. The arrival orbit's shape isn't in the data, so cost is the departure only; the arrival excess speed is shown.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 283 (2087-12-08) | 120 (-163 d) | 6.40 + ? (v∞ 5.63) | 1,057 | 0.025 |
-| 2 | 681 (2089-01-10) | 519 (-162 d) | 6.25 + ? (v∞ 6.04) | 897 | 0.028 |
-| 3 | 1,094 (2090-02-26) | 918 (-176 d) | 6.61 + ? (v∞ 6.01) | 917 | 0.021 |
+| 1 | 283 (2087-12-08) | 283 (+0 d) | 6.40 + ? (v∞ 5.63) | 1,057 | 0.025 |
+| 2 | 681 (2089-01-10) | 682 (+1 d) | 6.25 + ? (v∞ 6.04) | 897 | 0.028 |
+| 3 | 1,094 (2090-02-26) | 1,081 (-13 d) | 6.61 + ? (v∞ 6.01) | 917 | 0.021 |
 
 _0.1 s_
 
 ### leo-jupiter_low_orbit · hohmann
 
-Stored: first optimum day 120, every 399 d, half-width 20 d, slope 0.01 km/s per day; 6.30 + 0.80 km/s in 997 d. Searched over flight times 90–110% of the stored one. The arrival orbit's shape isn't in the data, so cost is the departure only; the arrival excess speed is shown.
+Stored: first optimum day 283, every 399 d, half-width 20 d, slope 0.025 km/s per day; 6.40 + 0.80 km/s in 997 d. Searched over flight times 90–110% of the stored one. The arrival orbit's shape isn't in the data, so cost is the departure only; the arrival excess speed is shown.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 283 (2087-12-08) | 120 (-163 d) | 6.40 + ? (v∞ 5.63) | 1,057 | 0.025 |
-| 2 | 681 (2089-01-10) | 519 (-162 d) | 6.25 + ? (v∞ 6.04) | 897 | 0.028 |
-| 3 | 1,094 (2090-02-26) | 918 (-176 d) | 6.61 + ? (v∞ 6.01) | 917 | 0.021 |
+| 1 | 283 (2087-12-08) | 283 (+0 d) | 6.40 + ? (v∞ 5.63) | 1,057 | 0.025 |
+| 2 | 681 (2089-01-10) | 682 (+1 d) | 6.25 + ? (v∞ 6.04) | 897 | 0.028 |
+| 3 | 1,094 (2090-02-26) | 1,081 (-13 d) | 6.61 + ? (v∞ 6.01) | 917 | 0.021 |
 
 _0.1 s_
 
 ### leo-jupiter_low_orbit · pioneer_flyby
 
-Stored: first optimum day 120, every 399 d, half-width 20 d, slope 0.01 km/s per day; 7.80 + 0.00 km/s in 640 d. Searched at the variant's own 640 d flight time.
+Stored: first optimum day 283, every 399 d, half-width 20 d, slope 0.025 km/s per day; 6.70 + 0.00 km/s in 640 d. Searched at the variant's own 640 d flight time.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 287 (2087-12-12) | 120 (-167 d) | 6.83 + 0.00 | 640 | 0.056 |
-| 2 | 681 (2089-01-10) | 519 (-162 d) | 6.67 + 0.00 | 640 | 0.045 |
-| 3 | 1,078 (2090-02-11) | 918 (-160 d) | 6.57 + 0.00 | 640 | 0.043 |
+| 1 | 287 (2087-12-12) | 283 (-4 d) | 6.83 + 0.00 | 640 | 0.056 |
+| 2 | 681 (2089-01-10) | 682 (+1 d) | 6.67 + 0.00 | 640 | 0.045 |
+| 3 | 1,078 (2090-02-11) | 1,081 (+3 d) | 6.57 + 0.00 | 640 | 0.043 |
 
 _0.0 s_
 
 ### leo-callisto_l2 · hohmann
 
-Stored: first optimum day 120, every 399 d, half-width 20 d, slope 0.01 km/s per day; 6.30 + 4.70 km/s in 997 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 283, every 399 d, half-width 20 d, slope 0.026 km/s per day; 6.40 + 4.80 km/s in 997 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 283 (2087-12-08) | 120 (-163 d) | 6.40 + 4.69 | 1,057 | 0.029 |
-| 2 | 688 (2089-01-17) | 519 (-169 d) | 6.29 + 4.80 | 937 | 0.026 |
-| 3 | 1,094 (2090-02-26) | 918 (-176 d) | 6.61 + 4.86 | 917 | 0.024 |
+| 1 | 283 (2087-12-08) | 283 (+0 d) | 6.40 + 4.69 | 1,057 | 0.029 |
+| 2 | 688 (2089-01-17) | 682 (-6 d) | 6.29 + 4.80 | 937 | 0.026 |
+| 3 | 1,094 (2090-02-26) | 1,081 (-13 d) | 6.61 + 4.86 | 917 | 0.024 |
 
 _0.1 s_
 
 ### leo-callisto_l2 · fast
 
-Stored: first optimum day 120, every 399 d, half-width 20 d, slope 0.01 km/s per day; 9.80 + 7.00 km/s in 640 d. Searched at the variant's own 640 d flight time.
+Stored: first optimum day 283, every 399 d, half-width 20 d, slope 0.026 km/s per day; 6.70 + 6.70 km/s in 640 d. Searched at the variant's own 640 d flight time.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 289 (2087-12-14) | 120 (-169 d) | 6.84 + 6.76 | 640 | 0.052 |
-| 2 | 684 (2089-01-12) | 519 (-165 d) | 6.68 + 6.68 | 640 | 0.045 |
-| 3 | 1,080 (2090-02-13) | 918 (-162 d) | 6.58 + 6.48 | 640 | 0.043 |
+| 1 | 289 (2087-12-14) | 283 (-6 d) | 6.84 + 6.76 | 640 | 0.052 |
+| 2 | 684 (2089-01-12) | 682 (-2 d) | 6.68 + 6.68 | 640 | 0.045 |
+| 3 | 1,080 (2090-02-13) | 1,081 (+1 d) | 6.58 + 6.48 | 640 | 0.043 |
 
 _0.0 s_
 
 ### callisto_l2-leo · hohmann
 
-Stored: first optimum day 134, every 399 d, half-width 20 d, slope 0.01 km/s per day; 4.70 + 6.30 km/s in 997 d. Searched over flight times 90–110% of the stored one.
+Stored: first optimum day 296, every 399 d, half-width 20 d, slope 0.001 km/s per day; 4.60 + 6.80 km/s in 997 d. Searched over flight times 90–110% of the stored one.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 296 (2087-12-21) | 134 (-162 d) | 4.62 + 6.94 | 997 | 0.001 |
-| 2 | 692 (2089-01-21) | 533 (-159 d) | 4.62 + 6.85 | 997 | 0.001 |
-| 3 | 1,113 (2090-03-18) | 932 (-181 d) | 4.66 + 6.57 | 977 | 0.001 |
+| 1 | 296 (2087-12-21) | 296 (+0 d) | 4.62 + 6.94 | 997 | 0.001 |
+| 2 | 692 (2089-01-21) | 695 (+3 d) | 4.62 + 6.85 | 997 | 0.001 |
+| 3 | 1,113 (2090-03-18) | 1,094 (-19 d) | 4.66 + 6.57 | 977 | 0.001 |
 
 _0.1 s_
 
 ### callisto_l2-leo · fast
 
-Stored: first optimum day 134, every 399 d, half-width 20 d, slope 0.01 km/s per day; 7.00 + 9.80 km/s in 640 d. Searched at the variant's own 640 d flight time.
+Stored: first optimum day 296, every 399 d, half-width 20 d, slope 0.001 km/s per day; 6.50 + 7.00 km/s in 640 d. Searched at the variant's own 640 d flight time.
 
 | Window | Best departure, day (date) | Stored optimum (stored − found) | Δv, dep + arr | Flight, d | Slope, km/s per day |
 |---|---|---|---|---|---|
-| 1 | 267 (2087-11-23) | 134 (-133 d) | 6.69 + 7.05 | 640 | 0.047 |
-| 2 | 663 (2088-12-23) | 533 (-130 d) | 6.51 + 6.98 | 640 | 0.047 |
-| 3 | 1,062 (2090-01-25) | 932 (-130 d) | 6.26 + 6.82 | 640 | 0.045 |
+| 1 | 267 (2087-11-23) | 296 (+29 d) | 6.69 + 7.05 | 640 | 0.047 |
+| 2 | 663 (2088-12-23) | 695 (+32 d) | 6.51 + 6.98 | 640 | 0.047 |
+| 3 | 1,062 (2090-01-25) | 1,094 (+32 d) | 6.26 + 6.82 | 640 | 0.045 |
 
 _0.0 s_
 

@@ -30,13 +30,13 @@ describe('level 1 calculator: the design doc benchmarks', () => {
 });
 
 describe('level 1 against level 0', () => {
-  it('agrees with the stored interplanetary Hohmann figures within 10%, and with Saturn orbit to Iapetus now that it is raised', () => {
+  it('agrees with the stored interplanetary Hohmann figures within 15% (they now come from level 2\'s real, eccentric orbits), and with Saturn orbit to Iapetus now that it is raised', () => {
     const g = starter();
     for (const e of g.world.edges.filter(x => x.kind === 'interplanetary')) for (const v of e.variants) {
       const r = estimate(g.world, e, v);
       if (r.unsupported || r.dv_kms === undefined) continue;
       const l0 = (v.departure_kms ?? 0) + (v.arrival_kms ?? 0);
-      expect(Math.abs(r.dv_kms / l0 - 1), `${e.id} ${v.id}`).toBeLessThan(0.1);
+      expect(Math.abs(r.dv_kms / l0 - 1), `${e.id} ${v.id}`).toBeLessThan(0.15);
       if (r.period_d && (v.window ?? e.window)) expect(Math.abs(r.period_d - (v.window ?? e.window)!.period_d), `${e.id} window`).toBeLessThan(3);
     }
     const s = g.world.edges.find(x => x.id === 'saturn_orbit-iapetus_orbit')!;
