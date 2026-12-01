@@ -607,3 +607,36 @@ describe('built-in holds', () => {
     expect(check(g, { ...v, setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'load', car: 'hold', cargo: 'crew', qty: 13 }] }] } }).hardwareProblems.join()).toContain("doesn't fit the Skiff hold");
   });
 });
+
+describe('the Isopod: a lunar cargo lander in a cradle', () => {
+  const run = (from: 'luna_l2' | 'leo', load: number, extra: Op[] = []): Voyage => voyage({
+    id: 'isopod_run', movers: ['kestrel'],
+    setup: { phases: [{ type: 'stay', node: from, duration_d: 1, ops: [
+      couple('cradle_isopod', 'pod'), { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: load }, ...extra] }] },
+    legs: [
+      { edge: `${from}-llo`, variant: from === 'leo' ? 'direct' : 'transfer', phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'shuttle', car: 'pod', with_car: 'pod', cargo: 'metals', qty: 'all', node: 'luna_surface', dir: 'out' }] }] },
+      { edge: `llo-${from}`, variant: from === 'leo' ? 'direct' : 'transfer', phases: [{ type: 'stay', node: from, duration_d: 1, ops: [] }] },
+    ],
+  });
+
+  it('lands its full 20 t from its own hold and lifts off empty, with only a little methalox to spare', () => {
+    const g = starter();
+    const r = check(g, run('luna_l2', 20));
+    expect(r.hardwareProblems).toEqual([]);
+    const llo = r.hardware.rows.find(x => x.kind === 'stay' && x.node === 'llo')!;
+    expect(llo.notes.join()).toMatch(/Isopod: 20.t metals down to luna_surface in 1 trip, 26\.\d.t methalox/);
+  });
+
+  it('its hold takes 20 t of bulk and never people', () => {
+    const g = starter();
+    expect(check(g, run('luna_l2', 21)).hardwareProblems.join()).toMatch(/21.t metals doesn't fit/);
+    expect(check(g, run('luna_l2', 0, [{ op: 'load', car: 'pod', cargo: 'crew', qty: 1 }])).hardwareProblems.join()).toContain("can't hold crew");
+  });
+
+  it('one Kestrel can work it from the Luna L2 station, but not from LEO: 4 km/s each way is too far at 360 s', () => {
+    const g = starter();
+    const leo = check(g, run('leo', 20));
+    expect(leo.hardwareProblems.join()).toMatch(/leo-llo burn: short by 1\d\d\.\d.t of methalox/);
+    expect(check(g, run("luna_l2", 20)).status).not.toBe("blocked");
+  });
+});

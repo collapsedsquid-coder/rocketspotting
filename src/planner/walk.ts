@@ -299,6 +299,15 @@ function stockCopy(g: Game): StockMap {
   return out;
 }
 
+/**
+ * What a car can hold. A cradle holds what its mover's hold takes (never people: they don't ride in
+ * a lander in transit), so cargo can ride down in the lander it will be landed by.
+ */
+function holdOf(car: Car): CarType {
+  const h = car.carried?.cls.hold;
+  return h ? { ...car.type, holds: h.holds, capacity_t: h.capacity_t, capacity_persons: 0 } : car.type;
+}
+
 function holdsCargo(car: CarType, cargoId: Id, catalog: Catalog): boolean {
   const ct = catalog.cargo_types.find(c => c.id === cargoId);
   if (!ct) return false;
@@ -540,7 +549,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     const fq = (q: number) => fmtQty(catalog, o.cargo!, q);
     // How much to move.
     const aboard = mother.contents[o.cargo] ?? 0;
-    const roomInMother = crew ? (mother.type.capacity_persons ?? 0) - aboard : (mother.type.capacity_t ?? 0) - stack.cargoMass({ [o.cargo]: aboard });
+    const mt = holdOf(mother); // the cradle itself, when the lander carries its own load down
+    const roomInMother = crew ? (mt.capacity_persons ?? 0) - aboard : (mt.capacity_t ?? 0) - stack.cargoMass({ [o.cargo]: aboard });
     let amount: number;
     if (o.dir === 'back') {
       const want = o.qty === 'fill' || o.qty === 'all' || o.qty === undefined ? roomInMother : Math.min(Number(o.qty), roomInMother);
@@ -652,11 +662,12 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         take(o.cargo, q);
         notes.push(`fuel ${hop.cls.name} ${fmtMass(q)} ${nm(o.cargo)}`);
       } else if (o.op === 'load' && car && o.cargo) {
-        if (!holdsCargo(car.type, o.cargo, catalog)) { hw(`${label}: ${hold ? what : `${what} (${car.type.name ?? car.type.id})`} can't hold ${o.cargo}`); continue; }
+        const ht = holdOf(car);
+        if (!holdsCargo(ht, o.cargo, catalog)) { hw(`${label}: ${hold ? what : `${what} (${car.type.name ?? car.type.id})`} can't hold ${o.cargo}`); continue; }
         const crew = isCrew(catalog, o.cargo);
         const room = crew
-          ? (car.type.capacity_persons ?? 0) - Object.entries(car.contents).filter(([k]) => isCrew(catalog, k)).reduce((a, [, q]) => a + q, 0)
-          : (car.type.capacity_t ?? 0) - stack.cargoMass(Object.fromEntries(Object.entries(car.contents).filter(([k]) => !isCrew(catalog, k))));
+          ? (ht.capacity_persons ?? 0) - Object.entries(car.contents).filter(([k]) => isCrew(catalog, k)).reduce((a, [, q]) => a + q, 0)
+          : (ht.capacity_t ?? 0) - stack.cargoMass(Object.fromEntries(Object.entries(car.contents).filter(([k]) => !isCrew(catalog, k))));
         const want = o.qty === 'fill' || o.qty === undefined ? room : Number(o.qty);
         const fq = (q: number) => fmtQty(catalog, o.cargo!, q);
         if (want > room + 1e-9) hw(`${label}: ${fq(want)} doesn't fit ${what} (room for ${fq(room)})`);
@@ -675,7 +686,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
           if (o.op === 'unload') storeAt(node, k, q, label);
           else flow(node, 'gives', k, q); // delivered to a request there
           // Best case: the most this order could move (the car full of it, or the amount asked).
-          const cap = !holdsCargo(car.type, k, catalog) ? 0 : isCrew(catalog, k) ? car.type.capacity_persons ?? 0 : car.type.capacity_t ?? 0;
+          const ht = holdOf(car);
+          const cap = !holdsCargo(ht, k, catalog) ? 0 : isCrew(catalog, k) ? ht.capacity_persons ?? 0 : ht.capacity_t ?? 0;
           const best = o.qty === 'all' || o.qty === undefined ? cap : Math.min(Number(o.qty), cap);
           const verb = o.op === 'deliver' ? `deliver to ${o.request}` : 'unload';
           // Only a repeating voyage has later runs that might bring more; a one-way walk is exact.
