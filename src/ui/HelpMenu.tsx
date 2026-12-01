@@ -48,9 +48,9 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
       {md.kind.replace(/_/g, ' ')}{md.core ? ` (${md.core} core)` : ''}{md.primary ? ' · main drive' : ''}
       {md.tags?.map(t => <span key={t} className="tag" title={DRIVE_TAGS[t] ?? t}> · {t} drive</span>)}
       {md.isp_s ? `, Isp ${md.isp_s.toLocaleString('en-US')} s` : ''}{md.thrust_kn ? `, ${thrust(md.thrust_kn)}` : ''}
-      {md.accuracy !== undefined ? `, accuracy ${md.accuracy}` : ''}{md.propellant ? (md.tank_t ? `, ${tonnes(md.tank_t)} ${(md.tank_propellants ?? [md.propellant]).map(abbr).join(' or ')} tank`
-        : m.modes.some(o => o.tank_t && (o.tank_propellants ?? [o.propellant]).includes(md.propellant)) ? `, shares the ${abbr(md.propellant)} tank`
-        : `, ${abbr(md.propellant)} externally stored`) : ''}
+      {md.accuracy !== undefined ? `, accuracy ${md.accuracy}` : ''}{md.propellant ? `, ${abbr(md.propellant)}${md.tank_t ? `, ${tonnes(md.tank_t)} tank`
+        : m.modes.some(o => o.tank_t && (o.tank_propellants ?? [o.propellant]).includes(md.propellant)) ? ', shared tank'
+        : ', externally stored'}` : ''}
     </li>)}</ul>
     {m.hold && <p>Hold: {[m.hold.capacity_persons ? `${m.hold.capacity_persons} seats` : '', m.hold.capacity_t ? tonnes(m.hold.capacity_t) : ''].filter(Boolean).join(', ')}{m.hold.holds?.length ? ` (${m.hold.holds.join(', ')})` : ''}</p>}
     {m.build && <p>Built at a {m.build.at.replace(/_/g, ' ')} from {Object.entries(m.build.from).map(([k, q]) => { const ct = catalog.cargo_types.find(c => c.id === k); return ct?.piece_t ? `${q / ct.piece_t === 1 ? 'a' : q / ct.piece_t} ${ct.name ?? k}` : `${tonnes(q)} ${abbr(k)}`; }).join(', ')}</p>}
