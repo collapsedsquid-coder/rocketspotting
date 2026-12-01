@@ -97,6 +97,7 @@ table.breakdown td.muted, table.breakdown .muted { color: var(--muted); }
 .help h4.section { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .help .entry { padding: 8px 0; border-bottom: 1px solid var(--rule); }
 .help .entry h4 { margin: 0; font-size: 15px; }
+.help .entry h4 .mover-cat { font-weight: normal; font-size: 13px; color: var(--muted); margin-left: 6px; }
 .help .entry p, .help .entry ul { margin: 4px 0; }
 .help .entry ul { padding-left: 18px; }
 .help .note-text { color: var(--text-2); font-style: italic; }

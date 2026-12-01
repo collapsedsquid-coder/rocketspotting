@@ -135,7 +135,7 @@ describe('milestone 2: the L0 walk', () => {
     const r = walk(g, new L0Model(g.world), deuteriumRun('venus'), 'hardware');
     const parts = r.rows[0].massParts; // opening stay at Iapetus
     const byLabel = Object.fromEntries(parts.map(p => [p.label, p]));
-    expect(byLabel['Liburna NTER'].t).toBe(40);
+    expect(byLabel['Liburna'].t).toBe(40);
     expect(byLabel['LH2'].t).toBeCloseTo(60, 3); // the Liburna's tank
     expect(byLabel['225 t LH2 tender'].t).toBe(15); // an empty tender is listed as the car
     expect(byLabel['aeroshell'].t).toBe(12);
@@ -206,7 +206,7 @@ describe('milestone 2: the L0 walk', () => {
     expect(first.consist).toEqual(['tender_lh2_225', 'tender_xe_20', 'tender_mx_40', 'kestrel']);
     expect(Object.keys(first.propLeft).sort()).toEqual(['lh2', 'xenon']); // no methalox: the Liburna can't burn it
     const parts = Object.fromEntries(first.massParts.map(p => [p.label, p]));
-    expect(parts['Kestrel tug (carried)'].t).toBe(8);
+    expect(parts['Kestrel (carried)'].t).toBe(8);
     expect(parts['methalox'].contents!.methalox).toBeCloseTo(70, 3); // 40 t in the tender + 30 t in the Kestrel's tanks
     expect(parts['methalox'].t).toBeCloseTo(73, 3);
     const callisto = r.stock.rows.find(x => x.label === 'stay callisto_l2')!;
@@ -222,7 +222,7 @@ describe('milestone 2: the L0 walk', () => {
     const fuelAt = (parts: { label: string; contents?: Record<string, number> }[], k: string) => parts.find(p => p.label === k)?.contents?.[k] ?? 0;
     expect(fuelAt(heron.stock.rows[0].massParts, 'H2/O2')).toBe(0); // nothing hauled from LEO
     const callisto = heron.stock.rows.find(x => x.label === 'stay callisto_l2')!;
-    expect(callisto.notes.join()).toContain('leave Heron tug'); // left empty: fuelling it there is its intended use
+    expect(callisto.notes.join()).toContain('leave Heron'); // left empty: fuelling it there is its intended use
     expect(heron.stock.rows[0].massAfter).toBeLessThan(kestrel.stock.rows[0].massAfter - 60);
   });
 

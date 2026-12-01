@@ -42,7 +42,7 @@ const thrust = (kn?: number) => (kn === undefined ? '' : kn >= 1 ? `${kn.toLocal
 function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
   const abbr = (id?: string) => (id && catalog.cargo_types.find(c => c.id === id)?.abbr) || id;
   return <div className="entry">
-    <h4>{m.name}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
+    <h4>{m.name}{m.category && <span className="mover-cat"> {m.category}</span>}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
     <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : `pulls up to ${m.max_cars} car${m.max_cars === 1 ? "" : "s"}`}</p>
     <ul>{m.modes.map(md => <li key={md.id}>
       {md.kind.replace(/_/g, ' ')}{md.core ? ` (${md.core} core)` : ''}{md.primary ? ' · main drive' : ''}

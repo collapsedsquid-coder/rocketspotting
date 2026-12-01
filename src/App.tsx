@@ -36,7 +36,7 @@ const STARTER = { catalog, world, plans, snapshot } as unknown as Game;
 /** "250 kN", or newtons below 1 kN. */
 const fmtThrust = (kn: number) => (kn >= 1 ? `${kn.toLocaleString('en-US')} kN` : `${+(kn * 1000).toPrecision(3)} N`);
 
-/** "1 × Liburna NTER · nuclear thermal, Isp 900 s, 250 kN" per mover class. Names will open an encyclopedia entry later. */
+/** "1 × Liburna · nuclear thermal, Isp 900 s, 250 kN" per mover class. Names will open an encyclopedia entry later. */
 function MoverLine({ voyage, catalog }: { voyage: Voyage; catalog: Game['catalog'] }) {
   const counts = new Map<string, number>();
   for (const id of voyage.movers) counts.set(id, (counts.get(id) ?? 0) + 1);
