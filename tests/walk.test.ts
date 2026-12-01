@@ -372,3 +372,20 @@ describe('cycle rates', () => {
     expect(w.flows.europa_orbit.takes.hydrolox).toBeGreaterThan(100); // the hypothetical depot's share, also reported on its own
   });
 });
+
+describe('where a scrub shows', () => {
+  it('the burn that runs short cannot complete; the stay before it is where the train waits for fuel', () => {
+    const g = starter();
+    const r = checkPlan(g, new L0Model(g.world), iceHauler());
+    const rows = r.stock.rows;
+    const burn = rows.findIndex(x => x.label === 'llo → leo');
+    expect(rows[burn].scrub).toBe(true);
+    expect(rows[burn].notes).toContain('cannot complete: insufficient propellant');
+    // No stay at LLO: it waits on the Luna surface, the last stay before the burn.
+    const hold = rows.slice(0, burn).map(x => x.kind).lastIndexOf('stay');
+    expect(rows[hold].label).toBe('stay luna_surface');
+    expect(rows[hold].waits).toBe(true);
+    expect(rows[hold].notes).toContain('scrub: waits here for fuel');
+    expect(r.fuelWarnings[0]).toMatch(/^leg 2 \(llo-leo\) will scrub at luna_surface:/);
+  });
+});

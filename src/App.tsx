@@ -307,7 +307,7 @@ export default function App() {
                         k === endRow - 1 ? 'line-end' : '',
                       ].filter(Boolean).join(' ');
                       const strip = r.kind === 'escape' ? 'escape' : r.kind === 'departure' || r.kind === 'arrival' ? 'burn' : r.kind === 'transit' ? 'transit' : r.setup && !r.prep ? 'setup' : r.kind === 'local' ? 'local' : 'stay';
-                      return <tr key={k} data-rows={` ${k} `} onClick={() => setPicked(k)} className={[r.kind, `strip-${strip}`, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', r.short ? 'short' : '', lines, k === picked ? 'selected' : ''].filter(Boolean).join(' ')}>
+                      return <tr key={k} data-rows={` ${k} `} onClick={() => setPicked(k)} className={[r.kind, `strip-${strip}`, r.setup ? 'setup' : '', r.scrub || r.waits ? 'scrub' : '', r.short ? 'short' : '', lines, k === picked ? 'selected' : ''].filter(Boolean).join(' ')}>
                       <td>{r.prep ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
                         : r.setup ? <Hint tip={TIPS.setup}>setup</Hint>
                         : missionTime(r.day, t0)}</td>

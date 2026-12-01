@@ -60,7 +60,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
 }) {
   const groups = groupRows(w.rows);
   const open = groups.findIndex(g => g.rows[0].prep); // the stay before the first departure
-  const firstScrubDay = w.rows.find(r => r.scrub)?.day;
+  const firstScrubDay = w.rows.find(r => r.waits)?.day;
   const spent = (r: Row) => Object.entries(r.propUsedBy).map(([k, q]) => `−${fmtMass(q)} ${abbr(k)}`).join(', ');
   const notesOf = (rs: Row[]) => rs.flatMap(r => r.notes).filter(n => !n.startsWith('corrections on'));
 
@@ -71,12 +71,12 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
       const node = r.label.replace(/^(setup )?stay /, '');
       bits.push(<PhaseType key="t">{r.prep ? 'Prep' : r.setup ? 'Setup' : 'Stay'}</PhaseType>, <strong key="h"><NodeLink id={node} /></strong>, ` · ${days(r.durationD)}`);
       if (r.bestCase?.length) bits.push(' · ', <span key="b" className="bestcase" title="Best case: on this run there is less aboard. This is the most the order could move.">{r.bestCase.join('; ')}</span>);
-      { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(' · ', <Linkify key="n" text={n.join('; ')} />); }
+      { const n = r.notes.filter(x => !x.startsWith('scrub') && !x.startsWith('cannot complete')); if (n.length) bits.push(' · ', <Linkify key="n" text={n.join('; ')} />); }
     } else if (g.kind === 'local') {
       const r = g.rows[0];
       bits.push(<PhaseType key="t">{r.setup ? 'Setup local' : 'Local'}</PhaseType>, <strong key="h"><Linkify text={r.label} /></strong>, r.variant ? ` (${r.variant})` : '', ` · ${days(r.durationD)} · Δv `, <Dv key="dv" own={r.dvOwn} ext={r.dvExt} />);
       if (spent(r)) bits.push(` · ${spent(r)}`);
-      { const n = r.notes.filter(x => !x.startsWith('scrub')); if (n.length) bits.push(' · ', <Linkify key="n" text={n.join('; ')} />); }
+      { const n = r.notes.filter(x => !x.startsWith('scrub') && !x.startsWith('cannot complete')); if (n.length) bits.push(' · ', <Linkify key="n" text={n.join('; ')} />); }
     } else if (g.kind === 'escape') {
       bits.push(<PhaseType key="t">Escape</PhaseType>, <strong key="h">{g.rows[0].label.replace(/^escape /, '')}</strong>, <span key="f" className="flyby-text"> · one-way flyby: the train is gone and the voyage ends here</span>);
     }
@@ -87,7 +87,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
    *  the fuel, so one state row follows the whole crossing. */
   const crossingText = (r: Row) => {
     const bits: React.ReactNode[] = [];
-    const extra = notesOf([r]).filter(n => !n.startsWith('one-way') && !n.startsWith('scrub'));
+    const extra = notesOf([r]).filter(n => !n.startsWith('one-way') && !n.startsWith('scrub') && !n.startsWith('cannot complete'));
     if (r.kind === 'departure') {
       bits.push(<PhaseType key="t">Departure</PhaseType>, <strong key="h"><NodeLink id={r.label.replace(/^leave /, '')} /></strong>, ' · Δv ', <Dv key="d" own={r.dvOwn} ext={r.dvExt} />);
     } else if (r.kind === 'arrival') {
@@ -124,6 +124,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
   const endAt = (() => { const k = groups.findIndex(g => g.rows[0].closing || g.kind === 'escape'); return k === -1 ? groups.length : k; })();
   groups.forEach((g, i) => {
     const scrub = g.rows.some(r => r.scrub);
+    const waits = g.rows.some(r => r.waits);
     // A phase line stands for all its walk rows (a crossing: departure, transit, arrival), so the
     // timeline can find it from any of them.
     const idx = g.rows.map(r => w.rows.indexOf(r));
@@ -134,11 +135,11 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
       g.rows.forEach((r, k) => {
         const strip = r.kind === 'transit' ? 'transit' : 'burn';
         const rowSel = selected === idx[k] ? ' selected' : '';
-        body.push(<tr key={`p${i}.${k}`} data-rows={` ${idx[k]} `} className={`phase strip-${strip}${r.scrub ? ' scrub' : ''}${r.short ? ' short' : ''}${rowSel}`} onClick={() => onSelect?.(idx[k])}><td colSpan={5}>{crossingText(r)}{r.scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+        body.push(<tr key={`p${i}.${k}`} data-rows={` ${idx[k]} `} className={`phase strip-${strip}${r.scrub ? ' scrub' : ''}${r.short ? ' short' : ''}${rowSel}`} onClick={() => onSelect?.(idx[k])}><td colSpan={5}>{crossingText(r)}{r.scrub ? ' · cannot complete: insufficient propellant' : ''}</td></tr>);
       });
     } else {
       const strip = g.kind === 'escape' ? 'escape' : r0.setup && !r0.prep ? 'setup' : g.kind === 'local' ? 'local' : 'stay';
-      body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase strip-${strip}${scrub ? ' scrub' : ''}${g.rows.some(r => r.short) ? ' short' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+      body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase strip-${strip}${scrub || waits ? ' scrub' : ''}${g.rows.some(r => r.short) ? ' short' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{waits ? ' · scrub: waits here for fuel' : ''}{scrub ? ' · cannot complete: insufficient propellant' : ''}</td></tr>);
     }
     if (g.kind === 'escape') return; // gone: no state after it
     // Local hop to local hop with no stay between: nothing is loaded or unloaded, and the phase line

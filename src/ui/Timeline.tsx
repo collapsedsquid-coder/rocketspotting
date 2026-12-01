@@ -25,12 +25,12 @@ export function Timeline({ rows, selected, onSelect }: { rows: Row[]; selected?:
   const prepAt = segs.findIndex(s => s.r.prep);
   const endAt = segs.findIndex(s => s.r.closing || s.r.kind === 'escape');
   const name = (s: string) => s.replace(/\b[a-z0-9_]+\b/g, id => (g.world.nodes.some(n => n.id === id) ? nodeName(g.world, id) : id));
-  const title = (r: Row, k: Kind) => `${WORDS[k]}${r.prep ? ' (prep)' : ''}: ${name(r.label.replace(/^setup /, ''))}${r.durationD ? ` · ${days(r.durationD)}` : ''}${r.scrub ? ' · scrub: waits for fuel' : ''}${r.short ? ' · can\'t fly: runs out of fuel even with full tanks' : ''}`;
+  const title = (r: Row, k: Kind) => `${WORDS[k]}${r.prep ? ' (prep)' : ''}: ${name(r.label.replace(/^setup /, ''))}${r.durationD ? ` · ${days(r.durationD)}` : ''}${r.waits ? ' · scrub: waits here for fuel' : ''}${r.scrub ? ' · cannot complete: insufficient propellant' : ''}${r.short ? ' · can\'t fly: runs out of fuel even with full tanks' : ''}`;
   const used = new Set(segs.map(s => s.kind));
   return <div className="timeline">
     <div className="tl-track" role="list" aria-label="Voyage timeline">
       {segs.map((s, k) => {
-        const cls = ['tl-seg', `tl-${s.kind}`, s.r.prep ? 'tl-prep' : '', s.r.scrub ? 'tl-scrub' : '', s.r.short ? 'tl-short' : '', s.i === selected ? 'tl-sel' : '',
+        const cls = ['tl-seg', `tl-${s.kind}`, s.r.prep ? 'tl-prep' : '', s.r.scrub || s.r.waits ? 'tl-scrub' : '', s.r.short ? 'tl-short' : '', s.i === selected ? 'tl-sel' : '',
           k === prepAt + 1 && prepAt >= 0 ? 'tl-start' : '', k === endAt && endAt > 0 ? 'tl-end' : ''].filter(Boolean).join(' ');
         const grow = s.kind === 'burn' || s.kind === 'escape' ? 0 : Math.max(s.r.durationD, 0);
         const tip = (k === prepAt + 1 && prepAt >= 0 ? 'T+0, the official start. ' : '') + title(s.r, s.kind);

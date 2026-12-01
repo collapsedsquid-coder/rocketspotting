@@ -51,7 +51,8 @@ export interface Row {
   massCats: MassCats; // the same mass by role, for the bar
   consist: Id[]; // car type ids after this phase, in order
   notes: string[];
-  scrub?: boolean; // in a stock walk: this burn would scrub its leg
+  scrub?: boolean; // in a stock walk: this burn can't be completed with the fuel aboard, so its leg scrubs
+  waits?: boolean; // in a stock walk: the stay where a scrubbed leg sits, waiting for fuel
   short?: boolean; // in a hardware walk: this burn runs out even with full tanks and tenders, so the plan can't fly
   variant?: Id; // the edge variant flown (local and transit rows)
   bestCase?: string[]; // stay operations reported at their best case because this run moves less (shown as warnings)
@@ -419,7 +420,13 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         pendingShort = `can't fly: short by ${fmtMass(b.short)} of ${nm(b.propellant)}`;
       }
       else {
-        problems.push({ kind: 'fuel', message: `${legNo ? `leg ${legNo}` : 'setup'} (${edgeId}) will scrub at ${scrubAt}: ${label} is short by ${fmtMass(b.short)} of ${nm(b.propellant)} with today's stock` });
+        // The train sits at the last stay before the burn, where it could take on fuel.
+        let k = rows.length - 1;
+        while (k >= 0 && rows[k].kind !== 'stay') k--;
+        const hold = rows[k];
+        if (hold && !hold.waits) { hold.waits = true; hold.notes.push('scrub: waits here for fuel'); }
+        const at = hold?.node ?? scrubAt;
+        problems.push({ kind: 'fuel', message: `${legNo ? `leg ${legNo}` : 'setup'} (${edgeId}) will scrub at ${at}: ${label} is short by ${fmtMass(b.short)} of ${nm(b.propellant)} with today's stock` });
         scrub = true;
       }
     }
@@ -737,17 +744,17 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
           const byThrust = Math.ceil((cost.departureKms * 1000 * avgKg) / thrustN / 86400);
           if (byThrust > trip) { notes.push(`spiral time set by thrust: ${byThrust.toLocaleString('en-US')} d`); trip = byThrust; }
         }
-        if (b.scrub) notes.push('scrub: waits for fuel');
+        if (b.scrub) notes.push('cannot complete: insufficient propellant');
         push('local', `${edge.from} → ${edge.to}`, trip, cost.departureKms, 0, b, notes, wait || undefined, b.scrub);
         rows[rows.length - 1].variant = leg.variant;
         day += trip;
       } else {
         const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, cost.departureKms, modeId);
-        push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1, b1.scrub ? [...offNote, 'scrub: waits for fuel'] : offNote, wait || undefined, b1.scrub);
+        push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1, b1.scrub ? [...offNote, 'cannot complete: insufficient propellant'] : offNote, wait || undefined, b1.scrub);
         const c = pickCorrectionMode(cost.transitKms, modeId, leg.correction_mode);
         const b2 = doBurn(`${edge.id} corrections`, legNo, edge.id, c.dv, c.mode.id);
         const cNotes = c.dv > 0 ? [`corrections on ${c.mode.id}${c.chosen ? ' (chosen)' : c.fallback ? ' (fallback)' : ''}, accuracy ${c.mode.accuracy ?? 1}`] : [];
-        push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, r3(c.dv), 0, b2, b2.scrub ? [...cNotes, 'scrub: waits for fuel'] : cNotes, undefined, b2.scrub);
+        push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, r3(c.dv), 0, b2, b2.scrub ? [...cNotes, 'cannot complete: insufficient propellant'] : cNotes, undefined, b2.scrub);
         rows[rows.length - 1].variant = leg.variant;
         day += cost.tripDays;
         if (cost.flyby) {
@@ -760,7 +767,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         const aero = stack.hasAeroshell() ? Math.min(cost.aerocaptureKms, cost.arrivalKms) : 0;
         const own = Math.max(0, cost.arrivalKms - aero);
         const b3 = doBurn(`${edge.id} arrival`, legNo, edge.id, own, modeId);
-        const notes = [...(aero ? ['aerocapture'] : []), ...(b3.scrub ? ['scrub: waits for fuel'] : [])];
+        const notes = [...(aero ? ['aerocapture'] : []), ...(b3.scrub ? ['cannot complete: insufficient propellant'] : [])];
         push('arrival', `arrive ${edge.to}`, 0, r1(own), aero, b3, notes, undefined, b3.scrub);
       }
       scrubAt = edge.to;
