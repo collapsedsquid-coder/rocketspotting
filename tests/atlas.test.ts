@@ -39,3 +39,16 @@ describe('hypothetical things in the Atlas', () => {
     expect(leo.stock.some(l => l.hypothetical)).toBe(false); // a real depot's stock stays real
   });
 });
+
+describe('Luna L2', () => {
+  it('is a real station with at least twice the fuel of Callisto L2', () => {
+    const g = starter();
+    expect(nodeName(g.world, 'luna_l2')).toBe('Luna L2');
+    const depot = g.world.structures.find(s => s.node === 'luna_l2')!;
+    expect(depot.type).toBe('depot');
+    expect(depot.hypothetical).toBeFalsy();
+    const fuels = ['lh2', 'hydrolox', 'methalox'];
+    const fuel = (n: string) => fuels.reduce((a, k) => a + Number((g.snapshot.stocks[n] as Record<string, number>)[k] ?? 0), 0);
+    expect(fuel('luna_l2')).toBeGreaterThanOrEqual(2 * fuel('callisto_l2'));
+  });
+});
