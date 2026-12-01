@@ -150,6 +150,8 @@ export function validate(g: Game): Issue[] {
   }
 
   // --- snapshot ---
+  for (const m of s.movers) if (typeof m.owner !== 'string' || !m.owner) err(`snapshot.movers[${m.id}].owner`, 'every mover needs an owner ("player" for your own)');
+  for (const c of s.cars) if (typeof c.owner !== 'string' || !c.owner) err(`snapshot.cars[${c.id}].owner`, 'every car needs an owner ("player" for your own)');
   for (const m of s.movers) if (!movers.has(m.class)) err(`snapshot.movers[${m.id}].class`, `unknown mover class "${m.class}"`);
   const dupes = (list: { id: Id }[], where: string) => { const seen = new Set<Id>(); for (const x of list) { if (seen.has(x.id)) err(`snapshot.${where}[${x.id}]`, `two ${where} with the id ${x.id}`); seen.add(x.id); } };
   dupes(s.movers, 'movers');

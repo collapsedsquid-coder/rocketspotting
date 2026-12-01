@@ -345,8 +345,16 @@ export interface Leg {
   phases?: LegPhase[];
 }
 
+/** Who owns a mover, car or voyage: "player" for the player's own, any other name for someone else's. */
+export type Owner = string;
+export const PLAYER: Owner = 'player';
+export const ownerOf = (x: { owner?: Owner }): Owner => x.owner ?? PLAYER;
+/** Only the owner can manipulate a mover, car or voyage. */
+export const canManipulate = (x: { owner?: Owner }, who: Owner = PLAYER): boolean => ownerOf(x) === who;
+
 export interface Voyage {
   id: Id;
+  owner?: Owner; // who runs it; only the owner can edit or activate it. Default: the player.
   notes?: string; // free text: what the voyage is for, reminders
   operation?: string; // the player's own grouping, any text ("Operation Laelaps"): for filtering, and for seeing what belongs together
   // draft: being planned. active: running. suspended: no new runs start; trains finish their current run and wait
@@ -412,8 +420,10 @@ export type Stock = Record<Id, number | { unlimited: true }>;
 export interface Snapshot extends FileHeader {
   file: 'snapshot';
   now_d: Day;
-  movers: { id: Id; class: Id; tanks: Record<Id, number>; at: Record<string, unknown>; hold?: Record<Id, number>; sail_condition?: number }[];
-  cars: { id: Id; type: Id; at: Record<string, unknown>; contents: Record<Id, number> }[];
+  // Movers and cars have an owner; only the owner can manipulate them (fly, couple, load). Cargo has no
+  // owner, only possession: whoever holds it. Stations and colonies have no owner for now.
+  movers: { id: Id; class: Id; owner: Owner; tanks: Record<Id, number>; at: Record<string, unknown>; hold?: Record<Id, number>; sail_condition?: number }[];
+  cars: { id: Id; type: Id; owner: Owner; at: Record<string, unknown>; contents: Record<Id, number> }[];
   stocks: Record<Id, Stock>;
   // The part of `stocks` that is hypothetical (in a hypothetical fuel dump, say), by node. Included in
   // `stocks` so plans can use it; shown apart so a hypothetical amount is never taken for a real one.

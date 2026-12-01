@@ -500,6 +500,28 @@ export const phlogistonRyuguCarbon = (): Voyage => voyage({
   ],
 });
 
+/**
+ * Someone else's voyage: Ixion Lines, a freight company, runs supplies out to the Saturn system on
+ * its own Liburna. You can see it and check it, but not change or activate it.
+ */
+export const ixionIapetusRun = (): Voyage => voyage({
+  id: 'ixion_iapetus_run',
+  owner: 'Ixion Lines',
+  notes: 'Ixion Lines\' supply run to Iapetus: electronics for the deuterium works at Saturn, on its own Liburna with a 225 t LH2 tender and a parcel car. Not yours: you can see it, but only Ixion Lines can change or activate it.',
+  movers: ['liburna'],
+  setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
+    couple('tender_lh2_225', 'lh2'),
+    couple('mail_10', 'parcel'),
+    { op: 'load', car: 'parcel', cargo: 'electronics', qty: 10 },
+    { op: 'refuel' },
+  ] }] },
+  legs: [
+    { edge: 'leo-iapetus_orbit', variant: 'hohmann', phases: [{ type: 'stay', node: 'iapetus_orbit', duration_d: 5, ops: [
+      { op: 'unload', car: 'parcel', cargo: 'electronics', qty: 'all' },
+    ] }] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),
   moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -513,6 +535,7 @@ export const demoVoyages = (): Voyage[] => [
   phlogistonRyuguCarbon(),
   rebisKestrelCatch(),
   rebisPelicanToGeo(),
+  ixionIapetusRun(),
   kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own). Blocked: 2.5 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 54 t on the ground (thrust-to-weight 1.03, needs 1.2), and it is 25.5 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can actually do.'),
   kestrelLunaShuttle(3, 'kestrel_luna_shuttle_3t', 'The Kestrel Luna shuttle cut down to what one Kestrel can do: 3 t of ice down and 3 t of metals up per trip. About 3.5 t is the limit, set by fuel for the climb back (the Kestrel carries all of it from L2) with thrust nearly as tight. Viable, but a poor way to move metals: the Luna mass driver, or a lander that refuels on Luna\'s own hydrolox, would do far better.'),
   tugDelivery(),

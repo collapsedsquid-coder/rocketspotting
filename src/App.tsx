@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Game, Operation, Voyage } from './data/schema';
+import { canManipulate, ownerOf } from './data/schema';
 import { applyFiles, isComplete, parseFile, toBundle, LoadError } from './data/load';
 import { validate } from './data/validate';
 import { L0Model } from './model/l0';
@@ -126,6 +127,7 @@ export default function App() {
   }, [effective, voyages, streams, selected]);
 
   function store(v: Voyage, status: Voyage['status']) {
+    if (!canManipulate(v)) { setLoadMsg(`${v.id} belongs to ${ownerOf(v)}: you can't change it.`); return; }
     const saved = { ...structuredClone(v), status };
     const list = game.plans.voyages.filter(x => x.id !== v.id);
     setGame({ ...game, plans: { ...game.plans, voyages: [...list, saved] } });
@@ -136,6 +138,7 @@ export default function App() {
   /** Notes are saved with the voyage; an example voyage becomes a draft in the plans. */
   /** Notes and the operation are saved with the voyage; an example voyage becomes a draft in the plans. */
   function saveField(v: Voyage, patch: Partial<Voyage>, what: string) {
+    if (!canManipulate(v)) { setLoadMsg(`${v.id} belongs to ${ownerOf(v)}: you can't change it.`); return; }
     const saved = { ...structuredClone(v), ...patch };
     const i = game.plans.voyages.findIndex(x => x.id === v.id);
     const list = [...game.plans.voyages];
@@ -242,7 +245,7 @@ export default function App() {
             <option value="">none</option>
           </select></label>}
           {streams.length > 0 && <p className="muted nav-head">Voyages</p>}
-          {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected && streamSel === undefined ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}</button>)}
+          {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected && streamSel === undefined ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}{!canManipulate(v) && <span className="muted"> · {ownerOf(v)}</span>}</button>)}
           {streams.length > 0 && <p className="muted nav-head">Streams</p>}
           {streams.map((st, i) => opFilter !== undefined && (st.operation ?? '') !== opFilter ? null : <button key={st.id} className={i === streamSel ? 'sel' : ''} onClick={() => setStreamSel(i)}>{st.id}{game.plans.streams.some(x => x.id === st.id) ? null : <span className="muted"> · example</span>}</button>)}
         </nav>
@@ -258,9 +261,10 @@ export default function App() {
               : <span className="good">ready</span>;
             return <>
               <h2>{v.id} {badge} {check.hypotheticals.length > 0 && <span className="warn">· draft only (hypotheticals)</span>} <span className="muted">· {v.status}</span></h2>
-              <VoyageOperation operation={v.operation} description={v.operation ? opDefs.get(v.operation)?.description : undefined} known={operations}
+              {!canManipulate(v) && <p className="warn">Owned by {ownerOf(v)}: you can see and check it, but only they can change or activate it.</p>}
+              <VoyageOperation operation={v.operation} description={v.operation ? opDefs.get(v.operation)?.description : undefined} known={operations} readOnly={!canManipulate(v)}
                 onSave={op => saveOperation(v, op)} onSaveDescription={d => v.operation && saveOperationDescription(v.operation, d)} />
-              <VoyageNotes notes={v.notes} onSave={text => saveNotes(v, text)} />
+              <VoyageNotes notes={v.notes} onSave={text => saveNotes(v, text)} readOnly={!canManipulate(v)} />
               {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error"><Linkify text={p} /></li>)}</ul></>}
               {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
               {check.lossWarnings.length > 0 && <><h3>Cargo at risk</h3><ul className="issues">{check.lossWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
@@ -268,8 +272,8 @@ export default function App() {
               {check.cargoNotes.length > 0 && <><h3>Less cargo than asked</h3><ul className="issues">{check.cargoNotes.map((p, k) => <li key={k} className="note"><Linkify text={p} /></li>)}</ul></>}
               {check.hypotheticals.length > 0 && <p className="warn">Hypothetical: {check.hypotheticals.join('; ')}</p>}
               <div className="bar">
-                <button onClick={() => store(v, 'draft')}>Save as draft</button>
-                <button disabled={!check.activatable} onClick={() => activate(v)} title={check.activatable ? '' : check.status === 'blocked' ? 'Fix the problems first' : 'Uses hypothetical entities'}>Activate</button>
+                <button disabled={!canManipulate(v)} onClick={() => store(v, 'draft')}>Save as draft</button>
+                <button disabled={!check.activatable || !canManipulate(v)} onClick={() => activate(v)} title={!canManipulate(v) ? `Owned by ${ownerOf(v)}` : check.activatable ? '' : check.status === 'blocked' ? 'Fix the problems first' : 'Uses hypothetical entities'}>Activate</button>
                 <label>View <select value={options.voyageView} onChange={e => setOptions({ ...options, voyageView: e.target.value as Options['voyageView'] })}>
                   <option value="states">phases and states</option><option value="table">table</option>
                 </select></label>

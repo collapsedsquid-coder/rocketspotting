@@ -101,3 +101,20 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     expect(errors.some(e => e.where.includes('outputs_by_tag.carbonaceous') && e.message.includes('soot'))).toBe(true);
   });
 });
+
+describe('owners', () => {
+  it('every mover and car has an owner: the player\'s, except Ixion Lines\' Liburna and its two cars at LEO', () => {
+    const g = starter();
+    const others = [...g.snapshot.movers, ...g.snapshot.cars].filter(x => x.owner !== 'player').map(x => `${x.id} ${x.owner}`);
+    expect(others).toEqual(['lib_04 Ixion Lines', 'car_0028 Ixion Lines', 'car_0029 Ixion Lines']);
+    delete (g.snapshot.movers[0] as { owner?: string }).owner;
+    expect(validate(g).some(i => i.level === 'error' && i.where === 'snapshot.movers[lib_01].owner')).toBe(true);
+  });
+  it('a voyage belongs to the player unless it says otherwise, and only its owner can change it', async () => {
+    const { canManipulate, ownerOf } = await import('../src/data/schema');
+    const { demoVoyages, ixionIapetusRun } = await import('../src/demo');
+    expect(demoVoyages().filter(v => !canManipulate(v)).map(v => v.id)).toEqual(['ixion_iapetus_run']);
+    expect(ownerOf(ixionIapetusRun())).toBe('Ixion Lines');
+    expect(canManipulate(ixionIapetusRun(), 'Ixion Lines')).toBe(true);
+  });
+});

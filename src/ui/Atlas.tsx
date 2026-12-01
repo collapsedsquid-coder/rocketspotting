@@ -162,11 +162,11 @@ function NodePage({ g, n }: { g: Game; n: WorldNode }) {
 
     <h3>Idle cars</h3>
     {c.cars.length ? <ul className="atlas-list">{c.cars.map(car =>
-      <Item key={car.id} head={<>{carName(car.type)} <span className="muted">· {car.id}</span></>}><Amounts g={g} of={car.contents} /></Item>)}</ul> : <p className="muted">None.</p>}
+      <Item key={car.id} head={<>{carName(car.type)} <span className="muted">· {car.id}{car.owner && car.owner !== 'player' ? ` · owned by ${car.owner}` : ''}</span></>}><Amounts g={g} of={car.contents} /></Item>)}</ul> : <p className="muted">None.</p>}
 
     <h3>Movers</h3>
     {c.movers.length ? <ul className="atlas-list">{c.movers.map(m =>
-      <Item key={m.id} head={<>{moverName(m.class)} <span className="muted">· {m.id}{typeof m.at.pool === 'string' ? ` · pool ${pretty(m.at.pool)}` : ''}</span></>}>
+      <Item key={m.id} head={<>{moverName(m.class)} <span className="muted">· {m.id}{typeof m.at.pool === 'string' ? ` · pool ${pretty(m.at.pool)}` : ''}{m.owner && m.owner !== 'player' ? ` · owned by ${m.owner}` : ''}</span></>}>
         <p className="muted">Tanks</p><Amounts g={g} of={tanksByPropellant(m.class, m.tanks)} />
         {m.hold && <><p className="muted">Hold</p><Amounts g={g} of={m.hold} /></>}
       </Item>)}</ul> : <p className="muted">None.</p>}

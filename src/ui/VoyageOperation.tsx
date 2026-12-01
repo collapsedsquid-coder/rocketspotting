@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 
 
 /** The voyage's operation: a free-text tag of the player's own, or none. Suggests the ones in use. */
-export function VoyageOperation({ operation, description, known, onSave, onSaveDescription }: {
-  operation?: string; description?: string; known: string[]; onSave: (op: string) => void; onSaveDescription: (d: string) => void;
+export function VoyageOperation({ operation, description, known, onSave, onSaveDescription, readOnly }: {
+  operation?: string; description?: string; known: string[]; onSave: (op: string) => void; onSaveDescription: (d: string) => void; readOnly?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(operation ?? '');
@@ -32,9 +32,9 @@ export function VoyageOperation({ operation, description, known, onSave, onSaveD
   return (
     <p className="voyage-op">
       {operation ? <span className="chip op-chip" title={description}>{operation}</span> : <span className="muted">No operation.</span>}{' '}
-      <button className="link edit" onClick={() => setEditing(true)} title="Set this voyage's operation">✎ edit</button>
+      {!readOnly && <button className="link edit" onClick={() => setEditing(true)} title="Set this voyage's operation">✎ edit</button>}
       {operation && <>{' · '}<span className="muted op-desc">{description || 'No description.'}</span>{' '}
-        <button className="link edit" onClick={() => setDescribing(true)} title="Describe the operation (shared by all its voyages)">✎ describe</button></>}
+        {!readOnly && <button className="link edit" onClick={() => setDescribing(true)} title="Describe the operation (shared by all its voyages)">✎ describe</button>}</>}
     </p>
   );
 }

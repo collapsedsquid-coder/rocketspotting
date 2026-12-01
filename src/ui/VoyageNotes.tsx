@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /** A voyage's free-text notes under its title, with an edit button. */
-export function VoyageNotes({ notes, onSave }: { notes?: string; onSave: (text: string) => void }) {
+export function VoyageNotes({ notes, onSave, readOnly }: { notes?: string; onSave: (text: string) => void; readOnly?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(notes ?? '');
   useEffect(() => { setText(notes ?? ''); setEditing(false); }, [notes]);
@@ -18,7 +18,7 @@ export function VoyageNotes({ notes, onSave }: { notes?: string; onSave: (text: 
   return (
     <p className="voyage-notes">
       {notes ? <span>{notes}</span> : <span className="muted">No notes.</span>}
-      <button className="link edit" onClick={() => setEditing(true)} title="Edit notes">✎ edit</button>
+      {!readOnly && <button className="link edit" onClick={() => setEditing(true)} title="Edit notes">✎ edit</button>}
     </p>
   );
 }

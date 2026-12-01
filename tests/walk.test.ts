@@ -770,3 +770,13 @@ describe('cargo that comes in pieces', () => {
     expect(bulk.hardware.rows[0].notes.join()).toContain('load 96');
   });
 });
+
+describe('Ixion Lines\' supply run to Iapetus', () => {
+  it('flies: someone else\'s voyage is checked like any other', async () => {
+    const { ixionIapetusRun } = await import('../src/demo');
+    const g = starter();
+    const r = check(g, ixionIapetusRun());
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.cargoNotes).toEqual([]);
+  });
+});
