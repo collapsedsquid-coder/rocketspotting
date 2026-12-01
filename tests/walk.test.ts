@@ -318,3 +318,36 @@ describe('unlimited hypothetical stations', () => {
     expect(r.fuelWarnings.some(w => w.includes('europa_orbit'))).toBe(true); // nothing to refuel from for the way home
   });
 });
+
+describe('a tender coupled as freight', () => {
+  it('is cargo even when the movers burn its propellant: never drawn on, never refuelled', async () => {
+    const { heronHydroloxToEuropaOrbit, withHypotheticalDumps, couple } = await import('../src/demo');
+    const g = withHypotheticalDumps(starter());
+    const v = heronHydroloxToEuropaOrbit();
+    const st = v.setup.phases[0];
+    if (st.type !== 'stay') throw new Error('setup stay');
+    st.ops = [couple('tender_hx_40', 'hx'), { ...couple('tender_hx_40', 'cargo'), freight: true }, { op: 'refuel' }, { op: 'load', car: 'cargo', cargo: 'hydrolox', qty: 25 }];
+    const r = checkPlan(g, new L0Model(g.world), v);
+    const prep = r.hardware.rows.find(x => x.prep)!;
+    expect(prep.notes.join().replace(/ /g, ' ')).toContain('refuel 70 t'); // the Heron's tanks and the fuel tender; not the freight tender
+    expect(prep.propLeft.hydrolox).toBe(70); // the 25 t of freight is not voyage propellant
+    expect(prep.massParts.find(p => p.label === 'H2/O2 (freight)')!.contents!.hydrolox).toBe(25);
+    expect(prep.massCats.cargo).toBe(25);
+    const stay = r.hardware.rows.find(x => x.label === 'stay europa_orbit')!;
+    expect(stay.notes.join().replace(/ /g, ' ')).toContain('unload 25 t hydrolox'); // all of it still there: the crossing burned the fuel tender and tanks
+  });
+
+  it('can be delivered full on a mover that burns the same propellant', async () => {
+    const { tugDelivery, couple } = await import('../src/demo');
+    const g = starter();
+    const v = tugDelivery();
+    const st = v.setup.phases[0];
+    if (st.type !== 'stay') throw new Error('setup stay');
+    st.ops = [couple('tender_lh2_225', 'lh2'), couple('tender_xe_20', 'xe'), { ...couple('tender_lh2_60', 'gift'), freight: true }, { op: 'refuel' }, { op: 'load', car: 'gift', cargo: 'lh2', qty: 'fill' }];
+    v.legs[2].phases![0] = { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 'gift' }, { op: 'refuel' }] };
+    const r = checkPlan(g, new L0Model(g.world), v);
+    expect(r.hardwareProblems).toEqual([]);
+    const callisto = r.hardware.rows.find(x => x.label === 'stay callisto_l2')!;
+    expect(callisto.notes.join().replace(/ /g, ' ')).toContain('60 t lh2 put in store'); // arrived full: the Liburna burned its own tender, not the gift
+  });
+});

@@ -215,6 +215,7 @@ export interface Op {
   car?: CarRef | 'hold';
   car_type?: Id; // for couple: a car type, or a mover class to carry as a car
   as?: string; // for couple: the car's handle, unique among the cars in the train
+  freight?: boolean; // for couple: a tender carried as cargo. Burns never draw on it and refuels never fill it, even if the movers burn its propellant; loads fill it
   cargo?: Id;
   qty?: number | 'all' | 'fill';
   request?: Id;
