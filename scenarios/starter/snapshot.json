@@ -56,7 +56,7 @@
   "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_depot_1": {"active": true}, "leo_tug_1": {"active": true}, "leo_depot_1": {"active": true}, "leo_refit_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "callisto_hab_1": {"active": true}, "callisto_cracker_1": {"active": true}, "callisto_depot_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
   "feeders": {},
   "requests": [
-    {"id": "europa_drilling", "node": "europa_surface", "from": "europa_shafthead_1", "note": "Start drilling the ice shaft on Europa", "needs": {"deuterium": 5, "metals": 200, "crew": 6, "ice_shaft_driller": 80}, "delivered": {}, "on_fulfil": {"build": "ice_shaft"}, "status": "open"}
+    {"id": "europa_drilling", "node": "europa_surface", "from": "europa_shafthead_1", "note": "Start drilling the ice shaft on Europa", "needs": {"deuterium": 5, "metals": 200, "crew": 6, "ice_shaft_driller": 80}, "delivered": {}, "on_fulfil": {"build": "ice_shaft"}, "reward": "Opens Europa to further colonization and scientific missions. The ice is just in the way.", "status": "open"}
   ],
   "log": [
     {"d": 0, "event": "Scenario start"}

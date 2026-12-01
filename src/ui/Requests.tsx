@@ -40,6 +40,7 @@ export function Requests({ route, voyages, onOpenVoyage }: { route: string[]; vo
       <ul className="atlas-list">{all.map(x => <li key={x.id}>
         <a href={href('requests', x.id)} className="atlas-name">{x.note ?? pretty(x.id)}</a>
         <span className="muted"> · {nodeName(g.world, x.node)} · {x.status} · {Math.round(progress(x) * 100)}% delivered</span>
+        {x.reward && <div>{x.reward}</div>}
         <div className="muted">{Object.entries(x.needs).map(([k, q]) => qty(g, k, q)).join(', ')}</div>
       </li>)}</ul>}
   </>;
@@ -58,6 +59,7 @@ export function Requests({ route, voyages, onOpenVoyage }: { route: string[]; vo
         return <tr key={k}><td>{cargoName(g, k)}</td><td>{amt(g, k, q)}</td><td>{got > 0 ? amt(g, k, got) : <span className="muted">—</span>}</td><td>{left > 0 ? amt(g, k, left) : <span className="good">done</span>}</td></tr>;
       })}</tbody>
     </table>
+    {r.reward && <p><strong>Reward:</strong> {r.reward}</p>}
     {r.on_fulfil?.build && <p>When fulfilled: builds {builds ? <>a {pretty(builds.kind)}, <strong>{pretty(builds.id)}</strong>{builds.crew ? <span className="muted"> · crew {builds.crew}</span> : null}{builds.outputs && Object.keys(builds.outputs).length > 0 && <span className="muted"> · makes {Object.entries(builds.outputs).map(([k, q]) => `${qty(g, k, q)}/d`).join(', ')}</span>}</> : pretty(r.on_fulfil.build)}.</p>}
     <h3>Voyages delivering to it</h3>
     {by.length === 0 ? <p className="muted">None yet. A voyage delivers with a deliver order naming this request at {nodeName(g.world, r.node)}.</p> :

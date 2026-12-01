@@ -316,7 +316,7 @@ export interface Snapshot extends FileHeader {
   hypothetical_stocks?: Record<Id, Record<Id, number>>;
   structures: Record<Id, { active: boolean }>;
   feeders: Record<Id, unknown>;
-  requests?: { id: Id; node: Id; from?: Id; note?: string; needs: Record<Id, number>; delivered: Record<Id, number>; on_fulfil?: { build?: Id }; status: string }[];
+  requests?: { id: Id; node: Id; from?: Id; note?: string; needs: Record<Id, number>; delivered: Record<Id, number>; on_fulfil?: { build?: Id }; reward?: string; status: string }[]; // reward: free text, what fulfilling it is for
   log: { d: Day; event: string }[];
   rulings: { d: Day; question: string; ruling: string }[];
 }
