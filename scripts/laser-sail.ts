@@ -9,7 +9,7 @@ const dir = join(import.meta.dirname, '..', 'scenarios', 'starter');
 const g = loadGame(['catalog', 'world', 'plans', 'snapshot'].map(n => ({ name: `${n}.json`, text: readFileSync(join(dir, `${n}.json`), 'utf8') })));
 if (!isComplete(g)) throw new Error('starter incomplete');
 const coracle = g.catalog.mover_classes.find(m => m.id === 'coracle')!;
-const pod = g.catalog.car_types.find(c => c.id === 'ore_pod_40')!;
+const hold = coracle.hold?.capacity_t ?? 0;
 const sailN = (coracle.modes.find(m => m.kind === 'sail')!.thrust_kn ?? 0) * 1000;
 const sailKm = coracle.sail?.diameter_km ?? 0;
 const st = g.world.structures.find(s => s.id === 'luna_l4_laser_1')!;
@@ -27,7 +27,7 @@ const row = (trip: string, phase: string, without: number, withBeam: number, not
   const t = (totals[trip] ??= [0, 0]); t[0] += without; t[1] += withBeam;
 };
 
-for (const [trip, kg] of [['Out to Psyche, empty pod', (coracle.dry_t + pod.dry_t) * 1000], ['Out to Psyche, 40 t of supplies', (coracle.dry_t + pod.dry_t + pod.capacity_t!) * 1000], ['Home from Psyche, 40 t of ore', (coracle.dry_t + pod.dry_t + pod.capacity_t!) * 1000]] as const) {
+for (const [trip, kg] of [['Out to Psyche, empty hold', coracle.dry_t * 1000], ['Out to Psyche, 40 t of supplies', (coracle.dry_t + hold) * 1000], ['Home from Psyche, 40 t of ore', (coracle.dry_t + hold) * 1000]] as const) {
   const aSun = sailN / kg, aBeam = beamN / kg; // m/s²
   const out = trip.startsWith('Out');
   if (out) {

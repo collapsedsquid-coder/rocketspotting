@@ -147,6 +147,10 @@ export function validate(g: Game): Issue[] {
 
   // --- snapshot ---
   for (const m of s.movers) if (!movers.has(m.class)) err(`snapshot.movers[${m.id}].class`, `unknown mover class "${m.class}"`);
+  const dupes = (list: { id: Id }[], where: string) => { const seen = new Set<Id>(); for (const x of list) { if (seen.has(x.id)) err(`snapshot.${where}[${x.id}]`, `two ${where} with the id ${x.id}`); seen.add(x.id); } };
+  dupes(s.movers, 'movers');
+  dupes(s.cars, 'cars');
+  for (const car of s.cars) { const on = (car.at as { mover?: Id }).mover; if (on && !s.movers.some(m => m.id === on)) err(`snapshot.cars[${car.id}].at`, `no mover ${on} to be coupled to`); }
   for (const car of s.cars) {
     if (!cars.has(car.type)) err(`snapshot.cars[${car.id}].type`, `unknown car type "${car.type}"`);
     for (const k of Object.keys(car.contents)) if (!cargo.has(k)) err(`snapshot.cars[${car.id}].contents`, `unknown cargo "${k}"`);

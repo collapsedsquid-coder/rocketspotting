@@ -17,19 +17,18 @@ const pct = (a: number | undefined, b: number | undefined) => (a === undefined |
 const rows: string[] = [];
 const unsupported: string[] = [];
 const big: string[] = [];
-// A sail's push per tonne depends on what it carries: the coracle with an empty ore pod going out,
-// and with 40 t of ore coming home.
+// A sail's push per tonne depends on what it carries: the coracle with its hold empty going out,
+// and with 40 t of ore in it coming home.
 const coracle = g.catalog.mover_classes.find(m => m.id === 'coracle');
 const sailN = (coracle?.modes.find(m => m.kind === 'sail')?.thrust_kn ?? 0) * 1000;
-const pod = g.catalog.car_types.find(c => c.id === 'ore_pod_40');
-const sailMass = (loaded: boolean) => ((coracle?.dry_t ?? 0) + (pod?.dry_t ?? 0) + (loaded ? pod?.capacity_t ?? 0 : 0)) * 1000;
+const sailMass = (loaded: boolean) => ((coracle?.dry_t ?? 0) + (loaded ? coracle?.hold?.capacity_t ?? 0 : 0)) * 1000;
 const lowThrust: string[] = [];
 for (const e of w.edges) for (const v of e.variants) {
   const isSail = e.kind === 'interplanetary' && v.window === null;
   const loaded = isSail && e.to === 'leo'; // ore comes home; pods go out empty
   const accel = isSail && sailN ? (sailN / sailMass(loaded)) * 1000 : undefined; // mm/s²
   const l1 = estimate(w, e, v, { sailAccel_mm_s2: accel });
-  if (isSail && !l1.unsupported) lowThrust.push(`| ${e.id} · ${v.id} | coracle, ${loaded ? 'loaded' : 'empty'} pod (${sailMass(loaded) / 1000} t) | ${f(accel)} | ${f(l1.dv_kms, 1)} | ${fd(v.time_d)} | ${fd(l1.time_d)} | ${pct(v.time_d, l1.time_d)} |`);
+  if (isSail && !l1.unsupported) lowThrust.push(`| ${e.id} · ${v.id} | coracle, ${loaded ? 'loaded' : 'empty'} hold (${sailMass(loaded) / 1000} t) | ${f(accel)} | ${f(l1.dv_kms, 1)} | ${fd(v.time_d)} | ${fd(l1.time_d)} | ${pct(v.time_d, l1.time_d)} |`);
   if (v.thrust === 'low' && !l1.unsupported) lowThrust.push(`| ${e.id} · ${v.id} | spiral (any drive) | — | ${f(l1.dv_kms, 1)} (stored ${f(v.dv_kms, 1)}, ${pct(v.dv_kms, l1.dv_kms)}) | ${fd(v.time_d)} | set by thrust and mass | |`);
   const name = `${e.id} · ${v.id}`;
   if (l1.unsupported) { unsupported.push(`- **${name}**: ${l1.unsupported}`); continue; }

@@ -63,3 +63,14 @@ describe('operation descriptions', () => {
     expect(validate(g).some(i => i.level === 'error' && i.message.includes('same name'))).toBe(true);
   });
 });
+
+describe('snapshot ids', () => {
+  it('two cars with one id, or a car coupled to a mover that isn\'t there, are errors', () => {
+    const g = starter();
+    g.snapshot.cars.push({ ...g.snapshot.cars[0] });
+    g.snapshot.cars.push({ id: 'car_x', type: 'ore_pod_40', at: { mover: 'nobody' }, contents: {} });
+    const msgs = validate(g).filter(i => i.level === 'error').map(i => i.message).join(' | ');
+    expect(msgs).toContain(`two cars with the id ${g.snapshot.cars[0].id}`);
+    expect(msgs).toContain('no mover nobody to be coupled to');
+  });
+});

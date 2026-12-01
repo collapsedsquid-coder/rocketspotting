@@ -521,3 +521,28 @@ describe('drive tags', () => {
     expect(validate(g).some(i => i.level === 'warning' && i.message.includes("unknown drive tag 'warp'"))).toBe(true);
   });
 });
+
+describe('the Coracle and the Prospector', () => {
+  const trip = (mover: string, cars: string[]): Voyage => voyage({
+    id: 'psyche_hop', movers: [mover],
+    setup: { phases: [{ type: 'stay', node: 'psyche_orbit', duration_d: 1, ops: cars.map((c, i) => couple(c, `c${i}`)) }] },
+    legs: [{ edge: 'psyche_orbit-leo', variant: 'sail', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }],
+  });
+
+  it('a Coracle takes no cars: its 40 t of bulk goes in a hold built into it', () => {
+    const g = starter();
+    const c = g.catalog.mover_classes.find(m => m.id === 'coracle')!;
+    expect(c.max_cars).toBe(0);
+    expect(c.hold).toEqual({ capacity_t: 40, holds: ['bulk'] });
+    expect(check(g, trip('coracle', ['ore_pod_40'])).hardwareProblems.join()).toContain('1 cars but the movers can take only 0');
+  });
+
+  it('a Prospector takes one car, a rig or an ore pod; for both, fly two', () => {
+    const g = starter();
+    expect(check(g, trip('prospector', ['prospecting_rig'])).hardwareProblems.join()).not.toContain('cars but');
+    expect(check(g, trip('prospector', ['prospecting_rig', 'ore_pod_40'])).hardwareProblems.join()).toContain('2 cars but the movers can take only 1');
+    const pair = { ...trip('prospector', ['prospecting_rig', 'ore_pod_40']), movers: ['prospector', 'prospector'] };
+    expect(check(g, pair).hardwareProblems.join()).not.toContain('cars but');
+    expect(g.snapshot.cars.find(c => c.type === 'prospecting_rig')!.at).toEqual({ mover: 'pro_01' });
+  });
+});

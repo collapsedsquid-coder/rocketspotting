@@ -24,8 +24,8 @@ full condition; a worn sail is proportionally slower. Sail rows cover the helioc
 |---|---|---|---|---|---|---|
 | leo-llo · spiral | spiral (any drive) | — | 8.3 (stored 8.0, +4%) | 120 | set by thrust and mass | |
 | llo-leo · spiral | spiral (any drive) | — | 8.3 (stored 8.0, +4%) | 120 | set by thrust and mass | |
-| leo-psyche_orbit · sail | coracle, empty pod (6 t) | 2.67 | 12.4 | 620 | 447 | -28% |
-| psyche_orbit-leo · sail | coracle, loaded pod (46 t) | 0.35 | 12.4 | 3,150 | 3,424 | +9% |
+| leo-psyche_orbit · sail | coracle, empty hold (5 t) | 3.20 | 12.4 | 620 | 372 | -40% |
+| psyche_orbit-leo · sail | coracle, loaded hold (45 t) | 0.36 | 12.4 | 3,150 | 3,350 | +6% |
 | jupiter_capture-callisto_l2 · spiral | spiral (any drive) | — | 4.7 (stored 4.7, +1%) | 90 | set by thrust and mass | |
 
 ## All modelled edges
@@ -64,9 +64,9 @@ full condition; a worn sail is proportionally slower. Sail rows cover the helioc
 | venus_orbit-iapetus_orbit · hohmann | 10.50 + 4.40 | 9.11 + 3.98 | -12% | 2,128 | 2,123 | 229 | 229 | heliocentric Hohmann, patched conics; arrival: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
 | iapetus_orbit-venus_orbit · hohmann | 4.20 + 9.40 | 3.98 + 9.11 | -4% | 2,128 | 2,123 | 229 | 229 | heliocentric Hohmann, patched conics; departure: burn at iapetus's distance, not at periapsis (no Oberth from saturn) |
 | leo-psyche_orbit · hohmann | 5.30 + 5.40 | 5.01 + 4.90 | -7% | 501 | 501 | 456 | 457 | heliocentric Hohmann, patched conics |
-| leo-psyche_orbit · sail | 0.00 + 0.00 | 12.35 |  | 620 | 447 | — | — | solar sail spiral (Edelbaum, circular to circular); all 12.4 km/s from sunlight, none from propellant; at 2.67 mm/s² at 1 AU; heliocentric part only: leaving and arriving at a planet are extra (a tug, or a slow spiral) |
+| leo-psyche_orbit · sail | 0.00 + 0.00 | 12.35 |  | 620 | 372 | — | — | solar sail spiral (Edelbaum, circular to circular); all 12.4 km/s from sunlight, none from propellant; at 3.20 mm/s² at 1 AU; heliocentric part only: leaving and arriving at a planet are extra (a tug, or a slow spiral) |
 | psyche_orbit-leo · hohmann | 4.90 + 5.60 | 4.90 + 5.01 | -6% | 501 | 501 | 456 | 457 | heliocentric Hohmann, patched conics |
-| psyche_orbit-leo · sail | 0.00 + 0.60 | 12.35 | +1959% | 3,150 | 3,424 | — | — | solar sail spiral (Edelbaum, circular to circular); all 12.4 km/s from sunlight, none from propellant; at 0.35 mm/s² at 1 AU; heliocentric part only: leaving and arriving at a planet are extra (a tug, or a slow spiral) |
+| psyche_orbit-leo · sail | 0.00 + 0.60 | 12.35 | +1959% | 3,150 | 3,350 | — | — | solar sail spiral (Edelbaum, circular to circular); all 12.4 km/s from sunlight, none from propellant; at 0.36 mm/s² at 1 AU; heliocentric part only: leaving and arriving at a planet are extra (a tug, or a slow spiral) |
 | europa_orbit-europa_surface · landing | 1.40 | 1.48 | +5% | 1 | — | — | — | Hohmann descent or ascent, ideal |
 | europa_surface-europa_orbit · ascent | 1.40 | 1.48 | +5% | 1 | — | — | — | Hohmann descent or ascent, ideal |
 | callisto_l2-europa_orbit · transfer | 4.10 | 2.26 + 2.15 | +7% | 6 | 5 | — | — | Hohmann in jupiter's system, patched conics |
@@ -85,10 +85,13 @@ full condition; a worn sail is proportionally slower. Sail rows cover the helioc
 - **luna_l2-leo · direct**: route between an L-point and its planet: three-body, kept as a stored edge
 - **luna_l2-llo · transfer**: route to or from an L-point: three-body, kept as a stored edge
 - **llo-luna_l2 · transfer**: route to or from an L-point: three-body, kept as a stored edge
+- **llo-earth_lunar_fall · fall**: to or from an orbit trains pass through: the Oberth calculator checks it
+- **luna_surface-earth_lunar_fall · driver**: to or from an orbit trains pass through: the Oberth calculator checks it
 - **saturn_aerostat-saturn_orbit · lift**: atmospheric node: not modelled
 - **saturn_orbit-saturn_aerostat · entry**: atmospheric node: not modelled
 - **leo-europa_orbit · fast**: faster than Hohmann (640 d against 997 d): needs a Lambert solver; the Hohmann floor is 6.29 + 5.40 km/s in 997 d
 - **europa_orbit-leo · fast**: faster than Hohmann (640 d against 997 d): needs a Lambert solver; the Hohmann floor is 5.40 + 6.29 km/s in 997 d
 - **leo-jupiter_low_orbit · pioneer_flyby**: faster than Hohmann (640 d against 997 d): needs a Lambert solver; the Hohmann floor is 6.29 + 0.00 km/s in 997 d
 - **leo-callisto_l2 · fast**: faster than Hohmann (640 d against 997 d): needs a Lambert solver; the Hohmann floor is 6.29 + 4.70 km/s in 997 d
+- **earth_lunar_fall-callisto_l2 · perigee**: to or from an orbit trains pass through: the Oberth calculator checks it
 - **callisto_l2-leo · fast**: faster than Hohmann (640 d against 997 d): needs a Lambert solver; the Hohmann floor is 4.70 + 6.29 km/s in 997 d

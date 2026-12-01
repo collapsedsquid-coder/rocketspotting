@@ -16,7 +16,7 @@
     {"id": "cor_004", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "cor_005", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "cor_006", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
-    {"id": "pro_01", "class": "prospector", "tanks": {"ion": 2}, "hold": {}, "at": {"node": "psyche_orbit"}},
+    {"id": "pro_01", "class": "prospector", "tanks": {"ion": 2}, "at": {"node": "psyche_orbit"}},
     {"id": "skf_01", "class": "skiff", "tanks": {"ntr": 30}, "hold": {}, "at": {"node": "leo"}}
   ],
   "cars": [
@@ -33,16 +33,12 @@
     {"id": "car_0011", "type": "mail_10", "at": {"node": "leo"}, "contents": {}},
     {"id": "car_0012", "type": "aeroshell", "at": {"node": "leo"}, "contents": {}},
     {"id": "car_0013", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
-    {"id": "car_0014", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
-    {"id": "car_0015", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
-    {"id": "car_0016", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
-    {"id": "car_0017", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
-    {"id": "car_0018", "type": "ore_pod_40", "at": {"node": "psyche_orbit"}, "contents": {}},
     {"id": "car_0019", "type": "tender_xe_20", "at": {"node": "leo"}, "contents": {"xenon": 20}},
     {"id": "car_0020", "type": "tender_mx_40", "at": {"node": "callisto_l2"}, "contents": {"methalox": 40}},
     {"id": "car_0021", "type": "bulk_100", "at": {"node": "leo"}, "contents": {"station_core": 60}},
     {"id": "car_0022", "type": "cryo_tank_40", "at": {"node": "leo"}, "contents": {}},
-    {"id": "car_0023", "type": "cryo_tank_40", "at": {"node": "leo"}, "contents": {}}
+    {"id": "car_0023", "type": "cryo_tank_40", "at": {"node": "leo"}, "contents": {}},
+    {"id": "car_0024", "type": "prospecting_rig", "at": {"mover": "pro_01"}, "contents": {}}
   ],
   "stocks": {
     "earth_surface": {"food": {"unlimited": true}, "electronics": {"unlimited": true}, "metals": {"unlimited": true}, "lh2": {"unlimited": true}, "xenon": {"unlimited": true}, "methalox": {"unlimited": true}, "hydrolox": {"unlimited": true}, "sail_film": {"unlimited": true}, "crew": {"unlimited": true}},

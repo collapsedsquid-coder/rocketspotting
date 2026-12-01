@@ -194,6 +194,7 @@ export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?
   const no = (why: string) => ({ ...out, unsupported: why });
   const A = where(w, e.from), B = where(w, e.to);
   const sail = e.kind === 'interplanetary' && v.window === null;
+  if (w.nodes.some(n => (n.id === e.from || n.id === e.to) && n.pass_through)) return no('to or from an orbit trains pass through: the Oberth calculator checks it');
 
   if (e.kind === 'interplanetary') {
     if (!A.body) return no((A as { why: string }).why);
