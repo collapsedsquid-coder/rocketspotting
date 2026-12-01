@@ -25,7 +25,7 @@ export const moonRun = (tenders: number, id = 'moon_run', notes?: string): Voyag
     setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
       ...Array.from({ length: tenders }, (_, i) => couple('tender_lh2_60', `lh2_${i + 1}`)),
       couple('bulk_100', bulk),
-      { op: 'refuel' },
+      { op: 'refuel', qty: 'fill' }, // the worked example fills to the brim, as the rulebook works it by hand
       { op: 'load', car: bulk, cargo: 'metals', qty: 100 },
     ] }] },
     legs: [
@@ -33,7 +33,7 @@ export const moonRun = (tenders: number, id = 'moon_run', notes?: string): Voyag
       { edge: 'llo-leo', variant: 'direct', phases: [
         { type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'unload', car: bulk, cargo: 'metals', qty: 'all' }] },
         { type: 'transfer' },
-        { type: 'stay', node: 'leo', duration_d: 2, ops: [{ op: 'refuel' }, { op: 'load', car: bulk, cargo: 'metals', qty: 100 }] },
+        { type: 'stay', node: 'leo', duration_d: 2, ops: [{ op: 'refuel', qty: 'fill' }, { op: 'load', car: bulk, cargo: 'metals', qty: 100 }] },
       ] },
     ],
   });
@@ -408,7 +408,7 @@ export const heronDrillerToEuropa = (): Voyage => voyage({
 export const iceHaulerGalea = (): Voyage => voyage({
   id: 'callisto_ice_hauler_galea',
   operation: 'Operation Laelaps',
-  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna can\'t carry 100 t on this run (callisto_ice_hauler is blocked), and flying direct it would be 85 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: no argon tender, no months-long ion spiral, 100 t of metals out and 100 t of water back, arriving with about 23 t of LH2 to spare. Galeas are scarce and dear, so this is the job to spend one on.',
+  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna can\'t carry 100 t on this run (callisto_ice_hauler is blocked), and flying direct it would be 85 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: no argon tender, no months-long ion spiral, 100 t of metals out and 100 t of water back. It takes only the hydrogen the crossing needs, plus 5%, and arrives with about 13 t of it to spare. Galeas are scarce and dear, so this is the job to spend one on.',
   repeatable: true,
   movers: ['galea'],
   setup: { phases: [
@@ -549,7 +549,7 @@ export const limaxRigToRyugu = (): Voyage => voyage({
 
 export const demoVoyages = (): Voyage[] => [
   moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),
-  moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
+  moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. Like the worked example, it fills to the brim ("qty": "fill"); a refuel with no qty would take only what the round trip needs and come home with about 8 t. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
   deuteriumRun('venus'),
   deuteriumRun('earth'),
   jupiterProbe('orbit'),

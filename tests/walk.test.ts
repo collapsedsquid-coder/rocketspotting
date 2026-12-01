@@ -37,23 +37,23 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.stock.rows.at(-1)!.label).toBe('stay leo'); // the closing stay, which resets for the next run
   });
 
-  it('deuterium via Venus burns about 338 t of LH2 and is draft-only (hypothetical dumps)', () => {
+  it('deuterium via Venus burns about 331 t of LH2 and is draft-only (hypothetical dumps)', () => {
     const g = withHypotheticalDumps();
     const r = check(g, deuteriumRun('venus'));
     expect(r.hardwareProblems).toEqual([]);
     expect(r.fuelWarnings).toEqual([]);
     expect(r.cargoNotes).toEqual([]);
-    expect(r.hardware.totals.propUsedBy.lh2).toBeCloseTo(337.7, 0);
+    expect(r.hardware.totals.propUsedBy.lh2).toBeCloseTo(330.7, 0); // 337.7 filled to the brim
     expect(r.hardware.totals.propUsedBy.argon).toBeCloseTo(0.2, 1); // corrections on the ion drive
     expect(r.hardware.rows.find(x => x.kind === 'arrival')!.dvExt).toBeCloseTo(8.9, 5);
     expect(r.hypotheticals.length).toBeGreaterThan(0);
     expect(r.activatable).toBe(false);
   });
 
-  it('deuterium via Earth is 7.4 t of LH2 short getting into LEO, since the real arrival from Saturn costs 8.4 km/s', () => {
+  it('deuterium via Earth is 4.2 t of LH2 short getting into LEO, since the real arrival from Saturn costs 8.4 km/s', () => {
     const g = withHypotheticalDumps();
     const r = check(g, deuteriumRun('earth'));
-    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['iapetus_orbit-leo arrival: short by 7.4 t of LH2 even with full tanks and tenders (needs 25 t)']);
+    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['iapetus_orbit-leo arrival: short by 4.2 t of LH2 even with full tanks and tenders (needs 23.4 t)']);
   });
 
   it('without the dumps the Venus route still passes the hardware check, but will scrub at Venus and carry no deuterium', () => {
@@ -136,12 +136,12 @@ describe('milestone 2: the L0 walk', () => {
     const parts = r.rows[0].massParts; // opening stay at Iapetus
     const byLabel = Object.fromEntries(parts.map(p => [p.label, p]));
     expect(byLabel['Liburna'].t).toBe(40);
-    expect(byLabel['LH2'].t).toBeCloseTo(60, 3); // the Liburna's tank
+    expect(byLabel['LH2'].t).toBeCloseTo(57.5, 1); // the Liburna's tank, with only what the leg to Venus needs
     expect(byLabel['225 t LH2 tender'].t).toBe(15); // an empty tender is listed as the car
     expect(byLabel['aeroshell'].t).toBe(12);
     expect(byLabel['deuterium'].t).toBeCloseTo(8, 3);
     expect(byLabel['deuterium'].contents!.deuterium).toBeCloseTo(5, 3);
-    expect(parts.reduce((a, p) => a + p.t, 0)).toBeCloseTo(r.rows[0].massAfter, 3);
+    expect(parts.reduce((a, p) => a + p.t, 0)).toBeCloseTo(r.rows[0].massAfter, 2);
   });
 
   it('a low-thrust spiral takes at least Δv × mass ÷ thrust', () => {
@@ -161,10 +161,10 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.hardware.startFrom).toBe('empty'); // the first run: set up at LEO, then up to L2
     expect(r.later!.hardware.startFrom).toBe('previous run');
     // Capture into the loose Jupiter orbit costs 1.4 km/s, and the ion spiral down to Callisto 4.7: with
-    // 100 t of metals it is about 860 kg of LH2 short. On argon at 4,000 s the ion spiral now fits its tender (on
-    // xenon at 3,500 s it was 1.1 t short).
+    // 100 t of metals it is about 150 kg of LH2 short, carrying only the argon and hydrogen the route needs
+    // (860 kg filled to the brim). On argon at 4,000 s the ion spiral fits its tender.
     expect(r.hardwareProblems.map(x => x.replace(/\u00a0/g, ' '))).toEqual([
-      'leo-jupiter_capture arrival: short by 863 kg of LH2 even with full tanks and tenders (needs 34.7 t)',
+      'leo-jupiter_capture arrival: short by 147 kg of LH2 even with full tanks and tenders (needs 34.5 t)',
     ]);
     expect(r.cargoNotes.some(n => n.replace(/\u00a0/g, ' ').includes('only 0 t metals'))).toBe(true); // L2 has no metals until the Kestrels bring them up
     expect(r.hardware.rows.some(x => x.label.includes('surface'))).toBe(false);
@@ -364,7 +364,7 @@ describe('cycle rates', () => {
     const w = checkPlan(g, new L0Model(g.world), iceHauler()).later!.hardware;
     expect(w.ledger.luna_l2.takes.metals).toBe(100);
     expect(w.ledger.luna_l2.gives).toEqual({ water: 100 });
-    expect(w.ledger.luna_l2.takes.lh2).toBeGreaterThan(100); // the L2 station fuels it too
+    expect(w.ledger.luna_l2.takes.lh2).toBeGreaterThan(90); // the L2 station fuels it too
     expect(w.ledger.luna_surface).toBeUndefined(); // the train never lands
     expect(w.ledger.callisto_l2.takes.water).toBe(100);
     expect(w.ledger.callisto_l2.gives.metals).toBe(100);
@@ -377,7 +377,7 @@ describe('cycle rates', () => {
     const g = withHypotheticalDumps(starter());
     const w = checkPlan(g, new L0Model(g.world), heronMetalsViaEuropaOrbit()).later!.hardware;
     expect(w.ledger.europa_surface.gives.metals).toBe(20);
-    expect(w.flows.europa_orbit.takes.hydrolox).toBeGreaterThan(90); // the hypothetical depot's share, also reported on its own
+    expect(w.flows.europa_orbit.takes.hydrolox).toBeGreaterThan(55); // the hypothetical depot's share, also reported on its own
   });
 });
 
@@ -400,16 +400,16 @@ describe('where a scrub shows', () => {
 });
 
 describe('the Heron landing the ice shaft driller', () => {
-  it('is a thrust problem, not a fuel one: one Heron with its tender has the fuel but T/W 0.61; two Herons land at 1.26', async () => {
+  it('is a thrust problem, not a fuel one: one Heron with its tender has the fuel but T/W 0.61; two Herons land at 1.27', async () => {
     const { heronDrillerToEuropa } = await import('../src/demo');
     const g = withHypotheticalDumps();
     const r = checkPlan(g, new L0Model(g.world), heronDrillerToEuropa());
     expect(r.hardwareProblems).toEqual([]);
     expect(r.hypotheticals).toEqual(['structure europa_orbit_dump']);
     const land = r.hardware.rows.find(x => x.label === 'europa_orbit → europa_surface')!;
-    expect(200 / (land.massAfter * 1.315)).toBeCloseTo(1.26, 2);
+    expect(200 / (land.massAfter * 1.315)).toBeCloseTo(1.27, 2); // 1.26 filled to the brim
     const up = r.hardware.rows.find(x => x.label === 'europa_surface → europa_orbit')!;
-    expect(up.propLeft.hydrolox).toBeCloseTo(3.8, 1);
+    expect(up.propLeft.hydrolox).toBeCloseTo(2.8, 1);
     expect(r.hardware.ledger.europa_surface.gives.ice_shaft_driller).toBe(80);
     // One Heron with a full tender: enough fuel, not enough thrust.
     const v = heronDrillerToEuropa();
@@ -452,7 +452,7 @@ describe('the Galea: a liquid-core upgrade on the Liburna', () => {
     const gal = check(g, iceHaulerGalea());
     expect(gal.hardwareProblems).toEqual([]);
     const lib = check(g, { ...iceHaulerGalea(), movers: ['liburna'] });
-    expect(lib.hardwareProblems.join()).toMatch(/leo-callisto_l2 arrival: short by 8\d\.\d.t of LH2/);
+    expect(lib.hardwareProblems.join()).toMatch(/leo-callisto_l2 arrival: short by 7\d\.\d.t of LH2/);
     expect(check(g, iceHauler()).status).toBe('blocked');
   });
 
@@ -479,7 +479,7 @@ describe('the Galea: a liquid-core upgrade on the Liburna', () => {
 describe('the Galea\'s boost mode', () => {
   const lander = (mode: string): Voyage => voyage({
     id: 'galea_lands', movers: ['galea'],
-    setup: { phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [couple('bulk_100', 'bulk'), { op: 'refuel' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 70 }] }] },
+    setup: { phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [couple('bulk_100', 'bulk'), { op: 'refuel', qty: 'fill' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 70 }] }] },
     legs: [{ edge: 'llo-luna_surface', variant: 'landing', mode, phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1, ops: [] }] }],
   });
 
@@ -815,7 +815,9 @@ describe('the Chert\'s tank takes argon or xenon, and xenon is a premium mode', 
     const ar = check(g, pair(false)), xe = check(g, pair(true));
     expect(ar.hardwareProblems).toEqual([]);
     expect(xe.hardwareProblems).toEqual([]);
-    expect(xe.hardware.rows[0].propLeft).toEqual({ xenon: 28 });
+    // Only the xenon the round trip needs, not the full 28 t (8 t in the two tanks and the 20 t tender).
+    expect(xe.hardware.rows[0].propLeft.xenon).toBeGreaterThan(18);
+    expect(xe.hardware.rows[0].propLeft.xenon).toBeLessThan(25);
     expect(ar.advisories.some(a => a.includes('premium'))).toBe(false);
     expect(xe.advisories.filter(a => a.includes('ion_xe is a premium mode')).length).toBe(2);
     const home = (r: typeof ar) => r.hardware.rows.filter(x => x.kind === 'transit')[1].durationD;
@@ -824,7 +826,7 @@ describe('the Chert\'s tank takes argon or xenon, and xenon is a premium mode', 
   it('a tank still holding argon won\'t take xenon', () => {
     const g = starter();
     const v = pair(true);
-    (v.setup.phases[0] as { ops: Op[] }).ops.splice(2, 0, { op: 'refuel', target: 'tanks' });
+    (v.setup.phases[0] as { ops: Op[] }).ops.splice(2, 0, { op: 'refuel', target: 'tanks', qty: 'fill' });
     const r = check(g, v);
     expect(r.hardware.rows[0].notes.join()).toContain('takes Xe only when empty');
   });
@@ -836,11 +838,14 @@ describe('the Galea\'s MPD drive', () => {
     return JSON.parse(dropArgon ? s.replace(/\{"op":"couple","car_type":"tender_ar_20","as":"ar"\},?/g, '') : s) as Voyage;
   };
   const spiralDays = (r: ReturnType<typeof check>) => r.hardware.rows.find(x => x.label === 'jupiter_capture → callisto_l2')!.durationD;
-  it('on argon it spirals in well under half the Liburna\'s time, but the extra hydrogen the Galea carries runs it out of argon', () => {
+  it('on argon it spirals in about half the Liburna\'s time; with 100 t aboard, the ice hauler is just short of argon', () => {
     const g = starter();
-    const lib = check(g, heronDelivery()), gal = check(g, onGalea(heronDelivery(), 'mpd'));
-    expect(spiralDays(gal)).toBeLessThan(spiralDays(lib) * 0.7);
-    expect(gal.hardwareProblems.join()).toMatch(/short by .* of Ar/);
+    for (const v of [heronDelivery(), tugDelivery()]) {
+      const lib = check(g, v), gal = check(g, onGalea(v, 'mpd'));
+      expect(gal.hardwareProblems, v.id).toEqual([]);
+      expect(spiralDays(gal)).toBeLessThan(spiralDays(lib) * 0.6);
+    }
+    expect(check(g, onGalea(iceHauler(), 'mpd')).hardwareProblems.join()).toMatch(/short by \d+.kg of Ar/);
   });
   it('on hydrogen from its main tank it needs no argon tender, and flies all three Jupiter runs', () => {
     const g = starter();

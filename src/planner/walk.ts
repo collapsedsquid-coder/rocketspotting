@@ -69,6 +69,8 @@ export interface TrainState { day: number; mass: number; massParts: MassPart[]; 
 
 export interface WalkResult {
   voyage: Id;
+  // Propellant burned after each refuel that takes only what is needed (-1: the legs' head, for a closing refuel).
+  refuelUse?: Record<number, Record<Id, number>>;
   mode: WalkMode;
   initial: TrainState; // before the opening stay
   /** Where the initial state comes from: the draft's assumption, nothing (empty), or the previous run of a loop. */
@@ -357,8 +359,55 @@ export function laterRuns(game: Game, model: PhysicsModel, voyage: Voyage, mode:
   return r;
 }
 
+/** Propellant a train needs after each refuel, until the next one: by refuel (in walk order), then propellant. */
+type RefuelCaps = Record<number, Record<Id, number>>;
+const REFUEL_MARGIN = 1.05; // take 5% more than the route burns
+
+/**
+ * A refuel with no qty takes only what the route needs, not a full load: carrying propellant you
+ * won't burn costs propellant to push. What's needed depends on the mass, which depends on what's
+ * taken, so walk the voyage a few times: first full, then each time with what the last walk burned
+ * after each refuel. If taking less leaves a burn short that a full load flew, take a full load.
+ */
 function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode, run: Run, start?: Contents): WalkResult {
+  const full = walkInner(game, model, voyage, mode, run, start);
+  const worse = (x: WalkResult) => x.problems.filter(p => p.kind === 'hardware' || p.kind === 'fuel').length;
+  if (!full.refuelUse) return full;
+  const capsFrom = (r: WalkResult): RefuelCaps => Object.fromEntries(Object.entries(r.refuelUse!).map(([i, u]) => [i, Object.fromEntries(Object.entries(u).map(([k, q]) => [k, q * REFUEL_MARGIN]))]));
+  let caps = capsFrom(full);
+  let r = full;
+  for (let i = 0; i < 6; i++) {
+    r = walkInner(game, model, voyage, mode, run, start, caps);
+    const next = capsFrom(r);
+    const moved = Object.keys({ ...caps, ...next }).some(i => Object.keys({ ...caps[+i], ...next[+i] }).some(k => Math.abs((caps[+i]?.[k] ?? 0) - (next[+i]?.[k] ?? 0)) > 0.01));
+    caps = next;
+    if (!moved) break;
+  }
+  // Taking less can fix a shortfall (less to push) or make one; keep whichever is better, and when
+  // both come up short, take everything there is.
+  const w = worse(r), wf = worse(full);
+  if (w !== wf) return w < wf ? r : full;
+  if (wf === 0) return r;
+  // Both short in as many places: show the smaller shortfall.
+  const shortT = (x: WalkResult) => x.problems.reduce((a, p) => { const m = p.message.match(/short by ([\d.,]+)\s?(kg|t)/); return a + (m ? Number(m[1].replace(/,/g, '')) / (m[2] === 'kg' ? 1000 : 1) : 0); }, 0);
+  return shortT(r) < shortT(full) ? r : full;
+}
+
+function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMode, run: Run, start?: Contents, caps?: RefuelCaps): WalkResult {
   const walkMode = mode;
+  // Propellant burned after each refuel that takes only what is needed, until the next refuel.
+  const refuelUse: Record<number, Record<Id, number>> = {};
+  let refuelNo = -1; // the last needs-only refuel done (-1: none yet)
+  let refuels = 0;
+  let legsHead: Record<Id, number> | null = null; // burned from the first leg to the first refuel after it
+  let closingRefuel: number | null = null;
+  let legsHeadSeen: Record<Id, number> | null = null;
+  let inClosing = false;
+  const addUse = (prop: Id, q: number) => {
+    if (q <= 0) return;
+    if (refuelNo >= 0) { refuelUse[refuelNo] ??= {}; refuelUse[refuelNo][prop] = (refuelUse[refuelNo][prop] ?? 0) + q; }
+    if (legsHead) legsHead[prop] = (legsHead[prop] ?? 0) + q;
+  };
   const { catalog, world } = game;
   const problems: Problem[] = [];
   const hyps = new Set<string>();
@@ -452,6 +501,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   const push = (kind: RowKind, label: string, durationD: number, dvOwn: number, dvExt: number, used: { used: number; prop?: Id } | number, notes: string[], waitD?: number, scrub?: boolean) => {
     const propUsed = typeof used === 'number' ? used : used.used;
     const propUsedBy: Record<Id, number> = typeof used !== 'number' && used.prop && used.used > 0 ? { [used.prop]: r3(used.used) } : {};
+    if (typeof used !== 'number' && used.prop) addUse(used.prop, used.used);
     const left = stack.propLeft();
     for (const k of Object.keys(left)) left[k] = r3(left[k]);
     if (pendingShort) { notes = [pendingShort, ...notes]; }
@@ -577,6 +627,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         const q = Math.min(need, c.contents[mode.propellant] ?? 0);
         c.contents[mode.propellant] = (c.contents[mode.propellant] ?? 0) - q;
         hop.tanks[mode.propellant] = (hop.tanks[mode.propellant] ?? 0) + q;
+        addUse(mode.propellant, q);
         need -= q;
       }
       const load = Math.min(perTrip, left);
@@ -707,15 +758,34 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         let budget = typeof o.qty === 'number' ? o.qty : Infinity;
         let total = 0;
         let wanted = 0;
+        // With no qty, a refuel takes only what the route needs until the next refuel (see walkOnce);
+        // "fill" takes a full load.
+        const needsOnly = o.qty === undefined;
+        const me = needsOnly ? refuels++ : -1;
+        if (needsOnly) {
+          // The legs' head ends at their first refuel (or at the closing stay).
+          if (legsHead) { legsHeadSeen = { ...legsHead }; legsHead = null; }
+          refuelNo = me;
+          if (inClosing) closingRefuel = me;
+        }
+        const aboard = stack.propLeft();
+        const perProp: Record<Id, number> = {};
+        if (needsOnly && caps) {
+          // A repeatable voyage's closing stay is the next run's prep: it takes what the next run
+          // burns before its first refuel (the head of the legs, kept under -1).
+          const cap = (inClosing ? caps[-1] : caps[me]) ?? {};
+          for (const k of stack.usable()) perProp[k] = Math.max(0, (cap[k] ?? 0) - (aboard[k] ?? 0));
+        }
         const fill = (prop: Id, room: number, apply: (q: number) => void) => {
           if (o.cargo && prop !== o.cargo) return; // a refuel naming a propellant fills only that one
-          const want = Math.min(room, budget);
+          const want = Math.min(room, budget, needsOnly && caps ? perProp[prop] ?? 0 : Infinity);
           wanted += want;
           const q = Math.min(want, have(prop));
           if (q <= 0) return;
           apply(q);
           take(prop, q);
           budget -= q;
+          if (needsOnly && caps) perProp[prop] = (perProp[prop] ?? 0) - q;
           total += q;
         };
         if (target !== 'tenders') for (const t of stack.tanks) {
@@ -963,6 +1033,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     inPrep = false;
   }
 
+  legsHead = {};
   voyage.legs.forEach((leg, li) => {
     const edge = world.edges.find(e => e.id === leg.edge);
     if (!edge) { hw(`leg ${li + 1}: unknown edge ${leg.edge}`); return; }
@@ -974,7 +1045,10 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
           home = snapshot();
           if (run === 'later') { push('stay', `back to ${ph.node}`, 0, 0, 0, 0, []); rows[rows.length - 1].marker = true; continue; }
         }
+        inClosing = li === lastLeg && ph === closer && !!voyage.repeatable;
+        if (inClosing && legsHead) { legsHeadSeen = { ...legsHead }; legsHead = null; }
         runStay(ph, `stay ${ph.node}`);
+        inClosing = false;
         if (li === lastLeg && ph === closer) rows[rows.length - 1].closing = true;
         continue;
       }
@@ -1007,7 +1081,17 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   const end = home ?? snapshot();
   const startFrom: StartFrom = run === 'later' ? 'previous run' : assumed.tanks ? 'assumed' : 'empty';
   const flows: Flows = Object.fromEntries(Object.entries(ledger).filter(([n]) => unlimitedAt(world, n)));
-  return { voyage: voyage.id, mode, initial, rows, problems, advisories, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents };
+  // The closing refuel's need is the next run's head: what is burned from the first leg to the first refuel.
+  // A repeatable voyage carries on into its next run: what that run burns before its first refuel
+  // (the head of the legs) is the closing refuel's need, or, if the closing stay doesn't refuel,
+  // part of the last refuel's.
+  const head = legsHeadSeen ?? legsHead;
+  if (voyage.repeatable && head) {
+    const closerRefuels = !!closer?.ops?.some(o => o.op === 'refuel' && o.qty === undefined);
+    if (closingRefuel !== null) refuelUse[-1] = head;
+    else if (!closerRefuels && refuelNo >= 0) for (const [k, q] of Object.entries(head)) { refuelUse[refuelNo] ??= {}; refuelUse[refuelNo][k] = (refuelUse[refuelNo][k] ?? 0) + q; }
+  }
+  return { voyage: voyage.id, mode, initial, rows, problems, advisories, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents, ...(refuels > 0 ? { refuelUse } : {}) };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */

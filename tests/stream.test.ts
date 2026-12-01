@@ -111,7 +111,7 @@ describe('Operation Rebis: solar power satellites by mass driver', () => {
     const up = r.hardware.rows.find(x => x.label === 'luna_throw_apex → luna_l2')!;
     expect(up.massParts.some(p => p.label === 'SPS')).toBe(true);
     const used = r.hardware.rows.reduce((a, x) => a + (x.propUsedBy.methalox ?? 0), 0);
-    expect(used).toBeGreaterThan(15); expect(used).toBeLessThan(30);
+    expect(used).toBeGreaterThan(9); expect(used).toBeLessThan(12); // taking only what the hop needs, about 10 t
   });
   it('the Pelican takes three at a time to Rebis Station One in GEO on its own argon', async () => {
     const { d, g } = await rebis();
