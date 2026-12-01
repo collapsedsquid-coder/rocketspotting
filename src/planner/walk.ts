@@ -175,7 +175,7 @@ class Stack {
       need -= take;
     }
     for (const t of this.tanks) {
-      if (t.mode !== modeId) continue;
+      if (!this.sharesTank(t, modeId)) continue;
       const take = Math.min(need, t.amount);
       t.amount -= take;
       need -= take;
@@ -191,8 +191,13 @@ class Stack {
     if (!mode?.propellant) return 0;
     let t = 0;
     for (const c of this.cars) if (feeds(c) && c.type.holds?.[0] === mode.propellant) t += c.contents[mode.propellant] ?? 0;
-    for (const tk of this.tanks) if (tk.mode === modeId) t += tk.amount;
+    for (const tk of this.tanks) if (this.sharesTank(tk, modeId)) t += tk.amount;
     return t;
+  }
+  /** A mover's tank feeds every mode of that mover that burns its propellant (a Galea's two nuclear modes share one). */
+  private sharesTank(t: Tank, modeId: Id): boolean {
+    const md = this.movers[t.mover]?.modes.find(m => m.id === modeId);
+    return !!md && md.propellant === t.propellant;
   }
   /**
    * What it takes to carry each thing: movers dry, then for each propellant or cargo the

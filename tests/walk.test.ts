@@ -475,3 +475,22 @@ describe('the Galea: a liquid-core upgrade on the Liburna', () => {
     expect(leo.notes.join()).toMatch(/refuel 10.t/);
   });
 });
+
+describe('the Galea\'s boost mode', () => {
+  const lander = (mode: string): Voyage => voyage({
+    id: 'galea_lands', movers: ['galea'],
+    setup: { phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [couple('bulk_100', 'bulk'), { op: 'refuel' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 70 }] }] },
+    legs: [{ edge: 'llo-luna_surface', variant: 'landing', mode, phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1, ops: [] }] }],
+  });
+
+  it('lands a load on Luna that cruise mode can\'t: more thrust, from the same tank, for more propellant', () => {
+    const g = starter();
+    const cruise = check(g, lander('lcntr')), boost = check(g, lander('lcntr_boost'));
+    expect(cruise.hardwareProblems.join()).toContain("can't land on Luna");
+    expect(boost.hardwareProblems).toEqual([]);
+    const burn = (r: typeof boost) => r.hardware.rows.find(x => x.kind === 'local')!.propUsed;
+    expect(burn(boost)).toBeGreaterThan(burn(cruise) * 1.4);
+    // Both draw on the one 60 t tank: boost has no tank of its own.
+    expect(boost.hardware.rows.find(x => x.kind === 'local')!.propLeft.lh2).toBeCloseTo(60 - burn(boost), 2);
+  });
+});
