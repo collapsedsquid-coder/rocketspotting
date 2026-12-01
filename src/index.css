@@ -89,6 +89,8 @@ table.breakdown td.muted, table.breakdown .muted { color: var(--muted); }
 .help-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
 .help .tabs { display: flex; gap: 6px; }
 .help .tabs button.sel { border-color: var(--accent); background: var(--accent-bg); }
+.help .subtabs { margin: 10px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.help .subtabs button { font-size: 13px; padding: 3px 10px; }
 .help-body { overflow: auto; padding: 8px 18px 18px; }
 .glossary div { margin: 10px 0; }
 .glossary dt { font-weight: 600; }

@@ -133,6 +133,7 @@ function CarEntry({ c, catalog }: { c: CarType; catalog: Catalog }) {
 export function HelpMenu({ catalog, world }: { catalog: Catalog; world?: World }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'glossary' | 'encyclopedia'>('glossary');
+  const [section, setSection] = useState<'stock' | 'facilities'>('stock');
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
@@ -152,8 +153,11 @@ export function HelpMenu({ catalog, world }: { catalog: Catalog; world?: World }
         </div>
         <div className="help-body">
           {tab === 'glossary' && <dl className="glossary">{GLOSSARY.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>}
-          {tab === 'encyclopedia' && <>
-            <h3>Propelled stock</h3>
+          {tab === 'encyclopedia' && <div className="tabs subtabs">
+            <button className={section === 'stock' ? 'sel' : ''} onClick={() => setSection('stock')}>Propelled stock</button>
+            <button className={section === 'facilities' ? 'sel' : ''} onClick={() => setSection('facilities')}>Facilities</button>
+          </div>}
+          {tab === 'encyclopedia' && section === 'stock' && <>
             <p className="muted">Every mover and car in the loaded catalog. Loading a mod changes this list.</p>
             <h4 className="section">Movers</h4>
             {[...Object.keys(MOVER_CATEGORIES), ''].map(cat => {
@@ -165,7 +169,8 @@ export function HelpMenu({ catalog, world }: { catalog: Catalog; world?: World }
             })}
             <h4 className="section">Cars</h4>
             <table className="cars"><tbody>{catalog.car_types.map(c => <CarEntry key={c.id} c={c} catalog={catalog} />)}</tbody></table>
-            <h3>Facilities</h3>
+          </>}
+          {tab === 'encyclopedia' && section === 'facilities' && <>
             <p className="muted">Every kind of structure in the loaded catalog: what it does, and where the world has one.</p>
             {[...Object.keys(FACILITY_KINDS), ''].map(kind => {
               const fs = catalog.facility_types.filter(f => (f.kind in FACILITY_KINDS ? f.kind : '') === kind);
