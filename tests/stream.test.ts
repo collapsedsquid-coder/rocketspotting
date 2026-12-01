@@ -37,10 +37,10 @@ describe('the Luna mass driver throwing metals to L2', () => {
     expect(checkStream(weak, lunaDriverMetalsToL2()).hardwareProblems.join()).toContain('luna_driver_1 gives 1.9 km/s in metals mode, but the launch needs 2.4');
   });
 
-  it("a voyage can't fly the driver variant", () => {
+  it("a voyage can't fly the driver variant without naming the assist that throws it", () => {
     const g = starter();
     const v = voyage({ id: 'x', movers: ['kestrel'], setup: { phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1 }] }, legs: [{ edge: 'luna_surface-luna_l2', variant: 'driver', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1 }] }] });
-    expect(checkPlan(g, new L0Model(g.world), v).hardwareProblems.join()).toContain('the driver variant is for engineless pods');
+    expect(checkPlan(g, new L0Model(g.world), v).hardwareProblems.join()).toContain('the driver variant is thrown by an assist: a voyage flies it only if the leg names a launch_assist');
   });
 });
 

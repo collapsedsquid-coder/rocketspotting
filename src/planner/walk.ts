@@ -287,7 +287,7 @@ class Stack {
     for (const key of Object.keys(c) as MassCat[]) c[key] = r3(c[key]);
     return c;
   }
-  hasAeroshell() { return this.cars.some(c => c.type.kind === 'aeroshell') }
+  hasAeroshell() { return this.cars.some(c => c.type.kind === 'aeroshell') || this.movers.some(m => m.aeroshell) }
 }
 
 type StockMap = Record<Id, Record<Id, number>>; // Infinity = unlimited
@@ -885,11 +885,55 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     return { mode: m, dv: m ? dv1 / acc(m) : 0, fallback: true, chosen: false };
   };
 
+  /** A leg thrown by an assist, the whole train at once (an Arion off a mass driver): no burn of its own. */
+  const thrown = (edge: World['edges'][number], v: World['edges'][number]['variants'][number], leg: { variant: Id; launch_assist?: Id; launch_mode?: Id }, legNo: number) => {
+    const label = `leg ${legNo} (${edge.id})`;
+    const need = v.departure_kms ?? v.dv_kms ?? 0;
+    const st = world.structures.find(x => x.id === leg.launch_assist);
+    const f = st && catalog.facility_types.find(x => x.id === st.type);
+    let how = '';
+    if (!st) hw(`${label}: no assist ${leg.launch_assist} to throw the train`);
+    else {
+      if (st.node !== edge.from) hw(`${label}: ${st.id} is at ${st.node}, not ${edge.from}, so it can't throw the train`);
+      if (st.hypothetical) hyps.add(`structure ${st.id} (throws ${voyage.id})`);
+      else if (game.snapshot.structures?.[st.id]?.active === false) hw(`${label}: ${st.id} isn't active`);
+      if (f?.kind !== 'assist') hw(`${label}: ${st.id} (${st.type}) isn't an assist`);
+      else {
+        if (v.heading && st.heading !== v.heading) hw(`${label}: ${st.id} ${st.heading ? `points ${st.heading}` : 'has no heading'}, but this route needs a ${v.heading} throw`);
+        let dv = f.dv_kms ?? 0;
+        if (f.modes?.length || leg.launch_mode) {
+          const m = leg.launch_mode ? f.modes?.find(x => x.id === leg.launch_mode) : f.modes![0];
+          if (!m) hw(`${label}: ${st.id} has no ${leg.launch_mode} mode`);
+          else {
+            dv = m.dv_kms; how = ` in ${m.id} mode`;
+            const aboard = new Set([...stack.cars, ...stack.holds].flatMap(c => Object.keys(c.contents)));
+            for (const id of aboard) {
+              const ct = catalog.cargo_types.find(c => c.id === id);
+              if (ct?.max_g !== undefined && m.g !== undefined && m.g > ct.max_g + 1e-9) hw(`${label}: ${st.id}'s ${m.id} mode throws at ${r1(m.g)} g, more than ${ct.abbr ?? ct.id} can take (${r1(ct.max_g)} g)`);
+            }
+          }
+        }
+        if (dv < need - 1e-9) hw(`${label}: ${st.id} gives ${r1(dv)} km/s${how}, but the throw needs ${need.toFixed(2)}`);
+        if (f.max_t !== undefined && stack.mass() > f.max_t + 1e-9) hw(`${label}: the train is ${r1(stack.mass())} t, over ${st.id}'s ${f.max_t} t limit`);
+      }
+    }
+    const cost: TransferCost = model.transfer(edge.id, leg.variant, day);
+    push('local', `${edge.from} → ${edge.to}`, cost.tripDays, 0, need, 0, [`thrown by ${leg.launch_assist}${how}`]);
+    rows[rows.length - 1].variant = leg.variant;
+    day += cost.tripDays;
+    const arrival = v.arrival_kms ?? 0;
+    if (arrival > 1e-9) hw(`${label}: nothing catches a thrown train at ${edge.to}: its ${r1(arrival)} km/s arrival needs a catcher, and thrown trains can't use one yet`);
+  };
+
   /** Flies one edge: waits for its window, then the burns. legNo 0 is the setup. */
-  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day }, legNo: number, waitWhy = 'for the window') => {
+  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day; launch_assist?: Id; launch_mode?: Id }, legNo: number, waitWhy = 'for the window') => {
       const modeId = leg.mode ?? primary!;
       const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
-      if (edge.variants.find(x => x.id === leg.variant)?.engineless) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant is for engineless pods thrown by an assist (a stream), not a voyage`);
+      const variant = edge.variants.find(x => x.id === leg.variant);
+      if (variant?.engineless) {
+        if (leg.launch_assist) { thrown(edge, variant, leg, legNo); scrubAt = edge.to; return; }
+        hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant is thrown by an assist: a voyage flies it only if the leg names a launch_assist to throw the train`);
+      }
       const cost: TransferCost = model.transfer(edge.id, leg.variant, Math.max(day, leg.depart_d ?? day));
       const wait = cost.departDay - day;
       day = cost.departDay;
@@ -910,8 +954,17 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       if (cost.lineup) offNote.push(cost.lineup.offDays > 1e-9 ? `${r1(cost.lineup.offDays)} d past the Moon's lineup` : 'on the Moon\'s lineup');
       if (cost.kind === 'local') {
         const before = stack.mass();
+        // Entry: the air takes off entry_kms if the train has a shell, and a parachute lands it.
+        const entry = variant?.entry_kms ?? 0;
+        let entryExt = 0;
+        if (entry > 0) {
+          const body = world.bodies.find(x => x.id === world.nodes.find(n => n.id === edge.to)?.body);
+          if (!body?.atmosphere) hw(`leg ${legNo} (${edge.id}): an entry needs an atmosphere, and ${body?.name ?? edge.to} has none`);
+          if (stack.hasAeroshell()) entryExt = entry;
+          else hw(`leg ${legNo} (${edge.id}): entering at ${r1(entry)} km/s needs an aeroshell, a car or one built into a mover`);
+        }
         const b = doBurn(`${edge.id} burn`, legNo, edge.id, cost.departureKms, modeId);
-        if (mode === 'hardware') {
+        if (mode === 'hardware' && entry <= 0) {
           const thrust = modeObj?.thrust_kn ? modeObj.thrust_kn * movers.filter(m => m.modes.some(md => md.id === modeId)).length : undefined;
           const t = twrShort(edge.to, stack.mass(), thrust, 'land') ?? twrShort(edge.from, before, thrust, 'lift off');
           if (t) { hw(`${edge.id} burn: ${t.msg}`); cantFly(`can't fly: T/W ${t.twr.toFixed(2)} on the ground, needs ${minTwr}`); }
@@ -925,8 +978,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const byThrust = Math.ceil((cost.departureKms * 1000 * avgKg) / thrustN / 86400);
           if (byThrust > trip) { notes.push(`spiral time set by thrust: ${byThrust.toLocaleString('en-US')} d`); trip = byThrust; }
         }
+        if (entryExt) notes.push(`atmospheric entry at ${r1(entryExt)} km/s, landing under a parachute${cost.departureKms ? `; ${Math.round(cost.departureKms * 1000)} m/s of corrections and steering` : ''}`);
         if (b.scrub) notes.push('cannot complete: insufficient propellant');
-        push('local', `${edge.from} → ${edge.to}`, trip, cost.departureKms, 0, b, notes, wait || undefined, b.scrub);
+        push('local', `${edge.from} → ${edge.to}`, trip, cost.departureKms, entryExt, b, notes, wait || undefined, b.scrub);
         rows[rows.length - 1].variant = leg.variant;
         day += trip;
       } else {

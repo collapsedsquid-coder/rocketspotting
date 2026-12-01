@@ -19,6 +19,7 @@
     {"id": "cor_006", "class": "coracle", "owner": "player", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "cht_01", "class": "chert", "owner": "player", "tanks": {"ion": 2}, "at": {"node": "psyche_orbit"}},
     {"id": "cht_02", "class": "chert", "owner": "player", "tanks": {"ion": 1.5}, "at": {"node": "ryugu_orbit"}},
+    {"id": "arn_01", "class": "arion", "owner": "player", "tanks": {}, "at": {"node": "luna_surface"}},
     {"id": "skf_01", "class": "skiff", "owner": "player", "tanks": {"ntr": 30}, "hold": {}, "at": {"node": "leo"}},
     {"id": "lib_04", "class": "liburna", "owner": "Ixion Lines", "tanks": {"ntr": 60, "ion": 5}, "at": {"node": "leo"}}
   ],
@@ -49,9 +50,9 @@
     {"id": "car_0029", "type": "mail_10", "owner": "Ixion Lines", "at": {"node": "leo"}, "contents": {}}
   ],
   "stocks": {
-    "earth_surface": {"food": {"unlimited": true}, "electronics": {"unlimited": true}, "metals": {"unlimited": true}, "lh2": {"unlimited": true}, "xenon": {"unlimited": true}, "methalox": {"unlimited": true}, "argon": {"unlimited": true}, "hydrolox": {"unlimited": true}, "sail_film": {"unlimited": true}, "crew": {"unlimited": true}, "ion_drive_core": {"unlimited": true}, "power_core": {"unlimited": true}},
+    "earth_surface": {"food": {"unlimited": true}, "electronics": {"unlimited": true}, "metals": {"unlimited": true}, "lh2": {"unlimited": true}, "xenon": {"unlimited": true}, "methalox": {"unlimited": true}, "argon": {"unlimited": true}, "hydrolox": {"unlimited": true}, "sail_film": {"unlimited": true}, "crew": {"unlimited": true}, "ion_drive_core": {"unlimited": true}, "power_core": {"unlimited": true}, "guidance_pack": {"unlimited": true}},
     "leo": {"lh2": 500, "hydrolox": 5, "methalox": 80, "xenon": 40, "argon": 60, "sail_film": 3, "electronics": 10},
-    "luna_surface": {"metals": 400, "ore": 60, "water": 50, "carbon": 40, "methane": 20, "food": 30, "crew": 28, "ice_shaft_driller": 80, "solar_power_satellite": 32},
+    "luna_surface": {"metals": 400, "ore": 60, "water": 50, "carbon": 40, "methane": 20, "food": 30, "crew": 28, "ice_shaft_driller": 80, "solar_power_satellite": 32, "precious_metals": 15, "methalox": 10, "guidance_pack": 1},
     "psyche_orbit": {"ore": 200, "food": 20, "xenon": 2, "argon": 4, "crew": 12},
     "luna_l2": {"lh2": 300, "hydrolox": 160, "methalox": 120, "xenon": 20, "argon": 40, "solar_power_satellite": 48, "metals": 60, "ion_drive_core": 2, "power_core": 6},
     "ryugu_orbit": {"carbon": 80},
@@ -60,7 +61,7 @@
     "europa_surface": {},
     "saturn_aerostat": {"deuterium": 30, "lh2": 100, "food": 900, "crew": 14}
   },
-  "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_methanator_1": {"active": true}, "luna_sps_works_1": {"active": true}, "earth_rectenna_1": {"active": true}, "geo_sps_station_1": {"active": true}, "luna_depot_1": {"active": true}, "luna_l2_depot_1": {"active": true}, "luna_l2_catcher_1": {"active": true}, "luna_l2_yard_1": {"active": true}, "leo_tug_1": {"active": true}, "leo_depot_1": {"active": true}, "leo_refit_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "callisto_hab_1": {"active": true}, "callisto_cracker_1": {"active": true}, "callisto_depot_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
+  "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_arion_works_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_methanator_1": {"active": true}, "luna_sps_works_1": {"active": true}, "earth_rectenna_1": {"active": true}, "geo_sps_station_1": {"active": true}, "luna_depot_1": {"active": true}, "luna_l2_depot_1": {"active": true}, "luna_l2_catcher_1": {"active": true}, "luna_l2_yard_1": {"active": true}, "leo_tug_1": {"active": true}, "leo_depot_1": {"active": true}, "leo_refit_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "callisto_hab_1": {"active": true}, "callisto_cracker_1": {"active": true}, "callisto_depot_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
   "feeders": {},
   "requests": [
     {"id": "rebis_station_expansion", "node": "geo", "from": "geo_sps_station_1", "note": "Join ten more satellites to Rebis Station One", "needs": {"solar_power_satellite": 160}, "delivered": {}, "reward": "About 25 MW more electricity in sunlight, about 12 MW more on the grid. Operation Rebis keeps going while the Moon keeps making satellites.", "status": "open"},

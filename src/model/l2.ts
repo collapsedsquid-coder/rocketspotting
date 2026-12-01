@@ -204,7 +204,7 @@ export function transfer(w: World, e: Edge, v: Variant, epochJd: number, day: nu
     const dep = burnForExcess(w, e.from, vinf1).dv;
     if (dep === null) continue;
     const arr = v.flyby ? 0 : burnForExcess(w, e.to, vinf2).dv;
-    const midKms = 'midKms' in l ? l.midKms : 0;
+    const midKms = 'midKms' in l ? (l.midKms as number) : 0;
     const t = { departDay: day, tofD, vinf1, vinf2, dep, arr, midKms, cost: dep + (arr ?? 0) + midKms };
     if (!best || t.cost < best.cost) best = t;
   }

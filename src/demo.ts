@@ -546,9 +546,29 @@ export const limaxRigToRyugu = (): Voyage => voyage({
   ],
 });
 
+/**
+ * Precious metals to Earth: an Arion, loaded on the Moon, thrown retrograde by the long driver onto
+ * the fall, and down through the atmosphere to a landing zone. One-way: the Arion is spent.
+ */
+export const arionPreciousMetals = (): Voyage => voyage({
+  id: 'arion_precious_metals',
+  notes: 'An Arion loaded with 14.5 t of precious metals from the Moon\'s smelter and half a tonne of methalox, 20 t in all, thrown retrograde by the long mass driver onto the fall towards Earth. Five days down, it corrects its aim into the entry corridor, enters at 11 km/s behind its shell, and lands under a parafoil. One-way: the Arion is spent. Needs the long retrograde driver, still hypothetical, so this is a draft.',
+  movers: ['arion'],
+  setup: { phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1, ops: [
+    { op: 'load', car: 'hold', cargo: 'precious_metals', qty: 14.5 },
+    { op: 'refuel', qty: 'fill' },
+  ] }] },
+  legs: [
+    { edge: 'luna_surface-earth_lunar_fall', variant: 'driver', launch_assist: 'luna_driver_retro_1' },
+    { edge: 'earth_lunar_fall-earth_surface', variant: 'entry', phases: [{ type: 'stay', node: 'earth_surface', duration_d: 1, ops: [
+      { op: 'unload', car: 'hold', cargo: 'precious_metals', qty: 'all' },
+    ] }] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
-  moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),
-  moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. Like the worked example, it fills to the brim ("qty": "fill"); a refuel with no qty would take only what the round trip needs and come home with about 8 t. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
+  moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 7.1 t more LH2 for the return, so the hardware check blocks it."),
+  moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 17 t to spare. Like the worked example, it fills to the brim ("qty": "fill"); a refuel with no qty would take only what the round trip needs and come home with about 8 t. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
   deuteriumRun('venus'),
   deuteriumRun('earth'),
   jupiterProbe('orbit'),
@@ -570,6 +590,7 @@ export const demoVoyages = (): Voyage[] => [
   heronMetalsViaEuropaOrbit(),
   heronHydroloxToEuropaOrbit(),
   heronDrillerToEuropa(),
+  arionPreciousMetals(),
 ];
 
 /**

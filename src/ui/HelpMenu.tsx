@@ -60,8 +60,9 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
         </tr>;
       })}</tbody>
     </table>}
-    {m.hold && <p>Hold: {[m.hold.capacity_persons ? `${m.hold.capacity_persons} seats` : '', m.hold.capacity_t ? tonnes(m.hold.capacity_t) : ''].filter(Boolean).join(', ')}{m.hold.holds?.length ? ` (${m.hold.holds.join(', ')})` : ''}</p>}
-    {m.build && <p>Built at a {m.build.at.replace(/_/g, ' ')} from {Object.entries(m.build.from).map(([k, q]) => { const ct = catalog.cargo_types.find(c => c.id === k); return ct?.piece_t ? `${q / ct.piece_t === 1 ? 'a' : q / ct.piece_t} ${ct.name ?? k}` : `${tonnes(q)} ${abbr(k)}`; }).join(', ')}</p>}
+    {m.hold && <p>Hold: {[m.hold.capacity_persons ? `${m.hold.capacity_persons} seats` : '', m.hold.capacity_t ? tonnes(m.hold.capacity_t) : ''].filter(Boolean).join(', ')}{m.hold.holds?.length ? ` (${m.hold.holds.map(h => catalog.cargo_types.find(c => c.id === h)?.name ?? h).join(', ')})` : ''}</p>}
+    {m.aeroshell && <p>Entry shell built in: it can aerocapture and enter an atmosphere without an aeroshell car.</p>}
+    {m.build && <p>Built at {(() => { const f = catalog.facility_types.find(x => x.id === m.build!.at)?.name ?? m.build!.at.replace(/_/g, ' '); return `${/^[aeiou]/i.test(f) ? 'an' : 'a'} ${f}`; })()} from {Object.entries(m.build.from).map(([k, q]) => { const ct = catalog.cargo_types.find(c => c.id === k); return ct?.piece_t ? `${q / ct.piece_t === 1 ? 'a' : q / ct.piece_t} ${ct.name ?? k}` : `${tonnes(q)} ${abbr(k)}`; }).join(', ')}</p>}
     {m.note && <p className="note-text">{m.note}</p>}
   </div>;
 }

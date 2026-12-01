@@ -68,7 +68,7 @@ export const MOVER_CATEGORIES: Record<string, string> = {
   lander: 'down to a surface and back up, usually carried to the world in a cradle',
   utility: 'specialists: sails, asteroid workers and personnel transports',
   probe: 'small uncrewed buses that go one way',
-  slug: 'dummy movers, left with equipment to power and run it',
+  slug: 'dummy movers that power and guide something else: equipment left to run, or a load on its way down',
 };
 
 /** Drive tags the game knows. Advisory: they explain a drive and raise advice, never block. */
@@ -100,6 +100,7 @@ export interface MoverClass {
   sail?: { wear_per_trip: number; refit_below: number; diameter_km?: number }; // diameter: for catching a beam
   // How one is built: at a structure of facility type `at`, from these cargoes (tonnes; cores are whole pieces).
   build?: { at: Id; from: Record<Id, number> };
+  aeroshell?: boolean; // an entry shell built in, as an aeroshell car would be (the Arion's)
   note?: string;
   hypothetical?: boolean;
 }
@@ -113,6 +114,7 @@ export interface AssistMode {
 
 export interface FacilityType {
   id: Id;
+  name?: string;
   kind: 'producer' | 'assist' | 'lift' | 'depot' | 'refit' | 'habitat' | 'power' | 'instrument' | string;
   site: 'surface' | 'orbit' | 'atmosphere' | 'any';
   // A launcher fixed to the ground, like a mass driver: it always points one way (its structure's
@@ -222,14 +224,18 @@ export interface Variant {
   id: Id;
   thrust?: 'low';
   flyby?: boolean; // passes the destination without stopping; for now it can only end a voyage
-  // Flown only by engineless pods in a stream: a launch assist gives departure_kms, a catcher at the
-  // far end arrival_kms. A voyage can't fly it.
+  // Thrown by an assist: a launch assist gives departure_kms, a catcher at the far end arrival_kms.
+  // Engineless pods in a stream fly it, and so can a voyage whose leg names its launch_assist.
   engineless?: boolean;
   heading?: Heading; // for an engineless variant: the way the launcher must point
   window?: Window | null; // null = always open, overrides the edge window
   lunar_window?: InnerWindow; // inside the window: when the Moon is in the right place (a mass-driver Oberth throw)
   // local edges
   dv_kms?: number;
+  // A local hop down through an atmosphere to the surface: the air takes off entry_kms, which needs an
+  // aeroshell (a car, or one built into a mover), and a parachute lands it, so no thrust-to-weight check.
+  // dv_kms is then the train's own share: corrections on the way in and steering through the entry.
+  entry_kms?: number;
   // interplanetary edges
   departure_kms?: number;
   transit_kms?: number; // optional override of the world's correction rule (at accuracy 1)
@@ -365,6 +371,9 @@ export interface Leg {
   // On a leg into an orbit trains pass through: the pods a stream threw onto it are met and coupled on
   // the way, full. The stream must be timed to meet this voyage. `as` names the first pod (then as2, as3).
   pickup?: { stream: Id; as?: string };
+  // On an engineless variant: the assist that throws the whole train (a mass driver), and its mode.
+  launch_assist?: Id;
+  launch_mode?: Id;
   phases?: LegPhase[];
 }
 
