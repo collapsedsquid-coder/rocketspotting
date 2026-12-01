@@ -27,6 +27,7 @@ export interface OberthInput {
   mover?: Id; // mover class, default 'liburna'
   tender?: Id; // car type, default 'tender_lh2_225'; '' for none
   movers?: number; // how many of them burn together, default 1
+  perigeeMode?: Id; // the drive mode for the perigee burn (a Galea's boost, say); default the primary mode
   rendezvousKms?: number; // allowance, default 0.05
   windows?: number; // how many windows to search, default 3
 }
@@ -52,7 +53,7 @@ export interface OberthFill {
 export interface OberthResult {
   fall: { apogeeKm: number; perigeeKm: number; vApogee: number; vPerigee: number; days: number; vinfMoon: number; throwKms: number; moverEscapeKms: number };
   opportunities: OberthOpportunity[];
-  best?: OberthOpportunity & { totalKms: number; fromLeo: { departKms: number; totalKms: number }; propellant: { oberthT: number; fromLeoT: number; capacityT: number }; burn: { minutes: number; nearPerigeeMinutes: number } };
+  best?: OberthOpportunity & { totalKms: number; fromLeo: { departKms: number; lossKms: number; totalKms: number } /* lossKms: if flown in one burn, not counted */; propellant: { oberthT: number; fromLeoT: number; capacityT: number }; burn: { mode: Id; thrustKn: number; minutes: number; nearPerigeeMinutes: number; lossKms: number } };
   fill?: OberthFill;
   problems: string[];
 }
@@ -154,22 +155,40 @@ export function oberthThrow(g: Game, input: OberthInput): OberthResult {
   const best = out.opportunities.reduce((a, b) => (cost(a) <= cost(b) ? a : b));
   const mc = g.catalog.mover_classes.find(m => m.id === (input.mover ?? 'liburna'));
   const mode = mc?.modes.find(m => m.primary) ?? mc?.modes[0];
+  const pMode = input.perigeeMode ? mc?.modes.find(m => m.id === input.perigeeMode) : mode;
   const tender = input.tender === '' ? undefined : g.catalog.car_types.find(c => c.id === (input.tender ?? 'tender_lh2_225'));
   const n = input.movers ?? 1;
   if (!mc || !mode?.isp_s || !mode.thrust_kn) { problems.push('the mover has no rocket to burn with'); return out; }
-  const ve = mode.isp_s * G0;
-  const dry = n * mc.dry_t + (tender?.dry_t ?? 0) + (input.podT ?? 20);
-  const lh2 = (dv: number) => dry * (Math.exp(dv / ve) - 1);
+  if (!pMode?.isp_s || !pMode.thrust_kn || pMode.propellant !== mode.propellant) { problems.push(`${input.perigeeMode} isn't a ${mc.id} mode that burns ${mode.propellant}`); return out; }
+  const ve = mode.isp_s * G0, veP = pMode.isp_s * G0;
+
+  const dry = n * mc.dry_t + (tender?.dry_t ?? 0) + podT; // at the end, pod aboard
   const rv = input.rendezvousKms ?? 0.05;
-  const totalKms = fall.moverEscapeKms + rv + cost(best);
+  // Burn by burn, from the end back: arrival and mid-course in cruise, the perigee burn in its own
+  // mode, then the rendezvous and the climb out of LLO before the pod is aboard.
+  const plan = (periKms: number) => {
+    const mPeri = dry * Math.exp((best.arrivalKms + best.midcourseKms) / ve) * Math.exp(periKms / veP);
+    const m0 = (mPeri - podT) * Math.exp((rv + fall.moverEscapeKms) / ve);
+    return { mPeri, prop: m0 + podT - dry };
+  };
+  // The perigee burn flown at the stack's real thrust, centred on perigee: the Δv it really takes.
+  const thrustKn = n * pMode.thrust_kn;
+  const inPlane = Math.sqrt(best.vinf ** 2 + 2 * muE / rP) - vPeri;
+  const fin = finiteBurn(rP, (fall.apogeeKm + rP) / 2, best.vinf, plan(best.perigeeBurnKms).mPeri, thrustKn, veP);
+  const lossKms = Math.max(0, fin.dvKms - inPlane);
+  const totalKms = fall.moverEscapeKms + rv + cost(best) + lossKms;
   const departLeo = escapeDv(muE, PHYS.earth.radius_km + 400, best.vinf);
   const capacityT = n * (mode.tank_t ?? 0) + (tender?.capacity_t ?? 0);
-  const m0 = dry * Math.exp(cost(best) / ve);
-  const burnS = (m0 * (1 - Math.exp(-best.perigeeBurnKms / ve)) * 1000) / ((n * mode.thrust_kn * 1000) / (ve * 1000));
+  // The same trip from LEO. Its departure can be split into kicks at perigee over several orbits, which
+  // all but removes the finite-burn loss, so it is counted impulsive; the loss in one burn is reported.
+  const rLeo = PHYS.earth.radius_km + 400;
+  const leoDepartMass = dry * Math.exp((best.arrivalKms + best.midcourseKms) / ve) * Math.exp(departLeo / veP);
+  const leoLoss = Math.max(0, finiteBurn(rLeo, rLeo, best.vinf, leoDepartMass, thrustKn, veP).dvKms - departLeo);
+  const leoT = dry * (Math.exp((departLeo + best.arrivalKms + best.midcourseKms) / ve) - 1);
   const nearS = (2 * rP * Math.tan(30 * RAD)) / Math.sqrt(best.vinf ** 2 + 2 * muE / rP);
-  out.best = { ...best, totalKms, fromLeo: { departKms: departLeo, totalKms: departLeo + best.midcourseKms + best.arrivalKms }, propellant: { oberthT: lh2(totalKms), fromLeoT: lh2(departLeo + best.midcourseKms + best.arrivalKms), capacityT }, burn: { minutes: burnS / 60, nearPerigeeMinutes: nearS / 60 } };
+  out.best = { ...best, totalKms, fromLeo: { departKms: departLeo, lossKms: leoLoss, totalKms: departLeo + best.midcourseKms + best.arrivalKms }, propellant: { oberthT: plan(best.perigeeBurnKms + lossKms).prop, fromLeoT: leoT, capacityT }, burn: { mode: pMode.id, thrustKn, minutes: fin.seconds / 60, nearPerigeeMinutes: nearS / 60, lossKms } };
   if (out.best.propellant.oberthT > capacityT) problems.push(`needs ${Math.round(out.best.propellant.oberthT)} t of propellant; the tanks and tender hold ${capacityT}`);
-  if (out.best.burn.minutes > 2 * out.best.burn.nearPerigeeMinutes) problems.push(`the perigee burn takes ${Math.round(out.best.burn.minutes)} min against ${Math.round(out.best.burn.nearPerigeeMinutes)} near perigee: much of the gain leaks away unless it's split or shared`);
+  if (lossKms > 0.1) problems.push(`the perigee burn takes ${Math.round(fin.seconds / 60)} min on ${thrustKn} kN, against about ${Math.round(nearS / 60)} near perigee: ${lossKms.toFixed(2)} km/s of the gain leaks away`);
   return out;
 }
 
@@ -220,4 +239,42 @@ function fillFrom(ops: OberthOpportunity[], win: { period_d: number; dv_slope_km
     lunarWindow: { period_d: r2(P), first_optimum_d: r2(first), shift_per_window_d: r2(shift), half_width_d: r2(halfWidth), dv_slope_kms_per_d: r3(slope) },
     spreadD: r2(spreadD),
   };
+}
+
+/**
+ * A perigee burn at finite thrust: coast back from perigee half the burn's length, then burn along the
+ * velocity until the escape energy is enough for v∞, and count the Δv spent. Re-centred twice on the
+ * burn's real length. Planar, two-body, 1 s steps (a half-hour burn is a few thousand).
+ */
+export function finiteBurn(rP: number, aFall: number, vinf: number, m0T: number, thrustKn: number, veKms: number): { dvKms: number; seconds: number } {
+  const mu = PHYS.earth.mu, target = (vinf * vinf) / 2;
+  const mdot = thrustKn / veKms / 1000; // t/s: kN over km/s is kg/s
+  const impulsive = Math.sqrt(vinf * vinf + 2 * mu / rP) - Math.sqrt(mu * (2 / rP - 1 / aFall));
+  let half = (m0T * (1 - Math.exp(-impulsive / veKms))) / mdot / 2;
+  let res = { dvKms: impulsive, seconds: 2 * half };
+  for (let it = 0; it < 3; it++) {
+    // At perigee on the fall, then coast backwards for `half` seconds.
+    let s = [rP, 0, 0, Math.sqrt(mu * (2 / rP - 1 / aFall))];
+    const deriv = (x: number[], acc: number) => {
+      const r = Math.hypot(x[0], x[1]), v = Math.hypot(x[2], x[3]), g = -mu / (r * r * r);
+      return [x[2], x[3], g * x[0] + (acc * x[2]) / v, g * x[1] + (acc * x[3]) / v];
+    };
+    const step = (x: number[], dt: number, acc: number) => {
+      const k1 = deriv(x, acc), k2 = deriv(x.map((xi, i) => xi + (dt / 2) * k1[i]), acc);
+      const k3 = deriv(x.map((xi, i) => xi + (dt / 2) * k2[i]), acc), k4 = deriv(x.map((xi, i) => xi + dt * k3[i]), acc);
+      return x.map((xi, i) => xi + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    };
+    for (let t = 0; t < half; t += 1) s = step(s, -Math.min(1, half - t), 0);
+    let m = m0T, t = 0;
+    const energy = (x: number[]) => (x[2] ** 2 + x[3] ** 2) / 2 - mu / Math.hypot(x[0], x[1]);
+    while (energy(s) < target && t < 86400) {
+      s = step(s, 1, thrustKn / m / 1000);
+      m -= mdot;
+      t += 1;
+      if (m <= 0) break;
+    }
+    res = { dvKms: veKms * Math.log(m0T / m), seconds: t };
+    half = t / 2;
+  }
+  return res;
 }

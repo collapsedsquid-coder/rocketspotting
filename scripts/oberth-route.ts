@@ -1,7 +1,7 @@
 // The mass-driver Oberth calculator from the command line. Defaults: Callisto L2, 400 km perigee, a
 // 20 t pod, one Liburna with a 225 t tender. Run:
 //   npx tsx scripts/oberth-route.ts [--target leo-europa_orbit] [--alt 400] [--pod 20] [--mover liburna]
-//     [--tender tender_lh2_225|none] [--movers 1] [--windows 3] [--out reports/oberth-route.md] [--fill]
+//     [--tender tender_lh2_225|none] [--movers 1] [--perigee-mode lcntr_boost] [--windows 3] [--out reports/oberth-route.md] [--fill]
 // --fill writes what it finds into the world file: the lunar-fall edges' costs and times, and the
 // lunar window (searching 6 windows unless --windows says otherwise).
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ const filling = 'fill' in args;
 const dir = join(import.meta.dirname, '..', 'scenarios', 'starter');
 const g = loadGame(['catalog', 'world', 'plans', 'snapshot'].map(n => ({ name: `${n}.json`, text: readFileSync(join(dir, `${n}.json`), 'utf8') })));
 if (!isComplete(g)) throw new Error('starter incomplete');
-const input = { target: args.target ?? 'leo-callisto_l2', perigeeAltKm: Number(args.alt ?? 400), podT: Number(args.pod ?? 20), mover: args.mover ?? 'liburna', tender: args.tender === 'none' ? '' : args.tender ?? 'tender_lh2_225', movers: Number(args.movers ?? 1), windows: Number(args.windows || (filling ? 6 : 3)) };
+const input = { target: args.target ?? 'leo-callisto_l2', perigeeAltKm: Number(args.alt ?? 400), podT: Number(args.pod ?? 20), mover: args.mover ?? 'liburna', tender: args.tender === 'none' ? '' : args.tender ?? 'tender_lh2_225', movers: Number(args.movers ?? 1), ...(args['perigee-mode'] ? { perigeeMode: args['perigee-mode'] } : {}), windows: Number(args.windows || (filling ? 6 : 3)) };
 const t0 = performance.now();
 const r = oberthThrow(g, input);
 const ms = performance.now() - t0;
@@ -80,16 +80,18 @@ ${B ? `## Best of these, against flying from LEO
 | Burn | Oberth route, km/s | From LEO with the pod, km/s |
 |---|---|---|
 | Leave LLO onto the fall | ${f2(F.moverEscapeKms)} | — |
-| Rendezvous with the pod (allowance) | ${f2(B.totalKms - F.moverEscapeKms - B.perigeeBurnKms - B.midcourseKms - B.arrivalKms)} | — |
+| Rendezvous with the pod (allowance) | ${f2(B.totalKms - F.moverEscapeKms - B.perigeeBurnKms - B.burn.lossKms - B.midcourseKms - B.arrivalKms)} | — |
 | Departure | ${f2(B.perigeeBurnKms)} (at perigee, from ${f2(F.vPerigee)}) | ${f2(B.fromLeo.departKms)} (from LEO) |
+| Lost to a finite burn | ${f2(B.burn.lossKms)} | split into kicks (${f2(B.fromLeo.lossKms)} in one burn) |
 | Mid-course plane change | ${f2(B.midcourseKms)} | ${f2(B.midcourseKms)} |
 | Arrival | ${f2(B.arrivalKms)} | ${f2(B.arrivalKms)} |
 | **Total** | **${f2(B.totalKms)}** | **${f2(B.fromLeo.totalKms)}** |
 | Propellant | ${d0(B.propellant.oberthT)} t | ${d0(B.propellant.fromLeoT)} t |
 
 Tanks and tender hold ${d0(B.propellant.capacityT)} t. The LEO column doesn't count getting the pod and mover to LEO, which the
-throw does for nothing. The perigee burn lasts about ${d0(B.burn.minutes)} minutes; the stack is within 30° of perigee for
-about ${d0(B.burn.nearPerigeeMinutes)}.` : ''}
+throw does for nothing. The perigee burn, in ${B.burn.mode} at ${d0(B.burn.thrustKn)} kN, lasts about ${d0(B.burn.minutes)} minutes; the stack is within 30° of perigee for
+about ${d0(B.burn.nearPerigeeMinutes)}. Flown at that thrust, centred on perigee (a planar simulation), it takes ${f2(B.burn.lossKms)} km/s more than an
+instant burn would, which is counted above. It can't be split: the fall passes perigee once. A LEO departure can be split\ninto kicks at perigee over several orbits, which all but removes its loss, so the LEO column counts it as instant. The other burns are in the mover's primary mode.` : ''}
 
 ${r.problems.length ? `## Problems\n\n${r.problems.map(p => `- ${p}`).join('\n')}` : ''}
 `;
