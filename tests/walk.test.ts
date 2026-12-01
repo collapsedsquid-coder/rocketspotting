@@ -567,7 +567,7 @@ describe('built-in holds', () => {
     expect(r.hardwareProblems).toEqual([]);
     const rows = r.hardware.rows;
     const out = rows.find(x => x.kind === 'transit')!;
-    expect(out.massAfter).toBeCloseTo(45.5, 0); // 5 t of Coracle, 40 t of ore, its xenon
+    expect(out.massAfter).toBeCloseTo(45.5, 0); // 5 t of Coracle, 40 t of ore, its argon
     expect(out.consist).toEqual([]);
     expect(out.massParts.find(p => p.label === 'ore')!.t).toBeCloseTo(40, 6);
     expect(out.massCats.cargo).toBeCloseTo(40, 6);

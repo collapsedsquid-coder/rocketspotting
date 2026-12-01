@@ -535,7 +535,7 @@ export const limaxRigToRyugu = (): Voyage => voyage({
     couple('limax', 'slug'),
     couple('prospecting_rig', 'rig'),
     couple('tender_ar_20', 'ar'),
-    { op: 'load', car: 'slug', cargo: 'xenon', qty: 'fill' },
+    { op: 'load', car: 'slug', cargo: 'argon', qty: 'fill' },
     { op: 'refuel' },
   ] }] },
   legs: [
