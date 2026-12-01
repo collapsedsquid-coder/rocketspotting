@@ -6,7 +6,7 @@ import { structureProblems } from '../src/data/voyage';
 import { starter, voyage, withHypotheticalDumps } from './helpers';
 import { couple } from '../src/demo';
 import { moonRun, deuteriumRun, iceHauler, iceHaulerGalea, tugDelivery, heronDelivery, europaCrewRotation } from '../src/demo';
-import type { Game, Voyage } from '../src/data/schema';
+import type { Game, Op, Voyage } from '../src/data/schema';
 
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
 const shortBy = (msgs: string[]) => Number(msgs.find(p => p.includes('short by'))!.match(/short by ([\d.]+)/)![1]);
@@ -544,5 +544,66 @@ describe('the Coracle and the Prospector', () => {
     const pair = { ...trip('prospector', ['prospecting_rig', 'ore_pod_40']), movers: ['prospector', 'prospector'] };
     expect(check(g, pair).hardwareProblems.join()).not.toContain('cars but');
     expect(g.snapshot.cars.find(c => c.type === 'prospecting_rig')!.at).toEqual({ mover: 'pro_01' });
+  });
+});
+
+describe('built-in holds', () => {
+  const oreRun = (qty: number, extra: Op[] = []): Voyage => voyage({
+    id: 'coracle_ore', movers: ['coracle'], repeatable: true,
+    setup: { phases: [{ type: 'stay', node: 'psyche_orbit', duration_d: 2, ops: [{ op: 'refuel' }, { op: 'load', car: 'hold', cargo: 'ore', qty }, ...extra] }] },
+    legs: [
+      { edge: 'psyche_orbit-leo', variant: 'sail' },
+      { edge: 'leo-psyche_orbit', variant: 'sail', phases: [
+        { type: 'stay', node: 'leo', duration_d: 2, ops: [{ op: 'unload', car: 'hold', cargo: 'ore', qty: 'all' }, { op: 'refuel' }] },
+        { type: 'transfer' },
+        { type: 'stay', node: 'psyche_orbit', duration_d: 2, ops: [{ op: 'refuel' }, { op: 'load', car: 'hold', cargo: 'ore', qty }] },
+      ] },
+    ],
+  });
+
+  it('a Coracle carries 40 t of ore home in its hold: in the mass, not in the consist, not against its car limit', () => {
+    const g = starter();
+    const r = check(g, oreRun(40));
+    expect(r.hardwareProblems).toEqual([]);
+    const rows = r.hardware.rows;
+    const out = rows.find(x => x.kind === 'transit')!;
+    expect(out.massAfter).toBeCloseTo(45.5, 0); // 5 t of Coracle, 40 t of ore, its xenon
+    expect(out.consist).toEqual([]);
+    expect(out.massParts.find(p => p.label === 'ore')!.t).toBeCloseTo(40, 6);
+    expect(out.massCats.cargo).toBeCloseTo(40, 6);
+    const leo = rows.find(x => x.kind === 'stay' && x.node === 'leo')!;
+    expect(leo.notes.join()).toMatch(/unload 40.t ore/);
+  });
+
+  it('a later run starts with the hold as the last run left it, and the loop repeats', () => {
+    const g = starter();
+    const later = walk(g, new L0Model(g.world), oreRun(40), 'hardware', 'later');
+    expect(later.startFrom).toBe('previous run');
+    // A run ends as the train gets home, before the closing stay reloads the hold.
+    expect(later.end?.holds).toEqual([{ ore: 0 }]);
+    expect(later.rows.find(x => x.kind === 'transit')!.massAfter).toBeCloseTo(45, 0);
+  });
+
+  it('too much for the hold, a cargo it can\'t take, or decoupling it, are refused', () => {
+    const g = starter();
+    expect(check(g, oreRun(50)).hardwareProblems.join()).toMatch(/50.t ore doesn't fit the Coracle hold \(room for 40.t ore\)/);
+    expect(check(g, oreRun(10, [{ op: 'load', car: 'hold', cargo: 'food', qty: 1 }])).hardwareProblems.join()).toContain("the Coracle hold can't hold food");
+    expect(check(g, oreRun(10, [{ op: 'decouple', car: 'hold' }])).hardwareProblems.join()).toContain("the Coracle hold is built in: it can't be decoupled");
+    const lib = { ...oreRun(10), movers: ['liburna'] };
+    expect(check(g, lib).hardwareProblems.join()).toContain("no built-in hold called 'hold' on the movers");
+  });
+
+  it('a Skiff carries people in its seats', () => {
+    const g = starter();
+    const v = voyage({
+      id: 'skiff_run', movers: ['skiff'],
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'refuel' }, { op: 'load', car: 'hold', cargo: 'crew', qty: 12 }] }] },
+      legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [{ op: 'unload', car: 'hold', cargo: 'crew', qty: 'all' }] }] }],
+    });
+    const r = check(g, v);
+    expect(r.hardwareProblems).toEqual([]);
+    const local = r.hardware.rows.find(x => x.kind === 'local')!;
+    expect(local.crew).toBe(12);
+    expect(check(g, { ...v, setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'load', car: 'hold', cargo: 'crew', qty: 13 }] }] } }).hardwareProblems.join()).toContain("doesn't fit the Skiff hold");
   });
 });

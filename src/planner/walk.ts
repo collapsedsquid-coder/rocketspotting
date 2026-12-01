@@ -125,12 +125,20 @@ class Stack {
   movers: MoverClass[];
   cars: Car[];
   tanks: Tank[];
+  // The movers' built-in holds, as cars that can never be decoupled: 'hold' for the first mover
+  // with one, then 'hold2', 'hold3'. Not counted against the movers' car limit, not in the consist.
+  holds: Car[];
   private catalog: Catalog;
   constructor(movers: MoverClass[], cars: Car[], catalog: Catalog, tanksFull: boolean) {
     this.movers = movers;
     this.cars = cars;
     this.catalog = catalog;
     this.tanks = [];
+    this.holds = movers.filter(m => m.hold).map((m, i) => ({
+      type: { id: `${m.id}_hold`, name: `${m.name} hold`, kind: 'hold', dry_t: 0, capacity_t: m.hold!.capacity_t, capacity_persons: m.hold!.capacity_persons, holds: m.hold!.holds },
+      handle: i === 0 ? 'hold' : `hold${i + 1}`,
+      contents: {},
+    }));
     movers.forEach((m, i) => m.modes.forEach(md => {
       if (md.propellant && md.tank_t) this.tanks.push({ mover: i, mode: md.id, propellant: md.propellant, capacity: md.tank_t, amount: tanksFull ? md.tank_t : 0 });
     }));
@@ -148,6 +156,7 @@ class Stack {
     for (const mv of this.movers) m += mv.dry_t;
     for (const t of this.tanks) m += t.amount;
     for (const c of this.cars) m += c.type.dry_t + this.cargoMass(c.contents) + carriedMass(c);
+    for (const h of this.holds) m += this.cargoMass(h.contents);
     return m;
   }
   /** Propellants the voyage's own movers can burn. Anything else aboard (a cargo tender of another
@@ -221,6 +230,8 @@ class Stack {
     for (const m of this.movers) counts.set(m, (counts.get(m) ?? 0) + 1);
     for (const [m, n] of counts) add(`mover:${m.id}`, n > 1 ? `${n} × ${m.name}` : m.name, m.dry_t * n);
     for (const t of this.tanks) if (t.amount > 1e-9) add(`cargo:${t.propellant}`, name(t.propellant), t.amount, t.propellant, t.amount);
+    // A built-in hold weighs nothing of its own (it is part of the mover): just what is in it.
+    for (const h of this.holds) for (const [k, q] of Object.entries(h.contents)) if (q > 1e-9) add(`cargo:${k}`, name(k), this.cargoMass({ [k]: q }), k, this.cargoMass({ [k]: q }));
     for (const c of this.cars) {
       const items = Object.entries(c.contents).filter(([, q]) => q > 1e-9);
       if (c.carried) {
@@ -259,6 +270,7 @@ class Stack {
     const usable = this.usable();
     for (const m of this.movers) c.movers += m.dry_t;
     for (const t of this.tanks) c.propellant += t.amount;
+    for (const h of this.holds) c.cargo += this.cargoMass(h.contents);
     for (const car of this.cars) {
       const k = car.type.kind;
       const load = this.cargoMass(car.contents);
@@ -305,7 +317,7 @@ function nodeIsHypothetical(world: World, node: Id): string | null {
 }
 
 /** What a train holds: each car's contents (and a cradled mover's tanks), and the voyage movers' tanks. */
-export interface Contents { cars: { type: Id; handle?: string; freight?: boolean; contents: Record<Id, number>; carried?: Record<Id, number> }[]; tanks: number[] }
+export interface Contents { cars: { type: Id; handle?: string; freight?: boolean; contents: Record<Id, number>; carried?: Record<Id, number> }[]; tanks: number[]; holds?: Record<Id, number>[] }
 
 /**
  * Walks a voyage, one run at a time.
@@ -375,8 +387,9 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     return { type, ...(c.handle ? { handle: c.handle } : {}), ...(c.freight ? { freight: true } : {}), contents: { ...c.contents }, ...(cls ? { carried: { cls, tanks: { ...(c.carried ?? {}) } } } : {}) };
   });
   const stack = new Stack(movers, cars, catalog, tanksFull);
-  const crewAboard = () => stack.cars.reduce((a, c) => a + Object.entries(c.contents).filter(([k]) => isCrew(catalog, k)).reduce((b, [, q]) => b + q, 0), 0);
+  const crewAboard = () => [...stack.cars, ...stack.holds].reduce((a, c) => a + Object.entries(c.contents).filter(([k]) => isCrew(catalog, k)).reduce((b, [, q]) => b + q, 0), 0);
   if (start) stack.tanks.forEach((t, i) => { t.amount = start.tanks[i] ?? 0; });
+  if (start?.holds) stack.holds.forEach((h, i) => { h.contents = { ...(start.holds![i] ?? {}) }; });
   const stocks = stockCopy(game);
   const startLeft = stack.propLeft();
   for (const k of Object.keys(startLeft)) startLeft[k] = r3(startLeft[k]);
@@ -505,6 +518,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     : typeof ref === 'string' && ref !== 'hold' ? stack.cars.findIndex(c => c.handle === ref)
     : -1;
   const carName = (ref: CarRef | 'hold' | undefined) => (typeof ref === 'string' ? `'${ref}'` : `car ${ref}`);
+  /** A built-in hold by its handle ('hold', 'hold2'), if the movers have it. */
+  const holdAt = (ref: CarRef | 'hold' | undefined): Car | undefined => (typeof ref === 'string' ? stack.holds.find(h => h.handle === ref) : undefined);
 
   const runShuttle = (o: Op, label: string, node: Id) => {
     const cradle = stack.cars[carAt(o.car)];
@@ -617,8 +632,14 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       opEnd = when(o) === 'end';
       if (opEnd && crewMid === undefined) crewMid = crewAboard();
       const carIdx = carAt(o.car);
-      const car = carIdx >= 0 ? stack.cars[carIdx] : undefined;
-      if (o.car !== undefined && o.car !== 'hold' && !car && o.op !== 'couple') { hw(`${label}: ${o.op}: no ${carName(o.car)} in the train`); continue; }
+      const hold = carIdx < 0 ? holdAt(o.car) : undefined;
+      const car = carIdx >= 0 ? stack.cars[carIdx] : hold;
+      const what = hold ? `the ${hold.type.name}` : `car ${carIdx}`;
+      if (o.car !== undefined && !car && o.op !== 'couple') {
+        hw(`${label}: ${o.op}: ${typeof o.car === 'string' && /^hold\d*$/.test(o.car) ? `no built-in hold called '${o.car}' on the movers` : `no ${carName(o.car)} in the train`}`);
+        continue;
+      }
+      if (hold && o.op === 'decouple') { hw(`${label}: the ${hold.type.name} is built in: it can't be decoupled`); continue; }
       if (o.op === 'load' && car?.carried && o.cargo && car.carried.cls.modes.some(md => md.propellant === o.cargo)) {
         // Loading a cradle with its mover's propellant fills the mover's tanks.
         const hop = car.carried;
@@ -631,14 +652,14 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         take(o.cargo, q);
         notes.push(`fuel ${hop.cls.name} ${fmtMass(q)} ${nm(o.cargo)}`);
       } else if (o.op === 'load' && car && o.cargo) {
-        if (!holdsCargo(car.type, o.cargo, catalog)) { hw(`${label}: car ${carIdx} (${car.type.name ?? car.type.id}) can't hold ${o.cargo}`); continue; }
+        if (!holdsCargo(car.type, o.cargo, catalog)) { hw(`${label}: ${hold ? what : `${what} (${car.type.name ?? car.type.id})`} can't hold ${o.cargo}`); continue; }
         const crew = isCrew(catalog, o.cargo);
         const room = crew
           ? (car.type.capacity_persons ?? 0) - Object.entries(car.contents).filter(([k]) => isCrew(catalog, k)).reduce((a, [, q]) => a + q, 0)
           : (car.type.capacity_t ?? 0) - stack.cargoMass(Object.fromEntries(Object.entries(car.contents).filter(([k]) => !isCrew(catalog, k))));
         const want = o.qty === 'fill' || o.qty === undefined ? room : Number(o.qty);
         const fq = (q: number) => fmtQty(catalog, o.cargo!, q);
-        if (want > room + 1e-9) hw(`${label}: ${fq(want)} doesn't fit car ${carIdx} (room for ${fq(room)})`);
+        if (want > room + 1e-9) hw(`${label}: ${fq(want)} doesn't fit ${what} (room for ${fq(room)})`);
         const q = Math.min(want, room, have(o.cargo));
         if (q < Math.min(want, room) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(q)} of ${fq(Math.min(want, room))} at ${node}; leaves with ${fq(q)}` });
         car.contents[o.cargo] = (car.contents[o.cargo] ?? 0) + q;
@@ -854,6 +875,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   const snapshot = (): Contents => ({
     cars: stack.cars.map(c => ({ type: c.type.id, ...(c.handle ? { handle: c.handle } : {}), ...(c.freight ? { freight: true } : {}), contents: rnd(c.contents), ...(c.carried ? { carried: rnd(c.carried.tanks) } : {}) })),
     tanks: stack.tanks.map(t => r3(t.amount)),
+    ...(stack.holds.length ? { holds: stack.holds.map(h => rnd(h.contents)) } : {}),
   });
   const closer = closingStay(voyage);
   const lastLeg = voyage.legs.length - 1;

@@ -77,7 +77,8 @@ export class L0Model implements PhysicsModel {
       off = Math.abs(depart - win.optimum);
       slope = off * w.dv_slope_kms_per_d;
     }
-    const thrust = v.thrust === 'low' ? 'low' : 'high';
+    // A sail variant (an interplanetary one that is always open) is flown by a sail: low thrust.
+    const thrust = v.thrust === 'low' || (e.kind === 'interplanetary' && v.window === null) ? 'low' : 'high';
     if (e.kind === 'local') {
       return { kind: 'local', departureKms: (v.dv_kms ?? 0) + slope, transitKms: 0, arrivalKms: 0, aerocaptureKms: 0, tripDays: v.time_d, departDay: depart, offOptimumDays: off, ...(lineup ? { lineup } : {}), thrust, flyby: false };
     }
