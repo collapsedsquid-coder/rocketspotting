@@ -44,14 +44,23 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
   return <div className="entry">
     <h4>{m.name}{m.category && <span className="mover-cat"> {m.category}</span>}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
     <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : `pulls up to ${m.max_cars} car${m.max_cars === 1 ? "" : "s"}`}</p>
-    <ul>{m.modes.map(md => <li key={md.id}>
-      {md.kind.replace(/_/g, ' ')}{md.core ? ` (${md.core} core)` : ''}{md.primary ? ' · main drive' : ''}
-      {md.tags?.map(t => <span key={t} className="tag" title={DRIVE_TAGS[t] ?? t}> · {t} drive</span>)}
-      {md.isp_s ? `, Isp ${md.isp_s.toLocaleString('en-US')} s` : ''}{md.thrust_kn ? `, ${thrust(md.thrust_kn)}` : ''}
-      {md.accuracy !== undefined ? `, accuracy ${md.accuracy}` : ''}{md.propellant ? `, ${abbr(md.propellant)}${md.tank_t ? `, ${tonnes(md.tank_t)} tank`
-        : m.modes.some(o => o.tank_t && (o.tank_propellants ?? [o.propellant]).includes(md.propellant)) ? ', shared tank'
-        : ', externally stored'}` : ''}
-    </li>)}</ul>
+    {m.modes.length > 0 && <table className="drives">
+      <thead><tr><th>Mode</th><th>Drive</th><th>Propellant</th><th className="num">Isp</th><th className="num">Thrust</th><th className="num">Accuracy</th><th>Tank</th><th>Tags</th></tr></thead>
+      <tbody>{m.modes.map(md => {
+        const tank = !md.propellant ? '—' : md.tank_t ? tonnes(md.tank_t)
+          : m.modes.some(o => o.tank_t && (o.tank_propellants ?? [o.propellant]).includes(md.propellant)) ? 'shared' : 'external';
+        return <tr key={md.id} className={md.primary ? 'main' : undefined}>
+          <td><code>{md.id}</code></td>
+          <td>{md.kind.replace(/_/g, ' ')}{md.core ? ` (${md.core} core)` : ''}</td>
+          <td>{md.propellant ? abbr(md.propellant) : '—'}</td>
+          <td className="num">{md.isp_s ? `${md.isp_s.toLocaleString('en-US')} s` : '—'}</td>
+          <td className="num">{md.thrust_kn ? thrust(md.thrust_kn) : '—'}</td>
+          <td className="num">{md.accuracy ?? 1}</td>
+          <td title={tank === 'shared' ? 'draws on the tank of another mode that burns the same propellant' : tank === 'external' ? 'no tank aboard: burns from tenders' : undefined}>{tank}</td>
+          <td>{[...(md.primary ? ['main'] : []), ...(md.tags ?? [])].map((t, i) => <span key={t} className="tag" title={t === 'main' ? 'the main drive: the one the default plan uses' : DRIVE_TAGS[t] ?? t}>{i ? ', ' : ''}{t}</span>)}</td>
+        </tr>;
+      })}</tbody>
+    </table>}
     {m.hold && <p>Hold: {[m.hold.capacity_persons ? `${m.hold.capacity_persons} seats` : '', m.hold.capacity_t ? tonnes(m.hold.capacity_t) : ''].filter(Boolean).join(', ')}{m.hold.holds?.length ? ` (${m.hold.holds.join(', ')})` : ''}</p>}
     {m.build && <p>Built at a {m.build.at.replace(/_/g, ' ')} from {Object.entries(m.build.from).map(([k, q]) => { const ct = catalog.cargo_types.find(c => c.id === k); return ct?.piece_t ? `${q / ct.piece_t === 1 ? 'a' : q / ct.piece_t} ${ct.name ?? k}` : `${tonnes(q)} ${abbr(k)}`; }).join(', ')}</p>}
     {m.note && <p className="note-text">{m.note}</p>}

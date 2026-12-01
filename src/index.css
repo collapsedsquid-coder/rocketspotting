@@ -102,6 +102,14 @@ table.breakdown td.muted, table.breakdown .muted { color: var(--muted); }
 .help .entry ul { padding-left: 18px; }
 .help .note-text { color: var(--text-2); font-style: italic; }
 .help table.cars { background: none; font-size: 13px; }
+.help table.drives { background: none; font-size: 13px; margin: 6px 0 10px; width: auto; }
+.help table.drives th, .help table.drives td { padding: 3px 7px; text-align: left; white-space: nowrap; }
+.help table.drives td:last-child { white-space: normal; }
+.help table.drives th:first-child, .help table.drives td:first-child { padding-left: 0; }
+.help table.drives th { font-weight: normal; color: var(--muted); border-bottom: 1px solid var(--rule); }
+.help table.drives .num { text-align: right; font-variant-numeric: tabular-nums; }
+.help table.drives tr.main td:first-child code { font-weight: 600; }
+.help table.drives .tag { cursor: help; }
 .dv { white-space: nowrap; } .dv .ext { color: var(--good); }
 /* Phases-and-states view */
 table.states-view tr.phase > td { color: var(--text-2); padding: 6px 8px 6px 28px; background: var(--bg); border-bottom: 1px solid var(--rule); font-size: 13px; }
