@@ -58,3 +58,23 @@ describe('mass drivers only on tidally locked bodies', () => {
     expect(checkStream(g, s).hardwareProblems.join()).toContain("earth_driver_1 is on Earth, which isn't tidally locked");
   });
 });
+
+describe('throws to the other Earth-Moon points', () => {
+  it('L4 needs a retrograde driver and L5 a prograde one; slower throws are gentler to catch', () => {
+    const g = starter();
+    const l4 = g.world.edges.find(e => e.id === 'luna_surface-luna_l4')!;
+    expect(l4.variants.map(v => [v.id, v.heading, v.arrival_kms, v.time_d])).toEqual([['driver', 'retrograde', 0.06, 30], ['driver_slow', 'retrograde', 0.03, 60]]);
+    expect(g.world.edges.find(e => e.id === 'luna_surface-luna_l5')!.variants.every(v => v.heading === 'prograde')).toBe(true);
+    // The starter's driver points farside, so it can't throw to L4.
+    const toL4 = { ...lunaDriverMetalsToL2(), id: 'to_l4', edge: 'luna_surface-luna_l4', variant: 'driver_slow', arrival_assist: undefined };
+    const p = checkStream(g, toL4).hardwareProblems.join(' | ');
+    expect(p).toContain('luna_driver_1 points farside, but this route needs a retrograde throw');
+    expect(p).toContain('a pod has no engine for the 0.03 km/s arrival'); // and nothing catches it there yet
+    // With a retrograde driver and a catcher at L4, it flies.
+    g.world.structures.push({ id: 'luna_driver_retro', type: 'mass_driver', node: 'luna_surface', heading: 'retrograde' });
+    g.world.structures.push({ id: 'luna_l4_catcher', type: 'mass_catcher', node: 'luna_l4' });
+    const ok = checkStream(g, { ...toL4, launch_assist: 'luna_driver_retro', arrival_assist: 'luna_l4_catcher' });
+    expect(ok.hardwareProblems).toEqual([]);
+    expect(ok.timeD).toBe(60);
+  });
+});
