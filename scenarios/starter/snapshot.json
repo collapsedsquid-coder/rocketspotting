@@ -17,6 +17,7 @@
     {"id": "cor_005", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "cor_006", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "pro_01", "class": "prospector", "tanks": {"ion": 2}, "at": {"node": "psyche_orbit"}},
+    {"id": "pro_02", "class": "prospector", "tanks": {"ion": 1.5}, "at": {"node": "ryugu_orbit"}},
     {"id": "skf_01", "class": "skiff", "tanks": {"ntr": 30}, "hold": {}, "at": {"node": "leo"}}
   ],
   "cars": [
@@ -38,20 +39,22 @@
     {"id": "car_0021", "type": "bulk_100", "at": {"node": "leo"}, "contents": {"station_core": 60}},
     {"id": "car_0022", "type": "cryo_tank_40", "at": {"node": "leo"}, "contents": {}},
     {"id": "car_0023", "type": "cryo_tank_40", "at": {"node": "leo"}, "contents": {}},
-    {"id": "car_0024", "type": "prospecting_rig", "at": {"mover": "pro_01"}, "contents": {}}
+    {"id": "car_0024", "type": "prospecting_rig", "at": {"mover": "pro_01"}, "contents": {}},
+    {"id": "car_0025", "type": "prospecting_rig", "at": {"mover": "pro_02"}, "contents": {}}
   ],
   "stocks": {
     "earth_surface": {"food": {"unlimited": true}, "electronics": {"unlimited": true}, "metals": {"unlimited": true}, "lh2": {"unlimited": true}, "xenon": {"unlimited": true}, "methalox": {"unlimited": true}, "argon": {"unlimited": true}, "hydrolox": {"unlimited": true}, "sail_film": {"unlimited": true}, "crew": {"unlimited": true}},
     "leo": {"lh2": 500, "hydrolox": 5, "methalox": 80, "xenon": 40, "argon": 60, "sail_film": 3},
-    "luna_surface": {"metals": 400, "ore": 60, "water": 50, "food": 30, "crew": 28, "ice_shaft_driller": 80},
+    "luna_surface": {"metals": 400, "ore": 60, "water": 50, "carbon": 40, "methane": 20, "food": 30, "crew": 28, "ice_shaft_driller": 80},
     "psyche_orbit": {"ore": 200, "food": 20, "xenon": 2, "crew": 12},
     "luna_l2": {"lh2": 300, "hydrolox": 160, "methalox": 120, "xenon": 20},
+    "ryugu_orbit": {"carbon": 80},
     "callisto_surface": {"water": 40, "food": 6, "crew": 6},
     "callisto_l2": {"water": 340, "lh2": 120, "hydrolox": 80, "methalox": 60, "food": 12.5, "crew": 6},
     "europa_surface": {},
     "saturn_aerostat": {"deuterium": 30, "lh2": 100, "food": 900, "crew": 14}
   },
-  "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_depot_1": {"active": true}, "luna_l2_depot_1": {"active": true}, "luna_l2_catcher_1": {"active": true}, "leo_tug_1": {"active": true}, "leo_depot_1": {"active": true}, "leo_refit_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "callisto_hab_1": {"active": true}, "callisto_cracker_1": {"active": true}, "callisto_depot_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
+  "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_methanator_1": {"active": true}, "luna_depot_1": {"active": true}, "luna_l2_depot_1": {"active": true}, "luna_l2_catcher_1": {"active": true}, "leo_tug_1": {"active": true}, "leo_depot_1": {"active": true}, "leo_refit_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "callisto_hab_1": {"active": true}, "callisto_cracker_1": {"active": true}, "callisto_depot_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
   "feeders": {},
   "requests": [
     {"id": "europa_drilling", "node": "europa_surface", "from": "europa_shafthead_1", "note": "Start drilling the ice shaft on Europa", "needs": {"deuterium": 5, "metals": 200, "crew": 6, "ice_shaft_driller": 80}, "delivered": {}, "on_fulfil": {"build": "ice_shaft"}, "reward": "Opens Europa to further colonization and scientific missions. The ice is just in the way.", "status": "open"}

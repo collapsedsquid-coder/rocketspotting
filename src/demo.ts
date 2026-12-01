@@ -145,13 +145,13 @@ export const iceHauler = (): Voyage => voyage({
 
 /**
  * The Luna L2 station's lander service: a Kestrel takes ice (as water) down from L2 to the Luna
- * surface and brings metals back up. Methalox both ways, from a tender: Luna has no carbon, so
- * nothing to refuel with on the surface.
+ * surface and brings metals back up. Methalox both ways, from a tender: Luna has no native carbon
+ * to make methalox (its hydromethanator runs on carbon shipped in), so the Kestrel brings its own.
  */
 export const kestrelLunaShuttle = (load: number, id = 'kestrel_luna_shuttle', notes?: string): Voyage => voyage({
   id,
   operation: 'Operation Rebis',
-  notes: notes ?? `A Kestrel shuttling between the Luna L2 station and the surface: ${load} t of ice (water) down, ${load} t of metals up, with a 40 t methalox tender for the round trip (Luna has no carbon, so no methalox on the surface).`,
+  notes: notes ?? `A Kestrel shuttling between the Luna L2 station and the surface: ${load} t of ice (water) down, ${load} t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own).`,
   repeatable: true,
   movers: ['kestrel'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [
@@ -312,6 +312,7 @@ export const heronMetalsToEuropa = (): Voyage => voyage({
 export const demoOperations = (): Operation[] => [
   { name: 'Operation Laelaps', description: 'Start drilling the ice shaft on Europa: deliver deuterium, metals, crew and the driller to the Europa shafthead, and set up the tugs and supply runs at Callisto L2 that it depends on.' },
   { name: 'Operation Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. Not fully implemented in the game yet: for now it covers the Moon\'s supply runs between the Luna L2 station and the surface.' },
+  { name: 'Project Phlogiston', description: 'Carbon for the Moon: a Prospector mines carbon on Ryugu, Prospector pairs bring it to the Luna L2 station, and the hydromethanator on the surface turns it and lunar water into methalox.' },
   { name: 'Operation Vanguard', description: 'Robotic probes sent ahead of crews, starting with Plumbatae probes to look at Jupiter and its radiation belts.' },
 ];
 
@@ -481,6 +482,24 @@ export const oberthPodsToCallisto = (): Stream => ({
   launch_assist: 'luna_driver_retro_1',
 });
 
+/**
+ * Project Phlogiston's carbon run: two Prospectors, one with a bulk car and one with a xenon tender,
+ * from the Luna L2 station to Ryugu, where the resident Prospector's rig has been digging carbon, and
+ * back with 75 t of it, about as much as the pair can bring. Thrust sets the pace: 4 N between them.
+ */
+export const phlogistonRyuguCarbon = (): Voyage => voyage({
+  id: 'phlogiston_ryugu_carbon',
+  operation: 'Project Phlogiston',
+  notes: 'Carbon from Ryugu for the Moon\'s hydromethanator. Two Prospectors fly as a pair, one coupling a bulk car and the other a 20 t xenon tender, since one Prospector can\'t carry both or make the trip alone. Out from the Luna L2 station to Ryugu, where the resident Prospector has been digging carbon with its rig, then back with 75 t, about the most the pair can bring (90 t runs out of xenon). Slow: 4 N between them, so about two years out and four back with the load. The carbon goes down to the surface from L2 by Isopod or Kestrel.',
+  repeatable: true,
+  movers: ['prospector', 'prospector'],
+  setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('bulk_100', 'bulk'), couple('tender_xe_20', 'xe'), { op: 'refuel' }] }] },
+  legs: [
+    { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'load', car: 'bulk', cargo: 'carbon', qty: 75 }] }] },
+    { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'unload', car: 'bulk', cargo: 'carbon', qty: 'all' }, { op: 'refuel' }] }] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),
   moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -491,7 +510,8 @@ export const demoVoyages = (): Voyage[] => [
   iceHauler(),
   iceHaulerGalea(),
   oberthToCallisto(),
-  kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no carbon, so no methalox on the surface). Blocked: 2.5 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 54 t on the ground (thrust-to-weight 1.03, needs 1.2), and it is 25.5 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can actually do.'),
+  phlogistonRyuguCarbon(),
+  kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own). Blocked: 2.5 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 54 t on the ground (thrust-to-weight 1.03, needs 1.2), and it is 25.5 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can actually do.'),
   kestrelLunaShuttle(3, 'kestrel_luna_shuttle_3t', 'The Kestrel Luna shuttle cut down to what one Kestrel can do: 3 t of ice down and 3 t of metals up per trip. About 3.5 t is the limit, set by fuel for the climb back (the Kestrel carries all of it from L2) with thrust nearly as tight. Viable, but a poor way to move metals: the Luna mass driver, or a lander that refuels on Luna\'s own hydrolox, would do far better.'),
   tugDelivery(),
   heronDelivery(),

@@ -74,3 +74,30 @@ describe('snapshot ids', () => {
     expect(msgs).toContain('no mover nobody to be coupled to');
   });
 });
+
+describe('Project Phlogiston: carbon for the Moon', () => {
+  it('the hydromethanator balances: carbon and water in, methalox and spare LH2 out, ton for ton', () => {
+    const g = starter();
+    const f = g.catalog.facility_types.find(t => t.id === 'hydromethanator')!;
+    const sum = (o: Record<string, number> = {}) => Object.values(o).reduce((a, b) => a + b, 0);
+    expect(sum(f.inputs)).toBeCloseTo(sum(f.outputs), 6);
+    expect(Object.keys(f.inputs!).sort()).toEqual(['carbon', 'water']);
+    expect(g.world.structures.find(s => s.id === 'luna_methanator_1')).toMatchObject({ type: 'hydromethanator', node: 'luna_surface' });
+    expect(f.note).toMatch(/no native carbon/);
+  });
+  it('a mining rig digs carbon on a carbonaceous body; Ryugu has a Prospector and rig there, and carbon stocked', () => {
+    const g = starter();
+    expect(g.catalog.facility_types.find(t => t.id === 'mining_rig')!.outputs_by_tag).toEqual({ carbonaceous: { carbon: 1.5 } });
+    const pro = g.snapshot.movers.find(m => m.id === 'pro_02')!;
+    expect(pro.at).toEqual({ node: 'ryugu_orbit' });
+    expect(g.snapshot.cars.find(c => 'mover' in c.at && c.at.mover === 'pro_02')!.type).toBe('prospecting_rig');
+    expect(g.snapshot.stocks.ryugu_orbit.carbon).toBe(80);
+    expect(g.snapshot.stocks.luna_surface).toMatchObject({ carbon: 40, methane: 20 });
+  });
+  it('a facility naming an unknown cargo, even under outputs_by_tag, is an error', () => {
+    const g = starter();
+    g.catalog.facility_types.find(t => t.id === 'mining_rig')!.outputs_by_tag = { carbonaceous: { soot: 1 } };
+    const errors = validate(g).filter(i => i.level === 'error');
+    expect(errors.some(e => e.where.includes('outputs_by_tag.carbonaceous') && e.message.includes('soot'))).toBe(true);
+  });
+});

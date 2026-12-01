@@ -104,6 +104,7 @@
     {"id": "luna_smelter_1", "type": "smelter", "node": "luna_surface"},
     {"id": "luna_ice_1", "type": "ice_mine", "node": "luna_surface"},
     {"id": "luna_cracker_1", "type": "ice_cracker", "node": "luna_surface"},
+    {"id": "luna_methanator_1", "type": "hydromethanator", "node": "luna_surface", "note": "Makes methalox from shipped-in carbon and lunar water."},
     {"id": "luna_depot_1", "type": "depot", "node": "luna_surface"},
     {"id": "luna_l2_depot_1", "type": "depot", "node": "luna_l2", "note": "The cargo and fuel station at Luna L2, long established for the Jupiter runs."},
     {"id": "luna_l2_catcher_1", "type": "mass_catcher", "node": "luna_l2", "note": "Catches the pods the Luna mass driver throws to L2."},

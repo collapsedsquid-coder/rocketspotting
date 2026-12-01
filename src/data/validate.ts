@@ -50,6 +50,10 @@ export function validate(g: Game): Issue[] {
       if (!cargo.has(m) && !classes.has(m)) err(`catalog.class_groups.${gname}`, `"${m}" is not a cargo id or class`);
 
   const holdable = (h: Id) => cargo.has(h) || classes.has(h) || h in groups;
+  for (const f of c.facility_types) {
+    const flows: [string, Record<Id, number> | undefined][] = [['inputs', f.inputs], ['outputs', f.outputs], ...Object.entries(f.outputs_by_tag ?? {}).map(([t, o]) => [`outputs_by_tag.${t}`, o] as [string, Record<Id, number>])];
+    for (const [where, o] of flows) for (const k of Object.keys(o ?? {})) if (!cargo.has(k)) err(`catalog.facility_types[${f.id}].${where}`, `unknown cargo "${k}"`);
+  }
   for (const ct of c.car_types) {
     for (const h of ct.holds ?? []) if (!holdable(h)) err(`catalog.car_types[${ct.id}].holds`, `"${h}" is not a cargo id, class or group`);
     if (ct.kind === 'tender' && (ct.holds?.length ?? 0) !== 1)

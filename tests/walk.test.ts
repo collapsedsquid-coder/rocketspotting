@@ -745,3 +745,15 @@ describe('Ryugu by Prospector', () => {
     expect(check(g, run(['prospector', 'prospector'], [['bulk_100', 'bulk'], ['tender_xe_20', 'xe']], 90)).status).toBe('blocked');
   });
 });
+
+describe('Project Phlogiston: two Prospectors fetch carbon from Ryugu', () => {
+  it('the hardware is fit for 75 t; the L2 station is short of xenon today, so it needs confirming', async () => {
+    const { phlogistonRyuguCarbon } = await import('../src/demo');
+    const g = starter();
+    const r = check(g, phlogistonRyuguCarbon());
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.status).toBe('confirm');
+    expect(r.fuelWarnings.some(w => w.includes('Xe') && w.includes('ryugu_orbit-luna_l2'))).toBe(true);
+    expect(r.hardware.rows.find(x => x.label === 'arrive luna_l2' && !x.setup)!.massParts.some(p => p.label === 'carbon' && p.contents?.carbon === 75)).toBe(true);
+  });
+});

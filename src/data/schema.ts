@@ -93,6 +93,8 @@ export interface FacilityType {
   crew?: number;
   inputs?: Record<Id, number>;
   outputs?: Record<Id, number>;
+  // What it makes instead on a body with one of these tags (a mining rig digs carbon on a carbonaceous asteroid).
+  outputs_by_tag?: Record<string, Record<Id, number>>;
   dv_kms?: number;
   max_t?: number;
   uses_per_day?: number;
