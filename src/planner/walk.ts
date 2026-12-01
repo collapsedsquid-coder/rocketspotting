@@ -828,14 +828,24 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         rows[rows.length - 1].variant = leg.variant;
         day += trip;
       } else {
+        const m0 = stack.mass();
         const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, cost.departureKms, modeId);
         push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1, b1.scrub ? [...offNote, 'cannot complete: insufficient propellant'] : offNote, wait || undefined, b1.scrub);
         const c = pickCorrectionMode(cost.transitKms, modeId, leg.correction_mode);
         const b2 = doBurn(`${edge.id} corrections`, legNo, edge.id, c.dv, c.mode.id);
         const cNotes = c.dv > 0 ? [`corrections on ${c.mode.id}${c.chosen ? ' (chosen)' : c.fallback ? ' (fallback)' : ''}, accuracy ${c.mode.accuracy ?? 1}`] : [];
-        push('transit', `${edge.from} → ${edge.to}`, cost.tripDays, r3(c.dv), 0, b2, b2.scrub ? [...cNotes, 'cannot complete: insufficient propellant'] : cNotes, undefined, b2.scrub);
+        // A low-thrust crossing on an electric drive takes at least its Δv × the average mass ÷ the
+        // thrust, as a spiral does (a sail's push changes with distance from the Sun, so not sails).
+        let trip = cost.tripDays;
+        if (cost.thrust === 'low' && modeObj?.thrust_kn && modeObj.kind !== 'sail' && modeObj.isp_s) {
+          const thrustN = modeObj.thrust_kn * 1000 * movers.filter(m => m.modes.some(md => md.id === modeId)).length;
+          const mEnd = stack.mass() * Math.exp(-cost.arrivalKms / (modeObj.isp_s * G0_KMS));
+          const byThrust = Math.ceil(((cost.departureKms + cost.arrivalKms) * 1000 * ((m0 + mEnd) / 2) * 1000) / thrustN / 86400);
+          if (byThrust > trip) { cNotes.push(`crossing time set by thrust: ${byThrust.toLocaleString('en-US')} d`); trip = byThrust; }
+        }
+        push('transit', `${edge.from} → ${edge.to}`, trip, r3(c.dv), 0, b2, b2.scrub ? [...cNotes, 'cannot complete: insufficient propellant'] : cNotes, undefined, b2.scrub);
         rows[rows.length - 1].variant = leg.variant;
-        day += cost.tripDays;
+        day += trip;
         if (cost.flyby) {
           const body = world.nodes.find(n => n.id === edge.to)?.body ?? edge.to;
           // A flyby ending: the train escapes past the body and is gone. Nothing is reported after it.

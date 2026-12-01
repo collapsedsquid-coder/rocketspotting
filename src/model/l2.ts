@@ -35,6 +35,9 @@ export const ELEMENTS: Record<Id, Elements> = {
 
 /** 16 Psyche: osculating elements at JD 2460200.5 (13 September 2023), propagated two-body. */
 const PSYCHE = { epochJd: 2460200.5, a: 2.924, e: 0.1342, i: 3.096, node: 150.03, w: 229.41, M: 243.16 };
+// 162173 Ryugu, MPC elements at epoch JD 2460800.5 (2025-05-05).
+const RYUGU = { epochJd: 2460800.5, a: 1.19096, e: 0.19105, i: 5.8667, node: 251.2936, w: 211.6098, M: 118.9955 };
+const SMALL_BODIES: Record<Id, typeof PSYCHE> = { psyche: PSYCHE, ryugu: RYUGU };
 
 export function julianDay(isoDate: string): number {
   const [y0, m0, d] = isoDate.split('-').map(Number);
@@ -72,10 +75,11 @@ function stateFrom(aKm: number, e: number, iDeg: number, nodeDeg: number, wDeg: 
 
 /** A planet's heliocentric state on Julian day jd. */
 export function planetState(id: Id, jd: number): { r: V3; v: V3 } | null {
-  if (id === 'psyche') {
-    const aKm = PSYCHE.a * AU_KM;
-    const M = PSYCHE.M * RAD + Math.sqrt(MU_SUN / aKm ** 3) * (jd - PSYCHE.epochJd) * DAY_S;
-    return stateFrom(aKm, PSYCHE.e, PSYCHE.i, PSYCHE.node, PSYCHE.w, M);
+  const sb = SMALL_BODIES[id];
+  if (sb) {
+    const aKm = sb.a * AU_KM;
+    const M = sb.M * RAD + Math.sqrt(MU_SUN / aKm ** 3) * (jd - sb.epochJd) * DAY_S;
+    return stateFrom(aKm, sb.e, sb.i, sb.node, sb.w, M);
   }
   const el = ELEMENTS[id];
   if (!el) return null;

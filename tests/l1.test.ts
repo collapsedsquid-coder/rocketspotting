@@ -35,6 +35,7 @@ describe('level 1 against level 0', () => {
     for (const e of g.world.edges.filter(x => x.kind === 'interplanetary')) for (const v of e.variants) {
       const r = estimate(g.world, e, v);
       if (r.unsupported || r.dv_kms === undefined || v.window === null) continue; // sails: Δv from sunlight, not comparable
+      if (e.from.startsWith('ryugu') || e.to.startsWith('ryugu')) continue; // too eccentric and tilted for circular orbits: level 2 checks it
       const l0 = (v.departure_kms ?? 0) + (v.arrival_kms ?? 0);
       expect(Math.abs(r.dv_kms / l0 - 1), `${e.id} ${v.id}`).toBeLessThan(0.15);
       if (r.period_d && (v.window ?? e.window)) expect(Math.abs(r.period_d - (v.window ?? e.window)!.period_d), `${e.id} window`).toBeLessThan(3);

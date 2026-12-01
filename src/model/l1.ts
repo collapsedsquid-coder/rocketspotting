@@ -22,6 +22,7 @@ export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
   luna: { mu: 4902.8, radius_km: 1737.4 },
   venus: { mu: 324859, radius_km: 6051.8 },
   psyche: { mu: 1.53, radius_km: 113 },
+  ryugu: { mu: 3.0e-8, radius_km: 0.45 }, // 4.5e11 kg (Hayabusa2)
   jupiter: { mu: 1.26686534e8, radius_km: 71492 },
   saturn: { mu: 3.7931187e7, radius_km: 60268 },
   iapetus: { mu: 120.5, radius_km: 734.5 },
@@ -31,7 +32,7 @@ export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
 
 /** Assumed altitudes (km) of the parking orbits that orbit nodes stand for. */
 export const PARKING_ALT_KM: Record<Id, number> = {
-  leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, iapetus_orbit: 100, psyche_orbit: 100, saturn_orbit: 1000,
+  leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
 };
 
 // ---------- the formulas ----------

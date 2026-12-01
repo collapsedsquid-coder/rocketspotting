@@ -80,3 +80,16 @@ describe('broken-plane transfer', () => {
     expect(Math.abs(broken.v1[2])).toBeLessThan(1e-6); // flown in the departure plane
   });
 });
+
+describe('Ryugu at level 2', () => {
+  it('finds transfers from the Luna L2 station near the stored ones', async () => {
+    const { searchWindows } = await import('../src/model/l2');
+    const { starter } = await import('./helpers');
+    const g = starter();
+    const e = g.world.edges.find(x => x.id === 'luna_l2-ryugu_orbit')!;
+    const r = searchWindows(g.world, e, e.variants[0], 1600);
+    const best = r.windows.reduce((a, b) => (a.optimum.cost < b.optimum.cost ? a : b));
+    expect(Math.abs(best.optimum.departDay - e.window!.first_optimum_d)).toBeLessThan(30);
+    expect(Math.abs(best.optimum.cost / (e.variants[0].departure_kms! + e.variants[0].arrival_kms!) - 1)).toBeLessThan(0.1);
+  });
+});

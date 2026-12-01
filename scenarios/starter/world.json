@@ -7,7 +7,8 @@
   "corrections": {"base_kms": 0.02, "per_year_kms": 0.01},
   "rules": {"min_surface_twr": 1.2},
   "groups": [
-    {"id": "main_belt", "name": "Main belt", "note": "The asteroids between Mars and Jupiter."}
+    {"id": "main_belt", "name": "Main belt", "note": "The asteroids between Mars and Jupiter."},
+    {"id": "near_earth", "name": "Near-Earth asteroids", "note": "Asteroids whose orbits come close to Earth's."}
   ],
   "bodies": [
     {"id": "sun", "name": "Sun", "kind": "star", "parent": null},
@@ -15,6 +16,7 @@
     {"id": "luna", "name": "Luna", "kind": "moon", "tags": ["major"], "parent": "earth", "tidally_locked": true, "surface_g_ms2": 1.62, "atmosphere": false, "position": {"model": "L0", "orbit_km": 384400, "period_d": 27.3, "phase0_deg": 45}},
     {"id": "venus", "name": "Venus", "kind": "planet", "parent": "sun", "atmosphere": true, "position": {"model": "L0", "orbit_au": 0.723, "period_d": 224.7, "phase0_deg": 65.9}},
     {"id": "psyche", "name": "16 Psyche", "kind": "asteroid", "group": "main_belt", "tags": ["metallic"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.92, "period_d": 1826, "phase0_deg": 162}},
+    {"id": "ryugu", "name": "162173 Ryugu", "kind": "asteroid", "group": "near_earth", "tags": ["carbonaceous"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 1.19, "period_d": 474.7, "phase0_deg": 48.8}, "note": "A carbon-rich near-Earth asteroid under a kilometre across, sampled by Hayabusa2 in 2019. Its orbit runs from just inside Earth's to 1.42 AU, tilted 5.9 degrees; the windows to and from Earth come round every 4.3 years, and its gravity is next to nothing."},
     {"id": "jupiter", "name": "Jupiter", "kind": "planet", "parent": "sun", "atmosphere": true, "position": {"model": "L0", "orbit_au": 5.2, "period_d": 4333, "phase0_deg": 162.5}},
     {"id": "saturn", "name": "Saturn", "kind": "planet", "parent": "sun", "atmosphere": true, "position": {"model": "L0", "orbit_au": 9.54, "period_d": 10759, "phase0_deg": 30.1}},
     {"id": "iapetus", "name": "Iapetus", "kind": "moon", "tags": ["major"], "parent": "saturn", "tidally_locked": true, "atmosphere": false, "position": {"model": "L0", "orbit_km": 3560820, "period_d": 79.3, "phase0_deg": 0}},
@@ -33,6 +35,7 @@
     {"id": "earth_lunar_fall", "name": "Lunar fall", "body": "earth", "kind": "orbit", "orbit_km": {"periapsis": 6771, "apoapsis": 384400}, "pass_through": true, "note": "The orbit a retrograde throw from the Moon falls along: from the Moon's distance down to a 400 km perigee in about 5 days. Nothing stays here. Pods thrown by a mass driver and movers leaving LLO meet on the way down, and burn at perigee, where a burn buys the most (the Oberth effect)."},
     {"id": "venus_orbit", "name": "Venus orbit", "body": "venus", "kind": "orbit"},
     {"id": "psyche_orbit", "name": "Psyche orbit", "body": "psyche", "kind": "asteroid"},
+    {"id": "ryugu_orbit", "name": "Ryugu", "body": "ryugu", "kind": "asteroid"},
     {"id": "callisto_surface", "name": "Callisto surface", "body": "callisto", "kind": "surface"},
     {"id": "callisto_l2", "name": "Callisto L2", "body": "callisto", "kind": "lpoint"},
     {"id": "europa_orbit", "name": "Europa orbit", "body": "europa", "kind": "orbit"},
@@ -80,6 +83,8 @@
     {"id": "iapetus_orbit-venus_orbit", "from": "iapetus_orbit", "to": "venus_orbit", "kind": "interplanetary", "window": {"period_d": 229, "first_optimum_d": 217, "half_width_d": 15, "dv_slope_kms_per_d": 0.019}, "variants": [{"id": "hohmann", "departure_kms": 4.2, "arrival_kms": 9.4, "aerocapture_kms": 8.9, "time_d": 2128}]},
     {"id": "leo-psyche_orbit", "from": "leo", "to": "psyche_orbit", "kind": "interplanetary", "window": {"period_d": 456, "first_optimum_d": 308, "half_width_d": 15, "dv_slope_kms_per_d": 0.018}, "variants": [{"id": "hohmann", "departure_kms": 5.3, "arrival_kms": 5.4, "time_d": 501}, {"id": "sail", "window": null, "departure_kms": 0, "arrival_kms": 0, "time_d": 620}]},
     {"id": "psyche_orbit-leo", "from": "psyche_orbit", "to": "leo", "kind": "interplanetary", "window": {"period_d": 456, "first_optimum_d": 41, "half_width_d": 15, "dv_slope_kms_per_d": 0.003}, "variants": [{"id": "hohmann", "departure_kms": 4.9, "arrival_kms": 5.6, "aerocapture_kms": 3.0, "time_d": 501}, {"id": "sail", "window": null, "departure_kms": 0, "arrival_kms": 0.6, "time_d": 3150}]},
+    {"id": "luna_l2-ryugu_orbit", "from": "luna_l2", "to": "ryugu_orbit", "kind": "interplanetary", "window": {"period_d": 1584, "first_optimum_d": 1016, "half_width_d": 30, "dv_slope_kms_per_d": 0.02}, "note": "From level 2: the best transfers take about 400 days. Low thrust needs about 10% more than the impulsive figures and longer.", "variants": [{"id": "hohmann", "departure_kms": 2.33, "arrival_kms": 1.58, "time_d": 416}, {"id": "low_thrust", "thrust": "low", "departure_kms": 2.56, "arrival_kms": 1.74, "time_d": 600}]},
+    {"id": "ryugu_orbit-luna_l2", "from": "ryugu_orbit", "to": "luna_l2", "kind": "interplanetary", "window": {"period_d": 1584, "first_optimum_d": 984, "half_width_d": 30, "dv_slope_kms_per_d": 0.02}, "note": "From level 2: the best transfers take about 400 days. Low thrust needs about 10% more than the impulsive figures and longer.", "variants": [{"id": "hohmann", "departure_kms": 1.76, "arrival_kms": 2.16, "time_d": 384}, {"id": "low_thrust", "thrust": "low", "departure_kms": 1.94, "arrival_kms": 2.38, "time_d": 600}]},
     {"id": "europa_orbit-europa_surface", "from": "europa_orbit", "to": "europa_surface", "kind": "local", "variants": [{"id": "landing", "dv_kms": 1.4, "time_d": 1}]},
     {"id": "europa_surface-europa_orbit", "from": "europa_surface", "to": "europa_orbit", "kind": "local", "variants": [{"id": "ascent", "dv_kms": 1.4, "time_d": 1}]},
     {"id": "callisto_l2-europa_orbit", "from": "callisto_l2", "to": "europa_orbit", "kind": "local", "variants": [{"id": "transfer", "dv_kms": 4.1, "time_d": 6}]},

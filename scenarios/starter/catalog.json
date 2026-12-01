@@ -5,6 +5,7 @@
   "cargo_types": [
     {"id": "ore", "class": "commodity"},
     {"id": "metals", "class": "commodity"},
+    {"id": "carbon", "class": "commodity"},
     {"id": "water", "class": "commodity"},
     {"id": "lh2", "abbr": "LH2", "class": "commodity"},
     {"id": "xenon", "abbr": "Xe", "class": "commodity"},
@@ -21,7 +22,7 @@
     {"id": "station_core", "class": "special", "piece_t": 60, "deploys": "orbital_depot_small"},
     {"id": "ice_shaft_driller", "class": "special", "piece_t": 80}
   ],
-  "class_groups": {"parcel": ["mail", "samples", "food", "electronics", "sail_film"], "bulk": ["ore", "metals", "water"], "cryogenic": ["lh2", "deuterium", "hydrolox"]},
+  "class_groups": {"parcel": ["mail", "samples", "food", "electronics", "sail_film"], "bulk": ["ore", "metals", "water", "carbon"], "cryogenic": ["lh2", "deuterium", "hydrolox"]},
   "car_types": [
     {"id": "tender_lh2_60", "name": "60 t LH2 tender", "kind": "tender", "dry_t": 5, "capacity_t": 60, "holds": ["lh2"]},
     {"id": "tender_lh2_225", "name": "225 t LH2 tender", "kind": "tender", "dry_t": 15, "capacity_t": 225, "holds": ["lh2"]},

@@ -718,3 +718,30 @@ describe('the 8-seat coach', () => {
     expect(check(g, v).hardwareProblems).toEqual([]);
   });
 });
+
+describe('Ryugu by Prospector', () => {
+  const run = (movers: string[], cars: [string, string][], carbon: number): Voyage => voyage({
+    id: 'ryugu_carbon', movers,
+    setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [...cars.map(([t, a]) => couple(t, a)), { op: 'refuel' }] }] },
+    legs: [
+      { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: carbon ? [{ op: 'load', car: 'bulk', cargo: 'carbon', qty: carbon }] : [] }] },
+      { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: carbon ? [{ op: 'unload', car: 'bulk', cargo: 'carbon', qty: 'all' }] : [] }] },
+    ],
+  });
+
+  it('one Prospector can\'t make the round trip even bare: 3 t of xenon is not enough', () => {
+    const g = starter();
+    expect(check(g, run(['prospector'], [], 0)).hardwareProblems.join()).toMatch(/short by .* of Xe/);
+    expect(check(g, run(['prospector'], [['bulk_100', 'bulk']], 10)).status).toBe('blocked');
+  });
+
+  it('a pair, one with a bulk car and one with a xenon tender, brings 75 t of carbon home, slowly', () => {
+    const g = starter();
+    const r = check(g, run(['prospector', 'prospector'], [['bulk_100', 'bulk'], ['tender_xe_20', 'xe']], 75));
+    expect(r.hardwareProblems).toEqual([]);
+    const home = r.hardware.rows.filter(x => x.kind === 'transit')[1];
+    expect(home.notes.join()).toContain('crossing time set by thrust');
+    expect(home.durationD).toBeGreaterThan(1000);
+    expect(check(g, run(['prospector', 'prospector'], [['bulk_100', 'bulk'], ['tender_xe_20', 'xe']], 90)).status).toBe('blocked');
+  });
+});

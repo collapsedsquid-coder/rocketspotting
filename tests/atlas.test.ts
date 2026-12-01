@@ -6,7 +6,7 @@ describe('the Atlas', () => {
   it('groups bodies into planetary systems and named groupings, nearest the Sun first', () => {
     const g = starter();
     const list = groups(g.world);
-    expect(list.map(x => x.name)).toEqual(['Venus system', 'Earth system', 'Main belt', 'Jupiter system', 'Saturn system']);
+    expect(list.map(x => x.name)).toEqual(['Venus system', 'Earth system', 'Near-Earth asteroids', 'Main belt', 'Jupiter system', 'Saturn system']);
     expect(list.find(x => x.id === 'jupiter')!.bodies.map(b => b.id)).toEqual(['jupiter', 'europa', 'callisto']); // the planet, then moons outward
   });
 
