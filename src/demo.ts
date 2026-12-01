@@ -471,7 +471,7 @@ export const oberthToCallisto = (): Voyage => voyage({
 export const oberthPodsToCallisto = (): Stream => ({
   id: 'oberth_pods_to_callisto',
   operation: 'Operation Laelaps',
-  notes: 'A retrograde mass driver on the Moon throws an 18 t pod of metals onto the fall to a low Earth perigee, timed so the Liburna of oberth_to_callisto, leaving LLO the same day, meets it on the way down. Nothing catches the pod: if the voyage misses it, it is lost. Needs a longer driver than the starter\'s (2.52 km/s, not 2.4) pointed retrograde: hypothetical for now.',
+  notes: 'A retrograde mass driver on the Moon throws an 18 t pod of metals onto the fall to a low Earth perigee, timed so the Liburna of oberth_to_callisto, leaving LLO the same day, meets it on the way down. Nothing catches the pod: if the voyage misses it, it is lost. It takes the long retrograde driver (2.52 km/s), not the farside one that throws to L2 (2.4).',
   edge: 'luna_surface-earth_lunar_fall',
   variant: 'driver',
   pod: 'driver_pod_18',
@@ -552,7 +552,7 @@ export const limaxRigToRyugu = (): Voyage => voyage({
  */
 export const arionPreciousMetals = (): Voyage => voyage({
   id: 'arion_precious_metals',
-  notes: 'An Arion loaded with 14.5 t of precious metals from the Moon\'s smelter and half a tonne of methalox, 20 t in all, thrown retrograde by the long mass driver onto the fall towards Earth. Five days down, it corrects its aim into the entry corridor, enters at 11 km/s behind its shell, and lands under a parafoil. One-way: the Arion is spent. Needs the long retrograde driver, still hypothetical, so this is a draft.',
+  notes: 'An Arion loaded with 14.5 t of precious metals from the Moon\'s smelter and half a tonne of methalox, 20 t in all, thrown retrograde by the long mass driver onto the fall towards Earth. Five days down, it corrects its aim into the entry corridor, enters at 11 km/s behind its shell, and lands under a parafoil. One-way: the Arion is spent.',
   movers: ['arion'],
   setup: { phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1, ops: [
     { op: 'load', car: 'hold', cargo: 'precious_metals', qty: 14.5 },

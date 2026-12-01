@@ -14,8 +14,8 @@ describe('the Arion: precious metals from the Moon to the ground on Earth', () =
     expect(validate(g).filter(i => i.level !== 'info')).toEqual([]);
     const r = check(g, arionPreciousMetals());
     expect(r.hardwareProblems).toEqual([]);
-    expect(r.hypotheticals).toEqual(['structure luna_driver_retro_1 (throws arion_precious_metals)']); // the long driver isn't built yet
-    expect(r.activatable).toBe(false);
+    expect(r.hypotheticals).toEqual([]);
+    expect(r.activatable).toBe(true);
     const [load, throwRow, entry, landed] = r.hardware.rows;
     expect(load.massAfter).toBeCloseTo(20, 6); // exactly the long driver's limit
     expect(throwRow.dvExt).toBeCloseTo(2.52, 6);

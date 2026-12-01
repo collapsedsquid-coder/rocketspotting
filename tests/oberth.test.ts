@@ -21,7 +21,7 @@ describe('mass-driver Oberth calculator', () => {
     expect(r.best!.fromLeo.totalKms).toBeCloseTo(11.04, 1);
     expect(r.opportunities.every(o => Math.abs(o.offOptimumD) <= 20)).toBe(true);
     // What the starter lacks for it, and the burn-length warning.
-    expect(r.problems.join(' | ')).toContain('the retrograde mass driver (luna_driver_retro_1) is hypothetical');
+    expect(r.problems.join(' | ')).not.toContain('is hypothetical'); // the long retrograde driver is built
     expect(r.problems.join(' | ')).toContain('the perigee burn takes');
   });
 
@@ -89,7 +89,7 @@ describe('the lunar fall and the lunar window', () => {
     const fall = rows.find(x => x.kind === 'local' && x.label.includes('earth_lunar_fall'))!;
     expect(fall.consist).toContain('driver_pod_18');
     expect(fall.notes.join()).toMatch(/picks up one 18.t driver pod from oberth_pods_to_callisto/);
-    expect(r.hypotheticals.join()).toContain('luna_driver_retro_1');
+    expect(r.hypotheticals.join()).not.toContain('luna_driver_retro_1');
     const last = rows[rows.length - 1];
     expect(last.consist).not.toContain('driver_pod_18');
     expect(last.notes.join()).toMatch(/unload 18.t metals/);
@@ -109,7 +109,7 @@ describe('the lunar fall and the lunar window', () => {
     const ok = checkStream(g, s, demoVoyages());
     expect(ok.hardwareProblems).toEqual([]);
     expect(ok.meets).toEqual({ voyage: 'oberth_to_callisto', podsPerPass: 1, cargoPerPass: 18 });
-    expect(ok.hypotheticals).toContain('structure luna_driver_retro_1');
+    expect(ok.hypotheticals).toEqual([]);
     const loose = checkStream(g, { ...s, meets: undefined, launch_every_d: 3 }, demoVoyages());
     expect(loose.hardwareProblems.join()).toContain('the stream must meet a voyage that picks them up');
     const many = checkStream(g, { ...s, pods_per_pass: 12 }, demoVoyages());
