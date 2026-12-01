@@ -9,7 +9,7 @@ import type { Game, Voyage } from '../src/data/schema';
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
 
 describe('the Arion: precious metals from the Moon to the ground on Earth', () => {
-  it('is thrown by the long driver, corrects its aim, enters behind its own shell and lands 14.5 t', () => {
+  it('is thrown by the long driver, corrects its aim, enters behind its own shell and lands 13.8 t', () => {
     const g = starter();
     expect(validate(g).filter(i => i.level !== 'info')).toEqual([]);
     const r = check(g, arionPreciousMetals());
@@ -25,7 +25,7 @@ describe('the Arion: precious metals from the Moon to the ground on Earth', () =
     expect(entry.dvOwn).toBeCloseTo(0.05, 6);
     expect(entry.propUsed).toBeGreaterThan(0.29); // 50 m/s on 20 t at 330 s: about 300 kg of its 500
     expect(entry.propUsed).toBeLessThan(0.32);
-    expect(landed.notes.join().replace(/ /g, ' ')).toContain('unload 14.5 t precious_metals');
+    expect(landed.notes.join().replace(/ /g, ' ')).toContain('unload 13.8 t precious_metals');
   });
 
   it('lands under a parachute: no thrust-to-weight check on an entry, though 2 kN could never hold up 20 t', () => {
@@ -57,12 +57,18 @@ describe('the Arion: precious metals from the Moon to the ground on Earth', () =
     expect(check(g, v).hardwareProblems.join()).toContain('a voyage flies it only if the leg names a launch_assist');
   });
 
-  it('is built on the Moon from lunar metal and carbon and an Earth guidance pack; the smelter makes its cargo', () => {
+  it('is built on the Moon mostly from lunar glass fibre, with metal, a little carbon and an Earth guidance pack; the smelter makes its cargo', () => {
     const g = starter();
     const a = g.catalog.mover_classes.find(m => m.id === 'arion')!;
     expect(a.category).toBe('slug');
-    expect(a.build).toEqual({ at: 'arion_works', from: { metals: 2.5, carbon: 1.5, guidance_pack: 1 } });
+    expect(a.build).toEqual({ at: 'arion_works', from: { metals: 1.5, glass_fibers: 2.7, carbon: 0.5, guidance_pack: 1 } });
     expect(g.catalog.facility_types.find(f => f.id === 'arion_works')!.site).toBe('surface');
     expect(g.catalog.facility_types.find(f => f.id === 'smelter')!.outputs).toEqual({ metals: 6, precious_metals: 0.05 });
+    // The recipe adds up to the dry mass, and a full Arion is the long driver's 20 t.
+    expect(Object.values(a.build!.from).reduce((x, y) => x + y, 0)).toBeCloseTo(a.dry_t, 6);
+    expect(a.dry_t + a.modes[0].tank_t! + a.hold!.capacity_t!).toBeCloseTo(20, 6);
+    // Its glass fibre comes from regolith: a mine digs it, a kiln draws it into fibre.
+    expect(g.catalog.facility_types.find(f => f.id === 'fibre_kiln')).toMatchObject({ inputs: { regolith: 2.2 }, outputs: { glass_fibers: 2 } });
+    expect(g.world.structures.filter(s => s.node === 'luna_surface').map(s => s.type)).toEqual(expect.arrayContaining(['regolith_mine', 'fibre_kiln', 'arion_works']));
   });
 });

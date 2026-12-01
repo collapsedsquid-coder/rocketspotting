@@ -40,7 +40,7 @@ const tonnes = (t?: number) => (t === undefined ? '' : fmtMass(t));
 const thrust = (kn?: number) => (kn === undefined ? '' : kn >= 1 ? `${kn.toLocaleString('en-US')} kN` : `${+(kn * 1000).toPrecision(3)} N`);
 
 function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
-  const abbr = (id?: string) => (id && catalog.cargo_types.find(c => c.id === id)?.abbr) || id;
+  const abbr = (id?: string) => { const ct = id ? catalog.cargo_types.find(c => c.id === id) : undefined; return ct?.abbr || ct?.name || id; };
   return <div className="entry">
     <h4>{m.name}{m.category && <span className="mover-cat"> {m.category}</span>}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
     <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : `pulls up to ${m.max_cars} car${m.max_cars === 1 ? "" : "s"}`}</p>

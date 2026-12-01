@@ -552,10 +552,10 @@ export const limaxRigToRyugu = (): Voyage => voyage({
  */
 export const arionPreciousMetals = (): Voyage => voyage({
   id: 'arion_precious_metals',
-  notes: 'An Arion loaded with 14.5 t of precious metals from the Moon\'s smelter and half a tonne of methalox, 20 t in all, thrown retrograde by the long mass driver onto the fall towards Earth. Five days down, it corrects its aim into the entry corridor, enters at 11 km/s behind its shell, and lands under a parafoil. One-way: the Arion is spent.',
+  notes: 'An Arion loaded with 13.8 t of precious metals from the Moon\'s smelter and half a tonne of methalox, 20 t in all, thrown retrograde by the long mass driver onto the fall towards Earth. Five days down, it corrects its aim into the entry corridor, enters at 11 km/s behind its shell, and lands under a parafoil. One-way: the Arion is spent.',
   movers: ['arion'],
   setup: { phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1, ops: [
-    { op: 'load', car: 'hold', cargo: 'precious_metals', qty: 14.5 },
+    { op: 'load', car: 'hold', cargo: 'precious_metals', qty: 13.8 },
     { op: 'refuel', qty: 'fill' },
   ] }] },
   legs: [
