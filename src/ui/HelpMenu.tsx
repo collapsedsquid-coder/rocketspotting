@@ -48,7 +48,9 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
       {md.kind.replace(/_/g, ' ')}{md.core ? ` (${md.core} core)` : ''}{md.primary ? ' · main drive' : ''}
       {md.tags?.map(t => <span key={t} className="tag" title={DRIVE_TAGS[t] ?? t}> · {t} drive</span>)}
       {md.isp_s ? `, Isp ${md.isp_s.toLocaleString('en-US')} s` : ''}{md.thrust_kn ? `, ${thrust(md.thrust_kn)}` : ''}
-      {md.accuracy !== undefined ? `, accuracy ${md.accuracy}` : ''}{md.propellant ? (md.tank_t ? `, ${tonnes(md.tank_t)} ${abbr(md.propellant)} tank` : `, shares the ${abbr(md.propellant)} tank`) : ''}
+      {md.accuracy !== undefined ? `, accuracy ${md.accuracy}` : ''}{md.propellant ? (md.tank_t ? `, ${tonnes(md.tank_t)} ${abbr(md.propellant)} tank`
+        : m.modes.some(o => o.tank_t && o.propellant === md.propellant) ? `, shares the ${abbr(md.propellant)} tank`
+        : `, needs an external ${abbr(md.propellant)} tender (no tank of its own)`) : ''}
     </li>)}</ul>
     {m.hold && <p>Hold: {[m.hold.capacity_persons ? `${m.hold.capacity_persons} seats` : '', m.hold.capacity_t ? tonnes(m.hold.capacity_t) : ''].filter(Boolean).join(', ')}{m.hold.holds?.length ? ` (${m.hold.holds.join(', ')})` : ''}</p>}
     {m.note && <p className="note-text">{m.note}</p>}
