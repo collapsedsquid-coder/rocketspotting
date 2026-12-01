@@ -61,6 +61,10 @@ export function checkStream(g: Game, s: Stream): StreamCheck {
     else if (g.snapshot.structures?.[st.id]?.active === false) hw.push(`${st.id} isn't active`);
     const f = g.catalog.facility_types.find(x => x.id === st.type);
     if (f?.kind !== 'assist') { hw.push(`${st.id} (${st.type}) isn't an assist`); return; }
+    if (role === 'launch' && st.heading) {
+      const body = g.world.bodies.find(b => b.id === g.world.nodes.find(n => n.id === st.node)?.body);
+      if (body && !body.tidally_locked) hw.push(`${st.id} is on ${body.name ?? body.id}, which isn't tidally locked, so it has no steady heading`);
+    }
     if (role === 'launch' && v.heading && st.heading !== v.heading) hw.push(`${st.id} ${st.heading ? `points ${st.heading}` : 'has no heading'}, but this route needs a ${v.heading} throw`);
     if ((f.dv_kms ?? 0) < need - 1e-9) hw.push(`${st.id} gives ${fmt(f.dv_kms ?? 0, 2)} km/s, but the ${role} needs ${fmt(need, 2)}`);
     if (f.max_t !== undefined && out.massT > f.max_t + 1e-9) hw.push(`a loaded pod is ${fmt(out.massT)} t, over ${st.id}'s ${fmt(f.max_t)} t limit`);

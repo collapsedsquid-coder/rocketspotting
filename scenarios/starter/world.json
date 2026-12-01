@@ -12,14 +12,14 @@
   "bodies": [
     {"id": "sun", "name": "Sun", "kind": "star", "parent": null},
     {"id": "earth", "name": "Earth", "kind": "planet", "parent": "sun", "surface_g_ms2": 9.81, "atmosphere": true, "position": {"model": "L0", "orbit_au": 1.0, "period_d": 365.25, "phase0_deg": 180}},
-    {"id": "luna", "name": "Luna", "kind": "moon", "tags": ["major"], "parent": "earth", "surface_g_ms2": 1.62, "atmosphere": false, "position": {"model": "L0", "orbit_km": 384400, "period_d": 27.3, "phase0_deg": 45}},
+    {"id": "luna", "name": "Luna", "kind": "moon", "tags": ["major"], "parent": "earth", "tidally_locked": true, "surface_g_ms2": 1.62, "atmosphere": false, "position": {"model": "L0", "orbit_km": 384400, "period_d": 27.3, "phase0_deg": 45}},
     {"id": "venus", "name": "Venus", "kind": "planet", "parent": "sun", "atmosphere": true, "position": {"model": "L0", "orbit_au": 0.723, "period_d": 224.7, "phase0_deg": 30}},
     {"id": "psyche", "name": "16 Psyche", "kind": "asteroid", "group": "main_belt", "tags": ["metallic"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.92, "period_d": 1826, "phase0_deg": 160}},
     {"id": "jupiter", "name": "Jupiter", "kind": "planet", "parent": "sun", "atmosphere": true, "position": {"model": "L0", "orbit_au": 5.2, "period_d": 4333, "phase0_deg": 277}},
     {"id": "saturn", "name": "Saturn", "kind": "planet", "parent": "sun", "atmosphere": true, "position": {"model": "L0", "orbit_au": 9.54, "period_d": 10759, "phase0_deg": 116}},
-    {"id": "iapetus", "name": "Iapetus", "kind": "moon", "tags": ["major"], "parent": "saturn", "atmosphere": false, "position": {"model": "L0", "orbit_km": 3560820, "period_d": 79.3, "phase0_deg": 0}},
-    {"id": "europa", "name": "Europa", "kind": "moon", "tags": ["major"], "parent": "jupiter", "surface_g_ms2": 1.315, "atmosphere": false, "position": {"model": "L0", "orbit_km": 671100, "period_d": 3.55, "phase0_deg": 90}},
-    {"id": "callisto", "name": "Callisto", "kind": "moon", "tags": ["major"], "parent": "jupiter", "surface_g_ms2": 1.235, "atmosphere": false, "position": {"model": "L0", "orbit_km": 1882700, "period_d": 16.7, "phase0_deg": 0}}
+    {"id": "iapetus", "name": "Iapetus", "kind": "moon", "tags": ["major"], "parent": "saturn", "tidally_locked": true, "atmosphere": false, "position": {"model": "L0", "orbit_km": 3560820, "period_d": 79.3, "phase0_deg": 0}},
+    {"id": "europa", "name": "Europa", "kind": "moon", "tags": ["major"], "parent": "jupiter", "tidally_locked": true, "surface_g_ms2": 1.315, "atmosphere": false, "position": {"model": "L0", "orbit_km": 671100, "period_d": 3.55, "phase0_deg": 90}},
+    {"id": "callisto", "name": "Callisto", "kind": "moon", "tags": ["major"], "parent": "jupiter", "tidally_locked": true, "surface_g_ms2": 1.235, "atmosphere": false, "position": {"model": "L0", "orbit_km": 1882700, "period_d": 16.7, "phase0_deg": 0}}
   ],
   "nodes": [
     {"id": "earth_surface", "name": "Earth surface", "body": "earth", "kind": "surface"},

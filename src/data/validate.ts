@@ -84,6 +84,13 @@ export function validate(g: Game): Issue[] {
     const b = w.bodies.find(x => x.id === n.body);
     if (n.kind === 'surface' && b && !(b.surface_g_ms2! > 0)) warn(`world.bodies[${b.id}].surface_g_ms2`, `${n.id} is a surface node, but ${b.id} has no surface gravity, so landings there aren't checked for thrust`);
   }
+  // Fixed launchers (mass drivers) point one way relative to the planet, so only on tidally locked bodies.
+  for (const st of w.structures) {
+    const f = c.facility_types.find(x => x.id === st.type);
+    const body = w.bodies.find(b => b.id === w.nodes.find(n => n.id === st.node)?.body);
+    if (f?.fixed_heading && !st.heading) err(`world.structures[${st.id}].heading`, `a ${st.type} needs a heading (${HEADINGS.join(', ')})`);
+    if ((f?.fixed_heading || st.heading) && body && !body.tidally_locked) err(`world.structures[${st.id}]`, `${body.id} isn't tidally locked, so a fixed launcher there has no steady heading; mass drivers are for tidally locked bodies for now`);
+  }
   for (const st of w.structures) if (st.heading && !HEADINGS.includes(st.heading)) err(`world.structures[${st.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
   for (const e of w.edges) for (const v of e.variants) if (v.heading && !HEADINGS.includes(v.heading)) err(`world.edges[${e.id}].variants[${v.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
   if (w.rules?.min_surface_twr !== undefined && !(w.rules.min_surface_twr > 0)) err('world.rules.min_surface_twr', 'must be greater than 0');

@@ -43,3 +43,18 @@ describe('the Luna mass driver throwing metals to L2', () => {
     expect(checkPlan(g, new L0Model(g.world), v).hardwareProblems.join()).toContain('the driver variant is for engineless pods');
   });
 });
+
+describe('mass drivers only on tidally locked bodies', () => {
+  it('needs a heading, and a body that always shows its planet the same face', () => {
+    const g = starter();
+    expect(g.world.bodies.filter(b => b.tidally_locked).map(b => b.id).sort()).toEqual(['callisto', 'europa', 'iapetus', 'luna']);
+    g.world.structures.push({ id: 'earth_driver_1', type: 'mass_driver', node: 'earth_surface', heading: 'prograde' });
+    g.world.structures.push({ id: 'luna_driver_2', type: 'mass_driver', node: 'luna_surface' });
+    const e = validate(g).filter(i => i.level === 'error').map(i => i.message).join(' | ');
+    expect(e).toContain("earth isn't tidally locked, so a fixed launcher there has no steady heading");
+    expect(e).toContain('a mass_driver needs a heading');
+    // A stream thrown from it is blocked too.
+    const s = { ...lunaDriverMetalsToL2(), launch_assist: 'earth_driver_1' };
+    expect(checkStream(g, s).hardwareProblems.join()).toContain("earth_driver_1 is on Earth, which isn't tidally locked");
+  });
+});

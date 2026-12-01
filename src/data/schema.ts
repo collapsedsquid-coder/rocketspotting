@@ -72,6 +72,9 @@ export interface FacilityType {
   id: Id;
   kind: 'producer' | 'assist' | 'lift' | 'depot' | 'refit' | 'habitat' | 'power' | 'instrument' | string;
   site: 'surface' | 'orbit' | 'atmosphere' | 'any';
+  // A launcher fixed to the ground, like a mass driver: it always points one way (its structure's
+  // heading), which only means something on a tidally locked body, so it can only be built on one.
+  fixed_heading?: boolean;
   operates?: 'parked' | 'always';
   crew?: number;
   inputs?: Record<Id, number>;
@@ -119,6 +122,7 @@ export interface Body {
   parent: Id | null;
   atmosphere?: boolean;
   surface_g_ms2?: number; // surface gravity: landings and lift-offs need thrust to beat it
+  tidally_locked?: boolean; // always shows its planet the same face (Luna, the Galilean moons)
   position?: Position;
   hypothetical?: boolean;
   note?: string;

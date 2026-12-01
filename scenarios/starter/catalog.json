@@ -50,7 +50,7 @@
   ],
   "facility_types": [
     {"id": "heavy_lift", "kind": "lift", "site": "surface", "payload_t": 100, "launches_per_day": 2, "lead_d": 1, "per_launch": {}},
-    {"id": "mass_driver", "kind": "assist", "site": "surface", "dv_kms": 2.4, "max_t": 20, "uses_per_day": 10},
+    {"id": "mass_driver", "kind": "assist", "site": "surface", "fixed_heading": true, "dv_kms": 2.4, "max_t": 20, "uses_per_day": 10},
     {"id": "mass_catcher", "kind": "assist", "site": "any", "dv_kms": 0.2, "max_t": 20, "uses_per_day": 10, "note": "Catches pods thrown by a mass driver and stops them: the arrival burn they have no engine for."},
     {"id": "orbital_tug", "kind": "assist", "site": "orbit", "dv_kms": 0.6, "max_t": 60, "uses_per_day": 2},
     {"id": "ore_mine", "kind": "producer", "site": "surface", "crew": 12, "inputs": {}, "outputs": {"ore": 6}},
