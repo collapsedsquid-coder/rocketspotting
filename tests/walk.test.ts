@@ -263,3 +263,18 @@ describe('a Heron hauling metals straight from Callisto L2 to the Europa surface
     expect(r.hardware.rows.find(x => x.label === 'stay europa_surface')!.notes.join()).toContain('deliver to europa_drilling');
   });
 });
+
+describe('the Heron metals haul by way of a hypothetical Europa orbit depot', () => {
+  it('flies with 20 t a trip, draft-only because the depot is hypothetical', async () => {
+    const { heronMetalsViaEuropaOrbit, withHypotheticalDumps } = await import('../src/demo');
+    const g = withHypotheticalDumps(starter());
+    const r = checkPlan(g, new L0Model(g.world), heronMetalsViaEuropaOrbit());
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.fuelWarnings).toEqual([]);
+    expect(r.hypotheticals).toContain('structure europa_orbit_dump');
+    expect(r.activatable).toBe(false);
+    const cross = r.hardware.rows.find(x => x.label === 'callisto_l2 → europa_orbit')!;
+    expect(cross.propLeft.hydrolox).toBeGreaterThan(2); // the crossing from Callisto L2 is the tight one
+    expect(r.hardware.rows.find(x => x.label === 'stay europa_surface')!.notes.join().replace(/ /g, ' ')).toContain('deliver to europa_drilling 20 t metals');
+  });
+});

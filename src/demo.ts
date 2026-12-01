@@ -281,6 +281,35 @@ export const demoOperations = (): Operation[] => [
   { name: 'Operation Vanguard', description: 'Robotic probes sent ahead of crews, starting with Plumbatae probes to look at Jupiter and its radiation belts.' },
 ];
 
+/**
+ * The same haul made viable: the Heron stops at a hypothetical hydrolox depot in Europa orbit on the
+ * way down and on the way back up. The 4.1 km/s crossing from Callisto L2 is the limit: full tanks
+ * and tender carry at most about 24 t of metals, so it takes 20 t a trip (ten trips for the request).
+ */
+export const heronMetalsViaEuropaOrbit = (): Voyage => voyage({
+  id: 'heron_metals_via_europa_orbit',
+  operation: 'Operation Laelaps',
+  notes: 'The Heron metals haul made viable by a hypothetical hydrolox depot in Europa orbit: refuel there on the way down and on the way back up. The 4.1 km/s crossing from Callisto L2 limits the load to about 24 t with full tanks and tender, so 20 t a trip: ten trips for the 200 t the drilling request needs. Wasteful of time and hydrolox, but it flies. Draft-only until the depot exists; compare heron_metals_europa, which tries it without the depot.',
+  repeatable: true,
+  movers: ['heron'],
+  setup: { phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [
+    couple('tender_hx_40', 'hx'),
+    couple('bulk_100', 'bulk'),
+    { op: 'refuel' },
+    { op: 'load', car: 'bulk', cargo: 'metals', qty: 20 },
+  ] }] },
+  legs: [
+    { edge: 'callisto_l2-europa_orbit', variant: 'transfer', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 1, ops: [{ op: 'refuel' }] }] },
+    { edge: 'europa_orbit-europa_surface', variant: 'landing', phases: [
+      { type: 'stay', node: 'europa_surface', duration_d: 2, ops: [{ op: 'deliver', car: 'bulk', request: 'europa_drilling', cargo: 'metals', qty: 20 }] },
+    ] },
+    { edge: 'europa_surface-europa_orbit', variant: 'ascent', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 1, ops: [{ op: 'refuel' }] }] },
+    { edge: 'europa_orbit-callisto_l2', variant: 'transfer', phases: [
+      { type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [{ op: 'refuel' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 20 }] },
+    ] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),
   moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -293,9 +322,10 @@ export const demoVoyages = (): Voyage[] => [
   heronDelivery(),
   europaCrewRotation(),
   heronMetalsToEuropa(),
+  heronMetalsViaEuropaOrbit(),
 ];
 
-/** Hypothetical fuel dumps at Iapetus and Venus orbit, as in the deuterium voyage overviews. */
+/** Hypothetical fuel dumps: Iapetus and Venus orbit (the deuterium runs), Europa orbit (the Heron metals haul). */
 export function withHypotheticalDumps(g: Game): Game {
   const out = structuredClone(g);
   const add = (node: string, stock: Record<string, number>) => {
@@ -306,5 +336,6 @@ export function withHypotheticalDumps(g: Game): Game {
   };
   add('iapetus_orbit', { lh2: 1000, deuterium: 5 }); // deuterium tugged up from the aerostat
   add('venus_orbit', { lh2: 1000 });
+  add('europa_orbit', { hydrolox: 1000 }); // for the Heron metals haul
   return out;
 }
