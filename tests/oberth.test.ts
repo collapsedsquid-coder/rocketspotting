@@ -4,22 +4,22 @@ import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
 import { checkPlan } from '../src/planner/walk';
 import { structureProblems } from '../src/data/voyage';
-import { oberthToCallisto } from '../src/demo';
+import { demoStreams, demoVoyages, oberthToCallisto } from '../src/demo';
+import { checkStream } from '../src/planner/stream';
 
 describe('mass-driver Oberth calculator', () => {
-  it('to Callisto L2: about 9.0 km/s against 11.1 from LEO, found in well under a second', () => {
+  it('to Callisto L2: about 8.9 km/s against 11.0 from LEO, found in well under a second', () => {
     const g = starter();
     const t0 = performance.now();
     const r = oberthThrow(g, { target: 'leo-callisto_l2' });
     expect(performance.now() - t0).toBeLessThan(500);
     expect(r.fall.throwKms).toBeCloseTo(2.52, 2);
     expect(r.fall.vPerigee).toBeCloseTo(10.76, 2);
-    expect(r.best!.totalKms).toBeCloseTo(9.03, 1);
-    expect(r.best!.fromLeo.totalKms).toBeCloseTo(11.12, 1);
+    expect(r.best!.totalKms).toBeCloseTo(8.86, 1);
+    expect(r.best!.fromLeo.totalKms).toBeCloseTo(11.04, 1);
     expect(r.opportunities.every(o => Math.abs(o.offOptimumD) <= 20)).toBe(true);
     // What the starter lacks for it, and the burn-length warning.
-    expect(r.problems.join(' | ')).toContain('the throw needs 2.52 km/s; the mass driver gives 2.4');
-    expect(r.problems.join(' | ')).toContain('no retrograde mass driver on the Moon yet');
+    expect(r.problems.join(' | ')).toContain('the retrograde mass driver (luna_driver_retro_1) is hypothetical');
     expect(r.problems.join(' | ')).toContain('the perigee burn takes');
   });
 
@@ -39,7 +39,7 @@ describe('the lunar fall and the lunar window', () => {
     expect(f.lunarWindow.period_d).toBeGreaterThan(24);
     expect(f.lunarWindow.period_d).toBeLessThan(27);
     expect(f.spreadD).toBeLessThan(1);
-    expect(f.lunarWindow.half_width_d).toBeCloseTo(0.12, 2);
+    expect(f.lunarWindow.half_width_d).toBeCloseTo(0.14, 2);
     // The throws come near new moon: within about 50° of the Sun.
     expect(r.opportunities.every(o => Math.abs(o.moonElongDeg) < 50)).toBe(true);
     // What --fill wrote is what the calculator finds.
@@ -72,8 +72,9 @@ describe('the lunar fall and the lunar window', () => {
     expect(missed.departDay).toBeGreaterThan(c0.departDay + 20);
   });
 
-  it('the Oberth voyage waits at LLO, not on the fall, and burns on the lineup', () => {
-    const g = starter();
+  it('the Oberth voyage waits at LLO, not on the fall, picks up its pod there, and burns on the lineup', () => {
+    const g0 = starter();
+    const g = { ...g0, plans: { ...g0.plans, streams: demoStreams() } };
     const r = checkPlan(g, new L0Model(g.world), oberthToCallisto());
     expect(r.hardwareProblems).toEqual([]);
     const rows = r.hardware.rows;
@@ -83,6 +84,36 @@ describe('the lunar fall and the lunar window', () => {
     const dep = rows.find(x => x.kind === 'departure')!;
     expect(dep.notes.join()).toContain("on the Moon's lineup");
     expect(rows.some(x => x.kind === 'stay' && x.node === 'earth_lunar_fall')).toBe(false);
+    const fall = rows.find(x => x.kind === 'local' && x.label.includes('earth_lunar_fall'))!;
+    expect(fall.consist).toContain('driver_pod_18');
+    expect(fall.notes.join()).toMatch(/picks up one 18.t driver pod from oberth_pods_to_callisto/);
+    expect(r.hypotheticals.join()).toContain('luna_driver_retro_1');
+    const last = rows[rows.length - 1];
+    expect(last.consist).not.toContain('driver_pod_18');
+    expect(last.notes.join()).toMatch(/unload 18.t metals/);
+  });
+
+  it('without its stream, or with a stream not timed to it, the pickup is refused', () => {
+    const g = starter();
+    expect(checkPlan(g, new L0Model(g.world), oberthToCallisto()).hardwareProblems.join()).toContain('no stream oberth_pods_to_callisto');
+    const s = { ...demoStreams()[1], meets: 'someone_else' };
+    const g2 = { ...g, plans: { ...g.plans, streams: [s] } };
+    expect(checkPlan(g2, new L0Model(g.world), oberthToCallisto()).hardwareProblems.join()).toContain("isn't timed to meet this voyage");
+  });
+
+  it('a stream onto the fall must meet a voyage that picks its pods up', () => {
+    const g = starter();
+    const s = demoStreams()[1];
+    const ok = checkStream(g, s, demoVoyages());
+    expect(ok.hardwareProblems).toEqual([]);
+    expect(ok.meets).toEqual({ voyage: 'oberth_to_callisto', podsPerPass: 1, cargoPerPass: 18 });
+    expect(ok.hypotheticals).toContain('structure luna_driver_retro_1');
+    const loose = checkStream(g, { ...s, meets: undefined, launch_every_d: 3 }, demoVoyages());
+    expect(loose.hardwareProblems.join()).toContain('the stream must meet a voyage that picks them up');
+    const many = checkStream(g, { ...s, pods_per_pass: 12 }, demoVoyages());
+    expect(many.hardwareProblems.join()).toContain('pods thrown further apart ride paths too different to gather');
+    const farside = checkStream(g, { ...s, launch_assist: 'luna_driver_1' }, demoVoyages());
+    expect(farside.hardwareProblems.join()).toContain('points farside, but this route needs a retrograde throw');
   });
 
   it('a stay on the fall is refused', () => {
@@ -90,5 +121,18 @@ describe('the lunar fall and the lunar window', () => {
     const v = oberthToCallisto();
     v.legs[0].phases = [{ type: 'transfer' }, { type: 'stay', node: 'earth_lunar_fall', duration_d: 1, ops: [] }];
     expect(structureProblems(g.world, v).join()).toContain('a stay at earth_lunar_fall: trains only pass through it');
+  });
+});
+
+describe('broken-plane trips', () => {
+  it('with a mid-course burn, every window over 22 years costs about the same: the single arcs near 180° were the outliers', () => {
+    const g = starter();
+    const r = oberthThrow(g, { target: 'leo-callisto_l2', windows: 20 });
+    const byWin = new Map<number, number>();
+    for (const o of r.opportunities) byWin.set(o.window, Math.min(byWin.get(o.window) ?? 99, o.perigeeBurnKms + o.midcourseKms + o.arrivalKms));
+    const costs = [...byWin.values()];
+    expect(costs.length).toBe(20);
+    expect(Math.max(...costs) - Math.min(...costs)).toBeLessThan(1.2);
+    expect(r.opportunities.some(o => o.midcourseKms > 0)).toBe(true);
   });
 });

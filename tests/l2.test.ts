@@ -61,3 +61,22 @@ describe('level 2 window search', () => {
     expect(Math.abs(best / 6.8 - 1)).toBeLessThan(0.05);
   });
 });
+
+describe('broken-plane transfer', () => {
+  it('reaches a target just out of plane near 180° far cheaper than a single arc', async () => {
+    const { brokenPlane, lambert } = await import('../src/model/l2');
+    const mu = 1.32712440018e11, AU = 1.495978707e8;
+    const r1: [number, number, number] = [AU, 0, 0];
+    const v1p: [number, number, number] = [0, Math.sqrt(mu / AU), 0];
+    const a = 5.2 * AU, ang = 179 * Math.PI / 180, inc = 1.3 * Math.PI / 180;
+    const r2: [number, number, number] = [a * Math.cos(ang) * Math.cos(inc), a * Math.sin(ang) * Math.cos(inc), a * Math.sin(inc)];
+    const dt = Math.PI * Math.sqrt(((AU + a) / 2) ** 3 / mu);
+    const n: [number, number, number] = [0, 0, 1];
+    const single = lambert(r1, r2, dt, mu)!, broken = brokenPlane(r1, r2, dt, n, mu)!;
+    const vinf = (v: number[]) => Math.hypot(v[0] - v1p[0], v[1] - v1p[1], v[2] - v1p[2]);
+    expect(vinf(broken.v1) + broken.midKms).toBeLessThan(vinf(single.v1) - 1);
+    expect(broken.midKms).toBeGreaterThan(0);
+    expect(broken.midKms).toBeLessThan(0.5);
+    expect(Math.abs(broken.v1[2])).toBeLessThan(1e-6); // flown in the departure plane
+  });
+});

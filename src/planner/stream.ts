@@ -1,4 +1,4 @@
-import type { Game, Id, Stream } from '../data/schema';
+import type { Game, Id, Stream, Voyage } from '../data/schema';
 
 /**
  * A pod stream checked like a plan: engineless pods thrown along an engineless edge variant by a
@@ -18,11 +18,13 @@ export interface StreamCheck {
   perDay: number; // cargo delivered per day
   launchesPerDay: number;
   podsPerYear: number; // left at the destination
+  meets?: { voyage: Id; podsPerPass: number; cargoPerPass: number }; // a stream timed to a voyage's passes
 }
 
 const fmt = (n: number, d = 1) => n.toLocaleString('en-US', { maximumFractionDigits: d });
 
-export function checkStream(g: Game, s: Stream): StreamCheck {
+/** `voyages`: where to look for the voyage a meeting stream is timed to (default: the plans file's). */
+export function checkStream(g: Game, s: Stream, voyages: Voyage[] = g.plans.voyages): StreamCheck {
   const hw: string[] = [];
   const notes: string[] = [];
   const hyps = new Set<string>();
@@ -47,8 +49,30 @@ export function checkStream(g: Game, s: Stream): StreamCheck {
     out.cargoT = load.qty;
   }
   out.massT = out.podT + out.cargoT;
-  out.launchesPerDay = s.launch_every_d > 0 ? 1 / s.launch_every_d : 0;
-  if (!(s.launch_every_d > 0)) hw.push('launch_every_d must be more than 0');
+  const passThrough = !!g.world.nodes.find(n => n.id === edge.to)?.pass_through;
+  if (s.meets) {
+    // Timed to a voyage: all of a pass's pods are thrown the day it goes by, and it collects them.
+    const n = s.pods_per_pass ?? 1;
+    out.meets = { voyage: s.meets, podsPerPass: n, cargoPerPass: n * out.cargoT };
+    out.launchesPerDay = n;
+    if (!passThrough) hw.push(`${edge.to} isn't an orbit trains pass through: pods for a stay there want a catcher, not a voyage to meet`);
+    const v = voyages.find(x => x.id === s.meets);
+    if (!v) hw.push(`no voyage ${s.meets} to meet`);
+    else {
+      const leg = v.legs.find(l => l.pickup?.stream === s.id);
+      const legEdge = leg && g.world.edges.find(e => e.id === leg.edge);
+      if (!leg) hw.push(`${s.meets} has no leg that picks up from ${s.id}`);
+      else if (legEdge && legEdge.to !== edge.to) hw.push(`${s.meets} picks up on its way to ${legEdge.to}, not ${edge.to}`);
+      else if (legEdge) {
+        const lv = legEdge.variants.find(x => x.id === leg.variant);
+        if (lv && Math.abs(lv.time_d - v_time(edge, s)) > 0.5) notes.push(`the pods take ${v_time(edge, s)} d to ${edge.to}, ${s.meets} takes ${lv.time_d} d: they are thrown that much ${lv.time_d > v_time(edge, s) ? 'later' : 'earlier'} than it leaves`);
+      }
+    }
+  } else {
+    out.launchesPerDay = (s.launch_every_d ?? 0) > 0 ? 1 / s.launch_every_d! : 0;
+    if (!((s.launch_every_d ?? 0) > 0)) hw.push('launch_every_d must be more than 0, or the stream must meet a voyage');
+    if (passThrough) hw.push(`nothing can catch pods on ${edge.to}, an orbit trains only pass through: the stream must meet a voyage that picks them up`);
+  }
 
   // The two assists: one at each end, each covering its share of the Δv, within its mass and rate.
   const assist = (id: Id | undefined, node: Id, need: number, role: 'launch' | 'arrival') => {
@@ -68,23 +92,23 @@ export function checkStream(g: Game, s: Stream): StreamCheck {
     if (role === 'launch' && v.heading && st.heading !== v.heading) hw.push(`${st.id} ${st.heading ? `points ${st.heading}` : 'has no heading'}, but this route needs a ${v.heading} throw`);
     if ((f.dv_kms ?? 0) < need - 1e-9) hw.push(`${st.id} gives ${fmt(f.dv_kms ?? 0, 2)} km/s, but the ${role} needs ${fmt(need, 2)}`);
     if (f.max_t !== undefined && out.massT > f.max_t + 1e-9) hw.push(`a loaded pod is ${fmt(out.massT)} t, over ${st.id}'s ${fmt(f.max_t)} t limit`);
-    if (f.uses_per_day !== undefined && out.launchesPerDay > f.uses_per_day + 1e-9) hw.push(`${fmt(out.launchesPerDay, 2)} launches a day is more than ${st.id}'s ${f.uses_per_day} uses a day`);
+    if (f.uses_per_day !== undefined && out.launchesPerDay > f.uses_per_day + 1e-9) hw.push(s.meets ? `${out.launchesPerDay} pods a pass is more than ${st.id} can throw in the day the voyage goes by (${f.uses_per_day}); pods thrown further apart ride paths too different to gather` : `${fmt(out.launchesPerDay, 2)} launches a day is more than ${st.id}'s ${f.uses_per_day} uses a day`);
   };
   assist(s.launch_assist, edge.from, out.departureKms, 'launch');
   assist(s.arrival_assist, edge.to, out.arrivalKms, 'arrival');
 
-  out.perDay = out.cargoT * out.launchesPerDay;
-  out.podsPerYear = out.launchesPerDay * 365.25;
+  out.perDay = s.meets ? 0 : out.cargoT * out.launchesPerDay;
+  out.podsPerYear = s.meets ? 0 : out.launchesPerDay * 365.25;
 
   // Today: the cargo waiting, and the pods to throw it in. Not blocking: stock and pods come and go.
   if (load) {
     const have = g.snapshot.stocks[edge.from]?.[load.cargo];
     const q = typeof have === 'number' ? have : have ? Infinity : 0;
     if (q === Infinity) notes.push(`${edge.from} has unlimited ${load.cargo}`);
-    else notes.push(`${edge.from} has ${fmt(q)} t of ${load.cargo} today: ${Math.floor(q / load.qty)} launches' worth, ${fmt(q / Math.max(out.perDay, 1e-9), 0)} d at this rate, without new production`);
+    else notes.push(s.meets ? `${edge.from} has ${fmt(q)} t of ${load.cargo} today: ${Math.floor(q / load.qty)} pods' worth` : `${edge.from} has ${fmt(q)} t of ${load.cargo} today: ${Math.floor(q / load.qty)} launches' worth, ${fmt(q / Math.max(out.perDay, 1e-9), 0)} d at this rate, without new production`);
   }
   const pods = g.snapshot.cars.filter(c => c.type === s.pod && c.at?.node === edge.from).length;
-  notes.push(`${pods || 'No'} ${pod.name ?? pod.id}${pods === 1 ? '' : 's'} at ${edge.from} today; each launch uses one, left empty at ${edge.to} (${fmt(out.podsPerYear, 0)} a year), so they have to be brought back or made`);
+  notes.push(s.meets ? `${pods || 'No'} ${pod.name ?? pod.id}${pods === 1 ? '' : 's'} at ${edge.from} today; each pass uses ${s.pods_per_pass ?? 1}, and they travel on with ${s.meets}` : `${pods || 'No'} ${pod.name ?? pod.id}${pods === 1 ? '' : 's'} at ${edge.from} today; each launch uses one, left empty at ${edge.to} (${fmt(out.podsPerYear, 0)} a year), so they have to be brought back or made`);
   for (const n of [edge.from, edge.to]) if (g.world.nodes.find(x => x.id === n)?.hypothetical) hyps.add(`node ${n}`);
   return finish(out, hyps);
 }
@@ -95,3 +119,5 @@ function finish(out: StreamCheck, hyps: Set<string>): StreamCheck {
   out.activatable = out.status === 'ok' && out.hypotheticals.length === 0;
   return out;
 }
+
+const v_time = (edge: { variants: { id: Id; time_d: number }[] }, s: Stream) => edge.variants.find(x => x.id === s.variant)?.time_d ?? 0;

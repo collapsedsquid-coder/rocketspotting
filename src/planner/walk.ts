@@ -807,6 +807,36 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       scrubAt = edge.to;
   };
 
+  /** Meets the pods a stream threw onto the orbit this leg passes through, and couples them, full. */
+  const pickUp = (leg: Voyage['legs'][number], edge: World['edges'][number], legNo: number) => {
+    if (!leg.pickup) return;
+    const label = `leg ${legNo} (${edge.id}) pickup`;
+    const s = (game.plans?.streams ?? []).find(x => x.id === leg.pickup!.stream);
+    if (!s) { hw(`${label}: no stream ${leg.pickup.stream}`); return; }
+    const se = world.edges.find(e => e.id === s.edge);
+    if (se && se.to !== edge.to) hw(`${label}: stream ${s.id} throws its pods to ${se.to}, not ${edge.to}`);
+    if (!world.nodes.find(n => n.id === edge.to)?.pass_through) hw(`${label}: pods are picked up on the way through an orbit trains pass through; anywhere else, couple them at a stay`);
+    if (s.meets !== voyage.id) hw(`${label}: stream ${s.id} isn't timed to meet this voyage (${s.meets ? `it meets ${s.meets}` : 'it runs on its own schedule'}), so nothing would be there to pick up`);
+    if (!s.pod) { hw(`${label}: stream ${s.id} throws no pods`); return; }
+    // The voyage leans on whatever is hypothetical about the stream that feeds it.
+    const assist = world.structures.find(x => x.id === s.launch_assist);
+    if (assist?.hypothetical) hyps.add(`structure ${assist.id} (throws for ${s.id})`);
+    if (se?.hypothetical) hyps.add(`edge ${se.id} (${s.id})`);
+    const type = carType(s.pod);
+    const n = s.pods_per_pass ?? 1;
+    const base = leg.pickup.as ?? 'pod';
+    for (let i = 0; i < n; i++) {
+      const handle = i === 0 ? base : `${base}${i + 1}`;
+      if (stack.cars.some(c => c.handle === handle)) hw(`${label}: two cars called '${handle}' in the train`);
+      stack.cars.push({ type, handle, contents: s.load ? { [s.load.cargo]: s.load.qty } : {} });
+    }
+    // The phase ends with the pods aboard: its state row shows them.
+    const last = rows[rows.length - 1];
+    if (last) Object.assign(last, { massAfter: r3(stack.mass()), massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id) });
+    last?.notes.push(`picks up ${n === 1 ? 'one' : n} ${type.name ?? type.id}${n === 1 ? '' : 's'} from ${s.id}${s.load ? ` (${fmtQty(catalog, s.load.cargo, s.load.qty)} each)` : ''}`);
+    checkCars(label);
+  };
+
   // A run's end state is taken as the train gets home, before the closing stay: the closing stay
   // belongs to the next run (its prep) as much as to this one.
   let home: Contents | undefined;
@@ -869,10 +899,12 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         const there = model.transfer(next.edge, next.variant, Math.max(arrive, next.depart_d ?? arrive));
         if (there.departDay > arrive + 1e-9) {
           flyEdge(edge, { ...leg, depart_d: Math.max(leg.depart_d ?? 0, there.departDay - here.tripDays) }, li + 1, `to pass ${edge.to} as leg ${li + 2}'s window opens`);
+          pickUp(leg, edge, li + 1);
           continue;
         }
       }
       flyEdge(edge, leg, li + 1);
+      pickUp(leg, edge, li + 1);
     }
   });
 

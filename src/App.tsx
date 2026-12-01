@@ -119,9 +119,11 @@ export default function App() {
   const check = useMemo(() => {
     const v = voyages[selected];
     if (!v) return null;
-    try { return checkPlan(effective, new L0Model(effective.world), v); }
+    // With the example streams too, so a voyage can pick up pods from one.
+    const withStreams = { ...effective, plans: { ...effective.plans, streams } };
+    try { return checkPlan(withStreams, new L0Model(effective.world), v); }
     catch (e) { return { error: (e as Error).message }; }
-  }, [effective, voyages, selected]);
+  }, [effective, voyages, streams, selected]);
 
   function store(v: Voyage, status: Voyage['status']) {
     const saved = { ...structuredClone(v), status };
@@ -245,7 +247,7 @@ export default function App() {
           {streams.map((st, i) => opFilter !== undefined && (st.operation ?? '') !== opFilter ? null : <button key={st.id} className={i === streamSel ? 'sel' : ''} onClick={() => setStreamSel(i)}>{st.id}{game.plans.streams.some(x => x.id === st.id) ? null : <span className="muted"> · example</span>}</button>)}
         </nav>
         <div className="walk">
-          {streamSel !== undefined && streams[streamSel] && <StreamView s={streams[streamSel]} c={checkStream(effective, streams[streamSel])} />}
+          {streamSel !== undefined && streams[streamSel] && <StreamView s={streams[streamSel]} c={checkStream(effective, streams[streamSel], voyages)} />}
           {streamSel === undefined && check && 'error' in check && <p className="bad">{check.error}</p>}
           {streamSel === undefined && check && !('error' in check) && (() => {
             const v = voyages[selected];

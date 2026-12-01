@@ -127,23 +127,84 @@ export function lambert(r1: V3, r2: V3, dt: number, mu = MU_SUN): { v1: V3; v2: 
   return { v1: mul(sub(r2, mul(r1, f)), 1 / g), v2: mul(sub(mul(r2, gdot), r1), 1 / g) };
 }
 
+// ---------- broken-plane transfers ----------
+
+const rotate = (v: V3, k: V3, a: number): V3 => {
+  const c = Math.cos(a), sn = Math.sin(a), kv = cross(k, v), d = dot(k, v) * (1 - c);
+  return [v[0] * c + kv[0] * sn + k[0] * d, v[1] * c + kv[1] * sn + k[1] * d, v[2] * c + kv[2] * sn + k[2] * d];
+};
+
+/**
+ * A broken-plane transfer: flown in the plane with normal `n` (the departure planet's orbital plane)
+ * to the target's place projected into it, then a mid-course burn swings
+ * the rest of the trip up or down onto the real target. Near a 180° transfer a single arc has to tilt
+ * steeply to reach a target slightly out of plane, and costs far too much at both ends; real missions
+ * split it like this. The mid-course burn turns only the sideways part of the velocity, wherever along
+the way that costs least. Null when the
+ * transfer is under about 100°, where a single arc is fine.
+ */
+export function brokenPlane(r1: V3, r2: V3, dt: number, n: V3, mu = MU_SUN): { v1: V3; v2: V3; midKms: number } | null {
+  const nh = mul(n, 1 / norm(n));
+  const r2n = norm(r2);
+  const out = dot(r2, nh);
+  let r2p = sub(r2, mul(nh, out));
+  r2p = mul(r2p, r2n / norm(r2p));
+  const delta = Math.asin(Math.max(-1, Math.min(1, out / r2n)));
+  const l = lambert(r1, r2p, dt, mu);
+  if (!l) return null;
+  const h = cross(r1, l.v1), hm = norm(h), hh = mul(h, 1 / hm);
+  // The transfer angle, and the point 90° before arrival.
+  const ang = (a: V3, b: V3) => { const x = Math.atan2(dot(cross(a, b), hh), dot(a, b)); return x < 0 ? x + 2 * Math.PI : x; };
+  const dth = ang(r1, r2p);
+  if (dth < 100 * RAD) return null;
+  const e = sub(mul(cross(l.v1, h), 1 / mu), mul(r1, 1 / norm(r1)));
+  const em = norm(e);
+  const eh = em > 1e-6 ? mul(e, 1 / em) : mul(r1, 1 / norm(r1));
+  const th2 = ang(eh, r2p);
+  const p = (hm * hm) / mu, ee = em > 1e-6 ? em : 0;
+  // The cheapest place for it: further along, the trip is slower but has to turn more, because the
+  // turn has less distance left to lift the arrival out of the plane (sin turn = sin δ ÷ sin left).
+  let bestM = { cost: Infinity, thm: 0, phi: 0 };
+  for (let left = 10 * RAD; left <= Math.min(170 * RAD, dth - 5 * RAD); left += 1 * RAD) {
+    const s = Math.sin(delta) / Math.sin(left);
+    if (Math.abs(s) >= 1) continue;
+    const phi = Math.asin(s), thm = th2 - left;
+    const cost = 2 * (hm / (p / (1 + ee * Math.cos(thm)))) * Math.abs(Math.sin(phi / 2));
+    if (cost < bestM.cost) bestM = { cost, thm, phi };
+  }
+  if (!isFinite(bestM.cost)) return null;
+  const km = rotate(eh, hh, bestM.thm); // unit vector to the mid-course point
+  const midKms = bestM.cost;
+  // Turn the rest of the trip about the mid-course point's direction, whichever way reaches the target.
+  let a = bestM.phi;
+  if (dot(rotate(r2p, km, a), nh) * out < 0) a = -a;
+  return { v1: l.v1, v2: rotate(l.v2, km, a), midKms };
+}
+
 // ---------- transfers and the pork-chop search ----------
 
-export interface Transfer { departDay: number; tofD: number; vinf1: number; vinf2: number; dep: number; arr: number | null; cost: number }
+export interface Transfer { departDay: number; tofD: number; vinf1: number; vinf2: number; dep: number; arr: number | null; midKms: number; cost: number }
 
-/** One transfer for an edge, departing on game day `day` (days from the world's epoch). */
+/** One transfer for an edge, departing on game day `day` (days from the world's epoch): the single arc
+ *  or the broken-plane one, whichever costs less in all. */
 export function transfer(w: World, e: Edge, v: Variant, epochJd: number, day: number, tofD: number): Transfer | null {
   const pa = planetOfNode(w, e.from), pb = planetOfNode(w, e.to);
   if (!pa || !pb) return null;
   const s1 = planetState(pa.id, epochJd + day), s2 = planetState(pb.id, epochJd + day + tofD);
   if (!s1 || !s2) return null;
-  const l = lambert(s1.r, s2.r, tofD * DAY_S);
-  if (!l) return null;
-  const vinf1 = norm(sub(l.v1, s1.v)), vinf2 = norm(sub(l.v2, s2.v));
-  const dep = burnForExcess(w, e.from, vinf1).dv;
-  if (dep === null) return null;
-  const arr = v.flyby ? 0 : burnForExcess(w, e.to, vinf2).dv;
-  return { departDay: day, tofD, vinf1, vinf2, dep, arr, cost: dep + (arr ?? 0) };
+  const arcs = [lambert(s1.r, s2.r, tofD * DAY_S), brokenPlane(s1.r, s2.r, tofD * DAY_S, cross(s1.r, s1.v))];
+  let best: Transfer | null = null;
+  for (const l of arcs) {
+    if (!l) continue;
+    const vinf1 = norm(sub(l.v1, s1.v)), vinf2 = norm(sub(l.v2, s2.v));
+    const dep = burnForExcess(w, e.from, vinf1).dv;
+    if (dep === null) continue;
+    const arr = v.flyby ? 0 : burnForExcess(w, e.to, vinf2).dv;
+    const midKms = 'midKms' in l ? l.midKms : 0;
+    const t = { departDay: day, tofD, vinf1, vinf2, dep, arr, midKms, cost: dep + (arr ?? 0) + midKms };
+    if (!best || t.cost < best.cost) best = t;
+  }
+  return best;
 }
 
 export interface WindowFound { optimum: Transfer; slope?: number }
@@ -159,6 +220,7 @@ export function searchWindows(w: World, e: Edge, v: Variant, span?: number): L2R
   const out: L2Result = { edge: e.id, variant: v.id, windows: [], fixedTof: false, arrivalUnknown: false };
   if (e.kind !== 'interplanetary') return { ...out, unsupported: 'local edge' };
   if (v.window === null) return { ...out, unsupported: 'no window (sail)' };
+  if (w.nodes.find(n => n.id === e.from)?.pass_through) return { ...out, unsupported: 'leaves from an orbit trains pass through: the Oberth calculator checks it' };
   const pa = planetOfNode(w, e.from), pb = planetOfNode(w, e.to);
   if (!pa || !pb || !planetState(pa.id, 2451545) || !planetState(pb.id, 2451545)) return { ...out, unsupported: 'no elements for a planet' };
   const epochJd = julianDay(w.epoch ?? '2000-01-01');

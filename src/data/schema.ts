@@ -311,6 +311,9 @@ export interface Leg {
   mode?: Id; // thruster mode; defaults to the movers' primary mode
   correction_mode?: Id; // drive for transit corrections; default: the most accurate drive with enough propellant
   depart_d?: Day; // requested departure; otherwise as soon as possible
+  // On a leg into an orbit trains pass through: the pods a stream threw onto it are met and coupled on
+  // the way, full. The stream must be timed to meet this voyage. `as` names the first pod (then as2, as3).
+  pickup?: { stream: Id; as?: string };
   phases?: LegPhase[];
 }
 
@@ -363,7 +366,11 @@ export interface Stream {
   variant: Id;
   pod?: Id; // car type thrown, for a pod stream
   load?: { cargo: Id; qty: number };
-  launch_every_d: number;
+  launch_every_d?: number; // a stream on its own schedule
+  // Or a stream timed to meet a voyage: for each pass the voyage makes through the destination (an orbit
+  // trains only pass through), pods_per_pass pods are thrown to arrive with it, and it picks them up.
+  meets?: Id;
+  pods_per_pass?: number; // default 1
   launch_assist?: Id; // structure at the origin
   arrival_assist?: Id; // structure at the destination
   [key: string]: unknown;

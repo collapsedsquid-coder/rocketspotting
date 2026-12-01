@@ -62,7 +62,9 @@ const md = `# Level 2 against level 0
 The interplanetary edges flown on real (approximate) planetary orbits: JPL's elements for the planets,
 Psyche's 2023 elements, moons still circular. For each edge a pork-chop search over departure days
 (from the epoch, ${w.epoch}, over three synodic periods) and flight times finds each window's
-cheapest transfer, using level 1's burns at each end (parking orbits, moons). Days are game days
+cheapest transfer, using level 1's burns at each end (parking orbits, moons). Each transfer is the
+cheaper of a single arc and a broken-plane one (flown in the departure planet's plane, with a
+mid-course burn onto the target, counted in the cost). Days are game days
 from the epoch. "Stored − found" is how far the stored optimum is from the real one; slope is the
 average rise in cost per day over the stored half-width either side.
 

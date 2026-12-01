@@ -51,6 +51,7 @@
   "facility_types": [
     {"id": "heavy_lift", "kind": "lift", "site": "surface", "payload_t": 100, "launches_per_day": 2, "lead_d": 1, "per_launch": {}},
     {"id": "mass_driver", "kind": "assist", "site": "surface", "fixed_heading": true, "dv_kms": 2.4, "max_t": 20, "uses_per_day": 10},
+    {"id": "mass_driver_long", "name": "long mass driver", "kind": "assist", "site": "surface", "fixed_heading": true, "dv_kms": 2.6, "max_t": 20, "uses_per_day": 10, "note": "A mass driver with a longer track, fast enough to throw retrograde onto the fall to a low Earth perigee (2.52 km/s from the Moon)."},
     {"id": "laser_array", "kind": "beam", "site": "any", "power_gw": 10, "aperture_m": 10, "wavelength_um": 1.06, "note": "A beam for laser sails: 10 GW at 1.06 µm through a 10 m aperture. It pushes a sail with 2P/c (about 67 N) for as long as its spot stays smaller than the sail."},
     {"id": "mass_catcher", "kind": "assist", "site": "any", "dv_kms": 0.2, "max_t": 20, "uses_per_day": 10, "note": "Catches pods thrown by a mass driver and stops them: the arrival burn they have no engine for."},
     {"id": "orbital_tug", "kind": "assist", "site": "orbit", "dv_kms": 0.6, "max_t": 60, "uses_per_day": 2},

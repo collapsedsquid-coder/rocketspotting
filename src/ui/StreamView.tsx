@@ -15,9 +15,10 @@ export function StreamView({ s, c }: { s: Stream; c: StreamCheck }) {
     {c.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{c.hardwareProblems.map((p, k) => <li key={k} className="error"><Linkify text={p} /></li>)}</ul></>}
     {c.hypotheticals.length > 0 && <p className="warn">Hypothetical: {c.hypotheticals.join('; ')}</p>}
     {c.from && c.to && <>
-      <p>Every <strong className="key-stat">{s.launch_every_d} d</strong>: one {s.pod} ({fmtMass(c.podT)} empty{s.load ? `, ${fmtMass(c.cargoT)} ${s.load.cargo}` : ''}, {fmtMass(c.massT)} in all) from <NodeLink id={c.from} /> to <NodeLink id={c.to} />, {c.timeD} d in flight.</p>
+      {c.meets ? <p>For each pass of <strong>{c.meets.voyage}</strong>: <strong className="key-stat">{c.meets.podsPerPass}</strong> {s.pod}{c.meets.podsPerPass === 1 ? '' : 's'} ({fmtMass(c.podT)} empty{s.load ? `, ${fmtMass(c.cargoT)} ${s.load.cargo}` : ''}, {fmtMass(c.massT)} each) thrown from <NodeLink id={c.from} /> onto <NodeLink id={c.to} />, {c.timeD} d in flight, timed to meet it there.</p>
+      : <p>Every <strong className="key-stat">{s.launch_every_d} d</strong>: one {s.pod} ({fmtMass(c.podT)} empty{s.load ? `, ${fmtMass(c.cargoT)} ${s.load.cargo}` : ''}, {fmtMass(c.massT)} in all) from <NodeLink id={c.from} /> to <NodeLink id={c.to} />, {c.timeD} d in flight.</p>}
       <p className="muted">Thrown at {kms(c.departureKms)} km/s by {s.launch_assist ?? '—'}{c.arrivalKms > 0 && <>, caught ({kms(c.arrivalKms)} km/s) by {s.arrival_assist ?? '—'}</>}. No engine and no propellant: Δv <span className="dv">0 + <span className="ext">{kms(c.departureKms + c.arrivalKms)}</span></span> km/s, all external.</p>
-      <div className="cycle-rates"><p>Delivers <strong className="key-stat">{fmtMass(c.perDay)}/d</strong>{s.load ? ` ${s.load.cargo}` : ''} · burns nothing · leaves {Math.round(c.podsPerYear)} empty pods a year at <NodeLink id={c.to} /></p></div>
+      <div className="cycle-rates">{c.meets ? <p>Hands over <strong className="key-stat">{fmtMass(c.meets.cargoPerPass)}</strong>{s.load ? ` ${s.load.cargo}` : ''} a pass · burns nothing · the pods travel on with the voyage</p> : <p>Delivers <strong className="key-stat">{fmtMass(c.perDay)}/d</strong>{s.load ? ` ${s.load.cargo}` : ''} · burns nothing · leaves {Math.round(c.podsPerYear)} empty pods a year at <NodeLink id={c.to} /></p>}</div>
     </>}
     {c.notes.length > 0 && <><h3>Today</h3><ul className="issues">{c.notes.map((p, k) => <li key={k} className="note"><Linkify text={p} /></li>)}</ul></>}
   </>;
