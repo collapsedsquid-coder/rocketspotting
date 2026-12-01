@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "compare-l1": "tsx scripts/compare-l1.ts reports/l1-vs-l0.md"
+    "compare-l1": "tsx scripts/compare-l1.ts reports/l1-vs-l0.md",
+    "compare-l2": "tsx scripts/compare-l2.ts reports/l2-vs-l0.md"
   },
   "dependencies": {
     "react": "^19.3.1",

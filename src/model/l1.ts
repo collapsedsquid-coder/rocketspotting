@@ -118,7 +118,7 @@ function where(w: World, nodeId: Id): Where {
 }
 
 /** The planet (a child of the Sun) a body belongs to: itself, or its parent for a moon. */
-function planetOf(w: World, b: Body): Body | undefined {
+export function planetOf(w: World, b: Body): Body | undefined {
   let x: Body | undefined = b;
   while (x && x.parent && x.parent !== 'sun') x = w.bodies.find(y => y.id === x!.parent);
   return x;
@@ -276,3 +276,16 @@ export function estimate(w: World, e: Edge, v: Variant): L1Estimate {
 
 /** Every edge variant in the world, estimated. */
 export const estimateAll = (w: World): L1Estimate[] => w.edges.flatMap(e => e.variants.map(v => estimate(w, e, v)));
+
+/** The burn at a node to leave (or arrive) with excess speed vinf relative to its planet: for level 2,
+ *  which works out the excess speeds from real orbits and reuses level 1 for the planet end. */
+export function burnForExcess(w: World, nodeId: Id, vinfPlanet: number): { dv: number | null; note?: string } {
+  return atPlanet(w, where(w, nodeId), vinfPlanet);
+}
+
+/** The planet (a child of the Sun) a node belongs to. */
+export function planetOfNode(w: World, nodeId: Id): Body | undefined {
+  const n = w.nodes.find(x => x.id === nodeId);
+  const b = n && w.bodies.find(x => x.id === n.body);
+  return b && planetOf(w, b);
+}
