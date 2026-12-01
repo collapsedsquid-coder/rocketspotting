@@ -70,5 +70,9 @@ describe('the Arion: precious metals from the Moon to the ground on Earth', () =
     // Its glass fibre comes from regolith: a mine digs it, a kiln draws it into fibre.
     expect(g.catalog.facility_types.find(f => f.id === 'fibre_kiln')).toMatchObject({ inputs: { regolith: 2.2 }, outputs: { glass_fibers: 2 } });
     expect(g.world.structures.filter(s => s.node === 'luna_surface').map(s => s.type)).toEqual(expect.arrayContaining(['regolith_mine', 'fibre_kiln', 'arion_works']));
+    // The mine feeds every silicon product on the Moon: the kiln and the satellite works, with room to spare.
+    const f = (id: string) => g.catalog.facility_types.find(x => x.id === id)!;
+    expect(f('satellite_works').inputs).toMatchObject({ regolith: 3 });
+    expect(f('regolith_mine').outputs!.regolith).toBeGreaterThan(f('fibre_kiln').inputs!.regolith + f('satellite_works').inputs!.regolith);
   });
 });
