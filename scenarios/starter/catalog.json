@@ -21,7 +21,8 @@
     {"id": "crew", "class": "crew", "unit": "person", "t_per_unit": 0.1},
     {"id": "deuterium", "class": "commodity"},
     {"id": "station_core", "class": "special", "piece_t": 60, "deploys": "orbital_depot_small"},
-    {"id": "ice_shaft_driller", "class": "special", "piece_t": 80}
+    {"id": "ice_shaft_driller", "class": "special", "piece_t": 80},
+    {"id": "solar_power_satellite", "abbr": "SPS", "class": "special", "piece_t": 16, "note": "One module of a space-based solar power station, made on the Moon from lunar silicon and asteroid metal for Operation Rebis. Folded for launch; opened, about 10,000 m² of thin silicon cells on an aluminium frame, roughly 100 m across, giving about 2.5 MW in sunlight, with the power electronics and a tile of the microwave transmitter behind them. About 6 t of cells, 4 t of frame, 5 t of electronics and transmitter, 1 t of attitude control: 16 t, sized so that one, in its fairing, is exactly the Luna mass driver's 20 t limit. Hundreds join up into one power station."}
   ],
   "class_groups": {"parcel": ["mail", "samples", "food", "electronics", "sail_film"], "bulk": ["ore", "metals", "water", "carbon"], "cryogenic": ["lh2", "deuterium", "methane", "hydrolox"]},
   "car_types": [
@@ -37,6 +38,7 @@
     {"id": "cryo_tank_40", "name": "40 t cryo tank", "kind": "tank", "dry_t": 3, "capacity_t": 40, "holds": ["cryogenic"]},
     {"id": "bulk_100", "name": "100 t bulk", "kind": "cargo", "dry_t": 8, "capacity_t": 100, "holds": ["bulk", "special"]},
     {"id": "ore_pod_40", "name": "40 t ore pod", "kind": "cargo", "dry_t": 2, "capacity_t": 40, "holds": ["ore"]},
+    {"id": "satellite_fairing", "name": "satellite fairing", "kind": "cargo", "dry_t": 4, "capacity_t": 16, "holds": ["special", "bulk"], "note": "A launch canister for the Luna mass driver, designed with it and the solar power satellite for Operation Rebis: one satellite, folded, just fits its 16 t. It is a structural cradle that carries the satellite through the driver's 30 g, a shell against thrown regolith and the Sun's heat on the way up, and grapple fixtures for the catcher to take it by. It can carry bulk cargo, but it is a poor way to do it: 4 t of fairing for 16 t, where a driver pod carries 18 t on 2 t, and a satellite's bulky folded shape means the shell is mostly empty space with metals in it. Engineless: it goes where an assist throws it and a catcher stops it."},
     {"id": "driver_pod_18", "name": "18 t driver pod", "kind": "cargo", "dry_t": 2, "capacity_t": 18, "holds": ["bulk"], "note": "An engineless bulk pod for a mass driver: 20 t loaded, the driver's limit. It has no engine, so it goes only where an assist throws it and a catcher stops it."},
     {"id": "mail_10", "name": "10 t parcel car", "kind": "parcel", "dry_t": 2, "capacity_t": 10, "holds": ["parcel"]},
     {"id": "crew_24", "name": "24-berth sleeper", "kind": "crew", "dry_t": 30, "capacity_persons": 24, "capacity_t": 3, "holds": ["parcel"]},
@@ -60,7 +62,7 @@
   ],
   "facility_types": [
     {"id": "heavy_lift", "kind": "lift", "site": "surface", "payload_t": 100, "launches_per_day": 2, "lead_d": 1, "per_launch": {}},
-    {"id": "mass_driver", "kind": "assist", "site": "surface", "fixed_heading": true, "dv_kms": 2.4, "max_t": 20, "uses_per_day": 10},
+    {"id": "mass_driver", "kind": "assist", "site": "surface", "fixed_heading": true, "dv_kms": 2.4, "max_t": 20, "uses_per_day": 10, "note": "Designed for Operation Rebis alongside the satellite fairing and the solar power satellite: its 20 t limit is one satellite in its fairing, and its track, about 10 km, is long enough to hold the launch to about 30 g at 2.4 km/s, gentle enough for a satellite built to take it. Metals in a driver pod would take far more; the satellites set the length."},
     {"id": "mass_driver_long", "name": "long mass driver", "kind": "assist", "site": "surface", "fixed_heading": true, "dv_kms": 2.6, "max_t": 20, "uses_per_day": 10, "note": "A mass driver with a longer track, fast enough to throw retrograde onto the fall to a low Earth perigee (2.52 km/s from the Moon)."},
     {"id": "laser_array", "kind": "beam", "site": "any", "power_gw": 10, "aperture_m": 10, "wavelength_um": 1.06, "note": "A beam for laser sails: 10 GW at 1.06 µm through a 10 m aperture. It pushes a sail with 2P/c (about 67 N) for as long as its spot stays smaller than the sail."},
     {"id": "mass_catcher", "kind": "assist", "site": "any", "dv_kms": 0.2, "max_t": 20, "uses_per_day": 10, "note": "Catches pods thrown by a mass driver and stops them: the arrival burn they have no engine for."},

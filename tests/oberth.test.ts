@@ -98,14 +98,14 @@ describe('the lunar fall and the lunar window', () => {
   it('without its stream, or with a stream not timed to it, the pickup is refused', () => {
     const g = starter();
     expect(checkPlan(g, new L0Model(g.world), oberthToCallisto()).hardwareProblems.join()).toContain('no stream oberth_pods_to_callisto');
-    const s = { ...demoStreams()[1], meets: 'someone_else' };
+    const s = { ...demoStreams().find(x => x.id === 'oberth_pods_to_callisto')!, meets: 'someone_else' };
     const g2 = { ...g, plans: { ...g.plans, streams: [s] } };
     expect(checkPlan(g2, new L0Model(g.world), oberthToCallisto()).hardwareProblems.join()).toContain("isn't timed to meet this voyage");
   });
 
   it('a stream onto the fall must meet a voyage that picks its pods up', () => {
     const g = starter();
-    const s = demoStreams()[1];
+    const s = demoStreams().find(x => x.id === 'oberth_pods_to_callisto')!;
     const ok = checkStream(g, s, demoVoyages());
     expect(ok.hardwareProblems).toEqual([]);
     expect(ok.meets).toEqual({ voyage: 'oberth_to_callisto', podsPerPass: 1, cargoPerPass: 18 });

@@ -22,6 +22,7 @@ export interface CargoType {
   t_per_unit?: number;
   piece_t?: number;
   deploys?: Id;
+  note?: string;
 }
 
 export interface CarType {

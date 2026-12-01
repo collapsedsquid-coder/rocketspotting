@@ -311,7 +311,7 @@ export const heronMetalsToEuropa = (): Voyage => voyage({
 /** The example operations, with what each is for. Saved plans can rename or redescribe them. */
 export const demoOperations = (): Operation[] => [
   { name: 'Operation Laelaps', description: 'Start drilling the ice shaft on Europa: deliver deuterium, metals, crew and the driller to the Europa shafthead, and set up the tugs and supply runs at Callisto L2 that it depends on.' },
-  { name: 'Operation Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. Not fully implemented in the game yet: for now it covers the Moon\'s supply runs between the Luna L2 station and the surface.' },
+  { name: 'Operation Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. The Luna mass driver, the satellite fairing and the solar power satellite were designed together for it. Not fully implemented in the game yet: for now it covers the Moon\'s supply runs between the Luna L2 station and the surface, and the driver throwing satellites up to L2.' },
   { name: 'Project Phlogiston', description: 'Carbon for the Moon: a Prospector mines carbon on Ryugu, Prospector pairs bring it to the Luna L2 station, and the hydromethanator on the surface turns it and lunar water into methalox.' },
   { name: 'Operation Vanguard', description: 'Robotic probes sent ahead of crews, starting with Plumbatae probes to look at Jupiter and its radiation belts.' },
 ];
@@ -557,4 +557,22 @@ export const lunaDriverMetalsToL2 = (): Stream => ({
   arrival_assist: 'luna_l2_catcher_1',
 });
 
-export const demoStreams = (): Stream[] => [lunaDriverMetalsToL2(), oberthPodsToCallisto()];
+/**
+ * Operation Rebis proper: the Luna mass driver throwing solar power satellites up to the L2 station,
+ * one 16 t satellite in a 4 t fairing per launch (the driver's 20 t limit, by design). The three were
+ * designed together: the driver's track holds the launch to about 30 g for the satellites.
+ */
+export const lunaDriverSpsToL2 = (): Stream => ({
+  id: 'luna_driver_sps_to_l2',
+  operation: 'Operation Rebis',
+  notes: 'The Luna mass driver throws solar power satellites to the L2 station, one folded 16 t satellite in a 4 t fairing per launch: 20 t, the driver\'s limit, which is what the three were designed around. One every 10 days for now; the satellite works isn\'t in the game yet, so this runs on the satellites already made. From L2 they go on to be assembled into a power station. The fairings are left at L2, like the driver pods.',
+  edge: 'luna_surface-luna_l2',
+  variant: 'driver',
+  pod: 'satellite_fairing',
+  load: { cargo: 'solar_power_satellite', qty: 16 },
+  launch_every_d: 10,
+  launch_assist: 'luna_driver_1',
+  arrival_assist: 'luna_l2_catcher_1',
+});
+
+export const demoStreams = (): Stream[] => [lunaDriverMetalsToL2(), lunaDriverSpsToL2(), oberthPodsToCallisto()];

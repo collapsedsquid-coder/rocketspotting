@@ -40,12 +40,14 @@
     {"id": "car_0022", "type": "cryo_tank_40", "at": {"node": "leo"}, "contents": {}},
     {"id": "car_0023", "type": "cryo_tank_40", "at": {"node": "leo"}, "contents": {}},
     {"id": "car_0024", "type": "prospecting_rig", "at": {"mover": "pro_01"}, "contents": {}},
-    {"id": "car_0025", "type": "prospecting_rig", "at": {"mover": "pro_02"}, "contents": {}}
+    {"id": "car_0025", "type": "prospecting_rig", "at": {"mover": "pro_02"}, "contents": {}},
+    {"id": "car_0026", "type": "satellite_fairing", "at": {"node": "luna_surface"}, "contents": {}},
+    {"id": "car_0027", "type": "satellite_fairing", "at": {"node": "luna_surface"}, "contents": {}}
   ],
   "stocks": {
     "earth_surface": {"food": {"unlimited": true}, "electronics": {"unlimited": true}, "metals": {"unlimited": true}, "lh2": {"unlimited": true}, "xenon": {"unlimited": true}, "methalox": {"unlimited": true}, "argon": {"unlimited": true}, "hydrolox": {"unlimited": true}, "sail_film": {"unlimited": true}, "crew": {"unlimited": true}},
     "leo": {"lh2": 500, "hydrolox": 5, "methalox": 80, "xenon": 40, "argon": 60, "sail_film": 3},
-    "luna_surface": {"metals": 400, "ore": 60, "water": 50, "carbon": 40, "methane": 20, "food": 30, "crew": 28, "ice_shaft_driller": 80},
+    "luna_surface": {"metals": 400, "ore": 60, "water": 50, "carbon": 40, "methane": 20, "food": 30, "crew": 28, "ice_shaft_driller": 80, "solar_power_satellite": 32},
     "psyche_orbit": {"ore": 200, "food": 20, "xenon": 2, "crew": 12},
     "luna_l2": {"lh2": 300, "hydrolox": 160, "methalox": 120, "xenon": 20},
     "ryugu_orbit": {"carbon": 80},

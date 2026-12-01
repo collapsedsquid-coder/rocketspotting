@@ -308,7 +308,7 @@ function holdOf(car: Car): CarType {
   return h ? { ...car.type, holds: h.holds, capacity_t: h.capacity_t, capacity_persons: 0 } : car.type;
 }
 
-function holdsCargo(car: CarType, cargoId: Id, catalog: Catalog): boolean {
+export function holdsCargo(car: CarType, cargoId: Id, catalog: Catalog): boolean {
   const ct = catalog.cargo_types.find(c => c.id === cargoId);
   if (!ct) return false;
   if (ct.class === 'crew') return (car.capacity_persons ?? 0) > 0; // people ride in cars with berths
@@ -668,11 +668,17 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         const room = crew
           ? (ht.capacity_persons ?? 0) - Object.entries(car.contents).filter(([k]) => isCrew(catalog, k)).reduce((a, [, q]) => a + q, 0)
           : (ht.capacity_t ?? 0) - stack.cargoMass(Object.fromEntries(Object.entries(car.contents).filter(([k]) => !isCrew(catalog, k))));
-        const want = o.qty === 'fill' || o.qty === undefined ? room : Number(o.qty);
+        // A cargo that comes in pieces (a satellite, a driller) loads whole pieces only.
+        const piece = catalog.cargo_types.find(c => c.id === o.cargo)?.piece_t;
+        const whole = (x: number) => piece ? Math.floor(x / piece + 1e-9) * piece : x;
+        const fill = o.qty === 'fill' || o.qty === undefined;
+        const want = fill ? whole(room) : Number(o.qty);
         const fq = (q: number) => fmtQty(catalog, o.cargo!, q);
+        if (piece && !fill && Math.abs(want - whole(want)) > 1e-9) hw(`${label}: ${nm(o.cargo)} comes in whole ${fmtMass(piece)} pieces; ${fq(want)} isn't a whole number of them`);
+        if (piece && fill && room + 1e-9 < piece) hw(`${label}: a ${fmtMass(piece)} ${nm(o.cargo)} doesn't fit ${what} (room for ${fq(room)})`);
         if (want > room + 1e-9) hw(`${label}: ${fq(want)} doesn't fit ${what} (room for ${fq(room)})`);
-        const q = Math.min(want, room, have(o.cargo));
-        if (q < Math.min(want, room) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(q)} of ${fq(Math.min(want, room))} at ${node}; leaves with ${fq(q)}` });
+        const q = whole(Math.min(want, room, have(o.cargo)));
+        if (q < whole(Math.min(want, room)) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(q)} of ${fq(whole(Math.min(want, room)))} at ${node}; leaves with ${fq(q)}` });
         car.contents[o.cargo] = (car.contents[o.cargo] ?? 0) + q;
         take(o.cargo, q);
         notes.push(`load ${fq(q)}`);

@@ -1,4 +1,5 @@
 import type { Game, Id, Stream, Voyage } from '../data/schema';
+import { holdsCargo } from './walk';
 
 /**
  * A pod stream checked like a plan: engineless pods thrown along an engineless edge variant by a
@@ -45,6 +46,9 @@ export function checkStream(g: Game, s: Stream, voyages: Voyage[] = g.plans.voya
   out.podT = pod.dry_t;
   const load = s.load;
   if (load) {
+    if (!holdsCargo(pod, load.cargo, g.catalog)) hw.push(`the ${pod.name ?? pod.id} can't hold ${load.cargo}`);
+    const piece = g.catalog.cargo_types.find(c => c.id === load.cargo)?.piece_t;
+    if (piece && Math.abs(load.qty / piece - Math.round(load.qty / piece)) > 1e-9) hw.push(`${load.cargo} comes in whole ${fmt(piece)} t pieces; ${fmt(load.qty)} t isn't a whole number of them`);
     if (load.qty > (pod.capacity_t ?? 0) + 1e-9) hw.push(`${fmt(load.qty)} t of ${load.cargo} doesn't fit a ${pod.name ?? pod.id} (${fmt(pod.capacity_t ?? 0)} t)`);
     out.cargoT = load.qty;
   }

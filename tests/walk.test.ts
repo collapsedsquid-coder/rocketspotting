@@ -757,3 +757,16 @@ describe('Project Phlogiston: two Prospectors fetch carbon from Ryugu', () => {
     expect(r.hardware.rows.find(x => x.label === 'arrive luna_l2' && !x.setup)!.massParts.some(p => p.label === 'carbon' && p.contents?.carbon === 75)).toBe(true);
   });
 });
+
+describe('cargo that comes in pieces', () => {
+  const lift = (qty: number | 'fill', car = 'satellite_fairing') => voyage({ id: 'sps_lift', movers: ['kestrel'], assumed: { day: 0, tanks: 'full' },
+    setup: { phases: [{ type: 'stay', node: 'luna_surface', duration_d: 0, ops: [couple(car, 'f'), { op: 'load', car: 'f', cargo: 'solar_power_satellite', qty }] }] },
+    legs: [{ edge: 'luna_surface-llo', variant: 'ascent', phases: [{ type: 'stay', node: 'llo', duration_d: 0 }] }] });
+  it('loads whole satellites only: 8 t of one is refused, and filling a 100 t bulk car takes six (96 t)', () => {
+    const g = starter();
+    expect(check(g, lift(8)).hardwareProblems.join()).toMatch(/comes in whole 16.t pieces/);
+    expect(check(g, lift(16)).hardwareProblems.some(p => p.includes('pieces'))).toBe(false);
+    const bulk = check(g, lift('fill', 'bulk_100'));
+    expect(bulk.hardware.rows[0].notes.join()).toContain('load 96');
+  });
+});

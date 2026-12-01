@@ -78,3 +78,22 @@ describe('throws to the other Earth-Moon points', () => {
     expect(ok.timeD).toBe(60);
   });
 });
+
+describe('Operation Rebis: solar power satellites by mass driver', () => {
+  it('one satellite in its fairing is exactly the driver\'s 20 t, and the stream flies', async () => {
+    const { lunaDriverSpsToL2 } = await import('../src/demo');
+    const g = starter();
+    const c = checkStream(g, lunaDriverSpsToL2());
+    expect(c.hardwareProblems).toEqual([]);
+    expect(c.massT).toBe(20);
+    const driver = g.catalog.facility_types.find(f => f.id === 'mass_driver')!;
+    expect(c.massT).toBe(driver.max_t);
+    expect(c.notes.join()).toContain('2 satellite fairings at luna_surface');
+  });
+  it('a satellite needs a fairing, and comes in whole pieces', async () => {
+    const { lunaDriverSpsToL2 } = await import('../src/demo');
+    const g = starter();
+    expect(checkStream(g, { ...lunaDriverSpsToL2(), pod: 'driver_pod_18' }).hardwareProblems.join()).toContain("can't hold solar_power_satellite");
+    expect(checkStream(g, { ...lunaDriverSpsToL2(), load: { cargo: 'solar_power_satellite', qty: 8 } }).hardwareProblems.join()).toContain('whole 16 t pieces');
+  });
+});
