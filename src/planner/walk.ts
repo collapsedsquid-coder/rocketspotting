@@ -900,7 +900,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         prev.waitD = (prev.waitD ?? 0) + wait;
         prev.notes.push(`incl. ${r1(wait).toLocaleString('en-US')} d waiting ${waitWhy}`);
       }
-      const lowMode = modeObj && ['ion', 'plasma', 'sail'].includes(modeObj.kind);
+      const lowMode = modeObj && ['ion', 'plasma', 'electrothermal', 'sail'].includes(modeObj.kind);
       if (cost.thrust === 'low' && !lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a low-thrust mode, not ${modeId}`);
       if (modeObj?.tags?.includes('premium')) advise(`leg ${legNo} (${edge.id}): ${modeId} is a premium mode, probably too good for this craft: it works better, but its propellant is dear or scarce; consider whether the job needs it`);
       if (modeObj?.tags?.includes('offspec')) advise(`leg ${legNo} (${edge.id}): ${modeId} is off spec for this drive: it works, but not as well as on the propellant the drive was built for`);

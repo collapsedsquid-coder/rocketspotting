@@ -101,13 +101,13 @@ export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
 /**
  * Metals out, ice back: a Liburna loop based at the Luna L2 station. It never lands: Kestrels work
  * the Luna surface below (kestrelLunaShuttle). Out by LEO, where it refuels, then the NTR crossing
- * to a loose Jupiter capture orbit and an ion spiral to Callisto L2 (argon tender); metals swapped
+ * to a loose Jupiter capture orbit and a microwave-drive spiral to Callisto L2 (a second LH2 tender); metals swapped
  * for ice there, then home with aerocapture at Earth, a refuel at LEO, and up to L2.
  */
 export const iceHauler = (): Voyage => voyage({
   id: 'callisto_ice_hauler',
   operation: 'Operation Laelaps',
-  notes: 'Loaded both ways: metals out to Callisto, ice back, based at the Luna L2 station. The train never lands: a Liburna can\'t put it on Luna (thrust-to-weight under 0.8), so Kestrels shuttle between L2 and the surface. Refuels at L2 and LEO each way, crosses on the NTR, spirals in to Callisto L2 on the ion drive with an argon tender, and aerocaptures home. Tests per-leg drive choice, the spiral-time rule and a two-way loop.',
+  notes: 'Loaded both ways: metals out to Callisto, ice back, based at the Luna L2 station. The train never lands: a Liburna can\'t put it on Luna (thrust-to-weight under 0.8), so Kestrels shuttle between L2 and the surface. Refuels at L2 and LEO each way, crosses on the NTR, spirals in to Callisto L2 on the microwave drive (about 90 days, on nearly 90 t of hydrogen, which is why it takes two 225 t LH2 tenders), and aerocaptures home. Tests per-leg drive choice, the spiral-time rule and a two-way loop.',
   repeatable: true,
   movers: ['liburna'],
   // First run only: made up at LEO, filled there, up to L2, where it loads metals.
@@ -115,7 +115,7 @@ export const iceHauler = (): Voyage => voyage({
     { type: 'stay', node: 'leo', duration_d: 5, ops: [
       couple('tender_lh2_225', 'lh2'),
       couple('bulk_100', 'bulk'),
-      couple('tender_ar_20', 'ar'),
+      couple('tender_lh2_225', 'lh2b'),
       couple('aeroshell', 'shell'),
       { op: 'refuel' },
     ] },
@@ -125,7 +125,7 @@ export const iceHauler = (): Voyage => voyage({
   legs: [
     { edge: 'luna_l2-leo', variant: 'direct' },
     { edge: 'leo-jupiter_capture', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
-    { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
+    { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'met' },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
       { op: 'unload', car: 'bulk', cargo: 'metals', qty: 'all' },
       { op: 'load', car: 'bulk', cargo: 'water', qty: 100 },
@@ -185,7 +185,7 @@ export const tugDelivery = (): Voyage => voyage({
   movers: ['liburna'],
   setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [
     couple('tender_lh2_225', 'lh2'),
-    couple('tender_ar_20', 'ar'),
+    couple('tender_lh2_225', 'lh2b'),
     couple('tender_mx_40', 'mx'),
     couple('kestrel', 'kestrel'),
     { op: 'refuel' },
@@ -194,7 +194,7 @@ export const tugDelivery = (): Voyage => voyage({
   ] }] },
   legs: [
     { edge: 'leo-jupiter_capture', variant: 'hohmann' },
-    { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
+    { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'met' },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [
       { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 'kestrel' }, { op: 'decouple', car: 'mx' }, { op: 'refuel' }] },
       { type: 'transfer' },
@@ -212,7 +212,7 @@ export const tugDelivery = (): Voyage => voyage({
 export const europaCrewRotation = (): Voyage => voyage({
   id: 'europa_crew_rotation',
   operation: 'Operation Laelaps',
-  notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by rockhopper in three trips, back up at the end of the season, home to Luna. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet. Blocked for now by 770 kg: Luna has no LH2, and what is left from the LEO refuel after landing does not quite get it back up to LEO.',
+  notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by rockhopper in three trips, back up at the end of the season, home to Luna. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet. Blocked for now because one Liburna can\'t land the train on Luna or lift it off; on fuel it closes.',
   repeatable: true,
   movers: ['liburna'],
   // First run only: made up at LEO, fuelled there, down to Luna on locals, where the first crew boards.
@@ -261,14 +261,13 @@ export const heronDelivery = (): Voyage => voyage({
   movers: ['liburna'],
   setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [
     couple('tender_lh2_225', 'lh2'),
-    couple('tender_ar_20', 'ar'),
     couple('tender_hx_40', 'hx'),
     couple('heron', 'heron'),
     { op: 'refuel' },
   ] }] },
   legs: [
     { edge: 'leo-jupiter_capture', variant: 'hohmann' },
-    { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'ion' },
+    { edge: 'jupiter_capture-callisto_l2', variant: 'spiral', mode: 'met' },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [
       { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
         { op: 'decouple', car: 'heron' },
@@ -402,13 +401,13 @@ export const heronDrillerToEuropa = (): Voyage => voyage({
 
 /**
  * The ice hauler on a Galea: the liquid core makes the direct crossing to Callisto L2 (11.2 km/s) on
- * hydrogen alone, so it needs no argon tender and no ion spiral, and carries the full 100 t both ways.
- * The Liburna version is blocked at 100 t, and a Liburna on this direct route is 85 t of LH2 short.
+ * hydrogen alone, so it needs no second tender and no spiral, and carries the full 100 t both ways.
+ * The Liburna has to go by the capture orbit and a spiral with two tenders; on this direct route it is 75 t of LH2 short.
  */
 export const iceHaulerGalea = (): Voyage => voyage({
   id: 'callisto_ice_hauler_galea',
   operation: 'Operation Laelaps',
-  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna can\'t carry 100 t on this run (callisto_ice_hauler is blocked), and flying direct it would be 85 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: no argon tender, no months-long ion spiral, 100 t of metals out and 100 t of water back. It takes only the hydrogen the crossing needs, plus 5%, and arrives with about 13 t of it to spare. Galeas are scarce and dear, so this is the job to spend one on.',
+  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna does this run by the Jupiter capture orbit and a microwave spiral with two 225 t LH2 tenders (callisto_ice_hauler), and flying direct it would be 75 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: one tender, no spiral, 100 t of metals out and 100 t of water back. It takes only the hydrogen the crossing needs, plus 5%, and arrives with about 13 t of it to spare. Galeas are scarce and dear, so this is the job to spend one on.',
   repeatable: true,
   movers: ['galea'],
   setup: { phases: [
