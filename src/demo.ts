@@ -311,7 +311,7 @@ export const heronMetalsToEuropa = (): Voyage => voyage({
 /** The example operations, with what each is for. Saved plans can rename or redescribe them. */
 export const demoOperations = (): Operation[] => [
   { name: 'Operation Laelaps', description: 'Start drilling the ice shaft on Europa: deliver deuterium, metals, crew and the driller to the Europa shafthead, and set up the tugs and supply runs at Callisto L2 that it depends on.' },
-  { name: 'Operation Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. The Luna mass driver, the satellite fairing and the solar power satellite were designed together for it. Not fully implemented in the game yet: for now it covers the Moon\'s supply runs between the Luna L2 station and the surface, and the driver throwing satellites up to L2.' },
+  { name: 'Operation Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. The early equipment was designed around it and around each other: the Luna mass driver, the satellite fairing, the solar power satellite, the Kestrel and the Pelican. The works on the Moon builds a satellite every 10 days; the driver throws each one up, a Kestrel catches it and brings it to the L2 station, and a Pelican takes them three at a time to Rebis Station One in GEO, which beams power to a rectenna on Earth. Not fully simulated yet: production is not, and nor are the station\'s power and the supply runs between the L2 station and the surface' },
   { name: 'Project Phlogiston', description: 'Carbon for the Moon: a Prospector mines carbon on Ryugu, Prospector pairs bring it to the Luna L2 station, and the hydromethanator on the surface turns it and lunar water into methalox.' },
   { name: 'Operation Vanguard', description: 'Robotic probes sent ahead of crews, starting with Plumbatae probes to look at Jupiter and its radiation belts.' },
 ];
@@ -511,6 +511,8 @@ export const demoVoyages = (): Voyage[] => [
   iceHaulerGalea(),
   oberthToCallisto(),
   phlogistonRyuguCarbon(),
+  rebisKestrelCatch(),
+  rebisPelicanToGeo(),
   kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own). Blocked: 2.5 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 54 t on the ground (thrust-to-weight 1.03, needs 1.2), and it is 25.5 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can actually do.'),
   kestrelLunaShuttle(3, 'kestrel_luna_shuttle_3t', 'The Kestrel Luna shuttle cut down to what one Kestrel can do: 3 t of ice down and 3 t of metals up per trip. About 3.5 t is the limit, set by fuel for the climb back (the Kestrel carries all of it from L2) with thrust nearly as tight. Viable, but a poor way to move metals: the Luna mass driver, or a lander that refuels on Luna\'s own hydrolox, would do far better.'),
   tugDelivery(),
@@ -559,23 +561,77 @@ export const lunaDriverMetalsToL2 = (): Stream => ({
 });
 
 /**
- * Operation Rebis proper: the Luna mass driver throwing solar power satellites up to the L2 station,
- * one 16 t satellite in a 4 t fairing per launch (the driver's 20 t limit, by design). The driver's
- * satellite mode holds the throw to 20 g, which only reaches 2.0 km/s: a catcher tug at L2 meets each
- * one partway up and brings it in (0.75 km/s).
+ * Operation Rebis proper: the Luna mass driver throwing solar power satellites, one 16 t satellite
+ * in a 4 t fairing per launch (the driver's 20 t limit, by design). The satellite mode holds the
+ * throw to 20 g, which only reaches 2.0 km/s: short of L2. Each is timed to meet the Kestrel of
+ * rebis_kestrel_catch at the top of its arc.
  */
 export const lunaDriverSpsToL2 = (): Stream => ({
   id: 'luna_driver_sps_to_l2',
   operation: 'Operation Rebis',
-  notes: 'The Luna mass driver throws solar power satellites to the L2 station, one folded 16 t satellite in a 4 t fairing per launch: 20 t, the driver\'s limit, which is what the three were designed around. The driver throws them in its satellite mode, held to the 20 g a satellite can take, and that only reaches 2.0 km/s: the fairing coasts up to about 2,500 km above the Moon, where the L2 station\'s catcher tug meets it and brings it in, about 0.75 km/s of work. One every 10 days for now; the satellite works isn\'t in the game yet, so this runs on the satellites already made. From L2 they go on to be assembled into a power station. The fairings are left at L2, like the driver pods.',
-  edge: 'luna_surface-luna_l2',
-  variant: 'driver_satellite',
+  notes: 'The Luna mass driver throws a solar power satellite for each pass of the Kestrel catching them: one folded 16 t satellite in a 4 t fairing, 20 t, the driver\'s limit, which is what they were designed around. Satellite mode holds the throw to the 20 g a satellite can take, and that only reaches 2.0 km/s: the fairing coasts up to about 2,500 km above the Moon and would fall back. The Kestrel of rebis_kestrel_catch meets it at the top and brings it to L2.',
+  edge: 'luna_surface-luna_throw_apex',
+  variant: 'driver',
   pod: 'satellite_fairing',
   load: { cargo: 'solar_power_satellite', qty: 16 },
-  launch_every_d: 10,
+  meets: 'rebis_kestrel_catch',
+  pods_per_pass: 1,
   launch_assist: 'luna_driver_1',
   launch_mode: 'satellite',
-  arrival_assist: 'luna_l2_tug_1',
+});
+
+/**
+ * The Kestrel's part in Operation Rebis: down from the L2 station to the top of a satellite throw,
+ * coupling the fairing there, and back up to L2, where the satellite goes into stock for the Pelican
+ * to take on to GEO. About 0.72 km/s each way, 10 to 16 t of methalox a round trip.
+ */
+export const rebisKestrelCatch = (): Voyage => voyage({
+  id: 'rebis_kestrel_catch',
+  operation: 'Operation Rebis',
+  notes: 'The Kestrel catches the satellites the Luna mass driver throws short of L2. It drops from the L2 station to the top of the throw, 2,500 km above the Moon, matching the fairing\'s speed there as it arrives (0.72 km/s), couples it, and climbs back to L2 with it (0.72 km/s again, now 20 t heavier): about 10 t of methalox a round trip of seven days, or 16 t carried as a full tank, well inside its 30 t either way. At L2 the satellite is unloaded for the Pelican, and the empty fairing is left there. The early equipment was designed around jobs like this: a short hop of under a kilometre a second with 20 t on the coupler.',
+  repeatable: true,
+  movers: ['kestrel'],
+  setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [{ op: 'refuel' }] }] },
+  legs: [
+    { edge: 'luna_l2-luna_throw_apex', variant: 'transfer', pickup: { stream: 'luna_driver_sps_to_l2', as: 'f' } },
+    { edge: 'luna_throw_apex-luna_l2', variant: 'transfer', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [
+      { op: 'unload', car: 'f', cargo: 'solar_power_satellite', qty: 'all' },
+      { op: 'decouple', car: 'f' },
+      { op: 'refuel' },
+    ] }] },
+  ],
+});
+
+/**
+ * The Pelican's part in Operation Rebis: three satellites at a time from the L2 station down to the
+ * station in GEO, each in a fairing, on argon from its own tank, and the empty fairings back to L2.
+ */
+export const rebisPelicanToGeo = (): Voyage => voyage({
+  id: 'rebis_pelican_to_geo',
+  operation: 'Operation Rebis',
+  notes: 'The Pelican takes the satellites on from the L2 station to Rebis Station One in GEO: three at a time, one per coupler, each still in a fairing, spiralling down on argon from its own 11 t tank (about 6.4 t a round trip). About two months a round trip for three satellites, half the rate the works makes them: it takes two Pelicans to keep up. The satellites go to the station\'s request for more. The Pelican keeps its three fairings and brings them back empty to load again at L2; the Kestrel\'s fairings pile up there, waiting to go back down to the Moon.',
+  repeatable: true,
+  movers: ['pelican'],
+  setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
+    couple('satellite_fairing', 'f1'), couple('satellite_fairing', 'f2'), couple('satellite_fairing', 'f3'),
+    { op: 'load', car: 'f1', cargo: 'solar_power_satellite', qty: 16 },
+    { op: 'load', car: 'f2', cargo: 'solar_power_satellite', qty: 16 },
+    { op: 'load', car: 'f3', cargo: 'solar_power_satellite', qty: 16 },
+    { op: 'refuel' },
+  ] }] },
+  legs: [
+    { edge: 'luna_l2-geo', variant: 'spiral', mode: 'vasimr', phases: [{ type: 'stay', node: 'geo', duration_d: 3, ops: [
+      { op: 'deliver', car: 'f1', request: 'rebis_station_expansion', cargo: 'solar_power_satellite', qty: 'all' },
+      { op: 'deliver', car: 'f2', request: 'rebis_station_expansion', cargo: 'solar_power_satellite', qty: 'all' },
+      { op: 'deliver', car: 'f3', request: 'rebis_station_expansion', cargo: 'solar_power_satellite', qty: 'all' },
+    ] }] },
+    { edge: 'geo-luna_l2', variant: 'spiral', mode: 'vasimr', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
+      { op: 'load', car: 'f1', cargo: 'solar_power_satellite', qty: 16 },
+      { op: 'load', car: 'f2', cargo: 'solar_power_satellite', qty: 16 },
+      { op: 'load', car: 'f3', cargo: 'solar_power_satellite', qty: 16 },
+      { op: 'refuel' },
+    ] }] },
+  ],
 });
 
 export const demoStreams = (): Stream[] => [lunaDriverMetalsToL2(), lunaDriverSpsToL2(), oberthPodsToCallisto()];

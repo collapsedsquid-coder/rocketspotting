@@ -10,6 +10,7 @@
     {"id": "gal_01", "class": "galea", "tanks": {"lcntr": 60, "ion": 5}, "at": {"node": "leo"}},
     {"id": "kes_01", "class": "kestrel", "tanks": {"chem": 30}, "at": {"node": "leo"}},
     {"id": "kes_02", "class": "kestrel", "tanks": {"chem": 30}, "at": {"node": "luna_l2"}},
+    {"id": "pel_01", "class": "pelican", "tanks": {"vasimr": 11}, "at": {"node": "luna_l2"}},
     {"id": "cor_001", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "cor_002", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "cor_003", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
@@ -49,16 +50,17 @@
     "leo": {"lh2": 500, "hydrolox": 5, "methalox": 80, "xenon": 40, "argon": 60, "sail_film": 3},
     "luna_surface": {"metals": 400, "ore": 60, "water": 50, "carbon": 40, "methane": 20, "food": 30, "crew": 28, "ice_shaft_driller": 80, "solar_power_satellite": 32},
     "psyche_orbit": {"ore": 200, "food": 20, "xenon": 2, "crew": 12},
-    "luna_l2": {"lh2": 300, "hydrolox": 160, "methalox": 120, "xenon": 20},
+    "luna_l2": {"lh2": 300, "hydrolox": 160, "methalox": 120, "xenon": 20, "argon": 40, "solar_power_satellite": 48},
     "ryugu_orbit": {"carbon": 80},
     "callisto_surface": {"water": 40, "food": 6, "crew": 6},
     "callisto_l2": {"water": 340, "lh2": 120, "hydrolox": 80, "methalox": 60, "food": 12.5, "crew": 6},
     "europa_surface": {},
     "saturn_aerostat": {"deuterium": 30, "lh2": 100, "food": 900, "crew": 14}
   },
-  "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_methanator_1": {"active": true}, "luna_depot_1": {"active": true}, "luna_l2_depot_1": {"active": true}, "luna_l2_catcher_1": {"active": true}, "luna_l2_tug_1": {"active": true}, "leo_tug_1": {"active": true}, "leo_depot_1": {"active": true}, "leo_refit_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "callisto_hab_1": {"active": true}, "callisto_cracker_1": {"active": true}, "callisto_depot_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
+  "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_methanator_1": {"active": true}, "luna_sps_works_1": {"active": true}, "earth_rectenna_1": {"active": true}, "geo_sps_station_1": {"active": true}, "luna_depot_1": {"active": true}, "luna_l2_depot_1": {"active": true}, "luna_l2_catcher_1": {"active": true}, "leo_tug_1": {"active": true}, "leo_depot_1": {"active": true}, "leo_refit_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "callisto_hab_1": {"active": true}, "callisto_cracker_1": {"active": true}, "callisto_depot_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
   "feeders": {},
   "requests": [
+    {"id": "rebis_station_expansion", "node": "geo", "from": "geo_sps_station_1", "note": "Join ten more satellites to Rebis Station One", "needs": {"solar_power_satellite": 160}, "delivered": {}, "reward": "About 25 MW more electricity in sunlight, about 12 MW more on the grid. Operation Rebis keeps going while the Moon keeps making satellites.", "status": "open"},
     {"id": "europa_drilling", "node": "europa_surface", "from": "europa_shafthead_1", "note": "Start drilling the ice shaft on Europa", "needs": {"deuterium": 5, "metals": 200, "crew": 6, "ice_shaft_driller": 80}, "delivered": {}, "on_fulfil": {"build": "ice_shaft"}, "reward": "Opens Europa to further colonization and scientific missions. The ice is just in the way.", "status": "open"}
   ],
   "log": [

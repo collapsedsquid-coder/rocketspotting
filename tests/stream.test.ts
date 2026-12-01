@@ -80,41 +80,55 @@ describe('throws to the other Earth-Moon points', () => {
 });
 
 describe('Operation Rebis: solar power satellites by mass driver', () => {
-  it('one satellite in its fairing is exactly the driver\'s 20 t, and the stream flies', async () => {
-    const { lunaDriverSpsToL2 } = await import('../src/demo');
-    const g = starter();
-    const c = checkStream(g, lunaDriverSpsToL2());
+  const rebis = async () => {
+    const d = await import('../src/demo');
+    const g0 = starter();
+    return { d, g: { ...g0, plans: { ...g0.plans, streams: d.demoStreams(), voyages: [...g0.plans.voyages, d.rebisKestrelCatch(), d.rebisPelicanToGeo()] } } };
+  };
+  it('one satellite in its fairing is exactly the driver\'s 20 t, thrown short of L2 in satellite mode to meet the Kestrel', async () => {
+    const { d, g } = await rebis();
+    const c = checkStream(g, d.lunaDriverSpsToL2());
     expect(c.hardwareProblems).toEqual([]);
-    expect(c.massT).toBe(20);
-    const driver = g.catalog.facility_types.find(f => f.id === 'mass_driver')!;
-    expect(c.massT).toBe(driver.max_t);
-    expect(c.notes.join()).toContain('2 satellite fairings at luna_surface');
-  });
-  it('a satellite needs a fairing, and comes in whole pieces', async () => {
-    const { lunaDriverSpsToL2 } = await import('../src/demo');
-    const g = starter();
-    expect(checkStream(g, { ...lunaDriverSpsToL2(), pod: 'driver_pod_18' }).hardwareProblems.join()).toContain("can't hold solar_power_satellite");
-    expect(checkStream(g, { ...lunaDriverSpsToL2(), load: { cargo: 'solar_power_satellite', qty: 8 } }).hardwareProblems.join()).toContain('whole 16 t pieces');
-  });
-  it('satellites go up in the driver\'s gentle mode, short of L2, and the L2 catcher tug brings them in', async () => {
-    const { lunaDriverSpsToL2, lunaDriverMetalsToL2 } = await import('../src/demo');
-    const g = starter();
-    const c = checkStream(g, lunaDriverSpsToL2());
+    expect(c.massT).toBe(g.catalog.facility_types.find(f => f.id === 'mass_driver')!.max_t);
     expect(c.launchMode).toBe('satellite');
-    expect([c.departureKms, c.arrivalKms]).toEqual([2.0, 0.75]);
-    expect(checkStream(g, lunaDriverMetalsToL2()).launchMode).toBe('metals');
-    // Full power would crush them; the gentle throw on the metals route falls short; the pod catcher can't do the tug's work.
-    expect(checkStream(g, { ...lunaDriverSpsToL2(), launch_mode: 'metals' }).hardwareProblems.join()).toContain("metals mode throws at 29 g, more than SPS can take (20 g)");
-    expect(checkStream(g, { ...lunaDriverSpsToL2(), variant: 'driver' }).hardwareProblems.join()).toContain('gives 2 km/s in satellite mode, but the launch needs 2.4');
-    expect(checkStream(g, { ...lunaDriverSpsToL2(), arrival_assist: 'luna_l2_catcher_1' }).hardwareProblems.join()).toContain('luna_l2_catcher_1 gives 0.2 km/s, but the arrival needs 0.75');
-    expect(checkStream(g, { ...lunaDriverSpsToL2(), launch_mode: 'gentle' }).hardwareProblems.join()).toContain('luna_driver_1 has no gentle mode (it has metals, satellite)');
+    expect([c.departureKms, c.arrivalKms, c.meets?.voyage]).toEqual([2.0, 0, 'rebis_kestrel_catch']);
+    expect(checkStream(g, d.lunaDriverMetalsToL2()).launchMode).toBe('metals');
   });
-  it('the two-body numbers behind the gentle throw: up to about 2,500 km, then about 0.72 km/s of tug to reach L2 and stop', () => {
+  it('a satellite needs a fairing, comes in whole pieces, and can\'t take the metals mode', async () => {
+    const { d, g } = await rebis();
+    const sps = d.lunaDriverSpsToL2();
+    expect(checkStream(g, { ...sps, pod: 'driver_pod_18' }).hardwareProblems.join()).toContain("can't hold solar_power_satellite");
+    expect(checkStream(g, { ...sps, load: { cargo: 'solar_power_satellite', qty: 8 } }).hardwareProblems.join()).toContain('whole 16 t pieces');
+    expect(checkStream(g, { ...sps, launch_mode: 'metals' }).hardwareProblems.join()).toContain('metals mode throws at 29 g, more than SPS can take (20 g)');
+    expect(checkStream(g, { ...sps, edge: 'luna_surface-luna_l2', meets: undefined, launch_every_d: 10, arrival_assist: 'luna_l2_catcher_1' }).hardwareProblems.join()).toContain('gives 2 km/s in satellite mode, but the launch needs 2.4');
+    expect(checkStream(g, { ...sps, launch_mode: 'gentle' }).hardwareProblems.join()).toContain('luna_driver_1 has no gentle mode (it has metals, satellite)');
+  });
+  it('the Kestrel catches each one at the top of its arc and brings it to L2, inside its tank', async () => {
+    const { d, g } = await rebis();
+    const r = checkPlan(g, new L0Model(g.world), d.rebisKestrelCatch());
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.status).toBe('ok');
+    const up = r.hardware.rows.find(x => x.label === 'luna_throw_apex → luna_l2')!;
+    expect(up.massParts.some(p => p.label === 'SPS')).toBe(true);
+    const used = r.hardware.rows.reduce((a, x) => a + (x.propUsedBy.methalox ?? 0), 0);
+    expect(used).toBeGreaterThan(15); expect(used).toBeLessThan(30);
+  });
+  it('the Pelican takes three at a time to Rebis Station One in GEO on its own argon', async () => {
+    const { d, g } = await rebis();
+    const r = checkPlan(g, new L0Model(g.world), d.rebisPelicanToGeo());
+    expect(r.hardwareProblems).toEqual([]);
+    const used = r.hardware.rows.reduce((a, x) => a + (x.propUsedBy.argon ?? 0), 0);
+    expect(used).toBeLessThan(11);
+    expect(r.hardware.rows.find(x => x.label === 'stay geo')!.notes.join()).toContain('deliver to rebis_station_expansion');
+  });
+  it('the two-body numbers behind the gentle throw: up to about 2,500 km, then about 0.72 km/s to reach L2 and stop', () => {
     const mu = 4904.87, R = 1737.4, v = 2.0, rL2 = 61350, w = 2.6617e-6;
     const a = -mu / (2 * (v * v / 2 - mu / R)), ra = 2 * a - R, va = v * R / ra;
     const at = (ra + rL2) / 2, vp = Math.sqrt(mu * (2 / ra - 1 / at)), vArr = vp * ra / rL2;
     expect(ra - R).toBeGreaterThan(2300); expect(ra - R).toBeLessThan(2700);
-    const tug = (vp - va) + (w * rL2 - vArr);
-    expect(tug).toBeGreaterThan(0.65); expect(tug).toBeLessThan(0.75);
+    const hop = (vp - va) + (w * rL2 - vArr);
+    expect(hop).toBeGreaterThan(0.65); expect(hop).toBeLessThan(0.75);
+    expect(g0edge('luna_throw_apex-luna_l2')).toBeCloseTo(0.72, 2);
   });
 });
+const g0edge = (id: string) => starter().world.edges.find(e => e.id === id)!.variants[0].dv_kms;
