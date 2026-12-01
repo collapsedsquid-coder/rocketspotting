@@ -445,7 +445,7 @@ describe('the Kestrel shuttle between Luna L2 and the surface', () => {
   });
 });
 
-describe('the Galea: a liquid-core straight upgrade on the Liburna', () => {
+describe('the Galea: a liquid-core upgrade on the Liburna', () => {
   it('flies the ice hauler direct with 100 t each way, where a Liburna is blocked', async () => {
     const { iceHauler } = await import('../src/demo');
     const g = starter();

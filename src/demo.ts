@@ -407,7 +407,7 @@ export const heronDrillerToEuropa = (): Voyage => voyage({
 export const iceHaulerGalea = (): Voyage => voyage({
   id: 'callisto_ice_hauler_galea',
   operation: 'Operation Laelaps',
-  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna can\'t carry 100 t on this run (callisto_ice_hauler is blocked), and flying direct it would be 85 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: no xenon tender, no months-long ion spiral, 100 t of metals out and 100 t of water back, arriving with about 26 t of LH2 to spare. Galeas are scarce and dear, so this is the job to spend one on.',
+  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna can\'t carry 100 t on this run (callisto_ice_hauler is blocked), and flying direct it would be 85 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: no xenon tender, no months-long ion spiral, 100 t of metals out and 100 t of water back, arriving with about 23 t of LH2 to spare. Galeas are scarce and dear, so this is the job to spend one on.',
   repeatable: true,
   movers: ['galea'],
   setup: { phases: [
