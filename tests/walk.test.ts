@@ -278,3 +278,21 @@ describe('the Heron metals haul by way of a hypothetical Europa orbit depot', ()
     expect(r.hardware.rows.find(x => x.label === 'stay europa_surface')!.notes.join().replace(/ /g, ' ')).toContain('deliver to europa_drilling 20 t metals');
   });
 });
+
+describe('a Heron hauling hydrolox to the hypothetical Europa orbit depot', () => {
+  it('unloads into a hypothetical station, takes back just enough to get home, and nets about a tonne', async () => {
+    const { heronHydroloxToEuropaOrbit, withHypotheticalDumps } = await import('../src/demo');
+    const g = withHypotheticalDumps(starter());
+    const r = checkPlan(g, new L0Model(g.world), heronHydroloxToEuropaOrbit());
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.lossWarnings).toEqual([]); // the depot has room: nothing unloaded there is lost
+    expect(r.activatable).toBe(false); // draft-only: the depot is hypothetical
+    const stay = r.hardware.rows.find(x => x.label === 'stay europa_orbit')!;
+    const notes = stay.notes.join('; ').replace(/ /g, ' ');
+    expect(notes).toContain('unload 25 t hydrolox');
+    const back = Number(/refuel ([\d.]+) t/.exec(notes)![1]);
+    expect(25 - back).toBeGreaterThan(0); // a net gain, if a small one
+    expect(25 - back).toBeLessThan(5);
+    expect(Object.keys(stay.propLeft)).toEqual(['hydrolox']); // the cryo tank's hydrolox was cargo, never voyage propellant
+  });
+});

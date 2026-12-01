@@ -310,6 +310,36 @@ export const heronMetalsViaEuropaOrbit = (): Voyage => voyage({
   ],
 });
 
+/**
+ * A Heron hauling hydrolox to the hypothetical Europa orbit depot, in a cryo tank (freight the Heron
+ * can't burn). A test of unloading into a hypothetical station, and a lesson: the 4.1 km/s crossing
+ * burns about 60% of the stack, so the Heron must take fuel back from the depot to get home, and
+ * delivers only about a tonne net per trip. Hydrolox for Europa orbit should come on a nuclear tug.
+ */
+export const heronHydroloxToEuropaOrbit = (): Voyage => voyage({
+  id: 'heron_hydrolox_to_europa_orbit',
+  operation: 'Operation Laelaps',
+  notes: 'A Heron hauls hydrolox from Callisto L2 to the hypothetical Europa orbit depot in a 40 t cryo tank (freight, so the Heron cannot burn it), unloads it into the depot and takes back just enough to get home. Tests unloading into a hypothetical station. A lesson too: the 4.1 km/s crossing burns about 60% of the stack, so 25 t delivered less 24 t taken back is about a tonne net per trip. Hydrolox for Europa orbit is better carried by a Liburna, whose NTR has twice the Isp.',
+  repeatable: true,
+  movers: ['heron'],
+  setup: { phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [
+    couple('tender_hx_40', 'hx'),
+    couple('cryo_tank_40', 'cargo'),
+    { op: 'refuel' },
+    { op: 'load', car: 'cargo', cargo: 'hydrolox', qty: 25 },
+  ] }] },
+  legs: [
+    { edge: 'callisto_l2-europa_orbit', variant: 'transfer', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 1, ops: [
+      { op: 'unload', car: 'cargo', cargo: 'hydrolox', qty: 25 },
+      { op: 'refuel', target: 'tanks', qty: 24 }, // just enough to get home
+    ] }] },
+    { edge: 'europa_orbit-callisto_l2', variant: 'transfer', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [
+      { op: 'refuel' },
+      { op: 'load', car: 'cargo', cargo: 'hydrolox', qty: 25 },
+    ] }] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),
   moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -323,6 +353,7 @@ export const demoVoyages = (): Voyage[] => [
   europaCrewRotation(),
   heronMetalsToEuropa(),
   heronMetalsViaEuropaOrbit(),
+  heronHydroloxToEuropaOrbit(),
 ];
 
 /** Hypothetical fuel dumps: Iapetus and Venus orbit (the deuterium runs), Europa orbit (the Heron metals haul). */
@@ -330,12 +361,13 @@ export function withHypotheticalDumps(g: Game): Game {
   const out = structuredClone(g);
   const add = (node: string, stock: Record<string, number>) => {
     if (out.world.structures.some(s => s.id === `${node}_dump`)) return;
-    out.world.structures.push({ id: `${node}_dump`, type: 'orbital_depot_small', node, hypothetical: true, note: 'fuel dump (hypothetical)' });
+    // A full depot (1,000 t of cryogenic storage), stocked below capacity so deliveries can be stored.
+    out.world.structures.push({ id: `${node}_dump`, type: 'depot', node, hypothetical: true, note: 'fuel dump (hypothetical)' });
     out.snapshot.stocks[node] = { ...(out.snapshot.stocks[node] ?? {}), ...stock };
     out.snapshot.hypothetical_stocks = { ...(out.snapshot.hypothetical_stocks ?? {}), [node]: { ...stock } };
   };
-  add('iapetus_orbit', { lh2: 1000, deuterium: 5 }); // deuterium tugged up from the aerostat
-  add('venus_orbit', { lh2: 1000 });
-  add('europa_orbit', { hydrolox: 1000 }); // for the Heron metals haul
+  add('iapetus_orbit', { lh2: 900, deuterium: 5 }); // deuterium tugged up from the aerostat
+  add('venus_orbit', { lh2: 900 });
+  add('europa_orbit', { hydrolox: 500 }); // for the Heron hauls
   return out;
 }
