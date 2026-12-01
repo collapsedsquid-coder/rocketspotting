@@ -217,7 +217,7 @@ export default function App() {
           </nav>
         </div>
         <div className="header-buttons">
-          <HelpMenu catalog={effective.catalog} />
+          <HelpMenu catalog={effective.catalog} world={effective.world} />
           <OptionsMenu options={options} onChange={setOptions} />
         </div>
       </header>

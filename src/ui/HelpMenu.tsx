@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { Catalog, CarType, MoverClass } from '../data/schema';
+import type { Catalog, CarType, FacilityType, MoverClass, World } from '../data/schema';
 import { DRIVE_TAGS, MOVER_CATEGORIES } from '../data/schema';
 import { fmtMass } from '../format';
 
-// Help: a small glossary of the terms the app actually uses, and an encyclopedia whose only section
-// so far is Propelled Stock, every mover and car in the loaded catalog.
+// Help: a small glossary of the terms the app actually uses, and an encyclopedia of the loaded
+// catalog: Propelled Stock (every mover and car) and Facilities (every kind of structure).
 
 const GLOSSARY: [string, string][] = [
   ['Mover', 'The rocket that flies a voyage: the locomotive of the train. It has one or more drives (thruster modes), its own tanks, and a limit on how many cars it can pull. Several movers can push one train together.'],
@@ -20,6 +20,7 @@ const GLOSSARY: [string, string][] = [
   ['Voyage', 'A movers\' itinerary: a setup, then a chain of legs that closes with a stay. A repeating voyage closes where it starts, and that closing stay resets the train for the next run; a one-way voyage may end in a flyby instead.'],
   ['Leg', 'One edge between two places: the stays at either end plus the burns and the transfer between them.'],
   ['Stay', 'Time at a place: loading, unloading, refuelling, coupling and leaving cars, or just waiting for a launch window.'],
+  ['Facility', 'A kind of structure: a mine, a works, a depot, a mass driver, a habitat. A structure is a facility built somewhere, and any structure makes its node a station. Listed in the Encyclopedia.'],
   ['Setup', 'Every voyage starts with one: done once, before the first run, and never repeated. Filling up from cold, coupling cars that stay on, loading for the first leg, moving locally to where the voyage starts. It starts and ends with a stay, and its last stay is the first run\'s prep. Stays and local moves only; bringing a train from another planet\'s system takes a separate voyage. Later runs of a repeating voyage skip it: their prep is the closing stay.'],
   ['Prep', 'The stay before the official start of a run: on the first run the setup\'s last stay, on later runs the closing stay where the last run ended. Hover it to see how much is loading and how much is cycle wait for the launch window.'],
   ['Mission time', 'T+ days from departure, the end of the prep stay.'],
@@ -67,6 +68,56 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
   </div>;
 }
 
+/** Facility kinds, in the order the encyclopedia lists them: what each kind of facility is for. */
+const FACILITY_KINDS: Record<string, string> = {
+  producer: 'mines, works and plants: they make cargo from other cargo, or from the ground',
+  power: 'power and heat',
+  assist: 'mass drivers, catchers and tugs: they throw, catch or push trains',
+  lift: 'rockets and lifters that raise cargo from a surface to orbit',
+  shipyard: 'where movers are built',
+  depot: 'cryogenic storage',
+  refit: 'repair and refit shops',
+  habitat: 'room for crew',
+  beam: 'lasers that push sails',
+  instrument: 'science',
+};
+
+function FacilityEntry({ f, catalog, world }: { f: FacilityType; catalog: Catalog; world?: World }) {
+  const cargo = (id: string) => { const ct = catalog.cargo_types.find(c => c.id === id); return ct?.name ?? ct?.abbr ?? id.replace(/_/g, ' '); };
+  const list = (m?: Record<string, number>) => Object.entries(m ?? {}).map(([k, q]) => `${tonnes(q)} ${cargo(k)}`).join(', ');
+  const bits = [
+    f.crew ? `crew ${f.crew}` : '',
+    list(f.inputs) ? `a day: ${list(f.inputs)} → ${list(f.outputs) || 'nothing'}` : list(f.outputs) ? `makes ${list(f.outputs)} a day` : '',
+    ...Object.entries(f.outputs_by_tag ?? {}).map(([tag, out]) => `on a ${tag} body: ${list(out)}`),
+    f.operates === 'parked' ? 'works while parked' : '',
+    f.modes?.length ? `${f.modes.map(m => `${m.id} mode ${m.dv_kms} km/s${m.g ? ` at ${m.g} g` : ''}`).join(', ')}` : f.dv_kms ? `${f.dv_kms} km/s` : '',
+    f.max_t ? `up to ${tonnes(f.max_t)}` : '',
+    f.uses_per_day ? `${f.uses_per_day} a day` : '',
+    f.payload_t ? `${tonnes(f.payload_t)} a launch, ${f.launches_per_day ?? 1} a day` : '',
+    f.cryo_capacity_t ? `stores ${tonnes(f.cryo_capacity_t)} of cryogenic cargo` : '',
+    f.crew_capacity ? `room for ${f.crew_capacity}` : '',
+    f.per_refit ? `a refit takes ${list(f.per_refit)}${f.duration_d ? ` and ${f.duration_d} days` : ''}` : '',
+    f.power_gw ? `${f.power_gw} GW` : '',
+  ].filter(Boolean);
+  // Where the loaded world has one: node names, with a count where there are several.
+  const at = new Map<string, number>();
+  for (const st of world?.structures ?? []) if (st.type === f.id) {
+    const n = world!.nodes.find(x => x.id === st.node);
+    const label = `${n?.name ?? st.node}${st.hypothetical ? ' (hypothetical)' : ''}`;
+    at.set(label, (at.get(label) ?? 0) + 1);
+  }
+  // Equipment rides on cars rather than standing as a structure (a mining rig on a prospecting-rig car).
+  const carriedOn = catalog.car_types.filter(c => c.equipment?.includes(f.id)).map(c => c.name ?? c.id);
+  const where = [at.size ? `In the world: ${[...at].map(([l, n]) => (n > 1 ? `${l} (${n})` : l)).join(', ')}` : '', carriedOn.length ? `Carried as equipment on: ${carriedOn.join(', ')}` : ''].filter(Boolean).join('. ');
+  const name = f.name ?? f.id.replace(/_/g, ' ');
+  return <div className="entry">
+    <h4>{name.charAt(0).toUpperCase() + name.slice(1)}<span className="mover-cat"> {f.site === 'any' ? 'any site' : f.site}</span></h4>
+    {bits.length > 0 && <p className="muted">{bits.join(' · ')}</p>}
+    {world && <p>{where || 'None in the world yet.'}</p>}
+    {f.note && <p className="note-text">{f.note}</p>}
+  </div>;
+}
+
 function CarEntry({ c, catalog }: { c: CarType; catalog: Catalog }) {
   const carried = c.carries?.map(id => catalog.mover_classes.find(m => m.id === id)?.name ?? id).join(', ');
   const bits = [
@@ -79,7 +130,7 @@ function CarEntry({ c, catalog }: { c: CarType; catalog: Catalog }) {
   return <tr><td>{c.name ?? c.id}</td><td className="muted">{c.kind}</td><td>{bits.join(' · ')}</td></tr>;
 }
 
-export function HelpMenu({ catalog }: { catalog: Catalog }) {
+export function HelpMenu({ catalog, world }: { catalog: Catalog; world?: World }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'glossary' | 'encyclopedia'>('glossary');
   useEffect(() => {
@@ -114,6 +165,15 @@ export function HelpMenu({ catalog }: { catalog: Catalog }) {
             })}
             <h4 className="section">Cars</h4>
             <table className="cars"><tbody>{catalog.car_types.map(c => <CarEntry key={c.id} c={c} catalog={catalog} />)}</tbody></table>
+            <h3>Facilities</h3>
+            <p className="muted">Every kind of structure in the loaded catalog: what it does, and where the world has one.</p>
+            {[...Object.keys(FACILITY_KINDS), ''].map(kind => {
+              const fs = catalog.facility_types.filter(f => (f.kind in FACILITY_KINDS ? f.kind : '') === kind);
+              return fs.length > 0 && <div key={kind || 'other'} className="mover-category">
+                <h5>{kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : 'Other'}{kind && <span className="muted"> · {FACILITY_KINDS[kind]}</span>}</h5>
+                {fs.map(f => <FacilityEntry key={f.id} f={f} catalog={catalog} world={world} />)}
+              </div>;
+            })}
           </>}
         </div>
       </div>
