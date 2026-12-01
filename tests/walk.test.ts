@@ -780,3 +780,25 @@ describe('Ixion Lines\' supply run to Iapetus', () => {
     expect(r.cargoNotes).toEqual([]);
   });
 });
+
+describe('the handcar', () => {
+  it('rides out as a car, is left at Ryugu, and the rig is handed to it, working', async () => {
+    const { handcarRigToRyugu } = await import('../src/demo');
+    const g = starter();
+    const r = check(g, handcarRigToRyugu());
+    expect(r.hardwareProblems).toEqual([]);
+    const stay = r.hardware.rows.find(x => x.label === 'stay ryugu_orbit')!;
+    expect(stay.notes.join()).toContain("hand prospecting rig to the Handcar 'hc' (coupled, working)");
+    expect(stay.massParts.some(p => /Handcar|prospecting/.test(p.label))).toBe(false);
+  });
+  it('a car can only be handed to a mover left earlier in the same stay, with a free coupler', async () => {
+    const { handcarRigToRyugu } = await import('../src/demo');
+    const g = starter();
+    const v = handcarRigToRyugu();
+    const ops = (v.legs[0].phases![0] as { ops: Op[] }).ops;
+    ops.reverse(); // the rig first: no handcar there yet
+    expect(check(g, v).hardwareProblems.join()).toContain("decouple to 'hc': no mover called that was left here earlier in this stay");
+    const hc = g.catalog.mover_classes.find(m => m.id === 'handcar')!;
+    expect([hc.max_cars, hc.modes[0].tags]).toEqual([3, ['correction']]);
+  });
+});

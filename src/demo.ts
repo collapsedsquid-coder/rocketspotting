@@ -522,6 +522,31 @@ export const ixionIapetusRun = (): Voyage => voyage({
   ],
 });
 
+/**
+ * A handcar and a mining rig taken out to Ryugu by a Pelican and left there: the rig coupled to the
+ * handcar, working, without tying up a Prospector. Project Phlogiston's second rig.
+ */
+export const handcarRigToRyugu = (): Voyage => voyage({
+  id: 'handcar_rig_to_ryugu',
+  operation: 'Project Phlogiston',
+  notes: 'A second carbon rig for Ryugu without tying up a Prospector: a Pelican hauls a handcar and a prospecting rig out from the Luna L2 station with an argon tender, leaves the handcar at Ryugu and hands it the rig (coupled to the handcar, the rig is working, not parked), and comes home with the tender. The handcar can\'t make the trip itself: its ion engine is for manoeuvring.',
+  movers: ['pelican'],
+  setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
+    couple('handcar', 'hc'),
+    couple('prospecting_rig', 'rig'),
+    couple('tender_ar_20', 'ar'),
+    { op: 'load', car: 'hc', cargo: 'xenon', qty: 'fill' },
+    { op: 'refuel' },
+  ] }] },
+  legs: [
+    { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'vasimr', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 5, ops: [
+      { op: 'decouple', car: 'hc' },
+      { op: 'decouple', car: 'rig', to: 'hc' },
+    ] }] },
+    { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: 'vasimr', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'refuel' }] }] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),
   moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -533,6 +558,7 @@ export const demoVoyages = (): Voyage[] => [
   iceHaulerGalea(),
   oberthToCallisto(),
   phlogistonRyuguCarbon(),
+  handcarRigToRyugu(),
   rebisKestrelCatch(),
   rebisPelicanToGeo(),
   ixionIapetusRun(),

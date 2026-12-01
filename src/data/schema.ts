@@ -304,6 +304,9 @@ export interface Op {
   node?: Id;
   dir?: 'out' | 'back';
   with_car?: CarRef;
+  // decouple: hand the car to a mover left at this stay earlier (a handcar, say) instead of leaving it
+  // idle; the name is the dropped mover's handle. The car is then coupled to it, working.
+  to?: string;
 }
 
 /** A car in the train: its handle, or its position at that moment. */

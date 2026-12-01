@@ -638,6 +638,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     let shuttleDays = 0;
     const ordered = [...ops.filter(o => when(o) === 'start'), ...ops.filter(o => when(o) === 'end')];
     let crewMid: number | undefined;
+    // Movers left here in this stay (carried as cars and decoupled), which later cars can be handed to.
+    const dropped = new Map<string, { cls: MoverClass; cars: string[] }>();
     for (const o of ordered) {
       opEnd = when(o) === 'end';
       if (opEnd && crewMid === undefined) crewMid = crewAboard();
@@ -737,7 +739,23 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         notes.push(`couple ${type.name ?? o.car_type}${o.freight ? ' (as freight)' : ''}`);
         checkCars(label);
       } else if (o.op === 'decouple' && car) {
+        if (o.to !== undefined) {
+          const host = dropped.get(o.to);
+          if (!host) { hw(`${label}: decouple to '${o.to}': no mover called that was left here earlier in this stay`); continue; }
+          if (car.type.kind === 'mover') { hw(`${label}: a mover can't be handed to another mover`); continue; }
+          if (host.cars.length >= host.cls.max_cars) { hw(`${label}: the ${host.cls.name} '${o.to}' has ${host.cls.max_cars} coupler${host.cls.max_cars === 1 ? '' : 's'}, all in use`); continue; }
+        }
         stack.cars.splice(carIdx, 1);
+        if (car.type.kind === 'mover' && car.handle) {
+          const cls = catalog.mover_classes.find(m => m.id === car.type.id);
+          if (cls) dropped.set(car.handle, { cls, cars: [] });
+        }
+        if (o.to !== undefined) {
+          const host = dropped.get(o.to)!;
+          host.cars.push(car.type.name ?? car.type.id);
+          notes.push(`hand ${car.type.name ?? car.type.id} to the ${host.cls.name} '${o.to}' (coupled, working)`);
+          continue;
+        }
         // A car left behind is emptied into the stock where it is left. A carried mover keeps the
         // fuel in its own tanks: it is a vehicle, not a parked car.
         const stored: string[] = [];
