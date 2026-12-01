@@ -50,7 +50,7 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
       {md.isp_s ? `, Isp ${md.isp_s.toLocaleString('en-US')} s` : ''}{md.thrust_kn ? `, ${thrust(md.thrust_kn)}` : ''}
       {md.accuracy !== undefined ? `, accuracy ${md.accuracy}` : ''}{md.propellant ? (md.tank_t ? `, ${tonnes(md.tank_t)} ${abbr(md.propellant)} tank`
         : m.modes.some(o => o.tank_t && o.propellant === md.propellant) ? `, shares the ${abbr(md.propellant)} tank`
-        : `, needs an external ${abbr(md.propellant)} tender (no tank of its own)`) : ''}
+        : `, ${abbr(md.propellant)} externally stored`) : ''}
     </li>)}</ul>
     {m.hold && <p>Hold: {[m.hold.capacity_persons ? `${m.hold.capacity_persons} seats` : '', m.hold.capacity_t ? tonnes(m.hold.capacity_t) : ''].filter(Boolean).join(', ')}{m.hold.holds?.length ? ` (${m.hold.holds.join(', ')})` : ''}</p>}
     {m.note && <p className="note-text">{m.note}</p>}
