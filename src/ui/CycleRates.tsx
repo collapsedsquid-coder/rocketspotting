@@ -4,6 +4,7 @@ import { useGame } from './game';
 import { NodeLink, stockText } from './NodeLink';
 import { days as fmtDays } from './time';
 import { unlimitedAt } from '../data/hypothetical';
+import { crewRates } from '../planner/crew';
 
 // A repeating voyage's steady state as rates: one cycle (a later run, from its prep stay back to the
 // start) on full stock, so "if everything goes to plan". What each place supplies to it and receives
@@ -30,18 +31,29 @@ export function CycleRates({ w }: { w: WalkResult }) {
   const offloaded: Record<string, number> = {};
   for (const f of Object.values(w.ledger)) for (const [k, q] of line(f.gives)) offloaded[k] = (offloaded[k] ?? 0) + q;
   const cargo = Object.entries(offloaded).filter(([k]) => !isCrew(k)).sort((a, b) => b[1] - a[1]);
-  const crew = Object.entries(offloaded).filter(([k]) => isCrew(k)).reduce((a, [, q]) => a + q, 0);
   const cargoT = cargo.reduce((a, [, q]) => a + q, 0);
+  // People are not cargo: a rotation keeps posts staffed, a one-way trip settles people, and the
+  // cost is the time crew spend aboard (not multiplied by heads).
+  const cr = crewRates(w);
+  const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const cap = (t: string, first: boolean) => (first ? t[0].toUpperCase() + t.slice(1) : t);
+  const crewBits = (cr?.places ?? []).map((p, i) => {
+    const first = i === 0 && cargoT <= 1e-9;
+    return Math.abs(p.net) < 1e-9 ? <span key={p.node}>{cap('keeps', first)} <strong className="key-stat">{num(p.posts)} posts</strong> at <NodeLink id={p.node} /> <span className="muted">({fmtDays(Math.round(p.tourD))} tours)</span></span>
+      : p.net > 0 ? <span key={p.node}>{cap('settles', first)} <strong className="key-stat">{perYear(p.net)}</strong> at <NodeLink id={p.node} /></span>
+      : <span key={p.node}>{cap('brings back', first)} <strong className="key-stat">{perYear(-p.net)}</strong> from <NodeLink id={p.node} /></span>;
+  });
   const burn = Object.entries(w.totals.propUsedBy);
   const burnT = burn.reduce((a, [, q]) => a + q, 0);
   return <div className="cycle-rates">
     <p>Each cycle, if all goes to plan: <strong className="key-stat">{fmtDays(d)}</strong> from prep to return.</p>
     <details>
       <summary>
-        Delivers {cargoT > 1e-9 && <><strong className="key-stat">{perDay(cargoT)}</strong>{cargo.length > 1 && <span className="muted"> ({cargo.map(([k, q]) => `${perDay(q)} ${abbr(k)}`).join(', ')})</span>}{cargo.length === 1 && ` ${abbr(cargo[0][0])}`}</>}
-        {cargoT > 1e-9 && crew > 0 && ' and '}
-        {crew > 0 && <><strong className="key-stat">{perYear(crew)}</strong> crew</>}
-        {cargoT <= 1e-9 && crew <= 0 && 'nothing'}
+        {cargoT > 1e-9 && <>Delivers <strong className="key-stat">{perDay(cargoT)}</strong>{cargo.length > 1 && <span className="muted"> ({cargo.map(([k, q]) => `${perDay(q)} ${abbr(k)}`).join(', ')})</span>}{cargo.length === 1 && ` ${abbr(cargo[0][0])}`}</>}
+        {cargoT > 1e-9 && crewBits.length > 0 && ' · '}
+        {crewBits.map((b, i) => <span key={i}>{i > 0 && ' · '}{b}</span>)}
+        {cr && cr.underwayD > 0 && <> · crew aboard <strong className="key-stat">{fmtDays(Math.round(cr.underwayD))}</strong>{cr.stretches.length > 1 && <span className="muted"> ({cr.stretches.length === 2 ? `${fmtDays(Math.round(cr.stretches[0]))} out, ${fmtDays(Math.round(cr.stretches[1]))} back` : cr.stretches.map(x => fmtDays(Math.round(x))).join(', ')})</span>}</>}
+        {cargoT <= 1e-9 && crewBits.length === 0 && 'Delivers nothing'}
         {' · '}burns <strong className="key-stat">{perDay(burnT)}</strong>{burn.length === 1 && ` ${abbr(burn[0][0])}`}{burn.length > 1 && <span className="muted"> ({burn.map(([k, q]) => `${perDay(q)} ${abbr(k)}`).join(', ')})</span>}
         <span className="muted"> · where it all comes from and goes</span>
       </summary>

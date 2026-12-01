@@ -39,3 +39,21 @@ describe('crew rotation to Europa with a rockhopper', () => {
     expect(sp(r.rows.at(-1)!.notes.join())).toContain('unload 24 crew'); // the closing stay: the crew home from Europa
   });
 });
+
+describe('crew rates on a rotation', () => {
+  it('keeps posts at Europa for the season rather than counting heads per year, and gives the time crew spend aboard', async () => {
+    const { crewRates } = await import('../src/planner/crew');
+    const g = starter();
+    const r = checkPlan(g, new L0Model(g.world), europaCrewRotation());
+    const c = crewRates(r.later!.hardware)!;
+    // Home (Luna) is not a post: people only come and go there.
+    expect(c.places.map(p => p.node)).toEqual(['europa_surface']);
+    const e = c.places[0];
+    expect(e.net).toBe(0);
+    expect(e.perCycle).toBe(24);
+    expect(Math.round(e.tourD)).toBe(170); // down at the start of the Europa orbit stay, up at its end
+    expect(e.posts).toBeCloseTo(24 * 170 / r.later!.hardware.totals.days, 6);
+    expect(c.stretches.map(Math.round)).toEqual([1123, 1042]); // out, back
+    expect(Math.round(c.underwayD)).toBe(2165);
+  });
+});

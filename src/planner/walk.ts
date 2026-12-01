@@ -55,7 +55,13 @@ export interface Row {
   short?: boolean; // in a hardware walk: this burn runs out even with full tanks and tenders, so the plan can't fly
   variant?: Id; // the edge variant flown (local and transit rows)
   bestCase?: string[]; // stay operations reported at their best case because this run moves less (shown as warnings)
+  node?: Id; // on a stay: where
+  crew?: number; // people aboard after the phase
+  crewMid?: number; // on a stay: people aboard between its start operations (unloads, shuttles down) and its end ones
 }
+
+/** People put down at (q > 0) or taken from (q < 0) a place, at the start or end of the stay in rows[row]. */
+export interface CrewEvent { node: Id; q: number; row: number; end: boolean }
 
 /** The train at one moment: what a state row in the phases-and-states view shows. */
 export interface TrainState { day: number; mass: number; massParts: MassPart[]; massCats: MassCats; consist: Id[]; propLeft: Record<Id, number> }
@@ -71,6 +77,8 @@ export interface WalkResult {
   flows: Flows;
   /** What this run takes from and gives to every place it stops at. */
   ledger: Flows;
+  /** When people are put down and picked up, for counting posts kept and tours. */
+  crewEvents: CrewEvent[];
   rows: Row[];
   problems: Problem[];
   hypotheticals: string[];
@@ -357,6 +365,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     return { type, ...(c.handle ? { handle: c.handle } : {}), ...(c.freight ? { freight: true } : {}), contents: { ...c.contents }, ...(cls ? { carried: { cls, tanks: { ...(c.carried ?? {}) } } } : {}) };
   });
   const stack = new Stack(movers, cars, catalog, tanksFull);
+  const crewAboard = () => stack.cars.reduce((a, c) => a + Object.entries(c.contents).filter(([k]) => isCrew(catalog, k)).reduce((b, [, q]) => b + q, 0), 0);
   if (start) stack.tanks.forEach((t, i) => { t.amount = start.tanks[i] ?? 0; });
   const stocks = stockCopy(game);
   const startLeft = stack.propLeft();
@@ -373,8 +382,11 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   // deliveries, cars left and shuttles down), by node and cargo. The unlimited hypothetical
   // stations' share is reported on its own as flows.
   const ledger: Flows = {};
+  const crewEvents: CrewEvent[] = [];
+  let opEnd = false; // whether the stay operation being run is one done at the end of the stay
   const flow = (node: Id, dir: 'takes' | 'gives', k: Id, q: number) => {
     if (q <= 1e-9) return;
+    if (isCrew(catalog, k)) crewEvents.push({ node, q: dir === 'gives' ? q : -q, row: rows.length, end: opEnd });
     const f = (ledger[node] ??= { takes: {}, gives: {} });
     f[dir][k] = r3((f[dir][k] ?? 0) + q);
   };
@@ -391,7 +403,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     const left = stack.propLeft();
     for (const k of Object.keys(left)) left[k] = r3(left[k]);
     if (pendingShort) { notes = [pendingShort, ...notes]; }
-    rows.push({ ...(pendingShort ? { short: true } : {}), ...(inSetup ? { setup: true } : {}), ...(inPrep ? { prep: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub });
+    rows.push({ ...(pendingShort ? { short: true } : {}), ...(inSetup ? { setup: true } : {}), ...(inPrep ? { prep: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub, crew: crewAboard() });
     pendingShort = null;
   };
 
@@ -557,7 +569,10 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     const when = (o: Op) => o.at ?? (['unload', 'deliver', 'decouple', 'deploy'].includes(o.op) || (o.op === 'shuttle' && o.dir !== 'back') ? 'start' : 'end');
     let shuttleDays = 0;
     const ordered = [...ops.filter(o => when(o) === 'start'), ...ops.filter(o => when(o) === 'end')];
+    let crewMid: number | undefined;
     for (const o of ordered) {
+      opEnd = when(o) === 'end';
+      if (opEnd && crewMid === undefined) crewMid = crewAboard();
       const carIdx = carAt(o.car);
       const car = carIdx >= 0 ? stack.cars[carIdx] : undefined;
       if (o.car !== undefined && o.car !== 'hold' && !car && o.op !== 'couple') { hw(`${label}: ${o.op}: no ${carName(o.car)} in the train`); continue; }
@@ -665,7 +680,10 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       const first = notes.findIndex(n => n.startsWith('couple '));
       notes.splice(0, notes.length, ...notes.filter((n, k) => k === first || !n.startsWith('couple ')).map((n, k) => (k === first ? merged : n)));
     }
+    opEnd = false;
     push('stay', label, duration, 0, 0, 0, notes);
+    rows[rows.length - 1].crewMid = crewMid ?? crewAboard();
+    rows[rows.length - 1].node = node;
     if (best_.length) rows[rows.length - 1].bestCase = best_;
     day += duration;
   };
@@ -814,7 +832,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   const end = home ?? snapshot();
   const startFrom: StartFrom = run === 'later' ? 'previous run' : assumed.tanks ? 'assumed' : 'empty';
   const flows: Flows = Object.fromEntries(Object.entries(ledger).filter(([n]) => unlimitedAt(world, n)));
-  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger };
+  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */
