@@ -118,7 +118,7 @@
     {"id": "luna_cracker_1", "type": "ice_cracker", "node": "luna_surface"},
     {"id": "luna_methanator_1", "type": "hydromethanator", "node": "luna_surface", "note": "Makes methalox from shipped-in carbon and lunar water."},
     {"id": "luna_sps_works_1", "type": "satellite_works", "node": "luna_surface", "note": "Builds the solar power satellites, one every 10 days."},
-    {"id": "luna_nuclear_kiln_1", "type": "liquid_nuclear_kiln", "node": "luna_surface", "note": "Heat for the Moon's smelting and silicon works; where the Galea's liquid core was learnt."},
+    {"id": "luna_nuclear_kiln_1", "type": "liquid_nuclear_kiln", "node": "luna_surface", "note": "Heat for the Moon's smelting and silicon works, from an experimental molten-fuel reactor."},
     {"id": "luna_regolith_mine_1", "type": "regolith_mine", "node": "luna_surface", "note": "Digs regolith for the fibre kiln and the satellite works."},
     {"id": "luna_fibre_kiln_1", "type": "fibre_kiln", "node": "luna_surface", "note": "Makes glass fibre from regolith, mostly for Arions so far."},
     {"id": "luna_arion_works_1", "type": "arion_works", "node": "luna_surface", "note": "Builds Arions beside the smelter, to be thrown by the long retrograde driver."},
