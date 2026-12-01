@@ -61,6 +61,16 @@ export interface Mode {
   tank_propellants?: Id[];
 }
 
+/** Mover categories, in the order the encyclopedia lists them: what each kind of mover is for. */
+export const MOVER_CATEGORIES: Record<string, string> = {
+  'long-haul': 'crossings between planets: the nuclear thermal ships',
+  tug: 'moving cars between nearby places: orbits, L-points and stations',
+  lander: 'down to a surface and back up, usually carried to the world in a cradle',
+  utility: 'specialists: sails, asteroid workers and personnel transports',
+  probe: 'small uncrewed buses that go one way',
+  slug: 'dummy movers, left with equipment to power and run it',
+};
+
 /** Drive tags the game knows. Advisory: they explain a drive and raise advice, never block. */
 export const DRIVE_TAGS: Record<string, string> = {
   sprint: 'a high-thrust mode for landings, lift-offs and short burns, at the cost of Isp',
@@ -80,6 +90,8 @@ export interface Hold {
 export interface MoverClass {
   id: Id;
   name: string;
+  // Its primary classification, for the encyclopedia and planning screens (see MOVER_CATEGORIES).
+  category?: string;
   dry_t: number;
   max_cars: number;
   modes: Mode[];

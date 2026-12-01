@@ -141,3 +141,22 @@ describe('the L2 shipyard', () => {
     expect(where).toEqual(expect.arrayContaining(['catalog.mover_classes[limax].build.at', 'catalog.mover_classes[limax].build.from']));
   });
 });
+
+describe('mover categories', () => {
+  it('every starter mover has a known category', async () => {
+    const { MOVER_CATEGORIES } = await import('../src/data/schema');
+    const g = starter();
+    const by = (cat: string) => g.catalog.mover_classes.filter(m => m.category === cat).map(m => m.id).sort();
+    expect(g.catalog.mover_classes.every(m => m.category && m.category in MOVER_CATEGORIES)).toBe(true);
+    expect(by('long-haul')).toEqual(['galea', 'liburna']);
+    expect(by('utility')).toEqual(['chert', 'coracle', 'skiff']);
+    expect(by('slug')).toEqual(['limax']);
+  });
+  it('a missing or unknown category is a warning', () => {
+    const g = starter();
+    g.catalog.mover_classes[0].category = 'cruiser';
+    delete g.catalog.mover_classes[1].category;
+    const w = validate(g).filter(i => i.level === 'warning').map(i => i.where);
+    expect(w).toEqual(expect.arrayContaining(['catalog.mover_classes[liburna].category', 'catalog.mover_classes[galea].category']));
+  });
+});

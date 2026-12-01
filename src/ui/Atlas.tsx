@@ -166,7 +166,7 @@ function NodePage({ g, n }: { g: Game; n: WorldNode }) {
 
     <h3>Movers</h3>
     {c.movers.length ? <ul className="atlas-list">{c.movers.map(m =>
-      <Item key={m.id} head={<>{moverName(m.class)} <span className="muted">· {m.id}{typeof m.at.pool === 'string' ? ` · pool ${pretty(m.at.pool)}` : ''}{m.owner && m.owner !== 'player' ? ` · owned by ${m.owner}` : ''}</span></>}>
+      <Item key={m.id} head={<>{moverName(m.class)} <span className="muted">· {g.catalog.mover_classes.find(x => x.id === m.class)?.category ?? 'mover'} · {m.id}{typeof m.at.pool === 'string' ? ` · pool ${pretty(m.at.pool)}` : ''}{m.owner && m.owner !== 'player' ? ` · owned by ${m.owner}` : ''}</span></>}>
         <p className="muted">Tanks</p><Amounts g={g} of={tanksByPropellant(m.class, m.tanks)} />
         {m.hold && <><p className="muted">Hold</p><Amounts g={g} of={m.hold} /></>}
         {(() => { const on = g.snapshot.cars.filter(car => car.at?.mover === m.id); return on.length > 0 && <><p className="muted">Coupled</p><p>{on.map(car => `${carName(car.type)} (${car.id})`).join(', ')}</p></>; })()}

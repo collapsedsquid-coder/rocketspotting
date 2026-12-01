@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Catalog, CarType, MoverClass } from '../data/schema';
-import { DRIVE_TAGS } from '../data/schema';
+import { DRIVE_TAGS, MOVER_CATEGORIES } from '../data/schema';
 import { fmtMass } from '../format';
 
 // Help: a small glossary of the terms the app actually uses, and an encyclopedia whose only section
@@ -96,7 +96,13 @@ export function HelpMenu({ catalog }: { catalog: Catalog }) {
             <h3>Propelled stock</h3>
             <p className="muted">Every mover and car in the loaded catalog. Loading a mod changes this list.</p>
             <h4 className="section">Movers</h4>
-            {catalog.mover_classes.map(m => <MoverEntry key={m.id} m={m} catalog={catalog} />)}
+            {[...Object.keys(MOVER_CATEGORIES), ''].map(cat => {
+              const ms = catalog.mover_classes.filter(m => (m.category && m.category in MOVER_CATEGORIES ? m.category : '') === cat);
+              return ms.length > 0 && <div key={cat || 'other'} className="mover-category">
+                <h5>{cat ? cat.charAt(0).toUpperCase() + cat.slice(1) : 'Other'}{cat && <span className="muted"> · {MOVER_CATEGORIES[cat]}</span>}</h5>
+                {ms.map(m => <MoverEntry key={m.id} m={m} catalog={catalog} />)}
+              </div>;
+            })}
             <h4 className="section">Cars</h4>
             <table className="cars"><tbody>{catalog.car_types.map(c => <CarEntry key={c.id} c={c} catalog={catalog} />)}</tbody></table>
           </>}

@@ -1,5 +1,5 @@
 import type { Game, Id } from './schema';
-import { DRIVE_TAGS, HEADINGS } from './schema';
+import { DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES } from './schema';
 import { structureProblems } from './voyage';
 
 // Checks that every reference in a game resolves, plus a few structural rules
@@ -53,6 +53,10 @@ export function validate(g: Game): Issue[] {
   for (const f of c.facility_types) {
     const flows: [string, Record<Id, number> | undefined][] = [['inputs', f.inputs], ['outputs', f.outputs], ...Object.entries(f.outputs_by_tag ?? {}).map(([t, o]) => [`outputs_by_tag.${t}`, o] as [string, Record<Id, number>])];
     for (const [where, o] of flows) for (const k of Object.keys(o ?? {})) if (!cargo.has(k)) err(`catalog.facility_types[${f.id}].${where}`, `unknown cargo "${k}"`);
+  }
+  for (const mc of c.mover_classes) {
+    if (!mc.category) warn(`catalog.mover_classes[${mc.id}].category`, `no category (one of: ${Object.keys(MOVER_CATEGORIES).join(', ')})`);
+    else if (!(mc.category in MOVER_CATEGORIES)) warn(`catalog.mover_classes[${mc.id}].category`, `unknown category '${mc.category}' (known: ${Object.keys(MOVER_CATEGORIES).join(', ')})`);
   }
   for (const mc of c.mover_classes) for (const md of mc.modes) if (md.tank_propellants) {
     if (!md.tank_t) err(`catalog.mover_classes[${mc.id}].modes[${md.id}].tank_propellants`, 'only a mode with a tank can say what its tank holds');
