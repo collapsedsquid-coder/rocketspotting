@@ -12,7 +12,7 @@
     "compare-l1": "tsx scripts/compare-l1.ts reports/l1-vs-l0.md",
     "compare-l2": "tsx scripts/compare-l2.ts reports/l2-vs-l0.md",
     "laser-sail": "tsx scripts/laser-sail.ts reports/laser-sail.md",
-    "oberth-route": "tsx scripts/oberth-route.ts reports/oberth-route.md"
+    "oberth-route": "tsx scripts/oberth-route.ts --out reports/oberth-route.md"
   },
   "dependencies": {
     "react": "^19.3.1",
