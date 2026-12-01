@@ -101,13 +101,13 @@ export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
 /**
  * Metals out, ice back: a Liburna loop based at the Luna L2 station. It never lands: Kestrels work
  * the Luna surface below (kestrelLunaShuttle). Out by LEO, where it refuels, then the NTR crossing
- * to a loose Jupiter capture orbit and an ion spiral to Callisto L2 (xenon tender); metals swapped
+ * to a loose Jupiter capture orbit and an ion spiral to Callisto L2 (argon tender); metals swapped
  * for ice there, then home with aerocapture at Earth, a refuel at LEO, and up to L2.
  */
 export const iceHauler = (): Voyage => voyage({
   id: 'callisto_ice_hauler',
   operation: 'Operation Laelaps',
-  notes: 'Loaded both ways: metals out to Callisto, ice back, based at the Luna L2 station. The train never lands: a Liburna can\'t put it on Luna (thrust-to-weight under 0.8), so Kestrels shuttle between L2 and the surface. Refuels at L2 and LEO each way, crosses on the NTR, spirals in to Callisto L2 on the ion drive with a xenon tender, and aerocaptures home. Tests per-leg drive choice, the spiral-time rule and a two-way loop.',
+  notes: 'Loaded both ways: metals out to Callisto, ice back, based at the Luna L2 station. The train never lands: a Liburna can\'t put it on Luna (thrust-to-weight under 0.8), so Kestrels shuttle between L2 and the surface. Refuels at L2 and LEO each way, crosses on the NTR, spirals in to Callisto L2 on the ion drive with an argon tender, and aerocaptures home. Tests per-leg drive choice, the spiral-time rule and a two-way loop.',
   repeatable: true,
   movers: ['liburna'],
   // First run only: made up at LEO, filled there, up to L2, where it loads metals.
@@ -115,7 +115,7 @@ export const iceHauler = (): Voyage => voyage({
     { type: 'stay', node: 'leo', duration_d: 5, ops: [
       couple('tender_lh2_225', 'lh2'),
       couple('bulk_100', 'bulk'),
-      couple('tender_xe_20', 'xe'),
+      couple('tender_ar_20', 'ar'),
       couple('aeroshell', 'shell'),
       { op: 'refuel' },
     ] },
@@ -185,7 +185,7 @@ export const tugDelivery = (): Voyage => voyage({
   movers: ['liburna'],
   setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [
     couple('tender_lh2_225', 'lh2'),
-    couple('tender_xe_20', 'xe'),
+    couple('tender_ar_20', 'ar'),
     couple('tender_mx_40', 'mx'),
     couple('kestrel', 'kestrel'),
     { op: 'refuel' },
@@ -261,7 +261,7 @@ export const heronDelivery = (): Voyage => voyage({
   movers: ['liburna'],
   setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [
     couple('tender_lh2_225', 'lh2'),
-    couple('tender_xe_20', 'xe'),
+    couple('tender_ar_20', 'ar'),
     couple('tender_hx_40', 'hx'),
     couple('heron', 'heron'),
     { op: 'refuel' },
@@ -402,13 +402,13 @@ export const heronDrillerToEuropa = (): Voyage => voyage({
 
 /**
  * The ice hauler on a Galea: the liquid core makes the direct crossing to Callisto L2 (11.2 km/s) on
- * hydrogen alone, so it needs no xenon tender and no ion spiral, and carries the full 100 t both ways.
+ * hydrogen alone, so it needs no argon tender and no ion spiral, and carries the full 100 t both ways.
  * The Liburna version is blocked at 100 t, and a Liburna on this direct route is 85 t of LH2 short.
  */
 export const iceHaulerGalea = (): Voyage => voyage({
   id: 'callisto_ice_hauler_galea',
   operation: 'Operation Laelaps',
-  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna can\'t carry 100 t on this run (callisto_ice_hauler is blocked), and flying direct it would be 85 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: no xenon tender, no months-long ion spiral, 100 t of metals out and 100 t of water back, arriving with about 23 t of LH2 to spare. Galeas are scarce and dear, so this is the job to spend one on.',
+  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna can\'t carry 100 t on this run (callisto_ice_hauler is blocked), and flying direct it would be 85 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: no argon tender, no months-long ion spiral, 100 t of metals out and 100 t of water back, arriving with about 23 t of LH2 to spare. Galeas are scarce and dear, so this is the job to spend one on.',
   repeatable: true,
   movers: ['galea'],
   setup: { phases: [
