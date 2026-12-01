@@ -1,0 +1,278 @@
+import type { Body, Edge, Id, Variant, World, WorldNode } from '../data/schema';
+
+// Level 1: circular, coplanar orbits, as a calculator. Not yet a PhysicsModel: the planner still flies
+// level 0's stored numbers. This works out what those numbers "should" be from the orbits, with
+// patched conics (one body's gravity at a time), so the two can be compared.
+//
+// What it does: Hohmann transfers between circular orbits, synodic periods, escapes and captures
+// from and to circular parking orbits in one burn (so the Oberth effect is in), ideal landings and
+// ascents (no atmosphere, no gravity losses, no rotation), low-thrust spirals (Edelbaum: the
+// difference of circular speeds), and two Lagrange-point approximations: falling to or from rest
+// at a Hill-radius L1/L2, and drifting along the moon's orbit to L4/L5. Everything three-body
+// beyond that (transfers between L-points and orbits, low-energy routes) is left to the stored edges.
+
+export const AU_KM = 149597870.7;
+const DAY_S = 86400;
+const MONTH_D = 29.53; // synodic month, for L4/L5 drift
+
+/** Physical constants the world file doesn't hold yet: GM (km³/s²) and mean radius (km). */
+export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
+  sun: { mu: 1.32712440018e11, radius_km: 695700 },
+  earth: { mu: 398600.4, radius_km: 6371 },
+  luna: { mu: 4902.8, radius_km: 1737.4 },
+  venus: { mu: 324859, radius_km: 6051.8 },
+  psyche: { mu: 1.53, radius_km: 113 },
+  jupiter: { mu: 1.26686534e8, radius_km: 71492 },
+  saturn: { mu: 3.7931187e7, radius_km: 60268 },
+  iapetus: { mu: 120.5, radius_km: 734.5 },
+  europa: { mu: 3202.7, radius_km: 1560.8 },
+  callisto: { mu: 7179.3, radius_km: 2410.3 },
+};
+
+/** Assumed altitudes (km) of the parking orbits that orbit nodes stand for. */
+export const PARKING_ALT_KM: Record<Id, number> = {
+  leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, iapetus_orbit: 100, psyche_orbit: 100, saturn_orbit: 1000,
+};
+
+// ---------- the formulas ----------
+
+export const vCirc = (mu: number, r: number) => Math.sqrt(mu / r);
+/** Speed at radius r on an orbit with semi-major axis a (vis-viva). */
+export const visViva = (mu: number, r: number, a: number) => Math.sqrt(mu * (2 / r - 1 / a));
+
+/** Hohmann transfer between circular orbits r1 → r2: the two burns (the speed changes, or the
+ *  excess speeds when the orbits are a body's), and the time of flight in days. */
+export function hohmann(mu: number, r1: number, r2: number) {
+  const a = (r1 + r2) / 2;
+  return {
+    dv1: Math.abs(visViva(mu, r1, a) - vCirc(mu, r1)),
+    dv2: Math.abs(vCirc(mu, r2) - visViva(mu, r2, a)),
+    time_d: (Math.PI * Math.sqrt(a ** 3 / mu)) / DAY_S,
+  };
+}
+
+/** Days between repeats of the same alignment of two orbits. */
+export const synodic = (p1: number, p2: number) => 1 / Math.abs(1 / p1 - 1 / p2);
+
+/** One burn from a circular orbit of radius r to leave with excess speed vinf (or the reverse,
+ *  arriving with vinf and capturing into it). The burn is deep in the well: Oberth. */
+export const escapeDv = (mu: number, r: number, vinf: number) => Math.sqrt(vinf ** 2 + 2 * mu / r) - vCirc(mu, r);
+
+/** From excess speed vinf to standing on a surface of radius R (or the reverse): no atmosphere, no losses. */
+export const surfaceDv = (mu: number, R: number, vinf: number) => Math.sqrt(vinf ** 2 + 2 * mu / R);
+
+/** From a circular orbit of radius r down to the surface (or up): a Hohmann descent and a stop. */
+export function landingDv(mu: number, r: number, R: number) {
+  const a = (r + R) / 2;
+  return (vCirc(mu, r) - visViva(mu, r, a)) + visViva(mu, R, a);
+}
+
+/** From the surface up to rest at distance d (or falling from rest at d), ignoring everything else. */
+export const fallDv = (mu: number, R: number, d: number) => Math.sqrt(2 * mu * (1 / R - 1 / d));
+
+/** The Hill radius of a body of GM mu orbiting at a around a parent of GM muP: roughly where L1 and L2 are. */
+export const hillRadius = (a: number, mu: number, muP: number) => a * Math.cbrt(mu / (3 * muP));
+
+/** L4/L5 drift: an along-track speed change dv (km/s) to a body at orbital speed v shifts its
+ *  period by 3·dv/v, so drifting 60° takes about v/(18·dv) orbits. Returns the dv for a trip of
+ *  `months` (and the same has to be cancelled on arrival). */
+export const coOrbitalDriftDv = (v: number, months: number) => v / (18 * months);
+
+// ---------- places in the world ----------
+
+const mu = (id: Id) => PHYS[id]?.mu;
+const radius = (id: Id) => PHYS[id]?.radius_km;
+
+/** A body's orbit radius (km) around its parent, from the world file. */
+export function orbitRadiusKm(b: Body): number | undefined {
+  const p = b.position as { orbit_au?: number; orbit_km?: number } | undefined;
+  return p?.orbit_au !== undefined ? p.orbit_au * AU_KM : p?.orbit_km;
+}
+const periodD = (b: Body) => (b.position as { period_d?: number } | undefined)?.period_d;
+
+type Where =
+  | { kind: 'park'; body: Body; r: number }
+  | { kind: 'surface'; body: Body; r: number }
+  | { kind: 'l12'; body: Body; d: number; point: 1 | 2 }
+  | { kind: 'l45'; body: Body; point: 4 | 5 }
+  | { kind: 'unknown'; body?: Body; why: string };
+
+function where(w: World, nodeId: Id): Where {
+  const n: WorldNode | undefined = w.nodes.find(x => x.id === nodeId);
+  const body = n ? w.bodies.find(b => b.id === n.body) : undefined;
+  if (!n || !body) return { kind: 'unknown', why: `unknown node ${nodeId}` };
+  if (!PHYS[body.id]) return { kind: 'unknown', body, why: `no constants for ${body.id}` };
+  if (n.kind === 'surface') return { kind: 'surface', body, r: radius(body.id)! };
+  if (PARKING_ALT_KM[n.id] !== undefined) return { kind: 'park', body, r: radius(body.id)! + PARKING_ALT_KM[n.id] };
+  const lp = n.kind === 'lpoint' ? /_l([1-5])$/.exec(n.id) : null;
+  if (lp) {
+    const k = Number(lp[1]);
+    if (k === 4 || k === 5) return { kind: 'l45', body, point: k };
+    const parent = body.parent ? w.bodies.find(b => b.id === body.parent) : undefined;
+    const a = orbitRadiusKm(body);
+    if (!parent || !a || !mu(parent.id)) return { kind: 'unknown', body, why: 'L-point without a parent orbit' };
+    return { kind: 'l12', body, d: hillRadius(a, mu(body.id)!, mu(parent.id)!), point: k as 1 | 2 };
+  }
+  if (n.kind === 'atmosphere') return { kind: 'unknown', body, why: 'atmospheric node: not modelled' };
+  return { kind: 'unknown', body, why: `${n.id}: orbit shape not in the data (an elliptical or loose orbit)` };
+}
+
+/** The planet (a child of the Sun) a body belongs to: itself, or its parent for a moon. */
+function planetOf(w: World, b: Body): Body | undefined {
+  let x: Body | undefined = b;
+  while (x && x.parent && x.parent !== 'sun') x = w.bodies.find(y => y.id === x!.parent);
+  return x;
+}
+
+/** The burn at a place to leave (or arrive) with excess speed vinf relative to the place's body. */
+function atBody(p: Where, vinf: number): number | null {
+  if (p.kind === 'park') return escapeDv(mu(p.body.id)!, p.r, vinf);
+  if (p.kind === 'surface') return surfaceDv(mu(p.body.id)!, p.r, vinf);
+  if (p.kind === 'l12' || p.kind === 'l45') return vinf; // already at the edge of the body's reach
+  return null;
+}
+
+/** The burn at a place to leave (or reach) a planet-centric speed matching a transfer: if the place is
+ *  on the planet itself, excess speed vinf from the planet; if on a moon, the transfer's speed at the
+ *  moon's orbit (vAtMoon, relative to the planet) taken relative to the moon. */
+function atPlanet(w: World, p: Where, vinfPlanet: number): { dv: number | null; note?: string } {
+  if (p.kind === 'unknown') return { dv: null, note: p.why };
+  const planet = planetOf(w, p.body)!;
+  if (planet.id === p.body.id) return { dv: atBody(p, vinfPlanet) };
+  const rM = orbitRadiusKm(p.body)!;
+  const muP = mu(planet.id)!;
+  const vAt = Math.sqrt(vinfPlanet ** 2 + 2 * muP / rM); // falling in from (or climbing out to) infinity
+  const vrel = Math.abs(vAt - vCirc(muP, rM));
+  return { dv: atBody(p, vrel), note: `burn at ${p.body.id}'s distance, not at periapsis (no Oberth from ${planet.id})` };
+}
+
+// ---------- an edge ----------
+
+export interface L1Estimate {
+  edge: Id;
+  variant: Id;
+  method: string;
+  departure_kms?: number;
+  arrival_kms?: number;
+  dv_kms?: number; // total
+  time_d?: number;
+  period_d?: number; // synodic period: how often windows repeat
+  notes: string[];
+  unsupported?: string;
+}
+
+export function estimate(w: World, e: Edge, v: Variant): L1Estimate {
+  const out: L1Estimate = { edge: e.id, variant: v.id, method: '', notes: [] };
+  const no = (why: string) => ({ ...out, unsupported: why });
+  const A = where(w, e.from), B = where(w, e.to);
+  if (v.id === 'sail' || v.departure_kms === 0 && e.kind === 'interplanetary' && v.window === null) return no('solar sail: not modelled');
+
+  if (e.kind === 'interplanetary') {
+    if (!A.body) return no((A as { why: string }).why);
+    if (!B.body) return no((B as { why: string }).why);
+    const pa = planetOf(w, A.body), pb = planetOf(w, B.body);
+    if (!pa || !pb) return no('no planets');
+    const r1 = orbitRadiusKm(pa), r2 = orbitRadiusKm(pb);
+    if (!r1 || !r2) return no('planet orbit radius missing');
+    const h = hohmann(PHYS.sun.mu, r1, r2);
+    // A variant much faster than Hohmann needs a Lambert solver (a transfer of a given time); for now,
+    // give the Hohmann figures as a floor and leave it unmodelled.
+    if (v.time_d < h.time_d * 0.9) {
+      const dep = atPlanet(w, A, h.dv1).dv, arr = v.flyby ? 0 : atPlanet(w, B, h.dv2).dv;
+      const floor = dep !== null && arr !== null ? `; the Hohmann floor is ${dep.toFixed(2)} + ${arr.toFixed(2)} km/s in ${Math.round(h.time_d)} d` : '';
+      return no(`faster than Hohmann (${v.time_d} d against ${Math.round(h.time_d)} d): needs a Lambert solver${floor}`);
+    }
+    out.method = 'heliocentric Hohmann, patched conics';
+    out.time_d = h.time_d;
+    const p1 = periodD(pa), p2 = periodD(pb);
+    if (p1 && p2) out.period_d = synodic(p1, p2);
+    const dep = atPlanet(w, A, h.dv1);
+    out.departure_kms = dep.dv ?? undefined;
+    if (dep.note) out.notes.push(`departure: ${dep.note}`);
+    if (v.flyby) { out.notes.push('flyby: no arrival burn'); out.arrival_kms = 0; }
+    else {
+      const arr = atPlanet(w, B, h.dv2);
+      out.arrival_kms = arr.dv ?? undefined;
+      if (arr.note) out.notes.push(`arrival: ${arr.note}`);
+      if (arr.dv === null) out.notes.push(`excess speed at ${pb.id}: ${h.dv2.toFixed(2)} km/s`);
+    }
+    if (out.departure_kms !== undefined && out.arrival_kms !== undefined) out.dv_kms = out.departure_kms + out.arrival_kms;
+    return out;
+  }
+
+  // Local edges.
+  if (v.engineless) {
+    if (A.kind === 'surface' && (B.kind === 'l12')) {
+      out.method = 'fall from rest at the Hill radius (ignores the planet)';
+      out.departure_kms = fallDv(mu(A.body.id)!, A.r, B.d);
+      out.arrival_kms = 0;
+      out.dv_kms = out.departure_kms;
+      out.notes.push('arrives at rest in this approximation; a real direct throw arrives with some speed to catch');
+      return out;
+    }
+    if (A.kind === 'surface' && B.kind === 'l45') {
+      const parent = w.bodies.find(b => b.id === A.body.parent)!;
+      const vOrbit = vCirc(mu(parent.id)!, orbitRadiusKm(A.body)!);
+      const months = v.time_d / MONTH_D;
+      const d = coOrbitalDriftDv(vOrbit, months);
+      out.method = `co-orbital drift over ${months.toFixed(1)} months`;
+      out.departure_kms = surfaceDv(mu(A.body.id)!, A.r, d);
+      out.arrival_kms = d;
+      out.dv_kms = out.departure_kms + d;
+      out.time_d = v.time_d;
+      return out;
+    }
+    return no('engineless route of a kind not modelled');
+  }
+  if (A.kind === 'unknown') return no(A.why);
+  if (B.kind === 'unknown') return no(B.why);
+  const low = v.thrust === 'low';
+
+  // Same body: orbit and surface.
+  if (A.body.id === B.body.id) {
+    const m = mu(A.body.id)!;
+    if ((A.kind === 'park' && B.kind === 'surface') || (A.kind === 'surface' && B.kind === 'park')) {
+      const r = A.kind === 'park' ? A.r : (B as { r: number }).r, R = A.kind === 'surface' ? A.r : (B as { r: number }).r;
+      out.method = 'Hohmann descent or ascent, ideal';
+      out.dv_kms = landingDv(m, r, R);
+      if (A.body.atmosphere) out.notes.push('no drag or gravity losses: a real launch through an atmosphere needs much more');
+      return out;
+    }
+    if ((A.kind === 'l12' && B.kind === 'surface') || (A.kind === 'surface' && B.kind === 'l12')) {
+      const R = A.kind === 'surface' ? A.r : (B as { r: number }).r, d = A.kind === 'l12' ? A.d : (B as { d: number }).d;
+      out.method = 'fall from or climb to rest at the Hill radius (ignores the planet)';
+      out.dv_kms = fallDv(m, R, d);
+      return out;
+    }
+    return no('route to or from an L-point: three-body, kept as a stored edge');
+  }
+
+  // Different bodies in one planet's system.
+  const pa = planetOf(w, A.body)!, pb = planetOf(w, B.body)!;
+  if (pa.id !== pb.id) return no('local edge between planets');
+  const P = pa, muP = mu(P.id)!;
+  const rIn = (p: Exclude<Where, { kind: 'unknown' }>) => (p.body.id === P.id ? (p as { r: number }).r : orbitRadiusKm(p.body)!);
+  if ((A.kind === 'l12' || A.kind === 'l45') && A.body.id === P.id || (B.kind === 'l12' || B.kind === 'l45') && B.body.id === P.id) return no('L-point of the planet');
+  if (A.kind === 'l45' || B.kind === 'l45' || (A.kind === 'l12' && A.body.parent === B.body.id) || (B.kind === 'l12' && B.body.parent === A.body.id)) return no('route between an L-point and its planet: three-body, kept as a stored edge');
+  const r1 = rIn(A), r2 = rIn(B);
+  if (low) {
+    // Edelbaum: a slow spiral costs the difference of circular speeds, at each body in turn.
+    const out1 = A.body.id === P.id ? 0 : (A.kind === 'park' ? vCirc(mu(A.body.id)!, A.r) : 0);
+    const in2 = B.body.id === P.id ? 0 : (B.kind === 'park' ? vCirc(mu(B.body.id)!, B.r) : 0);
+    out.method = 'low-thrust spiral (Edelbaum, circular to circular)';
+    out.dv_kms = Math.abs(vCirc(muP, r1) - vCirc(muP, r2)) + out1 + in2;
+    out.notes.push('spiral time depends on thrust, not computed here');
+    return out;
+  }
+  const h = hohmann(muP, r1, r2);
+  out.method = `Hohmann in ${P.id}'s system, patched conics`;
+  out.time_d = h.time_d;
+  const dep = A.body.id === P.id ? h.dv1 : atBody(A, h.dv1);
+  const arr = B.body.id === P.id ? h.dv2 : atBody(B, h.dv2);
+  if (dep === null || arr === null) return no('a place along the way is not modelled');
+  out.departure_kms = dep; out.arrival_kms = arr; out.dv_kms = dep + arr;
+  return out;
+}
+
+/** Every edge variant in the world, estimated. */
+export const estimateAll = (w: World): L1Estimate[] => w.edges.flatMap(e => e.variants.map(v => estimate(w, e, v)));
