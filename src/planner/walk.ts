@@ -50,6 +50,7 @@ export interface Row {
   consist: Id[]; // car type ids after this phase, in order
   notes: string[];
   scrub?: boolean; // in a stock walk: this burn would scrub its leg
+  short?: boolean; // in a hardware walk: this burn runs out even with full tanks and tenders, so the plan can't fly
   variant?: Id; // the edge variant flown (local and transit rows)
   bestCase?: string[]; // stay operations reported at their best case because this run moves less (shown as warnings)
 }
@@ -358,6 +359,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   let scrubAt = ''; // node of the stay the current leg departs from
   let inSetup = false; // rows pushed while walking the setup are marked as such
   let inPrep = false; // and the stay before the first departure
+  let pendingShort: string | null = null; // a hardware shortfall, for the next row pushed (its burn)
 
   const checkCars = (where: string) => {
     if (stack.cars.length > maxCars) hw(`${where}: ${stack.cars.length} cars but the movers can take only ${maxCars}`);
@@ -369,7 +371,9 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     const propUsedBy: Record<Id, number> = typeof used !== 'number' && used.prop && used.used > 0 ? { [used.prop]: r3(used.used) } : {};
     const left = stack.propLeft();
     for (const k of Object.keys(left)) left[k] = r3(left[k]);
-    rows.push({ ...(inSetup ? { setup: true } : {}), ...(inPrep ? { prep: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub });
+    if (pendingShort) { notes = [pendingShort, ...notes]; }
+    rows.push({ ...(pendingShort ? { short: true } : {}), ...(inSetup ? { setup: true } : {}), ...(inPrep ? { prep: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub });
+    pendingShort = null;
   };
 
   // In a stock walk a shortfall means the leg scrubs and waits for fuel; the walk then carries
@@ -378,7 +382,11 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     const b = stack.burn(dv, modeId);
     let scrub = false;
     if (b.short > 1e-6) {
-      if (mode === 'hardware') hw(`${label}: short by ${fmtMass(b.short)} of ${nm(b.propellant)} even with full tanks and tenders (needs ${fmtMass(b.used + b.short)})`);
+      if (mode === 'hardware') {
+        hw(`${label}: short by ${fmtMass(b.short)} of ${nm(b.propellant)} even with full tanks and tenders (needs ${fmtMass(b.used + b.short)})`);
+        // Marked on the phase itself, so the walk never reads as if it flew.
+        pendingShort = `can't fly: short by ${fmtMass(b.short)} of ${nm(b.propellant)}`;
+      }
       else {
         problems.push({ kind: 'fuel', message: `${legNo ? `leg ${legNo}` : 'setup'} (${edgeId}) will scrub at ${scrubAt}: ${label} is short by ${fmtMass(b.short)} of ${nm(b.propellant)} with today's stock` });
         scrub = true;

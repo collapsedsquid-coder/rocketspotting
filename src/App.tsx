@@ -13,7 +13,7 @@ import { HelpMenu } from './ui/HelpMenu';
 import { VoyageNotes } from './ui/VoyageNotes';
 import { StatesView } from './ui/StatesView';
 import { Timeline } from './ui/Timeline';
-import { OperationPanel, VoyageOperation } from './ui/VoyageOperation';
+import { VoyageOperation } from './ui/VoyageOperation';
 import { Atlas } from './ui/Atlas';
 import { GameCtx } from './ui/game';
 import { Linkify } from './ui/NodeLink';
@@ -226,7 +226,6 @@ export default function App() {
             {operations.map(o => <option key={o} value={o}>{o}</option>)}
             <option value="">none</option>
           </select></label>}
-          {opFilter && <OperationPanel op={opDefs.get(opFilter) ?? { name: opFilter }} onSave={d => saveOperationDescription(opFilter, d)} />}
           {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}</button>)}
         </nav>
         <div className="walk">
@@ -240,7 +239,8 @@ export default function App() {
               : <span className="good">ready</span>;
             return <>
               <h2>{v.id} {badge} {check.hypotheticals.length > 0 && <span className="warn">· draft only (hypotheticals)</span>} <span className="muted">· {v.status}</span></h2>
-              <VoyageOperation operation={v.operation} description={v.operation ? opDefs.get(v.operation)?.description : undefined} known={operations} onSave={op => saveOperation(v, op)} />
+              <VoyageOperation operation={v.operation} description={v.operation ? opDefs.get(v.operation)?.description : undefined} known={operations}
+                onSave={op => saveOperation(v, op)} onSaveDescription={d => v.operation && saveOperationDescription(v.operation, d)} />
               <VoyageNotes notes={v.notes} onSave={text => saveNotes(v, text)} />
               {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error"><Linkify text={p} /></li>)}</ul></>}
               {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
@@ -296,7 +296,7 @@ export default function App() {
                         k === endRow - 1 ? 'line-end' : '',
                       ].filter(Boolean).join(' ');
                       const strip = r.kind === 'escape' ? 'escape' : r.kind === 'departure' || r.kind === 'arrival' ? 'burn' : r.kind === 'transit' ? 'transit' : r.setup && !r.prep ? 'setup' : r.kind === 'local' ? 'local' : 'stay';
-                      return <tr key={k} data-rows={` ${k} `} onClick={() => setPicked(k)} className={[r.kind, `strip-${strip}`, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', lines, k === picked ? 'selected' : ''].filter(Boolean).join(' ')}>
+                      return <tr key={k} data-rows={` ${k} `} onClick={() => setPicked(k)} className={[r.kind, `strip-${strip}`, r.setup ? 'setup' : '', r.scrub ? 'scrub' : '', r.short ? 'short' : '', lines, k === picked ? 'selected' : ''].filter(Boolean).join(' ')}>
                       <td>{r.prep ? <Hint tip={prepTip(r, t0, v)}>prep</Hint>
                         : r.setup ? <Hint tip={TIPS.setup}>setup</Hint>
                         : missionTime(r.day, t0)}</td>

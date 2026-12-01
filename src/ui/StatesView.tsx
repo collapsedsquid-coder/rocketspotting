@@ -134,11 +134,11 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
       g.rows.forEach((r, k) => {
         const strip = r.kind === 'transit' ? 'transit' : 'burn';
         const rowSel = selected === idx[k] ? ' selected' : '';
-        body.push(<tr key={`p${i}.${k}`} data-rows={` ${idx[k]} `} className={`phase strip-${strip}${r.scrub ? ' scrub' : ''}${rowSel}`} onClick={() => onSelect?.(idx[k])}><td colSpan={5}>{crossingText(r)}{r.scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+        body.push(<tr key={`p${i}.${k}`} data-rows={` ${idx[k]} `} className={`phase strip-${strip}${r.scrub ? ' scrub' : ''}${r.short ? ' short' : ''}${rowSel}`} onClick={() => onSelect?.(idx[k])}><td colSpan={5}>{crossingText(r)}{r.scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
       });
     } else {
       const strip = g.kind === 'escape' ? 'escape' : r0.setup && !r0.prep ? 'setup' : g.kind === 'local' ? 'local' : 'stay';
-      body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase strip-${strip}${scrub ? ' scrub' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
+      body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase strip-${strip}${scrub ? ' scrub' : ''}${g.rows.some(r => r.short) ? ' short' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
     }
     if (g.kind === 'escape') return; // gone: no state after it
     // Green line: the official start, the end of the prep stay.
