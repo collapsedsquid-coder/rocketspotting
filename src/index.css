@@ -217,3 +217,4 @@ table.cycle-table { margin-top: 4px; }
 table.cycle-table th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 2px 16px 2px 0; background: none; border: 0; }
 table.cycle-table td { vertical-align: top; padding: 3px 16px 3px 0 !important; }
 table.cycle-table tr.hypo td { color: var(--warn); }
+.cycle-rates p { margin: 0 0 2px; } .cycle-rates details { margin: 0; }
