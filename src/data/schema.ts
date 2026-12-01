@@ -63,7 +63,7 @@ export interface MoverClass {
   modes: Mode[];
   hold?: Hold;
   equipment?: Id[];
-  sail?: { wear_per_trip: number; refit_below: number };
+  sail?: { wear_per_trip: number; refit_below: number; diameter_km?: number }; // diameter: for catching a beam
   note?: string;
   hypothetical?: boolean;
 }
@@ -91,6 +91,10 @@ export interface FacilityType {
   crew_capacity?: number;
   cryo_capacity_t?: number;
   fuel_per_d?: Record<Id, number>;
+  // A beam (laser) facility: power, and the optics that set how far its spot stays smaller than a sail.
+  power_gw?: number;
+  aperture_m?: number;
+  wavelength_um?: number;
   hypothetical?: boolean;
   note?: string;
 }
