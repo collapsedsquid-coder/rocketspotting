@@ -45,12 +45,11 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
     <h4>{m.name}{m.category && <span className="mover-cat"> {m.category}</span>}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
     <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : `pulls up to ${m.max_cars} car${m.max_cars === 1 ? "" : "s"}`}</p>
     {m.modes.length > 0 && <table className="drives">
-      <thead><tr><th>Mode</th><th>Drive</th><th>Propellant</th><th className="num">Isp</th><th className="num">Thrust</th><th className="num">Accuracy</th><th>Tank</th><th>Tags</th></tr></thead>
+      <thead><tr><th>Drive</th><th>Propellant</th><th className="num">Isp</th><th className="num">Thrust</th><th className="num">Accuracy</th><th>Tank</th><th>Tags</th></tr></thead>
       <tbody>{m.modes.map(md => {
         const tank = !md.propellant ? '—' : md.tank_t ? tonnes(md.tank_t)
           : m.modes.some(o => o.tank_t && (o.tank_propellants ?? [o.propellant]).includes(md.propellant)) ? 'shared' : 'external';
         return <tr key={md.id} className={md.primary ? 'main' : undefined}>
-          <td><code>{md.id}</code></td>
           <td>{md.kind.replace(/_/g, ' ')}{md.core ? ` (${md.core} core)` : ''}</td>
           <td>{md.propellant ? abbr(md.propellant) : '—'}</td>
           <td className="num">{md.isp_s ? `${md.isp_s.toLocaleString('en-US')} s` : '—'}</td>

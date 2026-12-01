@@ -108,7 +108,6 @@ table.breakdown td.muted, table.breakdown .muted { color: var(--muted); }
 .help table.drives th:first-child, .help table.drives td:first-child { padding-left: 0; }
 .help table.drives th { font-weight: normal; color: var(--muted); border-bottom: 1px solid var(--rule); }
 .help table.drives .num { text-align: right; font-variant-numeric: tabular-nums; }
-.help table.drives tr.main td:first-child code { font-weight: 600; }
 .help table.drives .tag { cursor: help; }
 .dv { white-space: nowrap; } .dv .ext { color: var(--good); }
 /* Phases-and-states view */
