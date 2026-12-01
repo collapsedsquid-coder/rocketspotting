@@ -30,7 +30,7 @@ describe('level 1 calculator: the design doc benchmarks', () => {
 });
 
 describe('level 1 against level 0', () => {
-  it('agrees with the stored interplanetary Hohmann figures within 10%, and flags Saturn orbit to Iapetus', () => {
+  it('agrees with the stored interplanetary Hohmann figures within 10%, and with Saturn orbit to Iapetus now that it is raised', () => {
     const g = starter();
     for (const e of g.world.edges.filter(x => x.kind === 'interplanetary')) for (const v of e.variants) {
       const r = estimate(g.world, e, v);
@@ -40,7 +40,9 @@ describe('level 1 against level 0', () => {
       if (r.period_d && (v.window ?? e.window)) expect(Math.abs(r.period_d - (v.window ?? e.window)!.period_d), `${e.id} window`).toBeLessThan(3);
     }
     const s = g.world.edges.find(x => x.id === 'saturn_orbit-iapetus_orbit')!;
-    expect(estimate(g.world, s, s.variants[0]).dv_kms!).toBeGreaterThan(10); // stored: 2.6
+    const est = estimate(g.world, s, s.variants[0]);
+    expect(Math.abs(est.dv_kms! / s.variants[0].dv_kms! - 1)).toBeLessThan(0.02); // was stored at 2.6: far too cheap from low Saturn orbit
+    expect(Math.round(est.time_d!)).toBe(s.variants[0].time_d);
   });
 
   it('leaves three-body and atmospheric routes to the stored edges, and says why', () => {
