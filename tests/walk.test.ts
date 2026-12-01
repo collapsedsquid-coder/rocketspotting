@@ -640,3 +640,47 @@ describe('the Isopod: a lunar cargo lander in a cradle', () => {
     expect(check(g, run("luna_l2", 20)).status).not.toBe("blocked");
   });
 });
+
+describe('the Pelican: a VASIMR tug for the Isopod', () => {
+  const run = (mode: string, tender = false): Voyage => voyage({
+    id: 'pelican_isopod', movers: ['pelican'],
+    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
+      couple('cradle_isopod', 'pod'), ...(tender ? [couple('tender_ar_20', 'ar')] : []),
+      { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: 20 }] }] },
+    legs: [
+      { edge: 'leo-llo', variant: 'spiral', mode, phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'shuttle', car: 'pod', with_car: 'pod', cargo: 'metals', qty: 'all', node: 'luna_surface', dir: 'out' }] }] },
+      { edge: 'llo-leo', variant: 'spiral', mode, phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [] }] },
+    ],
+  });
+
+  it('takes a loaded Isopod from LEO to LLO and brings it back empty, on its own argon, at 5,000 s', () => {
+    const g = starter();
+    const r = check(g, run('vasimr'));
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.hardware.rows.find(x => x.kind === 'stay' && x.node === 'llo')!.notes.join()).toMatch(/Isopod: 20.t metals down to luna_surface/);
+  });
+
+  it('trades thrust for Isp at the same power: the thrust setting needs an argon tender, the cruise setting is slow', () => {
+    const g = starter();
+    expect(check(g, run('vasimr_thrust')).hardwareProblems.join()).toMatch(/short by .* of Ar/);
+    expect(check(g, run('vasimr_thrust', true)).hardwareProblems).toEqual([]);
+    const cruise = check(g, run('vasimr_cruise'));
+    expect(cruise.hardwareProblems).toEqual([]);
+    expect(cruise.hardware.rows.find(x => x.kind === 'local')!.notes.join()).toContain('spiral time set by thrust');
+  });
+});
+
+describe('the 8-seat coach', () => {
+  it('lets one Kestrel take 8 people from the L2 station down to Luna by Rockhopper', () => {
+    const g = starter();
+    const v = voyage({
+      id: 'coach_run', movers: ['kestrel'],
+      setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [couple('cradle_hopper', 'hop'), couple('coach_8', 'sl'), { op: 'refuel' }, { op: 'load', car: 'hop', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'sl', cargo: 'crew', qty: 8 }] }] },
+      legs: [
+        { edge: 'luna_l2-llo', variant: 'transfer', phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'shuttle', car: 'hop', with_car: 'sl', cargo: 'crew', qty: 8, node: 'luna_surface', dir: 'out' }] }] },
+        { edge: 'llo-luna_l2', variant: 'transfer', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] },
+      ],
+    });
+    expect(check(g, v).hardwareProblems).toEqual([]);
+  });
+});

@@ -40,7 +40,7 @@ export interface CarType {
 
 export interface Mode {
   id: Id;
-  kind: 'chemical' | 'nuclear_thermal' | 'ion' | 'sail' | string;
+  kind: 'chemical' | 'nuclear_thermal' | 'ion' | 'plasma' | 'sail' | string; // ion, plasma (VASIMR) and sail are low thrust
   primary?: boolean;
   accuracy?: number; // divides correction Δv; default 1. Lower-thrust drives are usually more accurate.
   isp_s?: number;

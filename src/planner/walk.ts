@@ -799,7 +799,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         prev.waitD = (prev.waitD ?? 0) + wait;
         prev.notes.push(`incl. ${r1(wait).toLocaleString('en-US')} d waiting ${waitWhy}`);
       }
-      const lowMode = modeObj && (modeObj.kind === 'ion' || modeObj.kind === 'sail');
+      const lowMode = modeObj && ['ion', 'plasma', 'sail'].includes(modeObj.kind);
       if (cost.thrust === 'low' && !lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a low-thrust mode, not ${modeId}`);
       if (cost.thrust === 'low' && modeObj?.tags?.includes('correction')) advise(`leg ${legNo} (${edge.id}): ${modeId} is a correction drive, meant for correcting transits; it will likely have trouble spiralling`);
       if (cost.thrust === 'high' && lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a high-thrust mode, not ${modeId}`);

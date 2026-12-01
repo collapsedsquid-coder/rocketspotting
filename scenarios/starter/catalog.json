@@ -9,6 +9,7 @@
     {"id": "lh2", "abbr": "LH2", "class": "commodity"},
     {"id": "xenon", "abbr": "Xe", "class": "commodity"},
     {"id": "methalox", "class": "commodity"},
+    {"id": "argon", "abbr": "Ar", "class": "commodity"},
     {"id": "hydrolox", "abbr": "H2/O2", "class": "commodity"},
     {"id": "food", "class": "commodity"},
     {"id": "electronics", "class": "commodity"},
@@ -25,6 +26,7 @@
     {"id": "tender_lh2_60", "name": "60 t LH2 tender", "kind": "tender", "dry_t": 5, "capacity_t": 60, "holds": ["lh2"]},
     {"id": "tender_lh2_225", "name": "225 t LH2 tender", "kind": "tender", "dry_t": 15, "capacity_t": 225, "holds": ["lh2"]},
     {"id": "tender_xe_20", "name": "20 t Xe tender", "kind": "tender", "dry_t": 2, "capacity_t": 20, "holds": ["xenon"]},
+    {"id": "tender_ar_20", "name": "20 t argon tender", "kind": "tender", "dry_t": 2, "capacity_t": 20, "holds": ["argon"]},
     {"id": "tender_hx_40", "name": "40 t hydrolox tender", "kind": "tender", "dry_t": 4.5, "capacity_t": 40, "holds": ["hydrolox"]},
     {"id": "tender_mx_40", "name": "40 t methalox tender", "kind": "tender", "dry_t": 3, "capacity_t": 40, "holds": ["methalox"]},
     {"id": "microtender_hx_850", "name": "850 kg hydrolox microtender", "kind": "tender", "dry_t": 0.07, "capacity_t": 0.85, "holds": ["hydrolox"]},
@@ -36,6 +38,7 @@
     {"id": "driver_pod_18", "name": "18 t driver pod", "kind": "cargo", "dry_t": 2, "capacity_t": 18, "holds": ["bulk"], "note": "An engineless bulk pod for a mass driver: 20 t loaded, the driver's limit. It has no engine, so it goes only where an assist throws it and a catcher stops it."},
     {"id": "mail_10", "name": "10 t parcel car", "kind": "parcel", "dry_t": 2, "capacity_t": 10, "holds": ["parcel"]},
     {"id": "crew_24", "name": "24-berth sleeper", "kind": "crew", "dry_t": 30, "capacity_persons": 24, "capacity_t": 3, "holds": ["parcel"]},
+    {"id": "coach_8", "name": "8-seat coach", "kind": "crew", "dry_t": 6, "capacity_persons": 8, "capacity_t": 1, "holds": ["parcel"], "note": "A crew car for short hops, built to go with the Rockhopper: eight seats, as many as the Rockhopper lands in one trip, and life support for a week or two, not months. A fifth of the weight of the 24-berth sleeper, which is built for crossings."},
     {"id": "cradle_hopper", "name": "rockhopper cradle", "kind": "cradle", "dry_t": 2, "carries": ["rockhopper"]},
     {"id": "cradle_isopod", "name": "isopod cradle", "kind": "cradle", "dry_t": 3, "carries": ["isopod"]},
     {"id": "aeroshell", "name": "aeroshell", "kind": "aeroshell", "dry_t": 12}
@@ -49,6 +52,7 @@
     {"id": "prospector", "name": "Prospector", "dry_t": 12, "max_cars": 1, "modes": [{"id": "ion", "kind": "ion", "accuracy": 2, "primary": true, "isp_s": 3000, "thrust_kn": 0.002, "propellant": "xenon", "tank_t": 3}], "note": "A Swiss Army knife of a small ship: an ion bus with one coupler, built to haul either a prospecting rig or an ore pod, one at a time. To mine and carry the ore away at once, fly a pair: one with the rig, one with the pod."},
     {"id": "skiff", "name": "Skiff", "dry_t": 20, "max_cars": 0, "modes": [{"id": "ntr", "kind": "nuclear_thermal", "core": "solid", "accuracy": 1, "primary": true, "isp_s": 900, "thrust_kn": 110, "propellant": "lh2", "tank_t": 30}], "hold": {"capacity_persons": 12, "capacity_t": 1, "holds": ["parcel"]}},
     {"id": "plumbatae", "name": "Plumbatae", "dry_t": 0.06, "max_cars": 3, "modes": [{"id": "rl", "kind": "chemical", "accuracy": 0.5, "primary": true, "isp_s": 450, "thrust_kn": 2, "propellant": "hydrolox"}], "note": "A dart of a probe bus: an engine, avionics and couplers, with every tank and instrument carried as a car."},
+    {"id": "pelican", "name": "Pelican", "dry_t": 28, "max_cars": 2, "modes": [{"id": "vasimr", "kind": "plasma", "tags": ["traction"], "accuracy": 2, "primary": true, "isp_s": 5000, "thrust_kn": 0.098, "propellant": "argon", "tank_t": 30}, {"id": "vasimr_thrust", "kind": "plasma", "tags": ["traction"], "accuracy": 2, "isp_s": 3000, "thrust_kn": 0.136, "propellant": "argon"}, {"id": "vasimr_cruise", "kind": "plasma", "tags": ["traction"], "accuracy": 2, "isp_s": 10000, "thrust_kn": 0.057, "propellant": "argon"}], "note": "An electric tug with a VASIMR drive, built to take a loaded Isopod from LEO to low lunar orbit and bring it back empty. A 4 MWe reactor feeds a plasma rocket whose exhaust speed can be turned up or down at the same power, trading thrust for Isp: 3,000 s at 136 N, 5,000 s at 98 N, or 10,000 s at 57 N (efficiency rising from about 50 to 70% as Isp goes up). It runs on argon, cheap and storable without boil-off. Its 28 t dry is mostly power plant, about 20 t at 5 kg per kWe, which is optimistic now (today's designs are nearer 20 to 30) but fair for the 2080s. Slow: a loaded spiral out from LEO takes months."},
     {"id": "isopod", "name": "Isopod", "dry_t": 6, "max_cars": 0, "modes": [{"id": "chem", "kind": "chemical", "accuracy": 0.5, "primary": true, "isp_s": 360, "thrust_kn": 65, "propellant": "methalox", "tank_t": 27}], "hold": {"capacity_t": 20, "holds": ["bulk"]}, "note": "A lunar cargo lander, built for one job: landing bulk cargo on the Moon from a Kestrel, riding out from LEO in a cradle with its 20 t aboard. It is sized for the Moon and nothing else: its 27 t of methalox lands it full (1.9 km/s) and lifts it off empty back to orbit, with a few percent to spare, since Luna has no carbon to refuel it; and its 65 kN touches down full at a thrust-to-weight of about 1.3. Cargo rides in its hold in transit; people never do."},
     {"id": "rockhopper", "name": "Rockhopper", "dry_t": 4, "max_cars": 0, "modes": [{"id": "chem", "kind": "chemical", "accuracy": 0.5, "primary": true, "isp_s": 360, "thrust_kn": 120, "propellant": "methalox", "tank_t": 12}], "hold": {"capacity_persons": 8, "capacity_t": 4, "holds": ["crew", "parcel", "bulk"]}, "note": "A small lander for airless moons: down from orbit and back with people, parcels or a little bulk. Rides between worlds in a cradle car; people don't ride in it in transit."}
   ],
