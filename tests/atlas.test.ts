@@ -20,7 +20,10 @@ describe('the Atlas', () => {
     expect(c.structures.map(s => s.type)).toEqual(['habitat_24', 'ice_cracker', 'depot']);
     expect(c.stock.find(l => l.cargo === 'lh2')?.qty).toBe(120);
     expect(c.cars.map(x => x.type)).toEqual(['tender_mx_40']);
-    expect(c.movers.map(m => m.class)).toEqual(['kestrel', 'kestrel']);
+    expect(c.movers).toEqual([]);
+    // The Kestrels work the Earth system: one at LEO, one at the Luna L2 station.
+    expect(nodeContents(g, 'leo')!.movers.map(m => m.class)).toContain('kestrel');
+    expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel']);
   });
 });
 
