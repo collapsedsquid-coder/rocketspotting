@@ -135,6 +135,9 @@ export interface WorldNode {
   name?: string; // display name; default: from the id
   body: Id;
   kind: NodeKind;
+  // For an orbit node that is an ellipse rather than a low circular parking orbit: its low and high
+  // points, in km from the body's centre. Sets what capture into it and spirals from it cost.
+  orbit_km?: { periapsis: number; apoapsis: number };
   hypothetical?: boolean;
   note?: string;
 }

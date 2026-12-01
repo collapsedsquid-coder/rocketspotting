@@ -148,21 +148,24 @@ describe('milestone 2: the L0 walk', () => {
     const g = starter();
     const r = walk(g, new L0Model(g.world), iceHauler(), 'hardware');
     const spiral = r.rows.find(x => x.label === 'jupiter_capture → callisto_l2')!;
-    // 3 km/s on ~213 t average at 40 N: about 186 days, longer than the edge's 90
-    expect(spiral.durationD).toBeGreaterThan(180);
-    expect(spiral.durationD).toBeLessThan(195);
+    // 4.7 km/s on ~210 t average at 40 N: about 258 days, longer than the edge's 90
+    expect(spiral.durationD).toBeGreaterThan(250);
+    expect(spiral.durationD).toBeLessThan(265);
     expect(spiral.notes.join()).toContain('set by thrust');
     expect(Object.keys(spiral.propUsedBy)).toEqual(['xenon']);
   });
 
-  it('the Callisto ice hauler, based at Luna L2, carries metals out and ice back and never lands', () => {
+  it('the Callisto ice hauler, based at Luna L2, carries metals out and ice back and never lands; the real Jupiter capture leaves it just short', () => {
     const g = starter();
     const r = checkPlan(g, new L0Model(g.world), iceHauler());
     expect(r.hardware.startFrom).toBe('empty'); // the first run: set up at LEO, then up to L2
     expect(r.later!.hardware.startFrom).toBe('previous run');
-    expect(r.hardwareProblems).toEqual([]);
-    // Today's LEO stock runs 10 t short for the last hop home to L2, after the refuels on the way out.
-    expect(r.fuelWarnings.map(x => x.replace(/\u00a0/g, ' '))).toEqual(["leg 5 (leo-luna_l2) will scrub at leo: leo-luna_l2 burn is short by 10 t of LH2 with today's stock"]);
+    // Capture into the loose Jupiter orbit costs 1.4 km/s, and the ion spiral down to Callisto 4.7: with
+    // 100 t of metals it is 860 kg of LH2 and 1.1 t of xenon short (80 t of metals would fly).
+    expect(r.hardwareProblems.map(x => x.replace(/\u00a0/g, ' '))).toEqual([
+      'leo-jupiter_capture arrival: short by 860 kg of LH2 even with full tanks and tenders (needs 34.7 t)',
+      'jupiter_capture-callisto_l2 burn: short by 1.1 t of Xe even with full tanks and tenders (needs 26 t)',
+    ]);
     expect(r.cargoNotes.some(n => n.replace(/\u00a0/g, ' ').includes('only 0 t metals'))).toBe(true); // L2 has no metals until the Kestrels bring them up
     expect(r.hardware.rows.some(x => x.label.includes('surface'))).toBe(false);
     const notes = r.later!.stock.rows.flatMap(x => x.notes).join('; ').replace(/\u00a0/g, ' ');
@@ -208,7 +211,7 @@ describe('milestone 2: the L0 walk', () => {
     expect(parts['methalox'].t).toBeCloseTo(73, 3);
     const callisto = r.stock.rows.find(x => x.label === 'stay callisto_l2')!;
     expect(callisto.consist).toEqual(['tender_lh2_225', 'tender_xe_20']);
-    expect(callisto.notes.find(n => n.startsWith('refuel'))).toBe('refuel 120\u00a0t of 262.4\u00a0t'); // only LH2 and Xe: the methalox tender is gone and was never refuelled
+    expect(callisto.notes.find(n => n.startsWith('refuel'))).toBe('refuel 120\u00a0t of 286.7\u00a0t'); // only LH2 and Xe: the methalox tender is gone and was never refuelled
   });
 
   it('a Heron delivery hauls no tug fuel', () => {

@@ -29,13 +29,6 @@ export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
   callisto: { mu: 7179.3, radius_km: 2410.3 },
 };
 
-/** Assumed shapes (km from the planet's centre) of the elliptical orbits some nodes stand for. Not in
- *  the world file; the capture orbit's periapsis decides what capture costs. */
-export const ELLIPSE_KM: Record<Id, { periapsis: number; apoapsis: number }> = {
-  jupiter_capture: { periapsis: 1_000_000, apoapsis: 20_000_000 }, // between Ganymede and Callisto, out to 40% of the Hill radius
-  jupiter_low_orbit: { periapsis: 76_500, apoapsis: 20_000_000 }, // 5,000 km above the cloud tops
-};
-
 /** Assumed altitudes (km) of the parking orbits that orbit nodes stand for. */
 export const PARKING_ALT_KM: Record<Id, number> = {
   leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, iapetus_orbit: 100, psyche_orbit: 100, saturn_orbit: 1000,
@@ -146,7 +139,7 @@ function where(w: World, nodeId: Id): Where {
     if (!parent || !a || !mu(parent.id)) return { kind: 'unknown', body, why: 'L-point without a parent orbit' };
     return { kind: 'l12', body, d: hillRadius(a, mu(body.id)!, mu(parent.id)!), point: k as 1 | 2 };
   }
-  if (ELLIPSE_KM[n.id]) return { kind: 'ellipse', body, rp: ELLIPSE_KM[n.id].periapsis, ra: ELLIPSE_KM[n.id].apoapsis };
+  if (n.orbit_km) return { kind: 'ellipse', body, rp: n.orbit_km.periapsis, ra: n.orbit_km.apoapsis };
   if (n.kind === 'atmosphere') return { kind: 'unknown', body, why: 'atmospheric node: not modelled' };
   return { kind: 'unknown', body, why: `${n.id}: orbit shape not in the data (an elliptical or loose orbit)` };
 }

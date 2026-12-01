@@ -14,8 +14,10 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor((s.length - 1) / 2)]; };
 
 // The file keeps one object per line; write each changed object back in that style.
-const fmt = (v: unknown): string => Array.isArray(v) ? `[${v.map(fmt).join(', ')}]`
-  : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${fmt(x)}`).join(', ')}}`
+// Speeds and AU stay written with a decimal (6.0, not 6), as the file has them; zero stays 0.
+const fmt = (v: unknown, key = ''): string => Array.isArray(v) ? `[${v.map(x => fmt(x)).join(', ')}]`
+  : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${fmt(x, k)}`).join(', ')}}`
+  : typeof v === 'number' && Number.isInteger(v) && v !== 0 && /(_kms|_au)$/.test(key) ? `${v}.0`
   : JSON.stringify(v);
 let out = text;
 const replaceLine = (id: string, obj: unknown) => {
