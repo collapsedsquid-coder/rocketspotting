@@ -118,3 +118,26 @@ describe('owners', () => {
     expect(canManipulate(ixionIapetusRun(), 'Ixion Lines')).toBe(true);
   });
 });
+
+describe('the L2 shipyard', () => {
+  it('builds Prospectors and limaxes from lunar metal and cores from Earth, and their dry mass adds up', () => {
+    const g = starter();
+    for (const id of ['prospector', 'limax']) {
+      const mc = g.catalog.mover_classes.find(m => m.id === id)!;
+      expect(mc.build?.at).toBe('shipyard');
+      expect(Object.values(mc.build!.from).reduce((a, b) => a + b, 0)).toBe(mc.dry_t);
+      for (const [k, q] of Object.entries(mc.build!.from)) {
+        const piece = g.catalog.cargo_types.find(c => c.id === k)!.piece_t;
+        if (piece) expect(q % piece).toBe(0);
+      }
+    }
+    expect(g.catalog.mover_classes.find(m => m.id === 'prospector')!.modes[0].propellant).toBe('argon');
+    expect(g.world.structures.find(s => s.type === 'shipyard')!.node).toBe('luna_l2');
+  });
+  it('a build recipe naming an unknown cargo or facility is an error', () => {
+    const g = starter();
+    g.catalog.mover_classes.find(m => m.id === 'limax')!.build = { at: 'moon_yard', from: { unobtainium: 1 } };
+    const where = validate(g).filter(i => i.level === 'error').map(i => i.where);
+    expect(where).toEqual(expect.arrayContaining(['catalog.mover_classes[limax].build.at', 'catalog.mover_classes[limax].build.from']));
+  });
+});

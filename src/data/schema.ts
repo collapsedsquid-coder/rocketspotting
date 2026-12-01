@@ -16,6 +16,7 @@ export type CargoClass = 'commodity' | 'mail' | 'samples' | 'special' | 'crew';
 
 export interface CargoType {
   id: Id;
+  name?: string; // display name, e.g. "power core"; the id is shown if missing
   abbr?: string; // short display name, e.g. "LH2", "Xe"
   class: CargoClass;
   unit?: 'person';
@@ -80,6 +81,8 @@ export interface MoverClass {
   hold?: Hold;
   equipment?: Id[];
   sail?: { wear_per_trip: number; refit_below: number; diameter_km?: number }; // diameter: for catching a beam
+  // How one is built: at a structure of facility type `at`, from these cargoes (tonnes; cores are whole pieces).
+  build?: { at: Id; from: Record<Id, number> };
   note?: string;
   hypothetical?: boolean;
 }

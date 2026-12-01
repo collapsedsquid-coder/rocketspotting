@@ -54,6 +54,10 @@ export function validate(g: Game): Issue[] {
     const flows: [string, Record<Id, number> | undefined][] = [['inputs', f.inputs], ['outputs', f.outputs], ...Object.entries(f.outputs_by_tag ?? {}).map(([t, o]) => [`outputs_by_tag.${t}`, o] as [string, Record<Id, number>])];
     for (const [where, o] of flows) for (const k of Object.keys(o ?? {})) if (!cargo.has(k)) err(`catalog.facility_types[${f.id}].${where}`, `unknown cargo "${k}"`);
   }
+  for (const mc of c.mover_classes) if (mc.build) {
+    if (!facilities.has(mc.build.at)) err(`catalog.mover_classes[${mc.id}].build.at`, `unknown facility type "${mc.build.at}"`);
+    for (const k of Object.keys(mc.build.from)) if (!cargo.has(k)) err(`catalog.mover_classes[${mc.id}].build.from`, `unknown cargo "${k}"`);
+  }
   for (const ct of c.car_types) {
     for (const h of ct.holds ?? []) if (!holdable(h)) err(`catalog.car_types[${ct.id}].holds`, `"${h}" is not a cargo id, class or group`);
     if (ct.kind === 'tender' && (ct.holds?.length ?? 0) !== 1)

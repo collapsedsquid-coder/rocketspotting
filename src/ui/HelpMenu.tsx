@@ -53,6 +53,7 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
         : `, ${abbr(md.propellant)} externally stored`) : ''}
     </li>)}</ul>
     {m.hold && <p>Hold: {[m.hold.capacity_persons ? `${m.hold.capacity_persons} seats` : '', m.hold.capacity_t ? tonnes(m.hold.capacity_t) : ''].filter(Boolean).join(', ')}{m.hold.holds?.length ? ` (${m.hold.holds.join(', ')})` : ''}</p>}
+    {m.build && <p>Built at a {m.build.at.replace(/_/g, ' ')} from {Object.entries(m.build.from).map(([k, q]) => { const ct = catalog.cargo_types.find(c => c.id === k); return ct?.piece_t ? `${q / ct.piece_t === 1 ? 'a' : q / ct.piece_t} ${ct.name ?? k}` : `${tonnes(q)} ${abbr(k)}`; }).join(', ')}</p>}
     {m.note && <p className="note-text">{m.note}</p>}
   </div>;
 }

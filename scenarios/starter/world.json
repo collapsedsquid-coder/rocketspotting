@@ -120,6 +120,7 @@
     {"id": "luna_depot_1", "type": "depot", "node": "luna_surface"},
     {"id": "luna_l2_depot_1", "type": "depot", "node": "luna_l2", "note": "The cargo and fuel station at Luna L2, long established for the Jupiter runs."},
     {"id": "luna_l2_catcher_1", "type": "mass_catcher", "node": "luna_l2", "note": "Catches the pods the Luna mass driver throws to L2."},
+    {"id": "luna_l2_yard_1", "type": "shipyard", "node": "luna_l2", "note": "The Luna L2 shipyard: builds Prospectors and limaxes from lunar metal thrown up by the mass driver and drive and power cores from Earth."},
     {"id": "luna_l4_catcher_1", "type": "mass_catcher", "node": "luna_l4", "hypothetical": true, "unlimited": false, "note": "Catches pods thrown retrograde from the Moon, and sails coming home."},
     {"id": "luna_l4_laser_1", "type": "laser_array", "node": "luna_l4", "hypothetical": true, "unlimited": false, "note": "Pushes sails: out of Earth's well and away on the first weeks of their trip, and into Earth space on the way home."},
     {"id": "luna_driver_retro_1", "type": "mass_driver_long", "node": "luna_surface", "heading": "retrograde", "serves": "luna_surface-earth_lunar_fall", "hypothetical": true, "unlimited": false, "note": "Throws pods retrograde onto the fall to a low Earth perigee, timed to meet a mover leaving LLO for an Oberth burn."},

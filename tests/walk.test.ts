@@ -729,31 +729,30 @@ describe('Ryugu by Prospector', () => {
     ],
   });
 
-  it('one Prospector can\'t make the round trip even bare: 3 t of xenon is not enough', () => {
+  it('one Prospector can\'t make the round trip even bare: 4 t of argon is not quite enough', () => {
     const g = starter();
-    expect(check(g, run(['prospector'], [], 0)).hardwareProblems.join()).toMatch(/short by .* of Xe/);
+    expect(check(g, run(['prospector'], [], 0)).hardwareProblems.join()).toMatch(/short by .* of Ar/);
     expect(check(g, run(['prospector'], [['bulk_100', 'bulk']], 10)).status).toBe('blocked');
   });
 
-  it('a pair, one with a bulk car and one with a xenon tender, brings 75 t of carbon home, slowly', () => {
+  it('a pair, one with a bulk car and one with an argon tender, brings 75 t of carbon home, slowly', () => {
     const g = starter();
-    const r = check(g, run(['prospector', 'prospector'], [['bulk_100', 'bulk'], ['tender_xe_20', 'xe']], 75));
+    const r = check(g, run(['prospector', 'prospector'], [['bulk_100', 'bulk'], ['tender_ar_20', 'ar']], 75));
     expect(r.hardwareProblems).toEqual([]);
     const home = r.hardware.rows.filter(x => x.kind === 'transit')[1];
     expect(home.notes.join()).toContain('crossing time set by thrust');
     expect(home.durationD).toBeGreaterThan(1000);
-    expect(check(g, run(['prospector', 'prospector'], [['bulk_100', 'bulk'], ['tender_xe_20', 'xe']], 90)).status).toBe('blocked');
+    expect(check(g, run(['prospector', 'prospector'], [['bulk_100', 'bulk'], ['tender_ar_20', 'ar']], 90)).status).toBe('blocked');
   });
 });
 
 describe('Project Phlogiston: two Prospectors fetch carbon from Ryugu', () => {
-  it('the hardware is fit for 75 t; the L2 station is short of xenon today, so it needs confirming', async () => {
+  it('the hardware is fit for 75 t, and on argon the L2 station has the fuel today', async () => {
     const { phlogistonRyuguCarbon } = await import('../src/demo');
     const g = starter();
     const r = check(g, phlogistonRyuguCarbon());
     expect(r.hardwareProblems).toEqual([]);
-    expect(r.status).toBe('confirm');
-    expect(r.fuelWarnings.some(w => w.includes('Xe') && w.includes('ryugu_orbit-luna_l2'))).toBe(true);
+    expect(r.status).toBe('ok');
     expect(r.hardware.rows.find(x => x.label === 'arrive luna_l2' && !x.setup)!.massParts.some(p => p.label === 'carbon' && p.contents?.carbon === 75)).toBe(true);
   });
 });

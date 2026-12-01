@@ -483,17 +483,17 @@ export const oberthPodsToCallisto = (): Stream => ({
 });
 
 /**
- * Project Phlogiston's carbon run: two Prospectors, one with a bulk car and one with a xenon tender,
+ * Project Phlogiston's carbon run: two Prospectors, one with a bulk car and one with an argon tender,
  * from the Luna L2 station to Ryugu, where the resident Prospector's rig has been digging carbon, and
  * back with 75 t of it, about as much as the pair can bring. Thrust sets the pace: 4 N between them.
  */
 export const phlogistonRyuguCarbon = (): Voyage => voyage({
   id: 'phlogiston_ryugu_carbon',
   operation: 'Project Phlogiston',
-  notes: 'Carbon from Ryugu for the Moon\'s hydromethanator. Two Prospectors fly as a pair, one coupling a bulk car and the other a 20 t xenon tender, since one Prospector can\'t carry both or make the trip alone. Out from the Luna L2 station to Ryugu, where the resident Prospector has been digging carbon with its rig, then back with 75 t, about the most the pair can bring (90 t runs out of xenon). Slow: 4 N between them, so about two years out and four back with the load. The carbon goes down to the surface from L2 by Isopod or Kestrel.',
+  notes: 'Carbon from Ryugu for the Moon\'s hydromethanator. Two Prospectors fly as a pair, one coupling a bulk car and the other a 20 t argon tender, since one Prospector can\'t carry both or make the trip alone. Out from the Luna L2 station to Ryugu, where the resident Prospector has been digging carbon with its rig, then back with 75 t, about the most the pair can bring (90 t runs out of argon). Slow: 3 N between them on argon, so about two and a half years out and five and a half back with the load. The carbon goes down to the surface from L2 by Isopod or Kestrel.',
   repeatable: true,
   movers: ['prospector', 'prospector'],
-  setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('bulk_100', 'bulk'), couple('tender_xe_20', 'xe'), { op: 'refuel' }] }] },
+  setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('bulk_100', 'bulk'), couple('tender_ar_20', 'ar'), { op: 'refuel' }] }] },
   legs: [
     { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'load', car: 'bulk', cargo: 'carbon', qty: 75 }] }] },
     { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'unload', car: 'bulk', cargo: 'carbon', qty: 'all' }, { op: 'refuel' }] }] },
