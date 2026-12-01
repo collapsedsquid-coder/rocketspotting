@@ -642,10 +642,10 @@ describe('the Isopod: a lunar cargo lander in a cradle', () => {
 });
 
 describe('the Pelican: a VASIMR tug for the Isopod', () => {
-  const run = (mode: string, tender = false): Voyage => voyage({
+  const run = (mode: string, tenders = 1): Voyage => voyage({
     id: 'pelican_isopod', movers: ['pelican'],
     setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
-      couple('cradle_isopod', 'pod'), ...(tender ? [couple('tender_ar_20', 'ar')] : []),
+      couple('cradle_isopod', 'pod'), ...Array.from({ length: tenders }, (_, i) => couple('tender_ar_20', `ar${i + 1}`)),
       { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: 20 }] }] },
     legs: [
       { edge: 'leo-llo', variant: 'spiral', mode, phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'shuttle', car: 'pod', with_car: 'pod', cargo: 'metals', qty: 'all', node: 'luna_surface', dir: 'out' }] }] },
@@ -653,20 +653,29 @@ describe('the Pelican: a VASIMR tug for the Isopod', () => {
     ],
   });
 
-  it('takes a loaded Isopod from LEO to LLO and brings it back empty, on its own argon, at 5,000 s', () => {
+  it('takes a loaded Isopod from LEO to LLO and brings it back empty at 5,000 s, with one argon tender', () => {
     const g = starter();
+    expect(check(g, run('vasimr', 0)).hardwareProblems.join()).toMatch(/short by .* of Ar/);
     const r = check(g, run('vasimr'));
     expect(r.hardwareProblems).toEqual([]);
     expect(r.hardware.rows.find(x => x.kind === 'stay' && x.node === 'llo')!.notes.join()).toMatch(/Isopod: 20.t metals down to luna_surface/);
   });
 
-  it('trades thrust for Isp at the same power: the thrust setting needs an argon tender, the cruise setting is slow', () => {
+  it('trades thrust for Isp at the same power: the thrust setting needs a second tender, the cruise setting is slow', () => {
     const g = starter();
     expect(check(g, run('vasimr_thrust')).hardwareProblems.join()).toMatch(/short by .* of Ar/);
-    expect(check(g, run('vasimr_thrust', true)).hardwareProblems).toEqual([]);
+    expect(check(g, run('vasimr_thrust', 2)).hardwareProblems).toEqual([]);
     const cruise = check(g, run('vasimr_cruise'));
     expect(cruise.hardwareProblems).toEqual([]);
     expect(cruise.hardware.rows.find(x => x.kind === 'local')!.notes.join()).toContain('spiral time set by thrust');
+  });
+
+  it('its own 11 t takes it empty from LEO to LLO and back, and no further', () => {
+    const g = starter();
+    const hop = voyage({ id: 'reposition', movers: ['pelican'], setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'refuel' }] }] },
+      legs: [{ edge: 'leo-llo', variant: 'spiral' }, { edge: 'llo-leo', variant: 'spiral', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }] });
+    expect(check(g, hop).hardwareProblems).toEqual([]);
+    expect(g.catalog.mover_classes.find(m => m.id === 'pelican')!.max_cars).toBe(3);
   });
 });
 
