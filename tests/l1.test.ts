@@ -34,7 +34,7 @@ describe('level 1 against level 0', () => {
     const g = starter();
     for (const e of g.world.edges.filter(x => x.kind === 'interplanetary')) for (const v of e.variants) {
       const r = estimate(g.world, e, v);
-      if (r.unsupported || r.dv_kms === undefined) continue;
+      if (r.unsupported || r.dv_kms === undefined || v.window === null) continue; // sails: Δv from sunlight, not comparable
       const l0 = (v.departure_kms ?? 0) + (v.arrival_kms ?? 0);
       expect(Math.abs(r.dv_kms / l0 - 1), `${e.id} ${v.id}`).toBeLessThan(0.15);
       if (r.period_d && (v.window ?? e.window)) expect(Math.abs(r.period_d - (v.window ?? e.window)!.period_d), `${e.id} window`).toBeLessThan(3);
@@ -50,5 +50,30 @@ describe('level 1 against level 0', () => {
     const why = (id: string) => { const e = g.world.edges.find(x => x.id === id)!; return estimate(g.world, e, e.variants[0]).unsupported; };
     expect(why('leo-luna_l2')).toContain('three-body');
     expect(why('saturn_aerostat-saturn_orbit')).toContain('atmospheric');
+  });
+});
+
+describe('level 1 low thrust', () => {
+  it("Edelbaum: a coplanar spiral costs the difference of circular speeds; a plane change adds to it", async () => {
+    const { edelbaumDv } = await import('../src/model/l1');
+    expect(edelbaumDv(7.7, 1.0)).toBeCloseTo(6.7, 6);
+    expect(edelbaumDv(7.7, 7.7, 10 * Math.PI / 180)).toBeCloseTo(7.7 * Math.sqrt(2 - 2 * Math.cos((Math.PI / 2) * (10 * Math.PI / 180))), 6); // about 2.1 km/s for 10°
+  });
+
+  it('a constant-thrust burn of a small Δv takes about Δv × mass ÷ thrust', async () => {
+    const { lowThrustDays } = await import('../src/model/l1');
+    // 0.1 km/s on 100 t at 1 N: 1e7 s, about 115.7 days
+    expect(lowThrustDays(0.1, 0.001, 3000, 100)).toBeCloseTo(115.7 * (1 - 0.1 / (2 * 29.42)), 0);
+  });
+
+  it('a sail takes longer in proportion to its mass, and the coracle sail roughly matches the loaded trip home from Psyche', async () => {
+    const { sailSpiralDays } = await import('../src/model/l1');
+    const t1 = sailSpiralDays(AU_KM, 2.924 * AU_KM, 1), t2 = sailSpiralDays(AU_KM, 2.924 * AU_KM, 0.5);
+    expect(t2 / t1).toBeCloseTo(2, 6);
+    const g = starter();
+    const e = g.world.edges.find(x => x.id === 'psyche_orbit-leo')!;
+    const sail = e.variants.find(v => v.id === 'sail')!;
+    const r = estimate(g.world, e, sail, { sailAccel_mm_s2: 16 / 46000 * 1000 });
+    expect(Math.abs(r.time_d! / sail.time_d - 1)).toBeLessThan(0.15);
   });
 });

@@ -29,6 +29,13 @@ export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
   callisto: { mu: 7179.3, radius_km: 2410.3 },
 };
 
+/** Assumed shapes (km from the planet's centre) of the elliptical orbits some nodes stand for. Not in
+ *  the world file; the capture orbit's periapsis decides what capture costs. */
+export const ELLIPSE_KM: Record<Id, { periapsis: number; apoapsis: number }> = {
+  jupiter_capture: { periapsis: 1_000_000, apoapsis: 20_000_000 }, // between Ganymede and Callisto, out to 40% of the Hill radius
+  jupiter_low_orbit: { periapsis: 76_500, apoapsis: 20_000_000 }, // 5,000 km above the cloud tops
+};
+
 /** Assumed altitudes (km) of the parking orbits that orbit nodes stand for. */
 export const PARKING_ALT_KM: Record<Id, number> = {
   leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, iapetus_orbit: 100, psyche_orbit: 100, saturn_orbit: 1000,
@@ -70,6 +77,31 @@ export function landingDv(mu: number, r: number, R: number) {
 /** From the surface up to rest at distance d (or falling from rest at d), ignoring everything else. */
 export const fallDv = (mu: number, R: number, d: number) => Math.sqrt(2 * mu * (1 / R - 1 / d));
 
+/** Edelbaum's approximation for a slow (low-thrust) spiral between circular orbits with circular
+ *  speeds v1 and v2 and a plane change of di radians: the Δv, in the same units as v. */
+export const edelbaumDv = (v1: number, v2: number, di = 0) => Math.sqrt(v1 * v1 + v2 * v2 - 2 * v1 * v2 * Math.cos((Math.PI / 2) * di));
+
+/** The best fraction of a flat sail's push that can be turned along the orbit, to spiral in or out:
+ *  cos²α·sinα at α ≈ 35°. */
+export const SAIL_TANGENTIAL = 2 / (3 * Math.sqrt(3));
+
+/** Days for a sail to spiral between circular heliocentric orbits r1 and r2 (km), with characteristic
+ *  acceleration aC (mm/s², facing the Sun at 1 AU; it falls with 1/r²). Along a slow spiral the speed is
+ *  always circular, v = √(μ/r), so the push at r is k·aC·(AU/r)² = k·aC·AU²·v⁴/μ², and integrating
+ *  dv over it gives t = μ²/(3·k·aC·AU²) · |v2⁻³ − v1⁻³|. */
+export function sailSpiralDays(r1: number, r2: number, aC_mm_s2: number) {
+  const m = PHYS.sun.mu, a = aC_mm_s2 * 1e-6; // km/s²
+  const v1 = vCirc(m, r1), v2 = vCirc(m, r2);
+  return (m * m / (3 * SAIL_TANGENTIAL * a * AU_KM * AU_KM)) * Math.abs(v2 ** -3 - v1 ** -3) / DAY_S;
+}
+
+/** Days for a constant-thrust drive (thrust in kN, Isp in s, starting mass in t) to deliver dv km/s. */
+export function lowThrustDays(dv_kms: number, thrust_kn: number, isp_s: number, mass_t: number) {
+  const ve = isp_s * 9.80665e-3; // km/s
+  const burnt = mass_t * (1 - Math.exp(-dv_kms / ve)); // t
+  return (burnt * 1000 * ve * 1000) / (thrust_kn * 1000) / DAY_S;
+}
+
 /** The Hill radius of a body of GM mu orbiting at a around a parent of GM muP: roughly where L1 and L2 are. */
 export const hillRadius = (a: number, mu: number, muP: number) => a * Math.cbrt(mu / (3 * muP));
 
@@ -95,6 +127,7 @@ type Where =
   | { kind: 'surface'; body: Body; r: number }
   | { kind: 'l12'; body: Body; d: number; point: 1 | 2 }
   | { kind: 'l45'; body: Body; point: 4 | 5 }
+  | { kind: 'ellipse'; body: Body; rp: number; ra: number }
   | { kind: 'unknown'; body?: Body; why: string };
 
 function where(w: World, nodeId: Id): Where {
@@ -113,6 +146,7 @@ function where(w: World, nodeId: Id): Where {
     if (!parent || !a || !mu(parent.id)) return { kind: 'unknown', body, why: 'L-point without a parent orbit' };
     return { kind: 'l12', body, d: hillRadius(a, mu(body.id)!, mu(parent.id)!), point: k as 1 | 2 };
   }
+  if (ELLIPSE_KM[n.id]) return { kind: 'ellipse', body, rp: ELLIPSE_KM[n.id].periapsis, ra: ELLIPSE_KM[n.id].apoapsis };
   if (n.kind === 'atmosphere') return { kind: 'unknown', body, why: 'atmospheric node: not modelled' };
   return { kind: 'unknown', body, why: `${n.id}: orbit shape not in the data (an elliptical or loose orbit)` };
 }
@@ -129,6 +163,7 @@ function atBody(p: Where, vinf: number): number | null {
   if (p.kind === 'park') return escapeDv(mu(p.body.id)!, p.r, vinf);
   if (p.kind === 'surface') return surfaceDv(mu(p.body.id)!, p.r, vinf);
   if (p.kind === 'l12' || p.kind === 'l45') return vinf; // already at the edge of the body's reach
+  if (p.kind === 'ellipse') { const m = mu(p.body.id)!; return Math.sqrt(vinf ** 2 + 2 * m / p.rp) - visViva(m, p.rp, (p.rp + p.ra) / 2); }
   return null;
 }
 
@@ -161,11 +196,11 @@ export interface L1Estimate {
   unsupported?: string;
 }
 
-export function estimate(w: World, e: Edge, v: Variant): L1Estimate {
+export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?: number } = {}): L1Estimate {
   const out: L1Estimate = { edge: e.id, variant: v.id, method: '', notes: [] };
   const no = (why: string) => ({ ...out, unsupported: why });
   const A = where(w, e.from), B = where(w, e.to);
-  if (v.id === 'sail' || v.departure_kms === 0 && e.kind === 'interplanetary' && v.window === null) return no('solar sail: not modelled');
+  const sail = e.kind === 'interplanetary' && v.window === null;
 
   if (e.kind === 'interplanetary') {
     if (!A.body) return no((A as { why: string }).why);
@@ -174,6 +209,17 @@ export function estimate(w: World, e: Edge, v: Variant): L1Estimate {
     if (!pa || !pb) return no('no planets');
     const r1 = orbitRadiusKm(pa), r2 = orbitRadiusKm(pb);
     if (!r1 || !r2) return no('planet orbit radius missing');
+    if (sail) {
+      // A sail spirals between the planets' orbits: Edelbaum's Δv is the work it does, all of it from
+      // sunlight; the time depends on the sail's push per tonne, which the caller supplies.
+      out.method = 'solar sail spiral (Edelbaum, circular to circular)';
+      out.dv_kms = Math.abs(vCirc(PHYS.sun.mu, r1) - vCirc(PHYS.sun.mu, r2));
+      out.notes.push(`all ${out.dv_kms.toFixed(1)} km/s from sunlight, none from propellant`);
+      if (opts.sailAccel_mm_s2) out.time_d = sailSpiralDays(r1, r2, opts.sailAccel_mm_s2);
+      if (opts.sailAccel_mm_s2) out.notes.push(`at ${opts.sailAccel_mm_s2.toFixed(2)} mm/s² at 1 AU`);
+      out.notes.push('heliocentric part only: leaving and arriving at a planet are extra (a tug, or a slow spiral)');
+      return out;
+    }
     const h = hohmann(PHYS.sun.mu, r1, r2);
     // A variant much faster than Hohmann needs a Lambert solver (a transfer of a given time); for now,
     // give the Hohmann figures as a floor and leave it unmodelled.
@@ -227,6 +273,32 @@ export function estimate(w: World, e: Edge, v: Variant): L1Estimate {
   if (A.kind === 'unknown') return no(A.why);
   if (B.kind === 'unknown') return no(B.why);
   const low = v.thrust === 'low';
+  if (low) {
+    // A slow spiral: in the planet's frame, from one orbit's circular(-equivalent) speed to the other's
+    // (energy-based for an ellipse: the circular speed at its semi-major axis), plus a spiral at each
+    // moon between its own low orbit and its edge.
+    const P = planetOf(w, A.body)!;
+    if (planetOf(w, B.body)!.id !== P.id) return no('spiral between planets');
+    const muP = mu(P.id)!;
+    const side = (p: Exclude<Where, { kind: 'unknown' }>) => {
+      if (p.body.id === P.id) {
+        if (p.kind === 'park') return { v: vCirc(muP, p.r), moon: 0 };
+        if (p.kind === 'ellipse') return { v: vCirc(muP, (p.rp + p.ra) / 2), moon: 0 };
+        return null;
+      }
+      const vM = vCirc(muP, orbitRadiusKm(p.body)!);
+      if (p.kind === 'park') return { v: vM, moon: vCirc(mu(p.body.id)!, p.r) };
+      if (p.kind === 'l12') return { v: vM, moon: 0 };
+      return null;
+    };
+    const a = side(A), b = side(B);
+    if (!a || !b) return no('spiral from or to a place of a kind not modelled');
+    out.method = 'low-thrust spiral (Edelbaum; energy-based for an ellipse)';
+    out.dv_kms = Math.abs(a.v - b.v) + a.moon + b.moon;
+    if (A.kind === 'ellipse' || B.kind === 'ellipse') out.notes.push(`assumes ${A.kind === 'ellipse' ? e.from : e.to} is a ${Math.round((A.kind === 'ellipse' ? A : B as { rp: number }).rp).toLocaleString('en-US')} km by ${Math.round((A.kind === 'ellipse' ? A : B as { ra: number }).ra).toLocaleString('en-US')} km orbit`);
+    out.notes.push('spiral time depends on thrust and mass: see the walk');
+    return out;
+  }
 
   // Same body: orbit and surface.
   if (A.body.id === B.body.id) {
@@ -255,15 +327,6 @@ export function estimate(w: World, e: Edge, v: Variant): L1Estimate {
   if ((A.kind === 'l12' || A.kind === 'l45') && A.body.id === P.id || (B.kind === 'l12' || B.kind === 'l45') && B.body.id === P.id) return no('L-point of the planet');
   if (A.kind === 'l45' || B.kind === 'l45' || (A.kind === 'l12' && A.body.parent === B.body.id) || (B.kind === 'l12' && B.body.parent === A.body.id)) return no('route between an L-point and its planet: three-body, kept as a stored edge');
   const r1 = rIn(A), r2 = rIn(B);
-  if (low) {
-    // Edelbaum: a slow spiral costs the difference of circular speeds, at each body in turn.
-    const out1 = A.body.id === P.id ? 0 : (A.kind === 'park' ? vCirc(mu(A.body.id)!, A.r) : 0);
-    const in2 = B.body.id === P.id ? 0 : (B.kind === 'park' ? vCirc(mu(B.body.id)!, B.r) : 0);
-    out.method = 'low-thrust spiral (Edelbaum, circular to circular)';
-    out.dv_kms = Math.abs(vCirc(muP, r1) - vCirc(muP, r2)) + out1 + in2;
-    out.notes.push('spiral time depends on thrust, not computed here');
-    return out;
-  }
   const h = hohmann(muP, r1, r2);
   out.method = `Hohmann in ${P.id}'s system, patched conics`;
   out.time_d = h.time_d;
