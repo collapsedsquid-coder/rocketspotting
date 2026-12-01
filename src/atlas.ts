@@ -1,4 +1,5 @@
 import type { Body, Game, Id, Structure, World, WorldNode } from './data/schema';
+import { unlimitedAt } from './data/hypothetical';
 
 // The Atlas: the world as nested lists for the player. Groups (a planetary system, or a named
 // grouping such as an asteroid field) hold bodies; bodies hold nodes, on the surface or in space;
@@ -70,6 +71,8 @@ export interface NodeContents {
   structures: (Structure & { active: boolean })[];
   colonies: Game['world']['colonies'];
   stock: StockLine[];
+  /** An unlimited hypothetical station is here: a source and sink for anything it can store. */
+  unlimited: boolean;
   cars: Game['snapshot']['cars'];
   movers: Game['snapshot']['movers'];
   routes: { edge: Id; to: Id; kind: string; hypothetical?: boolean }[];
@@ -93,6 +96,7 @@ export function nodeContents(g: Game, id: Id): NodeContents | null {
     structures: g.world.structures.filter(s => s.node === id).map(s => ({ ...s, active: g.snapshot.structures[s.id]?.active ?? false })),
     colonies: g.world.colonies.filter(c => c.node === id),
     stock,
+    unlimited: unlimitedAt(g.world, id),
     cars: g.snapshot.cars.filter(c => c.at?.node === id),
     movers: g.snapshot.movers.filter(m => m.at?.node === id),
     routes: g.world.edges.filter(e => e.from === id).map(e => ({ edge: e.id, to: e.to, kind: e.kind, hypothetical: !!e.hypothetical || !!g.world.nodes.find(n => n.id === e.to)?.hypothetical })),

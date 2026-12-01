@@ -33,6 +33,7 @@ export function NodeSummary({ c }: { c: NodeContents }) {
     {(hypS.length > 0 || hypStock.length > 0) && <div className="hypo">
       Hypothetical{hypS.length > 0 ? `: ${hypS.map(s => pretty(s.type)).join(', ')}` : ''}
       {hypStock.length > 0 && <ul>{hypStock.map(l => <li key={l.cargo}>{stockText(g, l.cargo, l.qty)}</li>)}</ul>}
+      {c.unlimited && <div>unlimited: a source and sink for anything it can store</div>}
     </div>}
     {(c.cars.length > 0 || c.movers.length > 0) && <div className="muted">{[c.cars.length && `${c.cars.length} idle car${c.cars.length > 1 ? 's' : ''}`, c.movers.length && `${c.movers.length} mover${c.movers.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}</div>}
   </div>;
@@ -44,7 +45,7 @@ export function NodeLink({ id }: { id: string }) {
   const c = nodeContents(g, id);
   if (!c) return <>{id}</>;
   // A place with anything hypothetical at it is named in amber, so the plan never reads as real.
-  const hyp = c.node.hypothetical || c.structures.some(x => x.hypothetical) || c.stock.some(l => l.hypothetical);
+  const hyp = c.node.hypothetical || c.unlimited || c.structures.some(x => x.hypothetical) || c.stock.some(l => l.hypothetical);
   return <ClickTip label={hyp ? <span className="hypo" title="Something here is hypothetical">{nodeName(g.world, id)}</span> : nodeName(g.world, id)}>
     <strong>{nodeName(g.world, id)}</strong>
     <NodeSummary c={c} />

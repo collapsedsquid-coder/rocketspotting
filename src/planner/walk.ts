@@ -2,6 +2,7 @@ import type { CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase
 import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
+import { unlimitedAt } from '../data/hypothetical';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -18,6 +19,7 @@ export type RowKind = 'stay' | 'departure' | 'transit' | 'arrival' | 'escape' | 
 export type WalkMode = 'hardware' | 'stock';
 export type StartFrom = 'assumed' | 'empty' | 'previous run';
 export type Run = 'first' | 'later';
+export type Flows = Record<Id, { takes: Record<Id, number>; gives: Record<Id, number> }>;
 export type ProblemKind = 'hardware' | 'fuel' | 'cargo' | 'loss';
 
 /** Mass by role, for the breakdown bar. Tare is the dry mass of cars that carry things. */
@@ -65,6 +67,8 @@ export interface WalkResult {
   /** Where the initial state comes from: the draft's assumption, nothing (empty), or the previous run of a loop. */
   startFrom: StartFrom;
   end?: Contents; // as the train gets home, before its closing stay
+  /** What this run takes from and gives to unlimited hypothetical stations. */
+  flows: Flows;
   rows: Row[];
   problems: Problem[];
   hypotheticals: string[];
@@ -359,6 +363,13 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   let scrubAt = ''; // node of the stay the current leg departs from
   let inSetup = false; // rows pushed while walking the setup are marked as such
   let inPrep = false; // and the stay before the first departure
+  // What the run takes from and gives to unlimited hypothetical stations, by node and cargo.
+  const flows: Flows = {};
+  const flow = (node: Id, dir: 'takes' | 'gives', k: Id, q: number) => {
+    if (q <= 1e-9) return;
+    const f = (flows[node] ??= { takes: {}, gives: {} });
+    f[dir][k] = r3((f[dir][k] ?? 0) + q);
+  };
   let pendingShort: string | null = null; // a hardware shortfall, for the next row pushed (its burn)
 
   const checkCars = (where: string) => {
@@ -403,6 +414,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
    */
   const storeAt = (node: Id, cargo: Id, q: number, label: string): number => {
     if (q <= 1e-9) return 0;
+    if (unlimitedAt(world, node)) { flow(node, 'gives', cargo, q); return q; }
     stocks[node] ??= {};
     const st = stocks[node];
     const here = world.structures.filter(x => x.node === node);
@@ -457,7 +469,9 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     if (o.dir === 'back') {
       const want = o.qty === 'fill' || o.qty === 'all' || o.qty === undefined ? roomInMother : Math.min(Number(o.qty), roomInMother);
       const remote = stocks[o.node]?.[o.cargo] ?? 0;
-      amount = walkMode === 'hardware' ? want : Math.min(want, remote);
+      const unl = unlimitedAt(world, o.node);
+      amount = walkMode === 'hardware' || unl ? want : Math.min(want, remote);
+      if (unl) flow(o.node, 'takes', o.cargo, amount);
       if (amount < want - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(amount)} of ${fq(want)} waiting at ${o.node}` });
     } else {
       amount = o.qty === 'all' || o.qty === undefined ? aboard : Math.min(Number(o.qty), aboard);
@@ -495,11 +509,14 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     // Move the cargo.
     if (o.dir === 'back') {
       mother.contents[o.cargo] = aboard + amount;
-      if (walkMode === 'stock') stocks[o.node][o.cargo] = (stocks[o.node][o.cargo] ?? 0) - amount;
+      if (walkMode === 'stock' && !unlimitedAt(world, o.node)) stocks[o.node][o.cargo] = (stocks[o.node][o.cargo] ?? 0) - amount;
     } else {
       mother.contents[o.cargo] = aboard - amount;
-      stocks[o.node] ??= {};
-      stocks[o.node][o.cargo] = (stocks[o.node][o.cargo] ?? 0) + amount;
+      if (unlimitedAt(world, o.node)) flow(o.node, 'gives', o.cargo, amount);
+      else {
+        stocks[o.node] ??= {};
+        stocks[o.node][o.cargo] = (stocks[o.node][o.cargo] ?? 0) + amount;
+      }
     }
     if (short > 1e-6) {
       const msg = `${label}: the ${hop.cls.name} runs ${fmtMass(short)} of ${nm(mode.propellant)} short over ${trips} trips (needs ${fmtMass(used)})`;
@@ -517,8 +534,12 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     scrubAt = node;
     stocks[node] ??= {};
     const stock = stocks[node];
-    const have = (k: Id) => (mode === 'hardware' ? Infinity : stock[k] ?? 0);
-    const take = (k: Id, q: number) => { if (mode === 'stock') stock[k] = (stock[k] ?? 0) - q; };
+    const unlimited = unlimitedAt(world, node);
+    const have = (k: Id) => (mode === 'hardware' || unlimited ? Infinity : stock[k] ?? 0);
+    const take = (k: Id, q: number) => {
+      if (unlimited) flow(node, 'takes', k, q);
+      else if (mode === 'stock') stock[k] = (stock[k] ?? 0) - q;
+    };
     const ops = st.ops ?? [];
     const when = (o: Op) => o.at ?? (['unload', 'deliver', 'decouple', 'deploy'].includes(o.op) || (o.op === 'shuttle' && o.dir !== 'back') ? 'start' : 'end');
     let shuttleDays = 0;
@@ -778,7 +799,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   };
   const end = home ?? snapshot();
   const startFrom: StartFrom = run === 'later' ? 'previous run' : assumed.tanks ? 'assumed' : 'empty';
-  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom };
+  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom, flows };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */

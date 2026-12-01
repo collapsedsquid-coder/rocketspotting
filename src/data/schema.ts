@@ -174,6 +174,10 @@ export interface Structure {
   serves?: string;
   to?: Id;
   hypothetical?: boolean;
+  // A hypothetical structure is by default unlimited: a source and sink for anything it can store,
+  // so plans can ask "what if there were fuel here?" without made-up stock and capacity. The plan
+  // reports what it takes from and gives to it. Set false to test a particular stock and capacity.
+  unlimited?: boolean;
   note?: string;
 }
 

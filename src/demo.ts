@@ -356,18 +356,19 @@ export const demoVoyages = (): Voyage[] => [
   heronHydroloxToEuropaOrbit(),
 ];
 
-/** Hypothetical fuel dumps: Iapetus and Venus orbit (the deuterium runs), Europa orbit (the Heron metals haul). */
+/**
+ * Hypothetical fuel dumps: Iapetus and Venus orbit (the deuterium runs), Europa orbit (the Heron
+ * hauls). Unlimited, as hypothetical structures are by default: a source and sink for anything a
+ * depot can store, so a plan's check reports what it would take from them and give to them.
+ */
 export function withHypotheticalDumps(g: Game): Game {
   const out = structuredClone(g);
-  const add = (node: string, stock: Record<string, number>) => {
+  const add = (node: string, note: string) => {
     if (out.world.structures.some(s => s.id === `${node}_dump`)) return;
-    // A full depot (1,000 t of cryogenic storage), stocked below capacity so deliveries can be stored.
-    out.world.structures.push({ id: `${node}_dump`, type: 'depot', node, hypothetical: true, note: 'fuel dump (hypothetical)' });
-    out.snapshot.stocks[node] = { ...(out.snapshot.stocks[node] ?? {}), ...stock };
-    out.snapshot.hypothetical_stocks = { ...(out.snapshot.hypothetical_stocks ?? {}), [node]: { ...stock } };
+    out.world.structures.push({ id: `${node}_dump`, type: 'depot', node, hypothetical: true, note });
   };
-  add('iapetus_orbit', { lh2: 900, deuterium: 5 }); // deuterium tugged up from the aerostat
-  add('venus_orbit', { lh2: 900 });
-  add('europa_orbit', { hydrolox: 500 }); // for the Heron hauls
+  add('iapetus_orbit', 'fuel dump (hypothetical): LH2, and deuterium tugged up from the aerostat');
+  add('venus_orbit', 'fuel dump (hypothetical): LH2');
+  add('europa_orbit', 'fuel dump (hypothetical): hydrolox');
   return out;
 }

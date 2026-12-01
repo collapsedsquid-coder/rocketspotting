@@ -296,3 +296,25 @@ describe('a Heron hauling hydrolox to the hypothetical Europa orbit depot', () =
     expect(Object.keys(stay.propLeft)).toEqual(['hydrolox']); // the cryo tank's hydrolox was cargo, never voyage propellant
   });
 });
+
+describe('unlimited hypothetical stations', () => {
+  it('are a source and sink for anything, and the walk reports what it takes from and gives to them', async () => {
+    const { heronHydroloxToEuropaOrbit, deuteriumRun, withHypotheticalDumps } = await import('../src/demo');
+    const g = withHypotheticalDumps(starter());
+    const later = checkPlan(g, new L0Model(g.world), heronHydroloxToEuropaOrbit()).later!.hardware;
+    expect(later.flows.europa_orbit).toEqual({ takes: { hydrolox: 24 }, gives: { hydrolox: 25 } });
+    const venus = checkPlan(g, new L0Model(g.world), deuteriumRun('venus'));
+    expect(venus.fuelWarnings).toEqual([]);
+    expect(Object.keys(venus.stock.flows).sort()).toEqual(['iapetus_orbit', 'venus_orbit']);
+    expect(venus.stock.flows.iapetus_orbit.takes.deuterium).toBe(5);
+  });
+
+  it('can be limited, to test a particular stock and capacity', async () => {
+    const { heronHydroloxToEuropaOrbit, withHypotheticalDumps } = await import('../src/demo');
+    const g = withHypotheticalDumps(starter());
+    g.world.structures.find(s => s.id === 'europa_orbit_dump')!.unlimited = false; // and no stock there
+    const r = checkPlan(g, new L0Model(g.world), heronHydroloxToEuropaOrbit());
+    expect(r.stock.flows).toEqual({});
+    expect(r.fuelWarnings.some(w => w.includes('europa_orbit'))).toBe(true); // nothing to refuel from for the way home
+  });
+});

@@ -208,3 +208,4 @@ tr.short > td, table.states-view tr.phase.short > td { color: var(--bad); }
 .voyage-op.editing textarea { width: 100%; max-width: 760px; box-sizing: border-box; font: inherit; }
 /* Key stats in the voyage summary (Δv, days under way): emphasised like the mover name. */
 .key-stat { color: var(--text); font-weight: 700; }
+.flows { margin: 2px 0; } .flows strong { font-weight: 700; }

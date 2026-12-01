@@ -16,7 +16,8 @@ import { Timeline } from './ui/Timeline';
 import { VoyageOperation } from './ui/VoyageOperation';
 import { Atlas } from './ui/Atlas';
 import { GameCtx } from './ui/game';
-import { Linkify } from './ui/NodeLink';
+import { Linkify, stockText } from './ui/NodeLink';
+import { nodeName } from './atlas';
 import { href, useRoute } from './ui/route';
 import { applyTheme, loadOptions, saveOptions, type Options } from './ui/options';
 import { calendarDate, days, fromToday, missionTime, realTime, type RealMode } from './ui/time';
@@ -274,6 +275,14 @@ export default function App() {
                   <MoverLine voyage={v} catalog={effective.catalog} />
                   <p className="muted">Δv <Dv own={w.totals.dvOwn} ext={w.totals.dvExt} strong /> km/s · propellant {Object.entries(w.totals.propUsedBy).map(([k, q]) => `${fmtMass(q)} ${abbr(k)}`).join(' + ') || '0 t'}</p>
                   <p className="muted">Departs {both(t0)} · {last?.kind === 'escape' ? last.label.replace(/^escape/, 'escapes') : 'reaches its final stay'} {firstScrub >= 0 ? '≥ ' : ''}{both(finalStay)} · <strong className="key-stat">{days(finalStay - t0)}</strong> under way{last?.kind === 'escape' ? ' · one-way' : ''}</p>
+                  {Object.entries(w.flows).map(([node, f]) => {
+                    const list = (m: Record<string, number>) => Object.entries(m).map(([k, q]) => stockText(effective, k, q)).join(', ');
+                    return <p key={node} className="hypo flows">{nodeName(effective.world, node)} (hypothetical, unlimited): {run === 'later' && check.later ? 'each later run' : 'this run'}
+                      {Object.keys(f.takes).length > 0 && <> takes <strong>{list(f.takes)}</strong></>}
+                      {Object.keys(f.takes).length > 0 && Object.keys(f.gives).length > 0 && ' and'}
+                      {Object.keys(f.gives).length > 0 && <> receives <strong>{list(f.gives)}</strong></>}
+                    </p>;
+                  })}
                   <Timeline rows={w.rows} selected={picked} onSelect={pick} />
                   {options.voyageView === 'states'
                     ? <StatesView w={w} t0={t0} now={now} epoch={epoch} realMode={realMode} setRealMode={setRealMode} abbr={abbr} catalog={effective.catalog} selected={picked} onSelect={setPicked} />

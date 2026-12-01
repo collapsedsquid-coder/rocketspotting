@@ -74,7 +74,8 @@ function NodeRows({ g, nodes }: { g: Game; nodes: WorldNode[] }) {
       <a href={atlasHref('node', n.id)} className="atlas-name">{nodeName(g.world, n.id)}</a>
       <span className="muted"> · {KIND_WORDS[n.kind] ?? pretty(n.kind)}</span> <Hypo on={n.hypothetical} />
       <div><TallyLine g={g} nodes={[n]} />{store.length > 0 && <span className="muted"> · {store.join(', ')}{real.length > 4 ? ', …' : ''}</span>}
-        {hyp.length > 0 && <span className="hypo"> · hypothetical stock: {hyp.map(l => stockText(g, l.cargo, l.qty)).join(', ')}</span>}</div>
+        {hyp.length > 0 && <span className="hypo"> · hypothetical stock: {hyp.map(l => stockText(g, l.cargo, l.qty)).join(', ')}</span>}
+        {c.unlimited && <span className="hypo"> · hypothetical stock: unlimited</span>}</div>
     </li>;
   })}</ul>;
 }
@@ -150,6 +151,10 @@ function NodePage({ g, n }: { g: Game; n: WorldNode }) {
 
     <h3>In store</h3>
     {c.stock.some(l => !l.hypothetical) ? <ul className="atlas-list">{c.stock.filter(l => !l.hypothetical).map(l => <li key={l.cargo} className={n.hypothetical ? 'hypo' : ''}>{stockText(g, l.cargo, l.qty)}</li>)}</ul> : <p className="muted">Nothing real.</p>}
+    {c.unlimited && <>
+      <h3 className="hypo">Hypothetical stock</h3>
+      <p className="hypo">Unlimited: a hypothetical station here is a source and sink for anything it can store. A plan's check reports what it would take from it and give to it.</p>
+    </>}
     {c.stock.some(l => l.hypothetical) && <>
       <h3 className="hypo">Hypothetical stock</h3>
       <ul className="atlas-list">{c.stock.filter(l => l.hypothetical).map(l => <li key={l.cargo} className="hypo">{stockText(g, l.cargo, l.qty)} <Hypo on /></li>)}</ul>

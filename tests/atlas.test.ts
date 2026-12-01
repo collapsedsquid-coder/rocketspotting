@@ -30,7 +30,8 @@ describe('hypothetical things in the Atlas', () => {
     const { tally } = await import('../src/atlas');
     const g = withHypotheticalDumps(starter());
     const venus = nodeContents(g, 'venus_orbit')!;
-    expect(venus.stock).toEqual([{ cargo: 'lh2', qty: 900, hypothetical: true }]); // all of it in the hypothetical dump
+    expect(venus.stock).toEqual([]); // nothing real
+    expect(venus.unlimited).toBe(true); // the hypothetical dump is a source and sink for anything
     const t = tally(g, ['venus_orbit']);
     expect(t.real.structures).toBe(0);
     expect(t.hypothetical.structures).toBe(1);
