@@ -218,3 +218,4 @@ table.cycle-table th { text-align: left; font-weight: 600; font-size: 12px; colo
 table.cycle-table td { vertical-align: top; padding: 3px 16px 3px 0 !important; }
 table.cycle-table tr.hypo td { color: var(--warn); }
 .cycle-rates p { margin: 0 0 2px; } .cycle-rates details { margin: 0; }
+nav .nav-head { margin: 10px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }

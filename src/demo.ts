@@ -1,4 +1,4 @@
-import type { Game, Op, Operation, Voyage } from './data/schema';
+import type { Stream, Game, Op, Operation, Voyage } from './data/schema';
 
 // Example voyages from the rulebook, used by the app's demo list and by the tests.
 // Every voyage starts with a setup, done once, whose last stay is the first run's prep; it closes
@@ -434,3 +434,23 @@ export function withHypotheticalDumps(g: Game): Game {
   add('europa_orbit', 'fuel dump (hypothetical): hydrolox');
   return out;
 }
+
+/**
+ * The Luna mass driver throwing metals to the L2 station in engineless pods: 18 t of metals in a 2 t
+ * pod (the driver's 20 t limit), one every 3 days, about the smelter's 6 t a day. The driver gives
+ * 2.4 km/s, the L2 catcher stops it (0.1 km/s); nothing burns propellant. The empty pods pile up at L2.
+ */
+export const lunaDriverMetalsToL2 = (): Stream => ({
+  id: 'luna_driver_metals_to_l2',
+  operation: 'Operation Rebis',
+  notes: 'The Luna mass driver throws metals up to the L2 station in engineless 18 t pods, one every 3 days, which is about what the smelter makes (6 t a day). The driver gives 2.4 km/s; the catcher at L2 takes the last 0.1. No propellant at all, where a Kestrel manages 3 t a trip on its own methalox. The pods are left empty at L2, about 120 a year: they need bringing back down (2 t each, a light load for a Kestrel) or making new on the Moon.',
+  edge: 'luna_surface-luna_l2',
+  variant: 'driver',
+  pod: 'driver_pod_18',
+  load: { cargo: 'metals', qty: 18 },
+  launch_every_d: 3,
+  launch_assist: 'luna_driver_1',
+  arrival_assist: 'luna_l2_catcher_1',
+});
+
+export const demoStreams = (): Stream[] => [lunaDriverMetalsToL2()];

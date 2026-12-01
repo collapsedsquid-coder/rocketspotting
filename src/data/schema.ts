@@ -146,6 +146,9 @@ export interface Variant {
   id: Id;
   thrust?: 'low';
   flyby?: boolean; // passes the destination without stopping; for now it can only end a voyage
+  // Flown only by engineless pods in a stream: a launch assist gives departure_kms, a catcher at the
+  // far end arrival_kms. A voyage can't fly it.
+  engineless?: boolean;
   window?: Window | null; // null = always open, overrides the edge window
   // local edges
   dv_kms?: number;
@@ -302,7 +305,27 @@ export interface Plans extends FileHeader {
   operations?: Operation[];
   services: unknown[];
   feeders: unknown[];
-  streams: unknown[];
+  streams: Stream[];
+}
+
+/**
+ * A stream: launches on a schedule rather than runs. A pod stream throws engineless pods along an
+ * engineless edge variant: a launch assist at the origin gives the departure Δv, a catcher at the
+ * destination the arrival Δv. Each pod is used once and left at the destination. (Sail streams with
+ * movers, mover_class and the rest, are in the rulebook but not simulated yet.)
+ */
+export interface Stream {
+  id: Id;
+  operation?: string;
+  notes?: string;
+  edge: Id;
+  variant: Id;
+  pod?: Id; // car type thrown, for a pod stream
+  load?: { cargo: Id; qty: number };
+  launch_every_d: number;
+  launch_assist?: Id; // structure at the origin
+  arrival_assist?: Id; // structure at the destination
+  [key: string]: unknown;
 }
 
 // ---------- snapshot ----------

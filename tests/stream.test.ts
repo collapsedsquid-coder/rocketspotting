@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { checkStream } from '../src/planner/stream';
+import { checkPlan } from '../src/planner/walk';
+import { L0Model } from '../src/model/l0';
+import { validate } from '../src/data/validate';
+import { lunaDriverMetalsToL2, voyage } from '../src/demo';
+import { starter } from './helpers';
+
+describe('the Luna mass driver throwing metals to L2', () => {
+  it('flies with no propellant: 18 t pods every 3 days, thrown at 2.4 km/s and caught at L2', () => {
+    const g = starter();
+    expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
+    const c = checkStream(g, lunaDriverMetalsToL2());
+    expect(c.hardwareProblems).toEqual([]);
+    expect(c.activatable).toBe(true); // the driver and the catcher are both real
+    expect(c.massT).toBe(20);
+    expect(c.perDay).toBeCloseTo(6, 6);
+    expect(c.departureKms).toBe(2.4);
+    expect(c.arrivalKms).toBe(0.1);
+    expect(Math.round(c.podsPerYear)).toBe(122);
+    expect(c.notes.join(' ')).toContain('400 t of metals today: 22 launches');
+  });
+
+  it('checks the assists: mass limit, Δv, rate, and that something catches the pod', () => {
+    const g = starter();
+    const heavy = { ...lunaDriverMetalsToL2(), pod: 'bulk_100', load: { cargo: 'metals', qty: 30 } };
+    expect(checkStream(g, heavy).hardwareProblems.join()).toContain("over luna_driver_1's 20 t limit");
+    const fast = { ...lunaDriverMetalsToL2(), launch_every_d: 0.05 };
+    expect(checkStream(g, fast).hardwareProblems.join()).toContain("more than luna_driver_1's 10 uses a day");
+    const uncaught = { ...lunaDriverMetalsToL2(), arrival_assist: undefined };
+    expect(checkStream(g, uncaught).hardwareProblems.join()).toContain('a pod has no engine for the 0.1 km/s arrival');
+    const weak = starter();
+    weak.catalog.facility_types.find(f => f.id === 'mass_driver')!.dv_kms = 1.9;
+    expect(checkStream(weak, lunaDriverMetalsToL2()).hardwareProblems.join()).toContain('luna_driver_1 gives 1.9 km/s, but the launch needs 2.4');
+  });
+
+  it("a voyage can't fly the driver variant", () => {
+    const g = starter();
+    const v = voyage({ id: 'x', movers: ['kestrel'], setup: { phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1 }] }, legs: [{ edge: 'luna_surface-luna_l2', variant: 'driver', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1 }] }] });
+    expect(checkPlan(g, new L0Model(g.world), v).hardwareProblems.join()).toContain('the driver variant is for engineless pods');
+  });
+});

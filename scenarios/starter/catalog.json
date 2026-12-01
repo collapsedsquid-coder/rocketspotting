@@ -32,6 +32,7 @@
     {"id": "cryo_tank_40", "name": "40 t cryo tank", "kind": "tank", "dry_t": 3, "capacity_t": 40, "holds": ["cryogenic"]},
     {"id": "bulk_100", "name": "100 t bulk", "kind": "cargo", "dry_t": 8, "capacity_t": 100, "holds": ["bulk", "special"]},
     {"id": "ore_pod_40", "name": "40 t ore pod", "kind": "cargo", "dry_t": 2, "capacity_t": 40, "holds": ["ore"]},
+    {"id": "driver_pod_18", "name": "18 t driver pod", "kind": "cargo", "dry_t": 2, "capacity_t": 18, "holds": ["bulk"], "note": "An engineless bulk pod for a mass driver: 20 t loaded, the driver's limit. It has no engine, so it goes only where an assist throws it and a catcher stops it."},
     {"id": "mail_10", "name": "10 t parcel car", "kind": "parcel", "dry_t": 2, "capacity_t": 10, "holds": ["parcel"]},
     {"id": "crew_24", "name": "24-berth sleeper", "kind": "crew", "dry_t": 30, "capacity_persons": 24, "capacity_t": 3, "holds": ["parcel"]},
     {"id": "cradle_hopper", "name": "rockhopper cradle", "kind": "cradle", "dry_t": 2, "carries": ["rockhopper"]},
@@ -49,7 +50,8 @@
   ],
   "facility_types": [
     {"id": "heavy_lift", "kind": "lift", "site": "surface", "payload_t": 100, "launches_per_day": 2, "lead_d": 1, "per_launch": {}},
-    {"id": "mass_driver", "kind": "assist", "site": "surface", "dv_kms": 1.9, "max_t": 20, "uses_per_day": 10},
+    {"id": "mass_driver", "kind": "assist", "site": "surface", "dv_kms": 2.4, "max_t": 20, "uses_per_day": 10},
+    {"id": "mass_catcher", "kind": "assist", "site": "any", "dv_kms": 0.2, "max_t": 20, "uses_per_day": 10, "note": "Catches pods thrown by a mass driver and stops them: the arrival burn they have no engine for."},
     {"id": "orbital_tug", "kind": "assist", "site": "orbit", "dv_kms": 0.6, "max_t": 60, "uses_per_day": 2},
     {"id": "ore_mine", "kind": "producer", "site": "surface", "crew": 12, "inputs": {}, "outputs": {"ore": 6}},
     {"id": "mining_rig", "kind": "producer", "site": "surface", "operates": "parked", "crew": 0, "inputs": {}, "outputs": {"ore": 1.5}},

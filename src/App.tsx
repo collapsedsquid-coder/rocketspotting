@@ -5,7 +5,7 @@ import { validate } from './data/validate';
 import { L0Model } from './model/l0';
 import { checkPlan } from './planner/walk';
 import { Consist, Dv, MassBreakdown, Tonnes } from './ui/cells';
-import { demoOperations, demoVoyages, withHypotheticalDumps } from './demo';
+import { demoOperations, demoStreams, demoVoyages, withHypotheticalDumps } from './demo';
 import { fmtMass } from './format';
 import { ClickTip, Hint, Th } from './ui/Th';
 import { OptionsMenu } from './ui/OptionsMenu';
@@ -17,6 +17,8 @@ import { CycleRates } from './ui/CycleRates';
 import { VoyageOperation } from './ui/VoyageOperation';
 import { Atlas } from './ui/Atlas';
 import { Requests } from './ui/Requests';
+import { StreamView } from './ui/StreamView';
+import { checkStream } from './planner/stream';
 import { GameCtx } from './ui/game';
 import { Linkify, stockText } from './ui/NodeLink';
 import { nodeName } from './atlas';
@@ -90,7 +92,10 @@ export default function App() {
     mq?.addEventListener('change', follow);
     return () => mq?.removeEventListener('change', follow);
   }, [options]);
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelectedVoyage] = useState(0);
+  // A stream picked instead of a voyage (an index into streams), or none.
+  const [streamSel, setStreamSel] = useState<number | undefined>();
+  const setSelected = (i: number) => { setStreamSel(undefined); setSelectedVoyage(i); };
   const [view, setView] = useState<'stock' | 'hardware'>('stock');
   const [run, setRun] = useState<'first' | 'later'>('first');
   // The phase picked on the timeline (a walk row index), highlighted in the view below.
@@ -106,6 +111,10 @@ export default function App() {
   const voyages = useMemo(() => {
     const saved = effective.plans.voyages;
     return [...saved, ...demoVoyages().filter(d => !saved.some(v => v.id === d.id))];
+  }, [effective]);
+  const streams = useMemo(() => {
+    const saved = effective.plans.streams;
+    return [...saved, ...demoStreams().filter(d => !saved.some(s => s.id === d.id))];
   }, [effective]);
   const check = useMemo(() => {
     const v = voyages[selected];
@@ -230,11 +239,15 @@ export default function App() {
             {operations.map(o => <option key={o} value={o}>{o}</option>)}
             <option value="">none</option>
           </select></label>}
-          {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}</button>)}
+          {streams.length > 0 && <p className="muted nav-head">Voyages</p>}
+          {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected && streamSel === undefined ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}</button>)}
+          {streams.length > 0 && <p className="muted nav-head">Streams</p>}
+          {streams.map((st, i) => opFilter !== undefined && (st.operation ?? '') !== opFilter ? null : <button key={st.id} className={i === streamSel ? 'sel' : ''} onClick={() => setStreamSel(i)}>{st.id}{game.plans.streams.some(x => x.id === st.id) ? null : <span className="muted"> · example</span>}</button>)}
         </nav>
         <div className="walk">
-          {check && 'error' in check && <p className="bad">{check.error}</p>}
-          {check && !('error' in check) && (() => {
+          {streamSel !== undefined && streams[streamSel] && <StreamView s={streams[streamSel]} c={checkStream(effective, streams[streamSel])} />}
+          {streamSel === undefined && check && 'error' in check && <p className="bad">{check.error}</p>}
+          {streamSel === undefined && check && !('error' in check) && (() => {
             const v = voyages[selected];
             const src = run === 'later' && check.later ? check.later : check;
             const w = view === 'stock' ? src.stock : src.hardware;

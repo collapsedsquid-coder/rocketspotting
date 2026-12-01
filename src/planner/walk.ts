@@ -745,6 +745,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day }, legNo: number) => {
       const modeId = leg.mode ?? primary!;
       const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
+      if (edge.variants.find(x => x.id === leg.variant)?.engineless) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant is for engineless pods thrown by an assist (a stream), not a voyage`);
       const cost: TransferCost = model.transfer(edge.id, leg.variant, Math.max(day, leg.depart_d ?? day));
       const wait = cost.departDay - day;
       day = cost.departDay;
