@@ -45,10 +45,10 @@ describe('operations', () => {
 });
 
 describe('operation descriptions', () => {
-  it('the Moon\'s L2 supply runs are Operation Rebis, the solar power satellite work', async () => {
+  it('the Moon\'s L2 supply runs are Project Rebis, the solar power satellite work', async () => {
     const { demoVoyages, demoOperations } = await import('../src/demo');
-    expect(demoVoyages().filter(v => v.operation === 'Operation Rebis').map(v => v.id).sort()).toEqual(['kestrel_luna_shuttle', 'kestrel_luna_shuttle_3t', 'rebis_kestrel_catch', 'rebis_pelican_to_geo']);
-    expect(demoOperations().find(o => o.name === 'Operation Rebis')!.description).toMatch(/solar power satellites.*Not fully simulated/);
+    expect(demoVoyages().filter(v => v.operation === 'Project Rebis').map(v => v.id).sort()).toEqual(['kestrel_luna_shuttle', 'kestrel_luna_shuttle_3t', 'rebis_kestrel_catch', 'rebis_pelican_to_geo']);
+    expect(demoOperations().find(o => o.name === 'Project Rebis')!.description).toMatch(/solar power satellites.*Not fully simulated/);
   });
 
   it('the Plumbatae probes are Operation Vanguard, and every example operation says what it is for', async () => {

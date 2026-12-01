@@ -15,6 +15,7 @@ describe('the Arion: precious metals from the Moon to the ground on Earth', () =
     const r = check(g, arionPreciousMetals());
     expect(r.hardwareProblems).toEqual([]);
     expect(r.hypotheticals).toEqual([]);
+    expect(arionPreciousMetals().operation).toBe('Project Ea-Nasir'); // a project: ongoing, with no end date
     expect(r.activatable).toBe(true);
     const [load, throwRow, entry, landed] = r.hardware.rows;
     expect(load.massAfter).toBeCloseTo(20, 6); // exactly the long driver's limit

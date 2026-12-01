@@ -79,7 +79,7 @@ describe('throws to the other Earth-Moon points', () => {
   });
 });
 
-describe('Operation Rebis: solar power satellites by mass driver', () => {
+describe('Project Rebis: solar power satellites by mass driver', () => {
   const rebis = async () => {
     const d = await import('../src/demo');
     const g0 = starter();
