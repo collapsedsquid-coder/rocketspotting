@@ -209,3 +209,11 @@ tr.short > td, table.states-view tr.phase.short > td { color: var(--bad); }
 /* Key stats in the voyage summary (Δv, days under way): emphasised like the mover name. */
 .key-stat { color: var(--text); font-weight: 700; }
 .flows { margin: 2px 0; } .flows strong { font-weight: 700; }
+
+/* A repeating voyage's cycle as rates. */
+.cycle-rates { margin: 4px 0 10px; font-size: 13px; color: var(--text-2); }
+.cycle-rates summary { cursor: pointer; }
+table.cycle-table { margin-top: 4px; }
+table.cycle-table th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 2px 16px 2px 0; background: none; border: 0; }
+table.cycle-table td { vertical-align: top; padding: 3px 16px 3px 0 !important; }
+table.cycle-table tr.hypo td { color: var(--warn); }

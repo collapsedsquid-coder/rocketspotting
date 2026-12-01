@@ -69,6 +69,8 @@ export interface WalkResult {
   end?: Contents; // as the train gets home, before its closing stay
   /** What this run takes from and gives to unlimited hypothetical stations. */
   flows: Flows;
+  /** What this run takes from and gives to every place it stops at. */
+  ledger: Flows;
   rows: Row[];
   problems: Problem[];
   hypotheticals: string[];
@@ -367,11 +369,13 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   let scrubAt = ''; // node of the stay the current leg departs from
   let inSetup = false; // rows pushed while walking the setup are marked as such
   let inPrep = false; // and the stay before the first departure
-  // What the run takes from and gives to unlimited hypothetical stations, by node and cargo.
-  const flows: Flows = {};
+  // What the run takes from and gives to each place (loads, refuels and shuttles up; unloads,
+  // deliveries, cars left and shuttles down), by node and cargo. The unlimited hypothetical
+  // stations' share is reported on its own as flows.
+  const ledger: Flows = {};
   const flow = (node: Id, dir: 'takes' | 'gives', k: Id, q: number) => {
     if (q <= 1e-9) return;
-    const f = (flows[node] ??= { takes: {}, gives: {} });
+    const f = (ledger[node] ??= { takes: {}, gives: {} });
     f[dir][k] = r3((f[dir][k] ?? 0) + q);
   };
   let pendingShort: string | null = null; // a hardware shortfall, for the next row pushed (its burn)
@@ -419,6 +423,11 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   const storeAt = (node: Id, cargo: Id, q: number, label: string): number => {
     if (q <= 1e-9) return 0;
     if (unlimitedAt(world, node)) { flow(node, 'gives', cargo, q); return q; }
+    const kept = storeKept(node, cargo, q, label);
+    flow(node, 'gives', cargo, kept);
+    return kept;
+  };
+  const storeKept = (node: Id, cargo: Id, q: number, label: string): number => {
     stocks[node] ??= {};
     const st = stocks[node];
     const here = world.structures.filter(x => x.node === node);
@@ -475,7 +484,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       const remote = stocks[o.node]?.[o.cargo] ?? 0;
       const unl = unlimitedAt(world, o.node);
       amount = walkMode === 'hardware' || unl ? want : Math.min(want, remote);
-      if (unl) flow(o.node, 'takes', o.cargo, amount);
+      flow(o.node, 'takes', o.cargo, amount);
       if (amount < want - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(amount)} of ${fq(want)} waiting at ${o.node}` });
     } else {
       amount = o.qty === 'all' || o.qty === undefined ? aboard : Math.min(Number(o.qty), aboard);
@@ -516,8 +525,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       if (walkMode === 'stock' && !unlimitedAt(world, o.node)) stocks[o.node][o.cargo] = (stocks[o.node][o.cargo] ?? 0) - amount;
     } else {
       mother.contents[o.cargo] = aboard - amount;
-      if (unlimitedAt(world, o.node)) flow(o.node, 'gives', o.cargo, amount);
-      else {
+      flow(o.node, 'gives', o.cargo, amount);
+      if (!unlimitedAt(world, o.node)) {
         stocks[o.node] ??= {};
         stocks[o.node][o.cargo] = (stocks[o.node][o.cargo] ?? 0) + amount;
       }
@@ -541,8 +550,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     const unlimited = unlimitedAt(world, node);
     const have = (k: Id) => (mode === 'hardware' || unlimited ? Infinity : stock[k] ?? 0);
     const take = (k: Id, q: number) => {
-      if (unlimited) flow(node, 'takes', k, q);
-      else if (mode === 'stock') stock[k] = (stock[k] ?? 0) - q;
+      flow(node, 'takes', k, q);
+      if (!unlimited && mode === 'stock') stock[k] = (stock[k] ?? 0) - q;
     };
     const ops = st.ops ?? [];
     const when = (o: Op) => o.at ?? (['unload', 'deliver', 'decouple', 'deploy'].includes(o.op) || (o.op === 'shuttle' && o.dir !== 'back') ? 'start' : 'end');
@@ -585,6 +594,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
           const q = o.qty === 'all' || o.qty === undefined ? inCar : Math.min(Number(o.qty), inCar);
           car.contents[k] = inCar - q;
           if (o.op === 'unload') storeAt(node, k, q, label);
+          else flow(node, 'gives', k, q); // delivered to a request there
           // Best case: the most this order could move (the car full of it, or the amount asked).
           const cap = !holdsCargo(car.type, k, catalog) ? 0 : isCrew(catalog, k) ? car.type.capacity_persons ?? 0 : car.type.capacity_t ?? 0;
           const best = o.qty === 'all' || o.qty === undefined ? cap : Math.min(Number(o.qty), cap);
@@ -803,7 +813,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   };
   const end = home ?? snapshot();
   const startFrom: StartFrom = run === 'later' ? 'previous run' : assumed.tanks ? 'assumed' : 'empty';
-  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom, flows };
+  const flows: Flows = Object.fromEntries(Object.entries(ledger).filter(([n]) => unlimitedAt(world, n)));
+  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */

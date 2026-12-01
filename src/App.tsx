@@ -13,6 +13,7 @@ import { HelpMenu } from './ui/HelpMenu';
 import { VoyageNotes } from './ui/VoyageNotes';
 import { StatesView } from './ui/StatesView';
 import { Timeline } from './ui/Timeline';
+import { CycleRates } from './ui/CycleRates';
 import { VoyageOperation } from './ui/VoyageOperation';
 import { Atlas } from './ui/Atlas';
 import { GameCtx } from './ui/game';
@@ -283,6 +284,7 @@ export default function App() {
                       {Object.keys(f.gives).length > 0 && <> receives <strong>{list(f.gives)}</strong></>}
                     </p>;
                   })}
+                  {check.later && <CycleRates w={check.later.hardware} />}
                   <Timeline rows={w.rows} selected={picked} onSelect={pick} />
                   {options.voyageView === 'states'
                     ? <StatesView w={w} t0={t0} now={now} epoch={epoch} realMode={realMode} setRealMode={setRealMode} abbr={abbr} catalog={effective.catalog} selected={picked} onSelect={setPicked} />

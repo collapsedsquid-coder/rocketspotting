@@ -351,3 +351,24 @@ describe('a tender coupled as freight', () => {
     expect(callisto.notes.join().replace(/ /g, ' ')).toContain('60 t lh2 put in store'); // arrived full: the Liburna burned its own tender, not the gift
   });
 });
+
+describe('cycle rates', () => {
+  it('a repeating voyage records what each place supplies and receives over one cycle', async () => {
+    const { iceHauler } = await import('../src/demo');
+    const g = starter();
+    const w = checkPlan(g, new L0Model(g.world), iceHauler()).later!.hardware;
+    expect(w.ledger.luna_surface).toEqual({ takes: { metals: 100 }, gives: { water: 100 } });
+    expect(w.ledger.callisto_l2.takes.water).toBe(100);
+    expect(w.ledger.callisto_l2.gives.metals).toBe(100);
+    expect(w.ledger.leo.takes.lh2).toBeGreaterThan(400);
+    expect(w.totals.days).toBeGreaterThan(2000);
+  });
+
+  it('deliveries to a request count as received there', async () => {
+    const { heronMetalsViaEuropaOrbit, withHypotheticalDumps } = await import('../src/demo');
+    const g = withHypotheticalDumps(starter());
+    const w = checkPlan(g, new L0Model(g.world), heronMetalsViaEuropaOrbit()).later!.hardware;
+    expect(w.ledger.europa_surface.gives.metals).toBe(20);
+    expect(w.flows.europa_orbit.takes.hydrolox).toBeGreaterThan(100); // the hypothetical depot's share, also reported on its own
+  });
+});
