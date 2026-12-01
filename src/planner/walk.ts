@@ -742,7 +742,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   };
 
   /** Flies one edge: waits for its window, then the burns. legNo 0 is the setup. */
-  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day }, legNo: number) => {
+  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day }, legNo: number, waitWhy = 'for the window') => {
       const modeId = leg.mode ?? primary!;
       const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
       if (edge.variants.find(x => x.id === leg.variant)?.engineless) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant is for engineless pods thrown by an assist (a stream), not a voyage`);
@@ -754,12 +754,13 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       if (wait > 0 && prev?.kind === 'stay') {
         prev.durationD += wait;
         prev.waitD = (prev.waitD ?? 0) + wait;
-        prev.notes.push(`incl. ${wait.toLocaleString('en-US')} d waiting for the window`);
+        prev.notes.push(`incl. ${r1(wait).toLocaleString('en-US')} d waiting ${waitWhy}`);
       }
       const lowMode = modeObj && (modeObj.kind === 'ion' || modeObj.kind === 'sail');
       if (cost.thrust === 'low' && !lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a low-thrust mode, not ${modeId}`);
       if (cost.thrust === 'high' && lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a high-thrust mode, not ${modeId}`);
-      const offNote = cost.offOptimumDays ? [`${cost.offOptimumDays} d off optimum`] : [];
+      const offNote = cost.offOptimumDays ? [`${r1(cost.offOptimumDays)} d off optimum`] : [];
+      if (cost.lineup) offNote.push(cost.lineup.offDays > 1e-9 ? `${r1(cost.lineup.offDays)} d past the Moon's lineup` : 'on the Moon\'s lineup');
       if (cost.kind === 'local') {
         const before = stack.mass();
         const b = doBurn(`${edge.id} burn`, legNo, edge.id, cost.departureKms, modeId);
@@ -857,6 +858,19 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         runStay(ph, `stay ${ph.node}`);
         if (li === lastLeg && ph === closer) rows[rows.length - 1].closing = true;
         continue;
+      }
+      // Into an orbit the train only passes through: it can't wait there, so it leaves late enough
+      // to arrive as the next leg's window opens, and the wait falls on the stay before.
+      const next = voyage.legs[li + 1];
+      const passNode = world.nodes.find(n => n.id === edge.to);
+      if (passNode?.pass_through && next && world.edges.some(e => e.id === next.edge)) {
+        const here = model.transfer(edge.id, leg.variant, Math.max(day, leg.depart_d ?? day));
+        const arrive = here.departDay + here.tripDays;
+        const there = model.transfer(next.edge, next.variant, Math.max(arrive, next.depart_d ?? arrive));
+        if (there.departDay > arrive + 1e-9) {
+          flyEdge(edge, { ...leg, depart_d: Math.max(leg.depart_d ?? 0, there.departDay - here.tripDays) }, li + 1, `to pass ${edge.to} as leg ${li + 2}'s window opens`);
+          continue;
+        }
       }
       flyEdge(edge, leg, li + 1);
     }

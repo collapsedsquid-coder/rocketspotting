@@ -1,4 +1,4 @@
-import type { Day, Id, Window as EdgeWindow } from '../data/schema';
+import type { Day, Id, InnerWindow, Window as EdgeWindow } from '../data/schema';
 
 // The one place physics fidelity changes. Everything above asks these questions
 // and never looks at coordinates directly. L0 answers from the world's authored
@@ -15,6 +15,7 @@ export interface TransferCost {
   tripDays: number;
   departDay: Day; // actual departure (may be later than requested, to reach a window)
   offOptimumDays: number;
+  lineup?: { day: Day; offDays: number }; // an inner window's lineup (the Moon, for a throw): when, and how far off it the departure is
   thrust: 'high' | 'low';
   flyby: boolean; // no arrival: the stack passes the destination
 }
@@ -36,6 +37,18 @@ export function windowsIn(w: EdgeWindow, range: [Day, Day]): DepartureWindow[] {
     const opt = w.first_optimum_d + k * w.period_d;
     if (opt - w.half_width_d > range[1]) break;
     if (opt + w.half_width_d >= range[0]) out.push({ optimum: opt, open: opt - w.half_width_d, close: opt + w.half_width_d });
+  }
+  return out;
+}
+
+/** The inner optimums (lineups) inside one outer window: k counts outer windows from the first. */
+export function lineupsIn(w: EdgeWindow, iw: InnerWindow, outer: DepartureWindow): Day[] {
+  const k = Math.round((outer.optimum - w.first_optimum_d) / w.period_d);
+  const p = iw.period_d;
+  const phase = ((((iw.first_optimum_d + k * iw.shift_per_window_d) % p) + p) % p); // 0..p, from the optimum
+  const out: Day[] = [];
+  for (let t = outer.optimum + phase - p * Math.ceil((outer.optimum + phase - outer.open) / p); t <= outer.close; t += p) {
+    if (t >= outer.open) out.push(t);
   }
   return out;
 }

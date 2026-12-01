@@ -1,4 +1,4 @@
-import type { Game, Id } from '../data/schema';
+import type { Game, Id, InnerWindow } from '../data/schema';
 import { PHYS, burnForExcess, escapeDv, planetOfNode, vCirc, visViva } from './l1';
 import { julianDay, lambert, planetState } from './l2';
 
@@ -27,12 +27,24 @@ export interface OberthInput {
 export interface OberthOpportunity {
   window: number; optimumDay: number; throwDay: number; burnDay: number; offOptimumD: number;
   vinf: number; latInfDeg: number; planeDeg: number; planeDvKms: number; perigeeBurnKms: number; arrivalKms: number; tofD: number;
+  moonElongDeg: number; // the Moon's angle from the Sun at the throw, east positive: its phase (0 is new)
+}
+
+/** What the calculator gives the world file, for the fall waypoint's edges. */
+export interface OberthFill {
+  lloKms: number; // LLO onto the fall, with the rendezvous allowance
+  fallDays: number;
+  departureKms: number; // the perigee burn at a lineup on the outer optimum (median over the lineups found)
+  arrivalKms: number;
+  lunarWindow: InnerWindow;
+  spreadD: number; // how far the real lineups fall from the stored cycle, at worst
 }
 
 export interface OberthResult {
   fall: { apogeeKm: number; perigeeKm: number; vApogee: number; vPerigee: number; days: number; vinfMoon: number; throwKms: number; moverEscapeKms: number };
   opportunities: OberthOpportunity[];
   best?: OberthOpportunity & { totalKms: number; fromLeo: { departKms: number; totalKms: number }; propellant: { oberthT: number; fromLeoT: number; capacityT: number }; burn: { minutes: number; nearPerigeeMinutes: number } };
+  fill?: OberthFill;
   problems: string[];
 }
 
@@ -83,7 +95,9 @@ export function oberthThrow(g: Game, input: OberthInput): OberthResult {
       const planeDeg = Math.asin(Math.min(1, Math.abs(Math.sin(latInf * RAD)) / Math.sin(theta * RAD))) / RAD;
       const burn = Math.sqrt(vPeri ** 2 + vHyp ** 2 - 2 * vPeri * vHyp * Math.cos(planeDeg * RAD));
       const arr = burnForExcess(w, edge.to, vinf2).dv ?? 0;
-      const o = { window: 0, optimumDay: 0, throwDay: day - days, burnDay: day, offOptimumD: 0, vinf, latInfDeg: latInf, planeDeg, planeDvKms: burn - (vHyp - vPeri), perigeeBurnKms: burn, arrivalKms: arr, tofD: tof, miss } as OberthOpportunity & { miss: number };
+      const sE = planetState('earth', epochJd + day - days)!;
+      const moonElongDeg = wrap(moonLon(epochJd + day - days) - Math.atan2(-sE.r[1], -sE.r[0]) / RAD);
+      const o = { window: 0, optimumDay: 0, throwDay: day - days, burnDay: day, offOptimumD: 0, vinf, latInfDeg: latInf, planeDeg, planeDvKms: burn - (vHyp - vPeri), perigeeBurnKms: burn, arrivalKms: arr, tofD: tof, moonElongDeg, miss } as OberthOpportunity & { miss: number };
       if (!best || o.perigeeBurnKms + o.arrivalKms < best.perigeeBurnKms + best.arrivalKms) best = o;
     }
     return best;
@@ -113,6 +127,8 @@ export function oberthThrow(g: Game, input: OberthInput): OberthResult {
   }
   if (!out.opportunities.length) { problems.push('the Moon never lines up inside these windows'); return out; }
 
+  out.fill = fillFrom(out.opportunities, win, input.rendezvousKms ?? 0.05, fall, rP);
+
   // The best opportunity, with totals and propellant for the chosen mover, tender and pod.
   const best = out.opportunities.reduce((a, b) => (a.perigeeBurnKms + a.arrivalKms <= b.perigeeBurnKms + b.arrivalKms ? a : b));
   const mc = g.catalog.mover_classes.find(m => m.id === (input.mover ?? 'liburna'));
@@ -134,4 +150,53 @@ export function oberthThrow(g: Game, input: OberthInput): OberthResult {
   if (out.best.propellant.oberthT > capacityT) problems.push(`needs ${Math.round(out.best.propellant.oberthT)} t of propellant; the tanks and tender hold ${capacityT}`);
   if (out.best.burn.minutes > 2 * out.best.burn.nearPerigeeMinutes) problems.push(`the perigee burn takes ${Math.round(out.best.burn.minutes)} min against ${Math.round(out.best.burn.nearPerigeeMinutes)} near perigee: much of the gain leaks away unless it's split or shared`);
   return out;
+}
+
+const median = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; };
+
+/**
+ * The lineups as a cycle the planner can store. Inside one outer window they come every period (the
+ * gap between two in the same window); from one window to the next their place relative to the
+ * window's optimum shifts by a steady amount. The half-width is what a perigee anywhere from 200 to
+ * 2,000 km buys: a higher perigee turns the departure less, so it points the same way a little later.
+ */
+function fillFrom(ops: OberthOpportunity[], win: { period_d: number; dv_slope_kms_per_d: number }, rendezvous: number, fall: OberthResult['fall'], rP: number): OberthFill {
+  const muE = PHYS.earth.mu;
+  const gaps: number[] = [];
+  for (let i = 1; i < ops.length; i++) if (ops[i].window === ops[i - 1].window) gaps.push(ops[i].burnDay - ops[i - 1].burnDay);
+  const P = gaps.length ? median(gaps) : 29.5306;
+  const mod = (x: number) => ((x % P) + P) % P;
+  const half = (x: number) => mod(x + P / 2) - P / 2;
+  const byWin = new Map<number, number>();
+  for (const o of ops) if (!byWin.has(o.window)) byWin.set(o.window, mod(o.offOptimumD));
+  const ks = [...byWin.keys()].sort((a, b) => a - b);
+  // The shift and first lineup that fit best (least squares on the wrapped misses), by a direct search:
+  // the shift is often near half a period, where averaging wrapped differences flips sign.
+  const resid = (first: number, shift: number) => ks.map(k => half(byWin.get(k)! - (k - 1) * shift - first));
+  let bestFit = { first: 0, shift: 0, err: Infinity };
+  for (let sh = 0; sh < P; sh += 0.05) {
+    // For a given shift, the best first lineup is the circular mean of what each window says.
+    const a = ks.map(k => (2 * Math.PI * (byWin.get(k)! - (k - 1) * sh)) / P);
+    const first = mod((Math.atan2(a.reduce((t, x) => t + Math.sin(x), 0), a.reduce((t, x) => t + Math.cos(x), 0)) * P) / (2 * Math.PI));
+    const err = resid(first, sh).reduce((t, r) => t + r * r, 0);
+    if (err < bestFit.err - 1e-9) bestFit = { first, shift: sh, err };
+  }
+  const first = bestFit.first, shift = half(bestFit.shift);
+  const spreadD = Math.max(...resid(first, bestFit.shift).map(Math.abs));
+  // Half-width and slope from the perigee's freedom, at the median v∞.
+  const vinf = median(ops.map(o => o.vinf));
+  const turn = (r: number) => Math.acos(-1 / (1 + r * vinf * vinf / muE)) / RAD;
+  const burnAt = (r: number) => Math.sqrt(vinf * vinf + 2 * muE / r) - visViva(muE, r, (fall.apogeeKm + r) / 2);
+  const rLo = PHYS.earth.radius_km + 200, rHi = PHYS.earth.radius_km + 2000;
+  const halfWidth = Math.abs(turn(rLo) - turn(rHi)) / 2 / (360 / P);
+  const slope = Math.max(0, Math.max(burnAt(rLo), burnAt(rHi)) - burnAt(rP)) / halfWidth;
+  const r3 = (x: number) => Math.round(x * 1000) / 1000, r2 = (x: number) => Math.round(x * 100) / 100;
+  return {
+    lloKms: r2(fall.moverEscapeKms + rendezvous),
+    fallDays: r2(fall.days),
+    departureKms: r2(median(ops.map(o => o.perigeeBurnKms - Math.abs(o.offOptimumD) * win.dv_slope_kms_per_d))),
+    arrivalKms: r2(median(ops.map(o => o.arrivalKms))),
+    lunarWindow: { period_d: r2(P), first_optimum_d: r2(first), shift_per_window_d: r2(shift), half_width_d: r2(halfWidth), dv_slope_kms_per_d: r3(slope) },
+    spreadD: r2(spreadD),
+  };
 }

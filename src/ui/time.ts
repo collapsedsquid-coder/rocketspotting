@@ -4,7 +4,7 @@
 
 export type RealMode = 'today' | 'date';
 
-const n = (x: number) => Math.abs(x).toLocaleString('en-US');
+const n = (x: number) => Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 1 });
 
 export function missionTime(day: number, t0: number): string {
   const rel = day - t0;

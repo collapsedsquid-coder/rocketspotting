@@ -75,6 +75,11 @@ export function structureProblems(world: World, v: Voyage): string[] {
     }
   });
 
+  // Orbits a train only passes through: no stays there.
+  const passing = new Set(world.nodes.filter(n => n.pass_through).map(n => n.id));
+  const stays = [...ph, ...v.legs.flatMap(l => l.phases ?? [])].filter((p): p is StayPhase => p.type === 'stay');
+  for (const n of new Set(stays.filter(p => passing.has(p.node)).map(p => p.node))) out.push(`a stay at ${n}: trains only pass through it`);
+
   // Ending.
   const variantOf = (i: number) => edges[i]!.variants.find(x => x.id === v.legs[i].variant);
   v.legs.forEach((_, i) => {

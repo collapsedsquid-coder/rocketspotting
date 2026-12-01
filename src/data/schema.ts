@@ -142,6 +142,9 @@ export interface WorldNode {
   // For an orbit node that is an ellipse rather than a low circular parking orbit: its low and high
   // points, in km from the body's centre. Sets what capture into it and spirals from it cost.
   orbit_km?: { periapsis: number; apoapsis: number };
+  // An orbit trains only pass through, like the fall from the Moon to a low perigee: nothing can stay
+  // there or wait there, so any wait for the next leg's window happens at the stay before it.
+  pass_through?: boolean;
   hypothetical?: boolean;
   note?: string;
 }
@@ -149,6 +152,20 @@ export interface WorldNode {
 export interface Window {
   period_d: number;
   first_optimum_d: number;
+  half_width_d: number;
+  dv_slope_kms_per_d: number;
+}
+
+/**
+ * A second, shorter cycle inside an edge's window, such as the Moon lining up for a throw. Counted from
+ * each outer window's optimum, because it doesn't keep step with it: in the outer window k (0 for the
+ * first), the inner optimums fall at first_optimum_d + k × shift_per_window_d (wrapped into one
+ * period) + n × period_d, relative to that window's optimum. A departure must be inside both.
+ */
+export interface InnerWindow {
+  period_d: number;
+  first_optimum_d: number; // relative to the first outer window's optimum
+  shift_per_window_d: number;
   half_width_d: number;
   dv_slope_kms_per_d: number;
 }
@@ -162,6 +179,7 @@ export interface Variant {
   engineless?: boolean;
   heading?: Heading; // for an engineless variant: the way the launcher must point
   window?: Window | null; // null = always open, overrides the edge window
+  lunar_window?: InnerWindow; // inside the window: when the Moon is in the right place (a mass-driver Oberth throw)
   // local edges
   dv_kms?: number;
   // interplanetary edges

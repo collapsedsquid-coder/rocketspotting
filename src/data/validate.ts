@@ -92,6 +92,8 @@ export function validate(g: Game): Issue[] {
     if ((f?.fixed_heading || st.heading) && body && !body.tidally_locked) err(`world.structures[${st.id}]`, `${body.id} isn't tidally locked, so a fixed launcher there has no steady heading; mass drivers are for tidally locked bodies for now`);
   }
   for (const st of w.structures) if (st.heading && !HEADINGS.includes(st.heading)) err(`world.structures[${st.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
+  for (const n of w.nodes) if (n.pass_through && !n.orbit_km) warn(`world.nodes[${n.id}]`, 'a pass-through node is an orbit: give it orbit_km so the calculators know its shape');
+  for (const e of w.edges) for (const v of e.variants) if (v.lunar_window && !(v.window ?? e.window)) err(`world.edges[${e.id}].variants[${v.id}].lunar_window`, 'an inner window needs an outer one (the edge or variant window) to sit inside');
   for (const e of w.edges) for (const v of e.variants) if (v.heading && !HEADINGS.includes(v.heading)) err(`world.edges[${e.id}].variants[${v.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
   if (w.rules?.min_surface_twr !== undefined && !(w.rules.min_surface_twr > 0)) err('world.rules.min_surface_twr', 'must be greater than 0');
   for (const e of w.edges) {
