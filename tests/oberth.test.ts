@@ -149,7 +149,7 @@ describe('the perigee burn at finite thrust', () => {
     expect(boost.burn.minutes).toBeLessThan(cruise.burn.minutes * 0.75);
     expect(boost.burn.lossKms).toBeLessThan(cruise.burn.lossKms * 0.6);
     expect(boost.propellant.oberthT).toBeGreaterThan(cruise.propellant.oberthT * 1.2);
-    expect(cruise.propellant.oberthT).toBeLessThan(lib.propellant.oberthT * 0.6);
+    expect(cruise.propellant.oberthT).toBeLessThan(lib.propellant.oberthT * 0.65); // about 0.62 at 54 t dry (0.57 at 45 t, before the MPD)
   });
 
   it('a LEO departure in one burn would lose far more, which is why it is split into kicks', () => {

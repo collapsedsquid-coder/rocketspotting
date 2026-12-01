@@ -514,7 +514,8 @@ describe('drive tags', () => {
     const g = starter();
     const tags = (m: string, md: string) => g.catalog.mover_classes.find(x => x.id === m)!.modes.find(x => x.id === md)!.tags;
     expect(tags('galea', 'lcntr_boost')).toEqual(['sprint']);
-    expect(tags('galea', 'ion')).toEqual(['traction']);
+    expect(tags('galea', 'mpd')).toEqual(['traction']);
+    expect(tags('galea', 'mpd_xe')).toEqual(['traction', 'premium']);
     expect(tags('liburna', 'ion')).toEqual(['traction']);
     expect(tags('coracle', 'ion')).toEqual(['correction']);
     g.catalog.mover_classes.find(x => x.id === 'coracle')!.modes[1].tags = ['warp'];
@@ -826,5 +827,27 @@ describe('the Chert\'s tank takes argon or xenon, and xenon is a premium mode', 
     (v.setup.phases[0] as { ops: Op[] }).ops.splice(2, 0, { op: 'refuel', target: 'tanks' });
     const r = check(g, v);
     expect(r.hardware.rows[0].notes.join()).toContain('takes Xe only when empty');
+  });
+});
+
+describe('the Galea\'s MPD drive', () => {
+  const onGalea = (v: Voyage, mode: string, dropArgon = false) => {
+    const s = JSON.stringify({ ...v, movers: v.movers.map(m => (m === 'liburna' ? 'galea' : m)) }).replace(/"mode":"ion"/g, `"mode":"${mode}"`);
+    return JSON.parse(dropArgon ? s.replace(/\{"op":"couple","car_type":"tender_ar_20","as":"ar"\},?/g, '') : s) as Voyage;
+  };
+  const spiralDays = (r: ReturnType<typeof check>) => r.hardware.rows.find(x => x.label === 'jupiter_capture → callisto_l2')!.durationD;
+  it('on argon it spirals in well under half the Liburna\'s time, but the extra hydrogen the Galea carries runs it out of argon', () => {
+    const g = starter();
+    const lib = check(g, heronDelivery()), gal = check(g, onGalea(heronDelivery(), 'mpd'));
+    expect(spiralDays(gal)).toBeLessThan(spiralDays(lib) * 0.7);
+    expect(gal.hardwareProblems.join()).toMatch(/short by .* of Ar/);
+  });
+  it('on hydrogen from its main tank it needs no argon tender, and flies all three Jupiter runs', () => {
+    const g = starter();
+    for (const v of [iceHauler(), heronDelivery(), tugDelivery()]) {
+      const r = check(g, onGalea(v, 'mpd_h2', true));
+      expect(r.hardwareProblems, v.id).toEqual([]);
+      expect(r.hardware.rows.find(x => x.label === 'jupiter_capture → callisto_l2')!.propUsedBy).toHaveProperty('lh2');
+    }
   });
 });
