@@ -54,6 +54,11 @@ export function validate(g: Game): Issue[] {
     const flows: [string, Record<Id, number> | undefined][] = [['inputs', f.inputs], ['outputs', f.outputs], ...Object.entries(f.outputs_by_tag ?? {}).map(([t, o]) => [`outputs_by_tag.${t}`, o] as [string, Record<Id, number>])];
     for (const [where, o] of flows) for (const k of Object.keys(o ?? {})) if (!cargo.has(k)) err(`catalog.facility_types[${f.id}].${where}`, `unknown cargo "${k}"`);
   }
+  for (const mc of c.mover_classes) for (const md of mc.modes) if (md.tank_propellants) {
+    if (!md.tank_t) err(`catalog.mover_classes[${mc.id}].modes[${md.id}].tank_propellants`, 'only a mode with a tank can say what its tank holds');
+    if (md.propellant && !md.tank_propellants.includes(md.propellant)) err(`catalog.mover_classes[${mc.id}].modes[${md.id}].tank_propellants`, `must include the mode's own propellant "${md.propellant}"`);
+    for (const k of md.tank_propellants) if (!cargo.has(k)) err(`catalog.mover_classes[${mc.id}].modes[${md.id}].tank_propellants`, `unknown cargo "${k}"`);
+  }
   for (const mc of c.mover_classes) if (mc.build) {
     if (!facilities.has(mc.build.at)) err(`catalog.mover_classes[${mc.id}].build.at`, `unknown facility type "${mc.build.at}"`);
     for (const k of Object.keys(mc.build.from)) if (!cargo.has(k)) err(`catalog.mover_classes[${mc.id}].build.from`, `unknown cargo "${k}"`);

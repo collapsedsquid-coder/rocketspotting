@@ -85,12 +85,12 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     expect(g.world.structures.find(s => s.id === 'luna_methanator_1')).toMatchObject({ type: 'hydromethanator', node: 'luna_surface' });
     expect(f.note).toMatch(/no native carbon/);
   });
-  it('a mining rig digs carbon on a carbonaceous body; Ryugu has a Prospector and rig there, and carbon stocked', () => {
+  it('a mining rig digs carbon on a carbonaceous body; Ryugu has a Chert and rig there, and carbon stocked', () => {
     const g = starter();
     expect(g.catalog.facility_types.find(t => t.id === 'mining_rig')!.outputs_by_tag).toEqual({ carbonaceous: { carbon: 1.5 } });
-    const pro = g.snapshot.movers.find(m => m.id === 'pro_02')!;
+    const pro = g.snapshot.movers.find(m => m.id === 'cht_02')!;
     expect(pro.at).toEqual({ node: 'ryugu_orbit' });
-    expect(g.snapshot.cars.find(c => 'mover' in c.at && c.at.mover === 'pro_02')!.type).toBe('prospecting_rig');
+    expect(g.snapshot.cars.find(c => 'mover' in c.at && c.at.mover === 'cht_02')!.type).toBe('prospecting_rig');
     expect(g.snapshot.stocks.ryugu_orbit.carbon).toBe(80);
     expect(g.snapshot.stocks.luna_surface).toMatchObject({ carbon: 40, methane: 20 });
   });
@@ -120,9 +120,9 @@ describe('owners', () => {
 });
 
 describe('the L2 shipyard', () => {
-  it('builds Prospectors and limaxes from lunar metal and cores from Earth, and their dry mass adds up', () => {
+  it('builds Cherts and limaxes from lunar metal and cores from Earth, and their dry mass adds up', () => {
     const g = starter();
-    for (const id of ['prospector', 'limax']) {
+    for (const id of ['chert', 'limax']) {
       const mc = g.catalog.mover_classes.find(m => m.id === id)!;
       expect(mc.build?.at).toBe('shipyard');
       expect(Object.values(mc.build!.from).reduce((a, b) => a + b, 0)).toBe(mc.dry_t);
@@ -131,7 +131,7 @@ describe('the L2 shipyard', () => {
         if (piece) expect(q % piece).toBe(0);
       }
     }
-    expect(g.catalog.mover_classes.find(m => m.id === 'prospector')!.modes[0].propellant).toBe('argon');
+    expect(g.catalog.mover_classes.find(m => m.id === 'chert')!.modes[0].propellant).toBe('argon');
     expect(g.world.structures.find(s => s.type === 'shipyard')!.node).toBe('luna_l2');
   });
   it('a build recipe naming an unknown cargo or facility is an error', () => {

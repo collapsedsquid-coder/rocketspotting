@@ -110,7 +110,7 @@ export interface PlanCheck {
 interface Car { type: CarType; handle?: string; freight?: boolean; contents: Record<Id, number>; carried?: { cls: MoverClass; tanks: Record<Id, number> } }
 /** A tender that feeds the movers: not one coupled as freight (cargo, even if the movers could burn it). */
 const feeds = (c: Car) => c.type.kind === 'tender' && !c.freight;
-interface Tank { mover: number; mode: Id; propellant: Id; capacity: number; amount: number }
+interface Tank { mover: number; mode: Id; propellant: Id; accepts: Id[]; capacity: number; amount: number }
 
 const carriedMass = (c: Car) => (c.carried ? c.carried.cls.dry_t + Object.values(c.carried.tanks).reduce((a, b) => a + b, 0) : 0);
 const isCrew = (catalog: Catalog, id: Id) => catalog.cargo_types.find(c => c.id === id)?.class === 'crew';
@@ -140,7 +140,7 @@ class Stack {
       contents: {},
     }));
     movers.forEach((m, i) => m.modes.forEach(md => {
-      if (md.propellant && md.tank_t) this.tanks.push({ mover: i, mode: md.id, propellant: md.propellant, capacity: md.tank_t, amount: tanksFull ? md.tank_t : 0 });
+      if (md.propellant && md.tank_t) this.tanks.push({ mover: i, mode: md.id, propellant: md.propellant, accepts: md.tank_propellants ?? [md.propellant], capacity: md.tank_t, amount: tanksFull ? md.tank_t : 0 });
     }));
   }
   cargoMass(contents: Record<Id, number>) {
@@ -326,7 +326,7 @@ function nodeIsHypothetical(world: World, node: Id): string | null {
 }
 
 /** What a train holds: each car's contents (and a cradled mover's tanks), and the voyage movers' tanks. */
-export interface Contents { cars: { type: Id; handle?: string; freight?: boolean; contents: Record<Id, number>; carried?: Record<Id, number> }[]; tanks: number[]; holds?: Record<Id, number>[] }
+export interface Contents { cars: { type: Id; handle?: string; freight?: boolean; contents: Record<Id, number>; carried?: Record<Id, number> }[]; tanks: number[]; tankPropellants?: Id[]; holds?: Record<Id, number>[] }
 
 /**
  * Walks a voyage, one run at a time.
@@ -397,7 +397,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   });
   const stack = new Stack(movers, cars, catalog, tanksFull);
   const crewAboard = () => [...stack.cars, ...stack.holds].reduce((a, c) => a + Object.entries(c.contents).filter(([k]) => isCrew(catalog, k)).reduce((b, [, q]) => b + q, 0), 0);
-  if (start) stack.tanks.forEach((t, i) => { t.amount = start.tanks[i] ?? 0; });
+  if (start) stack.tanks.forEach((t, i) => { t.amount = start.tanks[i] ?? 0; if (start.tankPropellants?.[i]) t.propellant = start.tankPropellants[i]; });
   if (start?.holds) stack.holds.forEach((h, i) => { h.contents = { ...(start.holds![i] ?? {}) }; });
   const stocks = stockCopy(game);
   const startLeft = stack.propLeft();
@@ -718,7 +718,14 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
           budget -= q;
           total += q;
         };
-        if (target !== 'tenders') for (const t of stack.tanks) fill(t.propellant, t.capacity - t.amount, q => { t.amount += q });
+        if (target !== 'tenders') for (const t of stack.tanks) {
+          // A tank that takes more than one propellant switches to the one named, if it is empty.
+          if (o.cargo && o.cargo !== t.propellant && t.accepts.includes(o.cargo)) {
+            if (t.amount > 1e-9) { notes.push(`the ${movers[t.mover].name} tank still holds ${fmtMass(t.amount)} ${nm(t.propellant)}: it takes ${nm(o.cargo)} only when empty`); continue; }
+            t.propellant = o.cargo;
+          }
+          fill(t.propellant, t.capacity - t.amount, q => { t.amount += q });
+        }
         const usable = stack.usable();
         if (target !== 'tanks') for (const c of stack.cars) {
           if (!feeds(c) || !usable.has(c.type.holds![0])) continue; // cargo tenders (another propellant, or coupled as freight) are filled by loading
@@ -825,6 +832,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       }
       const lowMode = modeObj && ['ion', 'plasma', 'sail'].includes(modeObj.kind);
       if (cost.thrust === 'low' && !lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a low-thrust mode, not ${modeId}`);
+      if (modeObj?.tags?.includes('premium')) advise(`leg ${legNo} (${edge.id}): ${modeId} is a premium mode, probably too good for this craft: it works better, but its propellant is dear or scarce; consider whether the job needs it`);
       if (modeObj?.tags?.includes('offspec')) advise(`leg ${legNo} (${edge.id}): ${modeId} is off spec for this drive: it works, but not as well as on the propellant the drive was built for`);
       if (cost.thrust === 'low' && modeObj?.tags?.includes('correction')) advise(`leg ${legNo} (${edge.id}): ${modeId} is a correction drive, meant for correcting transits; it will likely have trouble spiralling`);
       if (cost.thrust === 'high' && lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a high-thrust mode, not ${modeId}`);
@@ -922,6 +930,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   const snapshot = (): Contents => ({
     cars: stack.cars.map(c => ({ type: c.type.id, ...(c.handle ? { handle: c.handle } : {}), ...(c.freight ? { freight: true } : {}), contents: rnd(c.contents), ...(c.carried ? { carried: rnd(c.carried.tanks) } : {}) })),
     tanks: stack.tanks.map(t => r3(t.amount)),
+    tankPropellants: stack.tanks.map(t => t.propellant),
     ...(stack.holds.length ? { holds: stack.holds.map(h => rnd(h.contents)) } : {}),
   });
   const closer = closingStay(voyage);

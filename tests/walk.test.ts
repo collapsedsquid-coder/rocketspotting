@@ -522,7 +522,7 @@ describe('drive tags', () => {
   });
 });
 
-describe('the Coracle and the Prospector', () => {
+describe('the Coracle and the Chert', () => {
   const trip = (mover: string, cars: string[]): Voyage => voyage({
     id: 'psyche_hop', movers: [mover],
     setup: { phases: [{ type: 'stay', node: 'psyche_orbit', duration_d: 1, ops: cars.map((c, i) => couple(c, `c${i}`)) }] },
@@ -537,13 +537,13 @@ describe('the Coracle and the Prospector', () => {
     expect(check(g, trip('coracle', ['ore_pod_40'])).hardwareProblems.join()).toContain('1 cars but the movers can take only 0');
   });
 
-  it('a Prospector takes one car, a rig or an ore pod; for both, fly two', () => {
+  it('a Chert takes one car, a rig or an ore pod; for both, fly two', () => {
     const g = starter();
-    expect(check(g, trip('prospector', ['prospecting_rig'])).hardwareProblems.join()).not.toContain('cars but');
-    expect(check(g, trip('prospector', ['prospecting_rig', 'ore_pod_40'])).hardwareProblems.join()).toContain('2 cars but the movers can take only 1');
-    const pair = { ...trip('prospector', ['prospecting_rig', 'ore_pod_40']), movers: ['prospector', 'prospector'] };
+    expect(check(g, trip('chert', ['prospecting_rig'])).hardwareProblems.join()).not.toContain('cars but');
+    expect(check(g, trip('chert', ['prospecting_rig', 'ore_pod_40'])).hardwareProblems.join()).toContain('2 cars but the movers can take only 1');
+    const pair = { ...trip('chert', ['prospecting_rig', 'ore_pod_40']), movers: ['chert', 'chert'] };
     expect(check(g, pair).hardwareProblems.join()).not.toContain('cars but');
-    expect(g.snapshot.cars.find(c => c.type === 'prospecting_rig')!.at).toEqual({ mover: 'pro_01' });
+    expect(g.snapshot.cars.find(c => c.type === 'prospecting_rig')!.at).toEqual({ mover: 'cht_01' });
   });
 });
 
@@ -719,7 +719,7 @@ describe('the 8-seat coach', () => {
   });
 });
 
-describe('Ryugu by Prospector', () => {
+describe('Ryugu by Chert', () => {
   const run = (movers: string[], cars: [string, string][], carbon: number): Voyage => voyage({
     id: 'ryugu_carbon', movers,
     setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [...cars.map(([t, a]) => couple(t, a)), { op: 'refuel' }] }] },
@@ -729,24 +729,24 @@ describe('Ryugu by Prospector', () => {
     ],
   });
 
-  it('one Prospector can\'t make the round trip even bare: 4 t of argon is not quite enough', () => {
+  it('one Chert can\'t make the round trip even bare: 4 t of argon is not quite enough', () => {
     const g = starter();
-    expect(check(g, run(['prospector'], [], 0)).hardwareProblems.join()).toMatch(/short by .* of Ar/);
-    expect(check(g, run(['prospector'], [['bulk_100', 'bulk']], 10)).status).toBe('blocked');
+    expect(check(g, run(['chert'], [], 0)).hardwareProblems.join()).toMatch(/short by .* of Ar/);
+    expect(check(g, run(['chert'], [['bulk_100', 'bulk']], 10)).status).toBe('blocked');
   });
 
   it('a pair, one with a bulk car and one with an argon tender, brings 75 t of carbon home, slowly', () => {
     const g = starter();
-    const r = check(g, run(['prospector', 'prospector'], [['bulk_100', 'bulk'], ['tender_ar_20', 'ar']], 75));
+    const r = check(g, run(['chert', 'chert'], [['bulk_100', 'bulk'], ['tender_ar_20', 'ar']], 75));
     expect(r.hardwareProblems).toEqual([]);
     const home = r.hardware.rows.filter(x => x.kind === 'transit')[1];
     expect(home.notes.join()).toContain('crossing time set by thrust');
     expect(home.durationD).toBeGreaterThan(1000);
-    expect(check(g, run(['prospector', 'prospector'], [['bulk_100', 'bulk'], ['tender_ar_20', 'ar']], 90)).status).toBe('blocked');
+    expect(check(g, run(['chert', 'chert'], [['bulk_100', 'bulk'], ['tender_ar_20', 'ar']], 90)).status).toBe('blocked');
   });
 });
 
-describe('Project Phlogiston: two Prospectors fetch carbon from Ryugu', () => {
+describe('Project Phlogiston: two Cherts fetch carbon from Ryugu', () => {
   it('the hardware is fit for 75 t, and on argon the L2 station has the fuel today', async () => {
     const { phlogistonRyuguCarbon } = await import('../src/demo');
     const g = starter();
@@ -799,5 +799,32 @@ describe('the limax, a slug', () => {
     expect(check(g, v).hardwareProblems.join()).toContain("decouple to 'slug': no mover called that was left here earlier in this stay");
     const hc = g.catalog.mover_classes.find(m => m.id === 'limax')!;
     expect([hc.max_cars, hc.modes[0].tags]).toEqual([3, ['correction']]);
+  });
+});
+
+describe('the Chert\'s tank takes argon or xenon, and xenon is a premium mode', () => {
+  const pair = (xenon: boolean) => voyage({ id: 'chert_pair', movers: ['chert', 'chert'],
+    setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('bulk_100', 'bulk'), couple(xenon ? 'tender_xe_20' : 'tender_ar_20', 'gas'), { op: 'refuel', ...(xenon ? { cargo: 'xenon' } : {}) }] }] },
+    legs: [
+      { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: xenon ? 'ion_xe' : 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'load', car: 'bulk', cargo: 'carbon', qty: 50 }] }] },
+      { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: xenon ? 'ion_xe' : 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'unload', car: 'bulk', cargo: 'carbon', qty: 'all' }] }] },
+    ] });
+  it('fills with xenon when told to, flies faster on it, and is advised that it is premium', () => {
+    const g = starter();
+    const ar = check(g, pair(false)), xe = check(g, pair(true));
+    expect(ar.hardwareProblems).toEqual([]);
+    expect(xe.hardwareProblems).toEqual([]);
+    expect(xe.hardware.rows[0].propLeft).toEqual({ xenon: 28 });
+    expect(ar.advisories.some(a => a.includes('premium'))).toBe(false);
+    expect(xe.advisories.filter(a => a.includes('ion_xe is a premium mode')).length).toBe(2);
+    const home = (r: typeof ar) => r.hardware.rows.filter(x => x.kind === 'transit')[1].durationD;
+    expect(home(xe)).toBeLessThan(home(ar) * 0.8);
+  });
+  it('a tank still holding argon won\'t take xenon', () => {
+    const g = starter();
+    const v = pair(true);
+    (v.setup.phases[0] as { ops: Op[] }).ops.splice(2, 0, { op: 'refuel', target: 'tanks' });
+    const r = check(g, v);
+    expect(r.hardware.rows[0].notes.join()).toContain('takes Xe only when empty');
   });
 });

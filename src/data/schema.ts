@@ -56,6 +56,9 @@ export interface Mode {
   core?: 'solid' | 'liquid' | 'gas';
   // What the drive is for: shown with it, and advisory only (see DRIVE_TAGS).
   tags?: string[];
+  // The propellants this mode's tank can hold, one at a time (the Chert's takes argon or xenon). Other
+  // modes of the mover that burn one of them draw on the tank when it holds theirs. Default: its own.
+  tank_propellants?: Id[];
 }
 
 /** Drive tags the game knows. Advisory: they explain a drive and raise advice, never block. */
@@ -64,6 +67,8 @@ export const DRIVE_TAGS: Record<string, string> = {
   traction: 'an electric drive strong enough to spiral as well as correct a transit',
   correction: 'an electric drive for correcting a transit only: it will likely have trouble spiralling',
   offspec: 'not what the drive was built for, but it works: you use the propellant you have',
+  // An automatic planner or recommender (when there is one) should avoid premium modes unless asked.
+  premium: 'probably too good for this craft: it works better, but its propellant is dear or scarce, so consider whether the job needs it',
 };
 
 export interface Hold {
