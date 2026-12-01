@@ -50,7 +50,7 @@
     {"id": "luna_l2-llo", "from": "luna_l2", "to": "llo", "kind": "local", "variants": [{"id": "transfer", "dv_kms": 0.8, "time_d": 2}]},
     {"id": "llo-luna_l2", "from": "llo", "to": "luna_l2", "kind": "local", "variants": [{"id": "transfer", "dv_kms": 0.8, "time_d": 2}]},
     {"id": "luna_l2-luna_surface", "from": "luna_l2", "to": "luna_surface", "kind": "local", "variants": [{"id": "landing", "dv_kms": 2.5, "time_d": 3}]},
-    {"id": "luna_surface-luna_l2", "from": "luna_surface", "to": "luna_l2", "kind": "local", "variants": [{"id": "ascent", "dv_kms": 2.5, "time_d": 3}, {"id": "driver", "engineless": true, "dv_kms": 2.5, "departure_kms": 2.4, "arrival_kms": 0.1, "time_d": 4}]},
+    {"id": "luna_surface-luna_l2", "from": "luna_surface", "to": "luna_l2", "kind": "local", "variants": [{"id": "ascent", "dv_kms": 2.5, "time_d": 3}, {"id": "driver", "engineless": true, "heading": "farside", "dv_kms": 2.5, "departure_kms": 2.4, "arrival_kms": 0.1, "time_d": 4}]},
     {"id": "callisto_surface-callisto_l2", "from": "callisto_surface", "to": "callisto_l2", "kind": "local", "variants": [{"id": "ascent", "dv_kms": 2.0, "time_d": 1}]},
     {"id": "callisto_l2-callisto_surface", "from": "callisto_l2", "to": "callisto_surface", "kind": "local", "variants": [{"id": "landing", "dv_kms": 2.0, "time_d": 1}]},
     {"id": "callisto_l2-europa_surface", "from": "callisto_l2", "to": "europa_surface", "kind": "local", "variants": [{"id": "transfer_landing", "dv_kms": 5.5, "time_d": 6}]},
@@ -85,7 +85,7 @@
   ],
   "structures": [
     {"id": "earth_lift_1", "type": "heavy_lift", "node": "earth_surface", "to": "leo"},
-    {"id": "luna_driver_1", "type": "mass_driver", "node": "luna_surface", "serves": "luna_surface-llo"},
+    {"id": "luna_driver_1", "type": "mass_driver", "node": "luna_surface", "serves": "luna_surface-llo", "heading": "farside"},
     {"id": "luna_smelter_1", "type": "smelter", "node": "luna_surface"},
     {"id": "luna_ice_1", "type": "ice_mine", "node": "luna_surface"},
     {"id": "luna_cracker_1", "type": "ice_cracker", "node": "luna_surface"},

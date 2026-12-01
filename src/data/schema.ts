@@ -149,6 +149,7 @@ export interface Variant {
   // Flown only by engineless pods in a stream: a launch assist gives departure_kms, a catcher at the
   // far end arrival_kms. A voyage can't fly it.
   engineless?: boolean;
+  heading?: Heading; // for an engineless variant: the way the launcher must point
   window?: Window | null; // null = always open, overrides the edge window
   // local edges
   dv_kms?: number;
@@ -171,12 +172,23 @@ export interface Edge {
   note?: string;
 }
 
+/**
+ * Which way a fixed launcher (a mass driver on a tidally locked moon) points, relative to the moon's
+ * orbit around its planet. Built into the ground, it always points the same way, so its heading
+ * decides what it can reach: retrograde, a strong throw falls to the planet and a gentle one drifts
+ * ahead to L4; prograde, a gentle throw drifts behind to L5 and a strong one escapes the planet;
+ * planetward and farside throws reach L1 and L2.
+ */
+export type Heading = 'prograde' | 'retrograde' | 'planetward' | 'farside';
+export const HEADINGS: Heading[] = ['prograde', 'retrograde', 'planetward', 'farside'];
+
 export interface Structure {
   id: Id;
   type: Id;
   node: Id;
   serves?: string;
   to?: Id;
+  heading?: Heading; // a fixed launcher: which way it throws
   hypothetical?: boolean;
   // A hypothetical structure is by default unlimited: a source and sink for anything it can store,
   // so plans can ask "what if there were fuel here?" without made-up stock and capacity. The plan

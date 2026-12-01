@@ -29,6 +29,9 @@ describe('the Luna mass driver throwing metals to L2', () => {
     expect(checkStream(g, fast).hardwareProblems.join()).toContain("more than luna_driver_1's 10 uses a day");
     const uncaught = { ...lunaDriverMetalsToL2(), arrival_assist: undefined };
     expect(checkStream(g, uncaught).hardwareProblems.join()).toContain('a pod has no engine for the 0.1 km/s arrival');
+    const turned = starter();
+    turned.world.structures.find(x => x.id === 'luna_driver_1')!.heading = 'retrograde';
+    expect(checkStream(turned, lunaDriverMetalsToL2()).hardwareProblems.join()).toContain('luna_driver_1 points retrograde, but this route needs a farside throw');
     const weak = starter();
     weak.catalog.facility_types.find(f => f.id === 'mass_driver')!.dv_kms = 1.9;
     expect(checkStream(weak, lunaDriverMetalsToL2()).hardwareProblems.join()).toContain('luna_driver_1 gives 1.9 km/s, but the launch needs 2.4');

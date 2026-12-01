@@ -1,4 +1,5 @@
 import type { Game, Id } from './schema';
+import { HEADINGS } from './schema';
 import { structureProblems } from './voyage';
 
 // Checks that every reference in a game resolves, plus a few structural rules
@@ -83,6 +84,8 @@ export function validate(g: Game): Issue[] {
     const b = w.bodies.find(x => x.id === n.body);
     if (n.kind === 'surface' && b && !(b.surface_g_ms2! > 0)) warn(`world.bodies[${b.id}].surface_g_ms2`, `${n.id} is a surface node, but ${b.id} has no surface gravity, so landings there aren't checked for thrust`);
   }
+  for (const st of w.structures) if (st.heading && !HEADINGS.includes(st.heading)) err(`world.structures[${st.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
+  for (const e of w.edges) for (const v of e.variants) if (v.heading && !HEADINGS.includes(v.heading)) err(`world.edges[${e.id}].variants[${v.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
   if (w.rules?.min_surface_twr !== undefined && !(w.rules.min_surface_twr > 0)) err('world.rules.min_surface_twr', 'must be greater than 0');
   for (const e of w.edges) {
     if (!nodes.has(e.from)) err(`world.edges[${e.id}].from`, `unknown node "${e.from}"`);
