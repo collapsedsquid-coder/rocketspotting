@@ -40,12 +40,18 @@ describe('operations', () => {
   it('the Europa drilling voyages belong to Operation Laelaps', async () => {
     const { demoVoyages } = await import('../src/demo');
     const laelaps = demoVoyages().filter(v => v.operation === 'Operation Laelaps').map(v => v.id).sort();
-    expect(laelaps).toEqual(['callisto_ice_hauler', 'deuterium_via_earth', 'deuterium_via_venus', 'europa_crew_rotation', 'heron_delivery', 'heron_driller_to_europa', 'heron_hydrolox_to_europa_orbit', 'heron_metals_europa', 'heron_metals_via_europa_orbit', 'kestrel_delivery', 'kestrel_luna_shuttle', 'kestrel_luna_shuttle_3t']);
+    expect(laelaps).toEqual(['callisto_ice_hauler', 'deuterium_via_earth', 'deuterium_via_venus', 'europa_crew_rotation', 'heron_delivery', 'heron_driller_to_europa', 'heron_hydrolox_to_europa_orbit', 'heron_metals_europa', 'heron_metals_via_europa_orbit', 'kestrel_delivery']);
   });
 });
 
 describe('operation descriptions', () => {
-  it('the Plumbatae probes are Operation Vanguard, and both example operations say what they are for', async () => {
+  it('the Moon\'s L2 supply runs are Operation Rebis, the solar power satellite work', async () => {
+    const { demoVoyages, demoOperations } = await import('../src/demo');
+    expect(demoVoyages().filter(v => v.operation === 'Operation Rebis').map(v => v.id).sort()).toEqual(['kestrel_luna_shuttle', 'kestrel_luna_shuttle_3t']);
+    expect(demoOperations().find(o => o.name === 'Operation Rebis')!.description).toMatch(/solar power satellites.*Not fully implemented/);
+  });
+
+  it('the Plumbatae probes are Operation Vanguard, and every example operation says what it is for', async () => {
     const { demoVoyages, demoOperations } = await import('../src/demo');
     expect(demoVoyages().filter(v => v.operation === 'Operation Vanguard').map(v => v.id).sort()).toEqual(['probe_jupiter_flyby', 'probe_jupiter_orbit']);
     for (const op of demoOperations()) expect(op.description?.length).toBeGreaterThan(20);

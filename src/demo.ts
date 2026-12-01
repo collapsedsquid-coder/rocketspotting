@@ -150,7 +150,7 @@ export const iceHauler = (): Voyage => voyage({
  */
 export const kestrelLunaShuttle = (load: number, id = 'kestrel_luna_shuttle', notes?: string): Voyage => voyage({
   id,
-  operation: 'Operation Laelaps',
+  operation: 'Operation Rebis',
   notes: notes ?? `A Kestrel shuttling between the Luna L2 station and the surface: ${load} t of ice (water) down, ${load} t of metals up, with a 40 t methalox tender for the round trip (Luna has no carbon, so no methalox on the surface).`,
   repeatable: true,
   movers: ['kestrel'],
@@ -311,6 +311,7 @@ export const heronMetalsToEuropa = (): Voyage => voyage({
 /** The example operations, with what each is for. Saved plans can rename or redescribe them. */
 export const demoOperations = (): Operation[] => [
   { name: 'Operation Laelaps', description: 'Start drilling the ice shaft on Europa: deliver deuterium, metals, crew and the driller to the Europa shafthead, and set up the tugs and supply runs at Callisto L2 that it depends on.' },
+  { name: 'Operation Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. Not fully implemented in the game yet: for now it covers the Moon\'s supply runs between the Luna L2 station and the surface.' },
   { name: 'Operation Vanguard', description: 'Robotic probes sent ahead of crews, starting with Plumbatae probes to look at Jupiter and its radiation belts.' },
 ];
 
