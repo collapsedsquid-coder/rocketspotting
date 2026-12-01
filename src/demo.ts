@@ -400,6 +400,47 @@ export const heronDrillerToEuropa = (): Voyage => voyage({
 });
 
 /**
+ * The ice hauler on a Galea: the liquid core makes the direct crossing to Callisto L2 (11.2 km/s) on
+ * hydrogen alone, so it needs no xenon tender and no ion spiral, and carries the full 100 t both ways.
+ * The Liburna version is blocked at 100 t, and a Liburna on this direct route is 85 t of LH2 short.
+ */
+export const iceHaulerGalea = (): Voyage => voyage({
+  id: 'callisto_ice_hauler_galea',
+  operation: 'Operation Laelaps',
+  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna can\'t carry 100 t on this run (callisto_ice_hauler is blocked), and flying direct it would be 85 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: no xenon tender, no months-long ion spiral, 100 t of metals out and 100 t of water back, arriving with about 26 t of LH2 to spare. Galeas are scarce and dear, so this is the job to spend one on.',
+  repeatable: true,
+  movers: ['galea'],
+  setup: { phases: [
+    { type: 'stay', node: 'leo', duration_d: 5, ops: [
+      couple('tender_lh2_225', 'lh2'),
+      couple('bulk_100', 'bulk'),
+      couple('aeroshell', 'shell'),
+      { op: 'refuel' },
+    ] },
+    { type: 'local', edge: 'leo-luna_l2', variant: 'direct' },
+    { type: 'stay', node: 'luna_l2', duration_d: 3, ops: [{ op: 'refuel' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 }] },
+  ] },
+  legs: [
+    { edge: 'luna_l2-leo', variant: 'direct' },
+    { edge: 'leo-callisto_l2', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
+    { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
+      { op: 'unload', car: 'bulk', cargo: 'metals', qty: 'all' },
+      { op: 'load', car: 'bulk', cargo: 'water', qty: 100 },
+      { op: 'refuel' },
+    ] }] },
+    { edge: 'leo-luna_l2', variant: 'direct', phases: [
+      { type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] },
+      { type: 'transfer' },
+      { type: 'stay', node: 'luna_l2', duration_d: 3, ops: [
+        { op: 'unload', car: 'bulk', cargo: 'water', qty: 'all' },
+        { op: 'refuel' },
+        { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 },
+      ] },
+    ] },
+  ],
+});
+
+/**
  * The mass-driver Oberth route to Callisto, flown by a Liburna: out of LLO onto the fall, where it meets
  * a pod of metals the retrograde driver threw down the same path, and the departure burn at a 400 km
  * perigee, timed to the Moon's lineup inside the Jupiter window.
@@ -448,6 +489,7 @@ export const demoVoyages = (): Voyage[] => [
   jupiterProbe('orbit'),
   jupiterProbe('flyby'),
   iceHauler(),
+  iceHaulerGalea(),
   oberthToCallisto(),
   kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no carbon, so no methalox on the surface). Blocked: 2.5 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 54 t on the ground (thrust-to-weight 1.03, needs 1.2), and it is 25.5 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can actually do.'),
   kestrelLunaShuttle(3, 'kestrel_luna_shuttle_3t', 'The Kestrel Luna shuttle cut down to what one Kestrel can do: 3 t of ice down and 3 t of metals up per trip. About 3.5 t is the limit, set by fuel for the climb back (the Kestrel carries all of it from L2) with thrust nearly as tight. Viable, but a poor way to move metals: the Luna mass driver, or a lander that refuels on Luna\'s own hydrolox, would do far better.'),

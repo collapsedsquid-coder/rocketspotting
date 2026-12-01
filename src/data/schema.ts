@@ -47,6 +47,10 @@ export interface Mode {
   thrust_kn?: number; // total thrust of one mover in this mode; for a sail, its push at 1 AU facing the Sun (it falls with 1/r²)
   propellant?: Id;
   tank_t?: number;
+  // For a nuclear thermal drive: what state the fuel in the core is in, which sets how hot it can run
+  // and so its Isp. Solid (NERVA's line, about 850-1,000 s), liquid (molten fuel held against a spinning
+  // drum, about 1,300-1,500 s) or gas (1,500 s and up).
+  core?: 'solid' | 'liquid' | 'gas';
 }
 
 export interface Hold {
@@ -264,7 +268,7 @@ export interface Op {
   car_type?: Id; // for couple: a car type, or a mover class to carry as a car
   as?: string; // for couple: the car's handle, unique among the cars in the train
   freight?: boolean; // for couple: a tender carried as cargo. Burns never draw on it and refuels never fill it, even if the movers burn its propellant; loads fill it
-  cargo?: Id;
+  cargo?: Id; // for refuel: only this propellant (with qty, up to that much of it)
   qty?: number | 'all' | 'fill';
   request?: Id;
   from?: 'stock';

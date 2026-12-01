@@ -5,7 +5,7 @@ import { L0Model } from '../src/model/l0';
 import { structureProblems } from '../src/data/voyage';
 import { starter, voyage, withHypotheticalDumps } from './helpers';
 import { couple } from '../src/demo';
-import { moonRun, deuteriumRun, iceHauler, tugDelivery, heronDelivery, europaCrewRotation } from '../src/demo';
+import { moonRun, deuteriumRun, iceHauler, iceHaulerGalea, tugDelivery, heronDelivery, europaCrewRotation } from '../src/demo';
 import type { Game, Voyage } from '../src/data/schema';
 
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
@@ -442,5 +442,36 @@ describe('the Kestrel shuttle between Luna L2 and the surface', () => {
     const small = checkPlan(g, new L0Model(g.world), v('kestrel_luna_shuttle_3t'));
     expect(small.hardwareProblems).toEqual([]);
     expect(small.later!.hardware.ledger.luna_surface).toEqual({ takes: { metals: 3 }, gives: { water: 3 } });
+  });
+});
+
+describe('the Galea: a liquid-core straight upgrade on the Liburna', () => {
+  it('flies the ice hauler direct with 100 t each way, where a Liburna is blocked', async () => {
+    const { iceHauler } = await import('../src/demo');
+    const g = starter();
+    const gal = check(g, iceHaulerGalea());
+    expect(gal.hardwareProblems).toEqual([]);
+    const lib = check(g, { ...iceHaulerGalea(), movers: ['liburna'] });
+    expect(lib.hardwareProblems.join()).toMatch(/leo-callisto_l2 arrival: short by 8\d\.\d.t of LH2/);
+    expect(check(g, iceHauler()).status).toBe('blocked');
+  });
+
+  it('unblocks the Liburna voyages that were short of hydrogen, and burns less on the rest', () => {
+    const g = starter();
+    for (const v of [moonRun(1), deuteriumRun('earth')]) {
+      expect(check(g, v).status).toBe('blocked');
+      expect(check(g, { ...v, movers: v.movers.map(m => (m === 'liburna' ? 'galea' : m)) }).hardwareProblems).toEqual([]);
+    }
+    const two = moonRun(2);
+    const used = (v: Voyage) => check(g, v).hardware.totals.propUsed;
+    expect(used({ ...two, movers: ['galea'] })).toBeLessThan(used(two) * 0.8);
+  });
+
+  it('a refuel can name one propellant, and an amount of it', () => {
+    const g = starter();
+    const v = iceHaulerGalea();
+    (v.legs[1].phases![0] as { ops: unknown[] }).ops = [{ op: 'refuel', cargo: 'lh2', qty: 10 }];
+    const leo = check(g, v).hardware.rows.find(r => r.kind === 'stay' && r.node === 'leo' && r.notes.some(n => n.includes('waiting')))!;
+    expect(leo.notes.join()).toMatch(/refuel 10.t/);
   });
 });

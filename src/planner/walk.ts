@@ -658,6 +658,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
         let total = 0;
         let wanted = 0;
         const fill = (prop: Id, room: number, apply: (q: number) => void) => {
+          if (o.cargo && prop !== o.cargo) return; // a refuel naming a propellant fills only that one
           const want = Math.min(room, budget);
           wanted += want;
           const q = Math.min(want, have(prop));

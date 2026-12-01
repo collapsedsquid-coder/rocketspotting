@@ -7,6 +7,7 @@
     {"id": "lib_01", "class": "liburna", "tanks": {"ntr": 60, "ion": 5}, "at": {"node": "leo"}},
     {"id": "lib_02", "class": "liburna", "tanks": {"ntr": 60, "ion": 5}, "at": {"node": "leo"}},
     {"id": "lib_03", "class": "liburna", "tanks": {"ntr": 60, "ion": 5}, "at": {"node": "leo"}},
+    {"id": "gal_01", "class": "galea", "tanks": {"lcntr": 60, "ion": 5}, "at": {"node": "leo"}},
     {"id": "kes_01", "class": "kestrel", "tanks": {"chem": 30}, "at": {"pool": "callisto_tugs", "node": "callisto_l2"}},
     {"id": "kes_02", "class": "kestrel", "tanks": {"chem": 30}, "at": {"pool": "callisto_tugs", "node": "callisto_l2"}},
     {"id": "cor_001", "class": "coracle", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
