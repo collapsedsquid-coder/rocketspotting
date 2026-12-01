@@ -554,25 +554,28 @@ export const lunaDriverMetalsToL2 = (): Stream => ({
   load: { cargo: 'metals', qty: 18 },
   launch_every_d: 3,
   launch_assist: 'luna_driver_1',
+  launch_mode: 'metals',
   arrival_assist: 'luna_l2_catcher_1',
 });
 
 /**
  * Operation Rebis proper: the Luna mass driver throwing solar power satellites up to the L2 station,
- * one 16 t satellite in a 4 t fairing per launch (the driver's 20 t limit, by design). The three were
- * designed together: the driver's track holds the launch to about 30 g for the satellites.
+ * one 16 t satellite in a 4 t fairing per launch (the driver's 20 t limit, by design). The driver's
+ * satellite mode holds the throw to 20 g, which only reaches 2.0 km/s: a catcher tug at L2 meets each
+ * one partway up and brings it in (0.75 km/s).
  */
 export const lunaDriverSpsToL2 = (): Stream => ({
   id: 'luna_driver_sps_to_l2',
   operation: 'Operation Rebis',
-  notes: 'The Luna mass driver throws solar power satellites to the L2 station, one folded 16 t satellite in a 4 t fairing per launch: 20 t, the driver\'s limit, which is what the three were designed around. One every 10 days for now; the satellite works isn\'t in the game yet, so this runs on the satellites already made. From L2 they go on to be assembled into a power station. The fairings are left at L2, like the driver pods.',
+  notes: 'The Luna mass driver throws solar power satellites to the L2 station, one folded 16 t satellite in a 4 t fairing per launch: 20 t, the driver\'s limit, which is what the three were designed around. The driver throws them in its satellite mode, held to the 20 g a satellite can take, and that only reaches 2.0 km/s: the fairing coasts up to about 2,500 km above the Moon, where the L2 station\'s catcher tug meets it and brings it in, about 0.75 km/s of work. One every 10 days for now; the satellite works isn\'t in the game yet, so this runs on the satellites already made. From L2 they go on to be assembled into a power station. The fairings are left at L2, like the driver pods.',
   edge: 'luna_surface-luna_l2',
-  variant: 'driver',
+  variant: 'driver_satellite',
   pod: 'satellite_fairing',
   load: { cargo: 'solar_power_satellite', qty: 16 },
   launch_every_d: 10,
   launch_assist: 'luna_driver_1',
-  arrival_assist: 'luna_l2_catcher_1',
+  launch_mode: 'satellite',
+  arrival_assist: 'luna_l2_tug_1',
 });
 
 export const demoStreams = (): Stream[] => [lunaDriverMetalsToL2(), lunaDriverSpsToL2(), oberthPodsToCallisto()];

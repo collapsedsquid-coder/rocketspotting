@@ -19,6 +19,7 @@ export interface StreamCheck {
   perDay: number; // cargo delivered per day
   launchesPerDay: number;
   podsPerYear: number; // left at the destination
+  launchMode?: Id; // the launch assist's mode, if it has several
   meets?: { voyage: Id; podsPerPass: number; cargoPerPass: number }; // a stream timed to a voyage's passes
 }
 
@@ -94,7 +95,18 @@ export function checkStream(g: Game, s: Stream, voyages: Voyage[] = g.plans.voya
       if (body && !body.tidally_locked) hw.push(`${st.id} is on ${body.name ?? body.id}, which isn't tidally locked, so it has no steady heading`);
     }
     if (role === 'launch' && v.heading && st.heading !== v.heading) hw.push(`${st.id} ${st.heading ? `points ${st.heading}` : 'has no heading'}, but this route needs a ${v.heading} throw`);
-    if ((f.dv_kms ?? 0) < need - 1e-9) hw.push(`${st.id} gives ${fmt(f.dv_kms ?? 0, 2)} km/s, but the ${role} needs ${fmt(need, 2)}`);
+    let dv = f.dv_kms ?? 0;
+    let how = '';
+    if (role === 'launch' && (f.modes?.length || s.launch_mode)) {
+      const m = s.launch_mode ? f.modes?.find(x => x.id === s.launch_mode) : f.modes![0];
+      if (!m) { hw.push(`${st.id} has no ${s.launch_mode} mode${f.modes?.length ? ` (it has ${f.modes.map(x => x.id).join(', ')})` : ''}`); return; }
+      dv = m.dv_kms;
+      how = ` in ${m.id} mode`;
+      out.launchMode = m.id;
+      const ct = load ? g.catalog.cargo_types.find(c => c.id === load.cargo) : undefined;
+      if (ct?.max_g !== undefined && m.g !== undefined && m.g > ct.max_g + 1e-9) hw.push(`${st.id}'s ${m.id} mode throws at ${fmt(m.g)} g, more than ${ct.abbr ?? ct.id} can take (${fmt(ct.max_g)} g)`);
+    }
+    if (dv < need - 1e-9) hw.push(`${st.id} gives ${fmt(dv, 2)} km/s${how}, but the ${role} needs ${fmt(need, 2)}`);
     if (f.max_t !== undefined && out.massT > f.max_t + 1e-9) hw.push(`a loaded pod is ${fmt(out.massT)} t, over ${st.id}'s ${fmt(f.max_t)} t limit`);
     if (f.uses_per_day !== undefined && out.launchesPerDay > f.uses_per_day + 1e-9) hw.push(s.meets ? `${out.launchesPerDay} pods a pass is more than ${st.id} can throw in the day the voyage goes by (${f.uses_per_day}); pods thrown further apart ride paths too different to gather` : `${fmt(out.launchesPerDay, 2)} launches a day is more than ${st.id}'s ${f.uses_per_day} uses a day`);
   };

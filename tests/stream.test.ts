@@ -33,8 +33,8 @@ describe('the Luna mass driver throwing metals to L2', () => {
     turned.world.structures.find(x => x.id === 'luna_driver_1')!.heading = 'retrograde';
     expect(checkStream(turned, lunaDriverMetalsToL2()).hardwareProblems.join()).toContain('luna_driver_1 points retrograde, but this route needs a farside throw');
     const weak = starter();
-    weak.catalog.facility_types.find(f => f.id === 'mass_driver')!.dv_kms = 1.9;
-    expect(checkStream(weak, lunaDriverMetalsToL2()).hardwareProblems.join()).toContain('luna_driver_1 gives 1.9 km/s, but the launch needs 2.4');
+    weak.catalog.facility_types.find(f => f.id === 'mass_driver')!.modes![0].dv_kms = 1.9;
+    expect(checkStream(weak, lunaDriverMetalsToL2()).hardwareProblems.join()).toContain('luna_driver_1 gives 1.9 km/s in metals mode, but the launch needs 2.4');
   });
 
   it("a voyage can't fly the driver variant", () => {
@@ -95,5 +95,26 @@ describe('Operation Rebis: solar power satellites by mass driver', () => {
     const g = starter();
     expect(checkStream(g, { ...lunaDriverSpsToL2(), pod: 'driver_pod_18' }).hardwareProblems.join()).toContain("can't hold solar_power_satellite");
     expect(checkStream(g, { ...lunaDriverSpsToL2(), load: { cargo: 'solar_power_satellite', qty: 8 } }).hardwareProblems.join()).toContain('whole 16 t pieces');
+  });
+  it('satellites go up in the driver\'s gentle mode, short of L2, and the L2 catcher tug brings them in', async () => {
+    const { lunaDriverSpsToL2, lunaDriverMetalsToL2 } = await import('../src/demo');
+    const g = starter();
+    const c = checkStream(g, lunaDriverSpsToL2());
+    expect(c.launchMode).toBe('satellite');
+    expect([c.departureKms, c.arrivalKms]).toEqual([2.0, 0.75]);
+    expect(checkStream(g, lunaDriverMetalsToL2()).launchMode).toBe('metals');
+    // Full power would crush them; the gentle throw on the metals route falls short; the pod catcher can't do the tug's work.
+    expect(checkStream(g, { ...lunaDriverSpsToL2(), launch_mode: 'metals' }).hardwareProblems.join()).toContain("metals mode throws at 29 g, more than SPS can take (20 g)");
+    expect(checkStream(g, { ...lunaDriverSpsToL2(), variant: 'driver' }).hardwareProblems.join()).toContain('gives 2 km/s in satellite mode, but the launch needs 2.4');
+    expect(checkStream(g, { ...lunaDriverSpsToL2(), arrival_assist: 'luna_l2_catcher_1' }).hardwareProblems.join()).toContain('luna_l2_catcher_1 gives 0.2 km/s, but the arrival needs 0.75');
+    expect(checkStream(g, { ...lunaDriverSpsToL2(), launch_mode: 'gentle' }).hardwareProblems.join()).toContain('luna_driver_1 has no gentle mode (it has metals, satellite)');
+  });
+  it('the two-body numbers behind the gentle throw: up to about 2,500 km, then about 0.72 km/s of tug to reach L2 and stop', () => {
+    const mu = 4904.87, R = 1737.4, v = 2.0, rL2 = 61350, w = 2.6617e-6;
+    const a = -mu / (2 * (v * v / 2 - mu / R)), ra = 2 * a - R, va = v * R / ra;
+    const at = (ra + rL2) / 2, vp = Math.sqrt(mu * (2 / ra - 1 / at)), vArr = vp * ra / rL2;
+    expect(ra - R).toBeGreaterThan(2300); expect(ra - R).toBeLessThan(2700);
+    const tug = (vp - va) + (w * rL2 - vArr);
+    expect(tug).toBeGreaterThan(0.65); expect(tug).toBeLessThan(0.75);
   });
 });

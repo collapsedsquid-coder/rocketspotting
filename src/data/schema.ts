@@ -22,6 +22,7 @@ export interface CargoType {
   t_per_unit?: number;
   piece_t?: number;
   deploys?: Id;
+  max_g?: number; // the most acceleration it can take at launch, in g (a mass driver's throw)
   note?: string;
 }
 
@@ -83,6 +84,13 @@ export interface MoverClass {
   hypothetical?: boolean;
 }
 
+export interface AssistMode {
+  id: Id;
+  dv_kms: number;
+  g?: number; // peak acceleration on the track, in g: cargo with a lower max_g can't take it
+  note?: string;
+}
+
 export interface FacilityType {
   id: Id;
   kind: 'producer' | 'assist' | 'lift' | 'depot' | 'refit' | 'habitat' | 'power' | 'instrument' | string;
@@ -97,6 +105,9 @@ export interface FacilityType {
   // What it makes instead on a body with one of these tags (a mining rig digs carbon on a carbonaceous asteroid).
   outputs_by_tag?: Record<string, Record<Id, number>>;
   dv_kms?: number;
+  // An assist that can throw in more than one way (a mass driver: hard for metals, gentler for
+  // satellites). A stream names one with launch_mode; the first is the default.
+  modes?: AssistMode[];
   max_t?: number;
   uses_per_day?: number;
   payload_t?: number;
@@ -389,6 +400,7 @@ export interface Stream {
   meets?: Id;
   pods_per_pass?: number; // default 1
   launch_assist?: Id; // structure at the origin
+  launch_mode?: Id; // which of its modes, if it has several (default the first)
   arrival_assist?: Id; // structure at the destination
   [key: string]: unknown;
 }
