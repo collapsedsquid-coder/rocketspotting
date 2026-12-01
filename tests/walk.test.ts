@@ -389,3 +389,23 @@ describe('where a scrub shows', () => {
     expect(r.fuelWarnings[0]).toMatch(/^leg 2 \(llo-leo\) will scrub at luna_surface:/);
   });
 });
+
+describe('the Heron landing the ice shaft driller', () => {
+  it('sets 80 t on Europa from the hypothetical depot with its tender full, and is 6.2 t short without it', async () => {
+    const { heronDrillerToEuropa } = await import('../src/demo');
+    const g = withHypotheticalDumps();
+    const r = checkPlan(g, new L0Model(g.world), heronDrillerToEuropa());
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.hypotheticals).toEqual(['structure europa_orbit_dump']);
+    const land = r.hardware.rows.find(x => x.label === 'europa_orbit → europa_surface')!;
+    expect(land.propUsed).toBeCloseTo(46.6, 1);
+    const up = r.hardware.rows.find(x => x.label === 'europa_surface → europa_orbit')!;
+    expect(up.propLeft.hydrolox).toBeCloseTo(11.2, 1);
+    expect(r.hardware.ledger.europa_surface.gives.ice_shaft_driller).toBe(80);
+    const v = heronDrillerToEuropa();
+    const st = v.setup!.phases[0];
+    if (st.type === 'stay') st.ops = st.ops!.filter(o => o.as !== 'hx');
+    const bare = checkPlan(g, new L0Model(g.world), v);
+    expect(bare.hardwareProblems[0]).toMatch(/^europa_orbit-europa_surface burn: short by 6\.2\st of H2\/O2/);
+  });
+});

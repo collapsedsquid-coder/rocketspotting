@@ -340,6 +340,31 @@ export const heronHydroloxToEuropaOrbit = (): Voyage => voyage({
   ],
 });
 
+/**
+ * The Heron landing the 80 t ice shaft driller from the hypothetical Europa orbit depot: the one piece
+ * of the drilling request that has to go down whole. Does a hydrolox tug have the legs to set 80 t on
+ * Europa? With its 40 t tender full, yes: about 47 t to land, 12 t to climb back, 11 t to spare.
+ * Without the tender it is 6.2 t short on the landing.
+ */
+export const heronDrillerToEuropa = (): Voyage => voyage({
+  id: 'heron_driller_to_europa',
+  operation: 'Operation Laelaps',
+  notes: 'The Heron lands the 80 t ice shaft driller on Europa from the hypothetical Europa orbit depot, delivers it to the drilling request and climbs back to the depot to refuel. One piece, one trip. The 1.4 km/s landing with 88 t of freight burns about 47 t of hydrolox, so the 40 t tender has to come too: without it the Heron is 6.2 t short on the landing. Draft-only until the depot exists, and the driller would have to get to the depot first (it is on the Luna surface today).',
+  movers: ['heron'],
+  setup: { phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 2, ops: [
+    couple('tender_hx_40', 'hx'),
+    couple('bulk_100', 'bulk'),
+    { op: 'refuel' },
+    { op: 'load', car: 'bulk', cargo: 'ice_shaft_driller', qty: 80 },
+  ] }] },
+  legs: [
+    { edge: 'europa_orbit-europa_surface', variant: 'landing', phases: [
+      { type: 'stay', node: 'europa_surface', duration_d: 2, ops: [{ op: 'deliver', car: 'bulk', request: 'europa_drilling', cargo: 'ice_shaft_driller', qty: 'all' }] },
+    ] },
+    { edge: 'europa_surface-europa_orbit', variant: 'ascent', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 1, ops: [{ op: 'refuel' }] }] },
+  ],
+});
+
 export const demoVoyages = (): Voyage[] => [
   moonRun(1, 'moon_run_one_tender', "The rulebook's worked example: 100 t of metals from LEO to low lunar orbit and back on one tender. It would have to bring 14.6 t more LH2 for the return, so the hardware check blocks it."),
   moonRun(2, 'moon_run_two_tenders', 'The fix for the worked example: a second tender gets it home with about 12 t to spare. LEO has no metals in the starter, so today it would fly empty (a cargo note, not a block).'),
@@ -354,6 +379,7 @@ export const demoVoyages = (): Voyage[] => [
   heronMetalsToEuropa(),
   heronMetalsViaEuropaOrbit(),
   heronHydroloxToEuropaOrbit(),
+  heronDrillerToEuropa(),
 ];
 
 /**
