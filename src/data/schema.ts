@@ -118,6 +118,7 @@ export interface Body {
   tags?: string[]; // for filtering later: 'major', 'metallic', ...
   parent: Id | null;
   atmosphere?: boolean;
+  surface_g_ms2?: number; // surface gravity: landings and lift-offs need thrust to beat it
   position?: Position;
   hypothetical?: boolean;
   note?: string;
@@ -195,6 +196,9 @@ export interface World extends FileHeader {
   epoch?: string;
   // Transit corrections at accuracy 1: base_kms + per_year_kms × years in transit.
   corrections?: { base_kms: number; per_year_kms: number };
+  // World rules. min_surface_twr: the thrust-to-weight a train needs on the ground to land or lift
+  // off (default 1.2: a lander needs headroom to hover and correct, not just to beat gravity).
+  rules?: { min_surface_twr?: number };
   groups?: { id: Id; name: string; note?: string }[]; // player-facing groupings for the Atlas, beyond planetary systems
   bodies: Body[];
   nodes: WorldNode[];

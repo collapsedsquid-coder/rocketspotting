@@ -392,6 +392,26 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     f[dir][k] = r3((f[dir][k] ?? 0) + q);
   };
   let pendingShort: string | null = null; // a hardware shortfall, for the next row pushed (its burn)
+  const cantFly = (note: string) => { pendingShort = pendingShort ? `${pendingShort}; ${note}` : note; };
+
+  // Landing and lifting off: the thrust has to beat the weight on the ground with a margin (the
+  // world's min_surface_twr), however much fuel there is. Checked at the mass on the ground: at
+  // touchdown for a landing, at lift-off for an ascent.
+  const minTwr = world.rules?.min_surface_twr ?? 1.2;
+  const surfaceOf = (nodeId: Id) => {
+    const n = world.nodes.find(x => x.id === nodeId);
+    if (n?.kind !== 'surface') return undefined;
+    const b = world.bodies.find(x => x.id === n.body);
+    return b?.surface_g_ms2 ? { g: b.surface_g_ms2, name: b.name ?? b.id } : undefined;
+  };
+  /** A message if thrustKn can't land or lift massT at nodeId, else null. */
+  const twrShort = (nodeId: Id, massT: number, thrustKn: number | undefined, verb: 'land' | 'lift off') => {
+    const s = surfaceOf(nodeId);
+    if (!s || !thrustKn) return null;
+    const twr = thrustKn / (massT * s.g);
+    if (twr >= minTwr - 1e-9) return null;
+    return { twr, msg: `can't ${verb} ${verb === 'land' ? 'on' : 'from'} ${s.name}: thrust-to-weight ${twr.toFixed(2)} with ${fmtMass(massT)} on the ground (${Math.round(thrustKn)} kN against ${Math.round(massT * s.g)} kN of weight), needs ${minTwr}` };
+  };
 
   const checkCars = (where: string) => {
     if (stack.cars.length > maxCars) hw(`${where}: ${stack.cars.length} cars but the movers can take only ${maxCars}`);
@@ -417,7 +437,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       if (mode === 'hardware') {
         hw(`${label}: short by ${fmtMass(b.short)} of ${nm(b.propellant)} even with full tanks and tenders (needs ${fmtMass(b.used + b.short)})`);
         // Marked on the phase itself, so the walk never reads as if it flew.
-        pendingShort = `can't fly: short by ${fmtMass(b.short)} of ${nm(b.propellant)}`;
+        cantFly(`can't fly: short by ${fmtMass(b.short)} of ${nm(b.propellant)}`);
       }
       else {
         // The train sits at the last stay before the burn, where it could take on fuel.
@@ -513,6 +533,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
     const dvDown = down.variants[0].dv_kms ?? 0, dvUp = up.variants[0].dv_kms ?? 0;
     const tankCap = hop.cls.modes.filter(m => m.propellant === mode.propellant).reduce((a, m) => a + (m.tank_t ?? 0), 0);
     let used = 0, short = 0, left = amount;
+    let worst: { twr: number; msg: string } | null = null;
     for (let i = 0; i < trips; i++) {
       // Top up from the train's tenders of this propellant.
       let need = tankCap - (hop.tanks[mode.propellant] ?? 0);
@@ -529,6 +550,11 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       // Down then up; the payload rides down on 'out' trips and up on 'back' trips.
       let m = hop.cls.dry_t + (hop.tanks[mode.propellant] ?? 0) + (o.dir === 'back' ? 0 : payload);
       const b1 = m * (1 - Math.exp(-dvDown / ve));
+      // On the ground: touching down with what came down, lifting off with what goes up.
+      for (const [g, verb] of [[m - b1, 'land'], [m - b1 - (o.dir === 'back' ? -payload : payload), 'lift off']] as const) {
+        const t = twrShort(o.node!, g, mode.thrust_kn, verb);
+        if (t && (!worst || t.twr < worst.twr)) worst = t;
+      }
       m -= b1 + (o.dir === 'back' ? -payload : payload);
       const b2 = m * (1 - Math.exp(-dvUp / ve));
       const burn = b1 + b2;
@@ -554,6 +580,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       const msg = `${label}: the ${hop.cls.name} runs ${fmtMass(short)} of ${nm(mode.propellant)} short over ${trips} trips (needs ${fmtMass(used)})`;
       if (walkMode === 'hardware') hw(msg); else problems.push({ kind: 'fuel', message: msg });
     }
+    if (worst && walkMode === 'hardware') hw(`${label}: the ${hop.cls.name} ${worst.msg}`);
     const days = trips * ((down.variants[0].time_d ?? 0) + (up.variants[0].time_d ?? 0));
     const dirWord = o.dir === 'back' ? `up from ${o.node}` : `down to ${o.node}`;
     return { days, note: `${hop.cls.name}: ${fq(amount)} ${dirWord} in ${trips} trip${trips === 1 ? '' : 's'}, ${fmtMass(used)} ${nm(mode.propellant)}, ${trips === 0 ? 0 : days} d` };
@@ -735,6 +762,11 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       if (cost.kind === 'local') {
         const before = stack.mass();
         const b = doBurn(`${edge.id} burn`, legNo, edge.id, cost.departureKms, modeId);
+        if (mode === 'hardware') {
+          const thrust = modeObj?.thrust_kn ? modeObj.thrust_kn * movers.filter(m => m.modes.some(md => md.id === modeId)).length : undefined;
+          const t = twrShort(edge.to, stack.mass(), thrust, 'land') ?? twrShort(edge.from, before, thrust, 'lift off');
+          if (t) { hw(`${edge.id} burn: ${t.msg}`); cantFly(`can't fly: T/W ${t.twr.toFixed(2)} on the ground, needs ${minTwr}`); }
+        }
         // A low-thrust spiral takes at least Δv × mass ÷ thrust (average mass over the burn).
         let trip = cost.tripDays;
         const notes = [...offNote];

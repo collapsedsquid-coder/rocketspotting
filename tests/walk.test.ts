@@ -4,6 +4,7 @@ import { checkPlan, walk } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
 import { structureProblems } from '../src/data/voyage';
 import { starter, voyage, withHypotheticalDumps } from './helpers';
+import { couple } from '../src/demo';
 import { moonRun, deuteriumRun, iceHauler, tugDelivery, heronDelivery } from '../src/demo';
 import type { Game, Voyage } from '../src/data/schema';
 
@@ -369,7 +370,7 @@ describe('cycle rates', () => {
     const g = withHypotheticalDumps(starter());
     const w = checkPlan(g, new L0Model(g.world), heronMetalsViaEuropaOrbit()).later!.hardware;
     expect(w.ledger.europa_surface.gives.metals).toBe(20);
-    expect(w.flows.europa_orbit.takes.hydrolox).toBeGreaterThan(100); // the hypothetical depot's share, also reported on its own
+    expect(w.flows.europa_orbit.takes.hydrolox).toBeGreaterThan(90); // the hypothetical depot's share, also reported on its own
   });
 });
 
@@ -391,21 +392,32 @@ describe('where a scrub shows', () => {
 });
 
 describe('the Heron landing the ice shaft driller', () => {
-  it('sets 80 t on Europa from the hypothetical depot with its tender full, and is 6.2 t short without it', async () => {
+  it('is a thrust problem, not a fuel one: one Heron with its tender has the fuel but T/W 0.61; two Herons land at 1.26', async () => {
     const { heronDrillerToEuropa } = await import('../src/demo');
     const g = withHypotheticalDumps();
     const r = checkPlan(g, new L0Model(g.world), heronDrillerToEuropa());
     expect(r.hardwareProblems).toEqual([]);
     expect(r.hypotheticals).toEqual(['structure europa_orbit_dump']);
     const land = r.hardware.rows.find(x => x.label === 'europa_orbit → europa_surface')!;
-    expect(land.propUsed).toBeCloseTo(46.6, 1);
+    expect(200 / (land.massAfter * 1.315)).toBeCloseTo(1.26, 2);
     const up = r.hardware.rows.find(x => x.label === 'europa_surface → europa_orbit')!;
-    expect(up.propLeft.hydrolox).toBeCloseTo(11.2, 1);
+    expect(up.propLeft.hydrolox).toBeCloseTo(3.8, 1);
     expect(r.hardware.ledger.europa_surface.gives.ice_shaft_driller).toBe(80);
+    // One Heron with a full tender: enough fuel, not enough thrust.
     const v = heronDrillerToEuropa();
+    v.movers = ['heron'];
     const st = v.setup!.phases[0];
-    if (st.type === 'stay') st.ops = st.ops!.filter(o => o.as !== 'hx');
-    const bare = checkPlan(g, new L0Model(g.world), v);
-    expect(bare.hardwareProblems[0]).toMatch(/^europa_orbit-europa_surface burn: short by 6\.2\st of H2\/O2/);
+    if (st.type === 'stay') st.ops = [couple('tender_hx_40', 'hx'), ...st.ops!];
+    const one = checkPlan(g, new L0Model(g.world), v);
+    expect(one.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(["europa_orbit-europa_surface burn: can't land on Europa: thrust-to-weight 0.61 with 124.9 t on the ground (100 kN against 164 kN of weight), needs 1.2"]);
+    const row = one.hardware.rows.find(x => x.label === 'europa_orbit → europa_surface')!;
+    expect(row.short).toBe(true);
+  });
+
+  it('the world sets the margin', async () => {
+    const { heronDrillerToEuropa } = await import('../src/demo');
+    const g = withHypotheticalDumps();
+    g.world.rules = { min_surface_twr: 1.3 };
+    expect(checkPlan(g, new L0Model(g.world), heronDrillerToEuropa()).hardwareProblems[0]).toMatch(/thrust-to-weight 1\.26 .* needs 1\.3$/);
   });
 });

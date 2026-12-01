@@ -289,7 +289,7 @@ export const demoOperations = (): Operation[] => [
 export const heronMetalsViaEuropaOrbit = (): Voyage => voyage({
   id: 'heron_metals_via_europa_orbit',
   operation: 'Operation Laelaps',
-  notes: 'The Heron metals haul made viable by a hypothetical hydrolox depot in Europa orbit: refuel there on the way down and on the way back up. The 4.1 km/s crossing from Callisto L2 limits the load to about 24 t with full tanks and tender, so 20 t a trip: ten trips for the 200 t the drilling request needs. Wasteful of time and hydrolox, but in Jupiter space there\'s plenty of both. Draft-only until the depot exists; compare heron_metals_europa, which tries it without the depot.',
+  notes: 'The Heron metals haul made viable by a hypothetical hydrolox depot in Europa orbit: refuel there on the way down and on the way back up. The 4.1 km/s crossing from Callisto L2 limits the load to about 24 t with full tanks and tender, so 20 t a trip: ten trips for the 200 t the drilling request needs. The tender is left at the depot while the Heron lands: with it aboard, thrust-to-weight on the Europa surface would be 0.94, under the 1.2 a landing needs. Wasteful of time and hydrolox, but in Jupiter space there\'s plenty of both. Draft-only until the depot exists; compare heron_metals_europa, which tries it without the depot.',
   repeatable: true,
   movers: ['heron'],
   setup: { phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [
@@ -299,11 +299,12 @@ export const heronMetalsViaEuropaOrbit = (): Voyage => voyage({
     { op: 'load', car: 'bulk', cargo: 'metals', qty: 20 },
   ] }] },
   legs: [
-    { edge: 'callisto_l2-europa_orbit', variant: 'transfer', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 1, ops: [{ op: 'refuel' }] }] },
+    // The tender stays in orbit: with it, the Heron's thrust-to-weight on Europa is only 0.94.
+    { edge: 'callisto_l2-europa_orbit', variant: 'transfer', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 1, ops: [{ op: 'decouple', car: 'hx' }, { op: 'refuel' }] }] },
     { edge: 'europa_orbit-europa_surface', variant: 'landing', phases: [
       { type: 'stay', node: 'europa_surface', duration_d: 2, ops: [{ op: 'deliver', car: 'bulk', request: 'europa_drilling', cargo: 'metals', qty: 20 }] },
     ] },
-    { edge: 'europa_surface-europa_orbit', variant: 'ascent', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 1, ops: [{ op: 'refuel' }] }] },
+    { edge: 'europa_surface-europa_orbit', variant: 'ascent', phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 1, ops: [couple('tender_hx_40', 'hx'), { op: 'refuel' }] }] },
     { edge: 'europa_orbit-callisto_l2', variant: 'transfer', phases: [
       { type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [{ op: 'refuel' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 20 }] },
     ] },
@@ -341,18 +342,17 @@ export const heronHydroloxToEuropaOrbit = (): Voyage => voyage({
 });
 
 /**
- * The Heron landing the 80 t ice shaft driller from the hypothetical Europa orbit depot: the one piece
- * of the drilling request that has to go down whole. Does a hydrolox tug have the legs to set 80 t on
- * Europa? With its 40 t tender full, yes: about 47 t to land, 12 t to climb back, 11 t to spare.
- * Without the tender it is 6.2 t short on the landing.
+ * Two Herons landing the 80 t ice shaft driller from the hypothetical Europa orbit depot: the one piece
+ * of the drilling request that has to go down whole. Fuel is not the limit, thrust is: one Heron with
+ * its tender could carry the fuel (47 t to land, 11 t to spare) but has a thrust-to-weight of 0.61 on
+ * the ground. Two Herons with no tender land at 1.26 with about 4 t to spare after the climb back.
  */
 export const heronDrillerToEuropa = (): Voyage => voyage({
   id: 'heron_driller_to_europa',
   operation: 'Operation Laelaps',
-  notes: 'The Heron lands the 80 t ice shaft driller on Europa from the hypothetical Europa orbit depot, delivers it to the drilling request and climbs back to the depot to refuel. One piece, one trip. The 1.4 km/s landing with 88 t of freight burns about 47 t of hydrolox, so the 40 t tender has to come too: without it the Heron is 6.2 t short on the landing. Draft-only until the depot exists, and the driller would have to get to the depot first (it is on the Luna surface today).',
-  movers: ['heron'],
+  notes: 'Two Herons land the 80 t ice shaft driller on Europa from the hypothetical Europa orbit depot, deliver it to the drilling request and climb back to the depot to refuel. One piece, one trip. Thrust is the limit, not fuel: one Heron with a full 40 t tender has the fuel but only 0.61 thrust-to-weight on the ground, under the 1.2 a landing needs. Two Herons, no tender, touch down at 1.26 and get back up with about 4 t of hydrolox to spare. Draft-only until the depot exists, and the driller would have to get to the depot first (it is on the Luna surface today).',
+  movers: ['heron', 'heron'],
   setup: { phases: [{ type: 'stay', node: 'europa_orbit', duration_d: 2, ops: [
-    couple('tender_hx_40', 'hx'),
     couple('bulk_100', 'bulk'),
     { op: 'refuel' },
     { op: 'load', car: 'bulk', cargo: 'ice_shaft_driller', qty: 80 },

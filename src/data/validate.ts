@@ -78,6 +78,12 @@ export function validate(g: Game): Issue[] {
   // --- world ---
   for (const b of w.bodies) if (b.parent !== null && !bodies.has(b.parent)) err(`world.bodies[${b.id}].parent`, `unknown body "${b.parent}"`);
   for (const n of w.nodes) if (!bodies.has(n.body)) err(`world.nodes[${n.id}].body`, `unknown body "${n.body}"`);
+  // Landings and lift-offs are thrust-checked against surface gravity; without it they aren't.
+  for (const n of w.nodes) {
+    const b = w.bodies.find(x => x.id === n.body);
+    if (n.kind === 'surface' && b && !(b.surface_g_ms2! > 0)) warn(`world.bodies[${b.id}].surface_g_ms2`, `${n.id} is a surface node, but ${b.id} has no surface gravity, so landings there aren't checked for thrust`);
+  }
+  if (w.rules?.min_surface_twr !== undefined && !(w.rules.min_surface_twr > 0)) err('world.rules.min_surface_twr', 'must be greater than 0');
   for (const e of w.edges) {
     if (!nodes.has(e.from)) err(`world.edges[${e.id}].from`, `unknown node "${e.from}"`);
     if (!nodes.has(e.to)) err(`world.edges[${e.id}].to`, `unknown node "${e.to}"`);

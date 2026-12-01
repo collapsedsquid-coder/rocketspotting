@@ -8,12 +8,20 @@ import { starter } from './helpers';
 const sp = (s: string) => s.replace(/ /g, ' ');
 
 describe('crew rotation to Europa with a rockhopper', () => {
-  it('later runs come up 770 kg short leaving Luna, which has no LH2; Callisto L2 lacks the LH2 for both visits today', () => {
+  it('the Liburna can\'t land its train on Luna or lift it off (T/W under 0.8), and later runs come up 770 kg short leaving Luna; Callisto L2 lacks the LH2 for both visits today', () => {
     const g = starter();
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     const r = checkPlan(g, new L0Model(g.world), europaCrewRotation());
-    // The first run flies (the rockhopper's tanks are still empty leaving Luna); later runs are 770 kg short.
-    expect(r.hardwareProblems.map(sp)).toEqual(['later runs: llo-leo burn: short by 770 kg of LH2 even with full tanks and tenders (needs 58.6 t)']);
+    // One Liburna (250 kN) against about 200 t on the Luna surface: thrust-to-weight 0.78, under 1.2.
+    // On fuel, the first run flies (the rockhopper's tanks are still empty leaving Luna); later runs are 770 kg short.
+    const p = r.hardwareProblems.map(sp);
+    expect(p.filter(x => x.includes('thrust-to-weight')).map(x => x.replace(/: thrust-to-weight ([\d.]+).*/, ' $1'))).toEqual([
+      "llo-luna_surface burn: can't land on Luna 0.78",
+      "luna_surface-llo burn: can't lift off from Luna 0.77",
+      "llo-luna_surface burn: can't land on Luna 0.78",
+      "later runs: luna_surface-llo burn: can't lift off from Luna 0.78",
+    ]);
+    expect(p.filter(x => !x.includes('thrust-to-weight'))).toEqual(['later runs: llo-leo burn: short by 770 kg of LH2 even with full tanks and tenders (needs 58.6 t)']);
     expect(r.status).toBe('blocked');
     expect(r.fuelWarnings.some(w => w.includes('callisto_l2'))).toBe(true);
   });
