@@ -141,6 +141,9 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
       body.push(<tr key={`p${i}`} data-rows={` ${idx.join(' ')} `} className={`phase strip-${strip}${scrub ? ' scrub' : ''}${g.rows.some(r => r.short) ? ' short' : ''}${sel}`} onClick={() => onSelect?.(idx[0])}><td colSpan={5}>{phaseText(g)}{scrub ? ' · scrub: waits for fuel' : ''}</td></tr>);
     }
     if (g.kind === 'escape') return; // gone: no state after it
+    // Local hop to local hop with no stay between: nothing is loaded or unloaded, and the phase line
+    // already gives the Δv, fuel and time, so no state row until the next stay, departure or arrival.
+    if (g.kind === 'local' && groups[i + 1]?.kind === 'local') return;
     // Green line: the official start, the end of the prep stay.
     const cls = [i === open && g.kind === 'stay' ? 'line-start' : '', i === endAt - 1 ? 'line-end' : '', sel.trim()].filter(Boolean).join(' ');
     body.push(stateRow(after(g), `s${i}`, cls));
