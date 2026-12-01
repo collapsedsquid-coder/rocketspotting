@@ -16,6 +16,7 @@ import { Timeline } from './ui/Timeline';
 import { CycleRates } from './ui/CycleRates';
 import { VoyageOperation } from './ui/VoyageOperation';
 import { Atlas } from './ui/Atlas';
+import { Requests } from './ui/Requests';
 import { GameCtx } from './ui/game';
 import { Linkify, stockText } from './ui/NodeLink';
 import { nodeName } from './atlas';
@@ -74,7 +75,7 @@ const TIPS = {
 
 export default function App() {
   const route = useRoute();
-  const screen = route[0] === 'atlas' ? 'atlas' : 'planner';
+  const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : 'planner';
   const [game, setGame] = useState<Game>(STARTER);
   const [loadMsg, setLoadMsg] = useState<string>('Starter scenario loaded.');
   const [dumps, setDumps] = useState(true);
@@ -198,6 +199,7 @@ export default function App() {
           <nav className="tabs">
             <a href={href()} className={screen === 'planner' ? 'sel' : ''}>Planner</a>
             <a href={href('atlas')} className={screen === 'atlas' ? 'sel' : ''}>Atlas</a>
+            <a href={href('requests')} className={screen === 'requests' ? 'sel' : ''}>Requests</a>
           </nav>
         </div>
         <div className="header-buttons">
@@ -214,7 +216,7 @@ export default function App() {
       </section>
       <p className="msg">{loadMsg}</p>
 
-      {screen === 'atlas' ? <Atlas route={route.slice(1)} /> : <>
+      {screen === 'atlas' ? <Atlas route={route.slice(1)} /> : screen === 'requests' ? <Requests route={route.slice(1)} voyages={voyages} onOpenVoyage={setSelected} /> : <>
       <section>
         <h2>Validation <span className={errors.length ? 'bad' : 'good'}>{errors.length} errors</span> <span className="muted">{warnings.length} warnings</span></h2>
         {issues.length > 0 && <ul className="issues">{issues.map((i, k) => <li key={k} className={i.level}><code>{i.where}</code> {i.message}</li>)}</ul>}

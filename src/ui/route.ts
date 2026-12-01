@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 //   #/              the planner
 //   #/atlas         the Atlas: groups
 //   #/atlas/group/<id>, #/atlas/body/<id>, #/atlas/node/<id>
+//   #/requests      the requests; #/requests/<id> one of them
 
 const parse = () => window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
 
