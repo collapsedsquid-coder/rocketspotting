@@ -264,6 +264,7 @@ export default function App() {
               {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error"><Linkify text={p} /></li>)}</ul></>}
               {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
               {check.lossWarnings.length > 0 && <><h3>Cargo at risk</h3><ul className="issues">{check.lossWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
+              {check.advisories.length > 0 && <><h3>Advice</h3><ul className="issues">{check.advisories.map((p, k) => <li key={k} className="note"><Linkify text={p} /></li>)}</ul></>}
               {check.cargoNotes.length > 0 && <><h3>Less cargo than asked</h3><ul className="issues">{check.cargoNotes.map((p, k) => <li key={k} className="note"><Linkify text={p} /></li>)}</ul></>}
               {check.hypotheticals.length > 0 && <p className="warn">Hypothetical: {check.hypotheticals.join('; ')}</p>}
               <div className="bar">

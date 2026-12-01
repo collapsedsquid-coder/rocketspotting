@@ -51,7 +51,16 @@ export interface Mode {
   // and so its Isp. Solid (NERVA's line, about 850-1,000 s), liquid (molten fuel held against a spinning
   // drum, about 1,300-1,500 s) or gas (1,500 s and up).
   core?: 'solid' | 'liquid' | 'gas';
+  // What the drive is for: shown with it, and advisory only (see DRIVE_TAGS).
+  tags?: string[];
 }
+
+/** Drive tags the game knows. Advisory: they explain a drive and raise advice, never block. */
+export const DRIVE_TAGS: Record<string, string> = {
+  sprint: 'a high-thrust mode for landings, lift-offs and short burns, at the cost of Isp',
+  traction: 'an electric drive strong enough to spiral as well as correct a transit',
+  correction: 'an electric drive for correcting a transit only: it will likely have trouble spiralling',
+};
 
 export interface Hold {
   capacity_t?: number;

@@ -82,6 +82,7 @@ export interface WalkResult {
   crewEvents: CrewEvent[];
   rows: Row[];
   problems: Problem[];
+  advisories: string[]; // drive tags and the like: worth knowing, never blocking
   hypotheticals: string[];
   totals: { dvOwn: number; dvExt: number; propUsed: number; propUsedBy: Record<Id, number>; days: number };
 }
@@ -98,6 +99,7 @@ export interface PlanCheck {
   hardwareProblems: string[]; // block activation (first run, then later runs)
   fuelWarnings: string[]; // legs that will scrub: confirm before activating
   cargoNotes: string[]; // less cargo than asked: no confirmation
+  advisories: string[]; // advice, such as a drive used for what its tags say it isn't for: no confirmation
   lossWarnings: string[]; // cargo that would be lost for want of storage: confirm before activating
   hypotheticals: string[]; // draft only
   status: PlanStatus;
@@ -341,6 +343,8 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   const hyps = new Set<string>();
   const rows: Row[] = [];
   const hw = (message: string) => problems.push({ kind: 'hardware', message });
+  const advisories: string[] = [];
+  const advise = (message: string) => { if (!advisories.includes(message)) advisories.push(message); };
   const nm = (id: Id | undefined) => (id && catalog.cargo_types.find(c => c.id === id)?.abbr) || id;
 
   const movers = voyage.movers.map(id => {
@@ -764,6 +768,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       }
       const lowMode = modeObj && (modeObj.kind === 'ion' || modeObj.kind === 'sail');
       if (cost.thrust === 'low' && !lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a low-thrust mode, not ${modeId}`);
+      if (cost.thrust === 'low' && modeObj?.tags?.includes('correction')) advise(`leg ${legNo} (${edge.id}): ${modeId} is a correction drive, meant for correcting transits; it will likely have trouble spiralling`);
       if (cost.thrust === 'high' && lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a high-thrust mode, not ${modeId}`);
       const offNote = cost.offOptimumDays ? [`${r1(cost.offOptimumDays)} d off optimum`] : [];
       if (cost.lineup) offNote.push(cost.lineup.offDays > 1e-9 ? `${r1(cost.lineup.offDays)} d past the Moon's lineup` : 'on the Moon\'s lineup');
@@ -924,7 +929,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
   const end = home ?? snapshot();
   const startFrom: StartFrom = run === 'later' ? 'previous run' : assumed.tanks ? 'assumed' : 'empty';
   const flows: Flows = Object.fromEntries(Object.entries(ledger).filter(([n]) => unlimitedAt(world, n)));
-  return { voyage: voyage.id, mode, initial, rows, problems, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents };
+  return { voyage: voyage.id, mode, initial, rows, problems, advisories, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */
@@ -945,5 +950,5 @@ export function checkPlan(game: Game, model: PhysicsModel, voyage: Voyage): Plan
   const lossWarnings = stock.problems.filter(p => p.kind === 'loss').map(p => p.message);
   const hypotheticals = [...new Set([...hardware.hypotheticals, ...stock.hypotheticals])];
   const status: PlanStatus = hardwareProblems.length ? 'blocked' : fuelWarnings.length || lossWarnings.length ? 'confirm' : 'ok';
-  return { voyage: voyage.id, structure, hardware, stock, later, hardwareProblems, fuelWarnings, cargoNotes, lossWarnings, hypotheticals, status, activatable: status !== 'blocked' && hypotheticals.length === 0 };
+  return { voyage: voyage.id, structure, hardware, stock, later, hardwareProblems, fuelWarnings, cargoNotes, advisories: hardware.advisories, lossWarnings, hypotheticals, status, activatable: status !== 'blocked' && hypotheticals.length === 0 };
 }

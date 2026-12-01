@@ -494,3 +494,30 @@ describe('the Galea\'s boost mode', () => {
     expect(boost.hardware.rows.find(x => x.kind === 'local')!.propLeft.lh2).toBeCloseTo(60 - burn(boost), 2);
   });
 });
+
+describe('drive tags', () => {
+  const spiral = (mover: string): Voyage => voyage({
+    id: 'spiral_up', movers: [mover],
+    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'refuel' }] }] },
+    legs: [{ edge: 'leo-llo', variant: 'spiral', mode: 'ion', phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [] }] }],
+  });
+
+  it('spiralling on a correction drive raises advice, never a block; a traction drive raises none', () => {
+    const g = starter();
+    const cor = check(g, spiral('coracle'));
+    expect(cor.advisories.join()).toContain('ion is a correction drive, meant for correcting transits; it will likely have trouble spiralling');
+    expect(cor.hardwareProblems.join()).not.toContain('correction drive');
+    expect(check(g, spiral('liburna')).advisories).toEqual([]);
+  });
+
+  it('the starter tags its drives, and an unknown tag is a warning', () => {
+    const g = starter();
+    const tags = (m: string, md: string) => g.catalog.mover_classes.find(x => x.id === m)!.modes.find(x => x.id === md)!.tags;
+    expect(tags('galea', 'lcntr_boost')).toEqual(['sprint']);
+    expect(tags('galea', 'ion')).toEqual(['traction']);
+    expect(tags('liburna', 'ion')).toEqual(['traction']);
+    expect(tags('coracle', 'ion')).toEqual(['correction']);
+    g.catalog.mover_classes.find(x => x.id === 'coracle')!.modes[1].tags = ['warp'];
+    expect(validate(g).some(i => i.level === 'warning' && i.message.includes("unknown drive tag 'warp'"))).toBe(true);
+  });
+});

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Catalog, CarType, MoverClass } from '../data/schema';
+import { DRIVE_TAGS } from '../data/schema';
 import { fmtMass } from '../format';
 
 // Help: a small glossary of the terms the app actually uses, and an encyclopedia whose only section
@@ -44,9 +45,10 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
     <h4>{m.name}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
     <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : `pulls up to ${m.max_cars} car${m.max_cars === 1 ? "" : "s"}`}</p>
     <ul>{m.modes.map(md => <li key={md.id}>
-      {md.kind.replace(/_/g, ' ')}{md.primary ? ' (main drive)' : ''}
+      {md.kind.replace(/_/g, ' ')}{md.core ? ` (${md.core} core)` : ''}{md.primary ? ' · main drive' : ''}
+      {md.tags?.map(t => <span key={t} className="tag" title={DRIVE_TAGS[t] ?? t}> · {t} drive</span>)}
       {md.isp_s ? `, Isp ${md.isp_s.toLocaleString('en-US')} s` : ''}{md.thrust_kn ? `, ${thrust(md.thrust_kn)}` : ''}
-      {md.accuracy !== undefined ? `, accuracy ${md.accuracy}` : ''}{md.propellant ? `, ${tonnes(md.tank_t)} ${abbr(md.propellant)} tank` : ''}
+      {md.accuracy !== undefined ? `, accuracy ${md.accuracy}` : ''}{md.propellant ? (md.tank_t ? `, ${tonnes(md.tank_t)} ${abbr(md.propellant)} tank` : `, shares the ${abbr(md.propellant)} tank`) : ''}
     </li>)}</ul>
     {m.hold && <p>Hold: {[m.hold.capacity_persons ? `${m.hold.capacity_persons} seats` : '', m.hold.capacity_t ? tonnes(m.hold.capacity_t) : ''].filter(Boolean).join(', ')}{m.hold.holds?.length ? ` (${m.hold.holds.join(', ')})` : ''}</p>}
     {m.note && <p className="note-text">{m.note}</p>}
