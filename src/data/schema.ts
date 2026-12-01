@@ -60,6 +60,7 @@ export const DRIVE_TAGS: Record<string, string> = {
   sprint: 'a high-thrust mode for landings, lift-offs and short burns, at the cost of Isp',
   traction: 'an electric drive strong enough to spiral as well as correct a transit',
   correction: 'an electric drive for correcting a transit only: it will likely have trouble spiralling',
+  offspec: 'not what the drive was built for, but it works: you use the propellant you have',
 };
 
 export interface Hold {

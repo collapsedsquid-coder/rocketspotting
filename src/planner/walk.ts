@@ -801,6 +801,7 @@ function walkOnce(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMod
       }
       const lowMode = modeObj && ['ion', 'plasma', 'sail'].includes(modeObj.kind);
       if (cost.thrust === 'low' && !lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a low-thrust mode, not ${modeId}`);
+      if (modeObj?.tags?.includes('offspec')) advise(`leg ${legNo} (${edge.id}): ${modeId} is off spec for this drive: it works, but not as well as on the propellant the drive was built for`);
       if (cost.thrust === 'low' && modeObj?.tags?.includes('correction')) advise(`leg ${legNo} (${edge.id}): ${modeId} is a correction drive, meant for correcting transits; it will likely have trouble spiralling`);
       if (cost.thrust === 'high' && lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a high-thrust mode, not ${modeId}`);
       const offNote = cost.offOptimumDays ? [`${r1(cost.offOptimumDays)} d off optimum`] : [];

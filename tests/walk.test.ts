@@ -670,6 +670,31 @@ describe('the Pelican: a VASIMR tug for the Isopod', () => {
   });
 });
 
+describe('the Pelican on hydrogen', () => {
+  const run = (tender: string | null): Voyage => voyage({
+    id: 'pelican_lh2', movers: ['pelican'],
+    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
+      couple('cradle_isopod', 'pod'), ...(tender ? [couple(tender, 'lh2')] : []),
+      { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: 20 }] }] },
+    legs: [
+      { edge: 'leo-llo', variant: 'spiral', mode: 'vasimr_lh2', phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'shuttle', car: 'pod', with_car: 'pod', cargo: 'metals', qty: 'all', node: 'luna_surface', dir: 'out' }] }] },
+      { edge: 'llo-leo', variant: 'spiral', mode: 'vasimr_lh2', phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [] }] },
+    ],
+  });
+
+  it('runs off spec from an LH2 tender: little propellant, slow, and flagged as advice', () => {
+    const g = starter();
+    const r = check(g, run('tender_lh2_60'));
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.advisories.join()).toContain('vasimr_lh2 is off spec for this drive');
+    expect(r.hardware.rows.find(x => x.kind === 'local')!.notes.join()).toContain('spiral time set by thrust');
+  });
+
+  it('has no hydrogen tank of its own: without a tender it can\'t go', () => {
+    expect(check(starter(), run(null)).hardwareProblems.join()).toMatch(/short by .* of LH2/);
+  });
+});
+
 describe('the 8-seat coach', () => {
   it('lets one Kestrel take 8 people from the L2 station down to Luna by Rockhopper', () => {
     const g = starter();
