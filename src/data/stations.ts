@@ -198,7 +198,7 @@ export interface ParkSummary {
   offering: Record<Id, number>; offeredCars: Id[]; keptCars: Id[];
   /** Free room by what the cars hold ("cryogenic", "bulk/parcel/special", or one cargo when the park lists what it accepts). */
   accepting: Record<string, number>; berths: number; acceptsOnly?: Id[];
-  allows: string[];
+  allows: string[]; operation?: string; notes?: string;
 }
 
 export function parkSummary(g: Game, mover: Id): ParkSummary | undefined {
@@ -210,7 +210,7 @@ export function parkSummary(g: Game, mover: Id): ParkSummary | undefined {
   const pk = parkOf(g, mover);
   const crew = (id: Id) => g.catalog.cargo_types.find(c => c.id === id)?.class === 'crew';
   const out: ParkSummary = { mover, node: m.at.node as Id, station, offering: {}, offeredCars: [], keptCars: [], accepting: {}, berths: 0,
-    acceptsOnly: pk?.accepts?.cargo, allows: (pk?.allows ?? []).map(a => `${a.owner}: ${a.ops.join(', ')}${a.cargo ? ` (${a.cargo.join(', ')})` : ''}`) };
+    acceptsOnly: pk?.accepts?.cargo, allows: (pk?.allows ?? []).map(a => `${a.owner}: ${a.ops.join(', ')}${a.cargo ? ` (${a.cargo.join(', ')})` : ''}`), operation: pk?.operation, notes: pk?.notes };
   for (const car of cars) {
     const isOwn = own.includes(car);
     for (const [k, q] of Object.entries(car.contents)) if (q > 1e-9 && (isOwn || offersCargo(g, mover, k))) out.offering[k] = (out.offering[k] ?? 0) + q;

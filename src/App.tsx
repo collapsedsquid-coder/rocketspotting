@@ -19,7 +19,7 @@ import { VoyageOperation } from './ui/VoyageOperation';
 import { Atlas } from './ui/Atlas';
 import { Requests } from './ui/Requests';
 import { StreamView } from './ui/StreamView';
-import { ParkingView } from './ui/ParkingView';
+import { ParkedScreen } from './ui/ParkingView';
 import { parkedMovers } from './data/stations';
 import { checkStream } from './planner/stream';
 import { GameCtx } from './ui/game';
@@ -80,7 +80,7 @@ const TIPS = {
 
 export default function App() {
   const route = useRoute();
-  const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : 'planner';
+  const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : route[0] === 'parked' ? 'parked' : 'planner';
   const [game, setGame] = useState<Game>(STARTER);
   const [loadMsg, setLoadMsg] = useState<string>('Starter scenario loaded.');
   const [dumps, setDumps] = useState(true);
@@ -98,12 +98,8 @@ export default function App() {
   const [selected, setSelectedVoyage] = useState(0);
   // A stream picked instead of a voyage (an index into streams), or none.
   const [streamSel, setStreamSel] = useState<number | undefined>();
-  // The parking list instead of a voyage or stream: the mover picked in it, or '' for the whole list.
-  const [parkSel, setParkSel] = useState<string | undefined>();
-  const [showParking, setShowParking] = useState(() => { try { return localStorage.getItem('rocketspotting.parking') !== 'hidden'; } catch { return true; } });
-  const toggleParking = () => setShowParking(v => { try { localStorage.setItem('rocketspotting.parking', v ? 'hidden' : 'shown'); } catch { /* session only */ } return !v; });
-  const setSelected = (i: number) => { setStreamSel(undefined); setParkSel(undefined); setSelectedVoyage(i); };
-  const pickStream = (i: number) => { setParkSel(undefined); setStreamSel(i); };
+  const setSelected = (i: number) => { setStreamSel(undefined); setSelectedVoyage(i); };
+  const pickStream = (i: number) => setStreamSel(i);
   const [view, setView] = useState<'stock' | 'hardware'>('stock');
   const [run, setRun] = useState<'first' | 'later'>('first');
   // The phase picked on the timeline (a walk row index), highlighted in the view below.
@@ -166,9 +162,22 @@ export default function App() {
     const out = new Map<string, Operation>();
     for (const o of [...demoOperations(), ...(game.plans.operations ?? [])]) out.set(o.name, o);
     for (const v of voyages) if (v.operation && !out.has(v.operation)) out.set(v.operation, { name: v.operation });
+    for (const p of game.plans.parks ?? []) if (p.operation && !out.has(p.operation)) out.set(p.operation, { name: p.operation });
     return out;
   }, [game, voyages]);
   const operations = useMemo(() => [...opDefs.keys()].sort(), [opDefs]);
+  /** A parked mover's operation lives on its park; a mover with no park gets one. Parks can change at any time. */
+  function saveParkOperation(mover: string, op: string) {
+    const m = game.snapshot.movers.find(x => x.id === mover);
+    if (!m || !canManipulate(m)) { setLoadMsg(`${mover} belongs to ${m ? ownerOf(m) : 'someone else'}: you can't change it.`); return; }
+    const parks = [...(game.plans.parks ?? [])];
+    const i = parks.findIndex(p => p.mover === mover);
+    const base = i >= 0 ? parks[i] : { id: `${mover}_park`, mover };
+    const next = { ...base, operation: op || undefined };
+    if (i >= 0) parks[i] = next; else parks.push(next);
+    setGame({ ...game, plans: { ...game.plans, parks } });
+    setLoadMsg(`Saved the operation for ${mover}.`);
+  }
   function saveOperationDescription(name: string, description: string) {
     const list = (game.plans.operations ?? []).filter(o => o.name !== name);
     list.push({ name, ...(description ? { description } : {}) });
@@ -222,6 +231,7 @@ export default function App() {
           <p className="sub">Milestones 1–2: data layer and level-0 voyage walk</p>
           <nav className="tabs">
             <a href={href()} className={screen === 'planner' ? 'sel' : ''}>Planner</a>
+            <a href={href('parked')} className={screen === 'parked' ? 'sel' : ''}>Parked</a>
             <a href={href('atlas')} className={screen === 'atlas' ? 'sel' : ''}>Atlas</a>
             <a href={href('requests')} className={screen === 'requests' ? 'sel' : ''}>Requests</a>
           </nav>
@@ -240,7 +250,9 @@ export default function App() {
       </section>
       <p className="msg">{loadMsg}</p>
 
-      {screen === 'atlas' ? <Atlas route={route.slice(1)} /> : screen === 'requests' ? <Requests route={route.slice(1)} voyages={voyages} onOpenVoyage={setSelected} /> : <>
+      {screen === 'parked' ? <ParkedScreen route={route.slice(1)} parks={parked} operations={operations} opFilter={opFilter} setOpFilter={setOpFilter}
+        opDescription={op => opDefs.get(op)?.description} onSaveOperation={saveParkOperation} onSaveDescription={saveOperationDescription} />
+      : screen === 'atlas' ? <Atlas route={route.slice(1)} /> : screen === 'requests' ? <Requests route={route.slice(1)} voyages={voyages} onOpenVoyage={setSelected} /> : <>
       <section>
         <h2>Validation <span className={errors.length ? 'bad' : 'good'}>{errors.length} errors</span> <span className="muted">{warnings.length} warnings</span></h2>
         {issues.length > 0 && <ul className="issues">{issues.map((i, k) => <li key={k} className={i.level}><code>{i.where}</code> {i.message}</li>)}</ul>}
@@ -255,17 +267,14 @@ export default function App() {
             <option value="">none</option>
           </select></label>}
           {streams.length > 0 && <p className="muted nav-head">Voyages</p>}
-          {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected && streamSel === undefined && parkSel === undefined ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}{!canManipulate(v) && <span className="muted"> · {ownerOf(v)}</span>}</button>)}
+          {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected && streamSel === undefined ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}{!canManipulate(v) && <span className="muted"> · {ownerOf(v)}</span>}</button>)}
           {streams.length > 0 && <p className="muted nav-head">Streams</p>}
           {streams.map((st, i) => opFilter !== undefined && (st.operation ?? '') !== opFilter ? null : <button key={st.id} className={i === streamSel ? 'sel' : ''} onClick={() => pickStream(i)}>{st.id}{game.plans.streams.some(x => x.id === st.id) ? null : <span className="muted"> · example</span>}</button>)}
-          <p className="muted nav-head"><button className="link" onClick={toggleParking} title={showParking ? 'Hide parked movers' : 'Show parked movers'}>{showParking ? '▾' : '▸'} Parking</button> <button className={'link' + (parkSel === '' ? ' sel' : '')} onClick={() => { setStreamSel(undefined); setParkSel(''); }}>(all {parked.length})</button></p>
-          {showParking && parked.map(p => <button key={p.mover} className={p.mover === parkSel ? 'sel' : ''} onClick={() => { setStreamSel(undefined); setParkSel(p.mover); }}>{p.mover}<span className="muted"> · {nodeName(effective.world, p.node)}</span></button>)}
         </nav>
         <div className="walk">
-          {parkSel !== undefined && <ParkingView parks={parkSel ? parked.filter(p => p.mover === parkSel) : parked} single={!!parkSel} />}
-          {parkSel === undefined && streamSel !== undefined && streams[streamSel] && <StreamView s={streams[streamSel]} c={checkStream(effective, streams[streamSel], voyages)} />}
-          {parkSel === undefined && streamSel === undefined && check && 'error' in check && <p className="bad">{check.error}</p>}
-          {parkSel === undefined && streamSel === undefined && check && !('error' in check) && (() => {
+          {streamSel !== undefined && streams[streamSel] && <StreamView s={streams[streamSel]} c={checkStream(effective, streams[streamSel], voyages)} />}
+          {streamSel === undefined && check && 'error' in check && <p className="bad">{check.error}</p>}
+          {streamSel === undefined && check && !('error' in check) && (() => {
             const v = voyages[selected];
             const src = run === 'later' && check.later ? check.later : check;
             const w = view === 'stock' ? src.stock : src.hardware;

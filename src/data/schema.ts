@@ -503,6 +503,7 @@ export interface Park {
   offers?: { cargo?: Id[]; cars?: Id[] };
   accepts?: { cargo?: Id[] };
   allows?: { owner: Owner; ops: ParkOpKind[]; cargo?: Id[] }[]; // other owners; no cargo list: any cargo
+  operation?: string; // the player's own grouping, as on a voyage
   notes?: string;
 }
 

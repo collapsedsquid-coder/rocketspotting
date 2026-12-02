@@ -84,7 +84,7 @@ describe('stations in space are movers', () => {
     expect(heldAt(g, 'leo')).toMatchObject({ lh2: 500, hydrolox: 5, methalox: 80, xenon: 40, argon: 60, sail_film: 3, electronics: 10 });
     expect(heldAt(g, 'callisto_l2')).toMatchObject({ water: 340, crew: 6, food: 12.5 });
     // LEO lets Ixion Lines, which bases its Liburna there, use its store; the others allow nobody else anything.
-    expect(g.plans.parks!.map(s => [s.mover, s.allows!.map(a => a.owner)])).toEqual([['leo_station_1', ['Ixion Lines']], ['l2_station_1', []], ['llo_spruce_1', []], ['callisto_station_1', []]]);
+    expect(g.plans.parks!.map(s => [s.mover, (s.allows ?? []).map(a => a.owner)])).toEqual([['leo_station_1', ['Ixion Lines']], ['l2_station_1', []], ['llo_spruce_1', []], ['callisto_station_1', []], ['rebis_station_one', []], ['bdr_01', []]]);
     // The station core is gone.
     expect(g.catalog.cargo_types.some(c => c.id === 'station_core')).toBe(false);
     expect(g.catalog.facility_types.some(f => f.id === 'orbital_depot_small')).toBe(false);
@@ -206,7 +206,8 @@ describe('the planner at stations (phase 3)', () => {
       setup: { phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 1, ops: [{ op: 'pump', source: 'bdr_01', car: 'hold', cargo: 'methane', qty: 40 }] }] },
       legs: [{ edge: 'ryugu_orbit-luna_l2', variant: 'sail', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] });
     expect(check(g, ryugu('Ixion Lines')).hardwareProblems.join()).toContain("car_0031 belongs to player, and bdr_01's park doesn't allow Ixion Lines to pump methane");
-    g.plans.parks!.push({ id: 'dragon', mover: 'bdr_01', allows: [{ owner: 'Ixion Lines', ops: ['pump'], cargo: ['methane'] }] });
+    g.plans.parks = g.plans.parks!.filter(p => p.mover !== 'bdr_01');
+    g.plans.parks.push({ id: 'dragon', mover: 'bdr_01', allows: [{ owner: 'Ixion Lines', ops: ['pump'], cargo: ['methane'] }] });
     expect(check(g, ryugu('Ixion Lines')).hardwareProblems.join()).not.toContain('pump');
   });
 

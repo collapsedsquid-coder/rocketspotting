@@ -10,6 +10,8 @@
     {"id": "leo_station_park", "mover": "leo_station_1", "allows": [{"owner": "Ixion Lines", "ops": ["load", "unload", "refuel", "couple", "decouple"]}], "notes": "The LEO station: fuel and stores at the bottom of the Earth system, and the sail refit shop. Ixion Lines bases its Liburna here and may load, unload, refuel and couple and leave its cars."},
     {"id": "l2_station_park", "mover": "l2_station_1", "allows": [], "notes": "The Luna L2 station, long established for the Jupiter runs: fuel, stores, the shipyard and a methalox plant."},
     {"id": "llo_spruce_park", "mover": "llo_spruce_1", "allows": [], "notes": "A Spruce in low lunar orbit: methalox for landers in two tenders, and a sleeper for crews waiting to go down or up. The Rockhopper and Isopod parked beside it work the surface below."},
-    {"id": "callisto_station_park", "mover": "callisto_station_1", "allows": [], "notes": "The Callisto L2 station: water from Callisto's ice, cracked to fuel, and quarters for crew."}
+    {"id": "callisto_station_park", "mover": "callisto_station_1", "operation": "Operation Laelaps", "allows": [], "notes": "The Callisto L2 station: water from Callisto's ice, cracked to fuel, and quarters for crew."},
+    {"id": "rebis_park", "mover": "rebis_station_one", "operation": "Project Rebis", "notes": "Rebis Station One in GEO: takes the solar power satellites the Pelicans bring and beams their power to the rectenna on Earth."},
+    {"id": "bdr_01_park", "mover": "bdr_01", "operation": "Project Phlogiston", "notes": "The Blue Dragon at Ryugu: digs carbonaceous ore and refines it to methane for the sails and Cherts to take to L2."}
   ]
 }
