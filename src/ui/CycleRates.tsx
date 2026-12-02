@@ -1,4 +1,5 @@
 import type { WalkResult } from '../planner/walk';
+import { cargoLabel } from '../planner/walk';
 import { fmtMass } from '../format';
 import { useGame } from './game';
 import { NodeLink, stockText } from './NodeLink';
@@ -25,7 +26,7 @@ export function CycleRates({ w }: { w: WalkResult }) {
     return l.length ? l.map(([k, q]) => <div key={k}>{stockText(g, k, q)} <span className="muted">· {rate(k, q)}</span></div>) : <span className="muted">—</span>;
   };
   const places = Object.entries(w.ledger).filter(([, f]) => line(f.takes).length || line(f.gives).length);
-  const abbr = (k: string) => g.catalog.cargo_types.find(c => c.id === k)?.abbr ?? k;
+  const abbr = (k: string) => cargoLabel(g.catalog, k);
   // The economy line: cargo offloaded anywhere (moved from where it was to where it is wanted), and
   // propellant burned (which somebody has to make and move). People are counted apart, by head.
   const offloaded: Record<string, number> = {};

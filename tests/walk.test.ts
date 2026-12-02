@@ -296,7 +296,7 @@ describe('a Heron hauling hydrolox to the hypothetical Europa orbit depot', () =
     expect(r.activatable).toBe(false); // draft-only: the depot is hypothetical
     const stay = r.hardware.rows.find(x => x.label === 'stay europa_orbit')!;
     const notes = stay.notes.join('; ').replace(/ /g, ' ');
-    expect(notes).toContain('unload 25 t hydrolox');
+    expect(notes).toContain('unload 25 t H2/O2');
     const back = Number(/refuel ([\d.]+) t/.exec(notes)![1]);
     expect(25 - back).toBeGreaterThan(0); // a net gain, if a small one
     expect(25 - back).toBeLessThan(5);
@@ -341,7 +341,7 @@ describe('a tender coupled as freight', () => {
     expect(prep.massParts.find(p => p.label === 'H2/O2 (freight)')!.contents!.hydrolox).toBe(25);
     expect(prep.massCats.cargo).toBe(25);
     const stay = r.hardware.rows.find(x => x.label === 'stay europa_orbit')!;
-    expect(stay.notes.join().replace(/ /g, ' ')).toContain('unload 25 t hydrolox'); // all of it still there: the crossing burned the fuel tender and tanks
+    expect(stay.notes.join().replace(/ /g, ' ')).toContain('unload 25 t H2/O2'); // all of it still there: the crossing burned the fuel tender and tanks
   });
 
   it('can be delivered full on a mover that burns the same propellant', async () => {
@@ -355,7 +355,7 @@ describe('a tender coupled as freight', () => {
     const r = checkPlan(g, new L0Model(g.world), v);
     expect(r.hardwareProblems).toEqual([]);
     const callisto = r.hardware.rows.find(x => x.label === 'stay callisto_l2')!;
-    expect(callisto.notes.join().replace(/ /g, ' ')).toContain('60 t lh2 put in store'); // arrived full: the Liburna burned its own tender, not the gift
+    expect(callisto.notes.join().replace(/ /g, ' ')).toContain('60 t LH2 put in store'); // arrived full: the Liburna burned its own tender, not the gift
   });
 });
 
@@ -572,10 +572,10 @@ describe('built-in holds', () => {
     const out = rows.find(x => x.kind === 'transit')!;
     expect(out.massAfter).toBeCloseTo(45.5, 0); // 5 t of Coracle, 40 t of ore, its argon
     expect(out.consist).toEqual([]);
-    expect(out.massParts.find(p => p.label === 'm_ore')!.t).toBeCloseTo(40, 6);
+    expect(out.massParts.find(p => p.label === 'metallic ore')!.t).toBeCloseTo(40, 6);
     expect(out.massCats.cargo).toBeCloseTo(40, 6);
     const leo = rows.find(x => x.kind === 'stay' && x.node === 'leo')!;
-    expect(leo.notes.join()).toMatch(/unload 40.t m_ore/);
+    expect(leo.notes.join()).toMatch(/unload 40.t metallic ore/);
   });
 
   it('a later run starts with the hold as the last run left it, and the loop repeats', () => {
@@ -589,7 +589,7 @@ describe('built-in holds', () => {
 
   it('too much for the hold, a cargo it can\'t take, or decoupling it, are refused', () => {
     const g = starter();
-    expect(check(g, oreRun(50)).hardwareProblems.join()).toMatch(/50.t m_ore doesn't fit the Coracle hold \(room for 40.t m_ore\)/);
+    expect(check(g, oreRun(50)).hardwareProblems.join()).toMatch(/50.t metallic ore doesn't fit the Coracle hold \(room for 40.t metallic ore\)/);
     expect(check(g, oreRun(10, [{ op: 'load', car: 'hold', cargo: 'food', qty: 1 }])).hardwareProblems.join()).toContain("the Coracle hold can't hold food");
     expect(check(g, oreRun(10, [{ op: 'decouple', car: 'hold' }])).hardwareProblems.join()).toContain("the Coracle hold is built in: it can't be decoupled");
     const lib = { ...oreRun(10), movers: ['liburna'] };
@@ -756,7 +756,7 @@ describe('Project Phlogiston: two Cherts fetch carbon from Ryugu', () => {
     const r = check(g, phlogistonRyuguCarbon());
     expect(r.hardwareProblems).toEqual([]);
     expect(r.status).toBe('ok');
-    expect(r.hardware.rows.find(x => x.label === 'arrive luna_l2' && !x.setup)!.massParts.some(p => p.label === 'c_ore' && p.contents?.c_ore === 75)).toBe(true);
+    expect(r.hardware.rows.find(x => x.label === 'arrive luna_l2' && !x.setup)!.massParts.some(p => p.label === 'carbonaceous ore' && p.contents?.c_ore === 75)).toBe(true);
   });
 });
 

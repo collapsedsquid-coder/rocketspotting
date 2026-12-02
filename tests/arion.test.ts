@@ -26,7 +26,7 @@ describe('the Arion: precious metals from the Moon to the ground on Earth', () =
     expect(entry.dvOwn).toBeCloseTo(0.05, 6);
     expect(entry.propUsed).toBeGreaterThan(0.29); // 50 m/s on 20 t at 330 s: about 300 kg of its 500
     expect(entry.propUsed).toBeLessThan(0.32);
-    expect(landed.notes.join().replace(/ /g, ' ')).toContain('unload 13.8 t precious_metals');
+    expect(landed.notes.join().replace(/ /g, ' ')).toContain('unload 13.8 t precious metals');
   });
 
   it('lands under a parachute: no thrust-to-weight check on an entry, though 2 kN could never hold up 20 t', () => {

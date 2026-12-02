@@ -117,7 +117,9 @@ interface Tank { mover: number; mode: Id; propellant: Id; accepts: Id[]; capacit
 const carriedMass = (c: Car) => (c.carried ? c.carried.cls.dry_t + Object.values(c.carried.tanks).reduce((a, b) => a + b, 0) : 0);
 const isCrew = (catalog: Catalog, id: Id) => catalog.cargo_types.find(c => c.id === id)?.class === 'crew';
 /** "24 crew" for people, tonnes or kilograms for everything else. */
-const fmtQty = (catalog: Catalog, id: Id, q: number) => (isCrew(catalog, id) ? `${Math.round(q)}\u00a0crew` : `${fmtMass(q)} ${id}`);
+/** A cargo's display name: its abbreviation (LH2, Ar), else its name, else its id with spaces. */
+export const cargoLabel = (catalog: Catalog, id: Id) => { const ct = catalog.cargo_types.find(c => c.id === id); return ct?.abbr ?? ct?.name ?? id.replace(/_/g, ' '); };
+const fmtQty = (catalog: Catalog, id: Id, q: number) => (isCrew(catalog, id) ? `${Math.round(q)}\u00a0crew` : `${fmtMass(q)} ${cargoLabel(catalog, id)}`);
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -227,7 +229,7 @@ class Stack {
       p.t += t;
       if (cargo !== undefined) p.contents = { ...p.contents, [cargo]: (p.contents?.[cargo] ?? 0) + (q ?? 0) };
     };
-    const name = (id: Id) => this.catalog.cargo_types.find(c => c.id === id)?.abbr ?? id;
+    const name = (id: Id) => cargoLabel(this.catalog, id);
     const counts = new Map<MoverClass, number>();
     for (const m of this.movers) counts.set(m, (counts.get(m) ?? 0) + 1);
     for (const [m, n] of counts) add(`mover:${m.id}`, n > 1 ? `${n} × ${m.name}` : m.name, m.dry_t * n);

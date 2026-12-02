@@ -4,7 +4,7 @@ import { canManipulate, ownerOf } from './data/schema';
 import { applyFiles, isComplete, parseFile, toBundle, LoadError } from './data/load';
 import { validate } from './data/validate';
 import { L0Model } from './model/l0';
-import { checkPlan } from './planner/walk';
+import { checkPlan, cargoLabel } from './planner/walk';
 import { Consist, Dv, MassBreakdown, Tonnes } from './ui/cells';
 import { demoOperations, demoStreams, demoVoyages, withHypotheticalDumps } from './demo';
 import { fmtMass } from './format';
@@ -292,7 +292,7 @@ export default function App() {
                 const last = w.rows[w.rows.length - 1];
                 const finalStay = last ? (last.kind === 'stay' ? last.day : last.day + last.durationD) : t0;
                 const firstScrub = w.rows.findIndex(r => r.scrub);
-                const abbr = (id: string) => effective.catalog.cargo_types.find(c => c.id === id)?.abbr ?? id;
+                const abbr = (id: string) => cargoLabel(effective.catalog, id);
                 const both = (d: number) => `${fromToday(d, now)} (${calendarDate(d, epoch)})`;
                 return <>
                   <MoverLine voyage={v} catalog={effective.catalog} />
