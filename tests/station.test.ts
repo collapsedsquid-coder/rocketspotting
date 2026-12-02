@@ -403,3 +403,18 @@ describe('the Spruce in low lunar orbit', () => {
     expect(notes).toContain('Rockhopper: 8 crew up from luna_surface in 1 trip');
   });
 });
+
+describe('small landers', () => {
+  it('the Rockhopper and the Isopod are small as cars: nothing hauls one bare, so they ride in their standard cradles', () => {
+    const g = starter();
+    const cls = (id: string) => g.catalog.mover_classes.find(m => m.id === id)!;
+    expect([cls('rockhopper').coupler, cls('isopod').coupler]).toEqual(['small', 'small']);
+    expect(['cradle_hopper', 'cradle_isopod'].map(id => g.catalog.car_types.find(c => c.id === id)!.coupler ?? 'standard')).toEqual(['standard', 'standard']);
+    const bare = voyage({ id: 'bare_hopper', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('rockhopper', 'hop'), couple('cradle_hopper', 'cradled')] }] },
+      legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [] }] }] });
+    const p = check(g, bare).hardwareProblems;
+    expect(p.join()).toContain('the Rockhopper has small couplers, and no mover in the train has');
+    expect(p.join()).not.toContain('rockhopper cradle');
+  });
+});
