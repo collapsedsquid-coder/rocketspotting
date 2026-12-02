@@ -24,8 +24,16 @@ export interface CargoType {
   piece_t?: number;
   deploys?: Id;
   max_g?: number; // the most acceleration it can take at launch, in g (a mass driver's throw)
+  // Behaviour tags (see CARGO_TAGS). 'scoopable': it can be left loose anywhere, and picked up
+  // again away from a station only by a scoop. Only the ores have it, for now.
+  tags?: string[];
   note?: string;
 }
+
+/** Cargo tags the game knows: what each changes about how the cargo is handled. */
+export const CARGO_TAGS: Record<string, string> = {
+  scoopable: 'can be left loose anywhere, station or not, and picked up again away from a station by a scoop',
+};
 
 export interface CarType {
   id: Id;
@@ -37,6 +45,7 @@ export interface CarType {
   holds?: Id[]; // cargo classes, cargo ids or class groups
   equipment?: Id[];
   carries?: Id[]; // a cradle: the mover classes it can carry
+  scoop?: boolean; // can pick up loose ore away from a station
   hypothetical?: boolean;
   note?: string;
 }
@@ -307,7 +316,7 @@ export interface World extends FileHeader {
 
 // ---------- plans ----------
 
-export type OpKind = 'load' | 'unload' | 'lift' | 'deploy' | 'deliver' | 'refuel' | 'couple' | 'decouple' | 'crew_swap' | 'shuttle';
+export type OpKind = 'load' | 'unload' | 'lift' | 'deploy' | 'deliver' | 'refuel' | 'couple' | 'decouple' | 'crew_swap' | 'shuttle' | 'pump';
 
 export interface Op {
   op: OpKind;
@@ -333,6 +342,10 @@ export interface Op {
   // decouple: hand the car to a mover left at this stay earlier (a limax, say) instead of leaving it
   // idle; the name is the dropped mover's handle. The car is then coupled to it, working.
   to?: string;
+  // pump: move a fluid into car `car` (or a hold) from another train's car at the same place, which
+  // needs no station: `source` is that car's id in the snapshot, or a mover's id (then the first of its
+  // cars holding the cargo).
+  source?: Id;
 }
 
 /** A car in the train: its handle, or its position at that moment. */

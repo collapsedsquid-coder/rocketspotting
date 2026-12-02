@@ -1,4 +1,5 @@
 import type { CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
+import { ownerOf } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
@@ -417,7 +418,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const hw = (message: string) => problems.push({ kind: 'hardware', message });
   const advisories: string[] = [];
   const advise = (message: string) => { if (!advisories.includes(message)) advisories.push(message); };
-  const nm = (id: Id | undefined) => (id && catalog.cargo_types.find(c => c.id === id)?.abbr) || id;
+  const nm = (id: Id | undefined) => (id ? cargoLabel(catalog, id) : id);
 
   const movers = voyage.movers.map(id => {
     const m = catalog.mover_classes.find(x => x.id === id);
@@ -553,7 +554,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     stocks[node] ??= {};
     const st = stocks[node];
     const here = world.structures.filter(x => x.node === node);
-    let room = here.length ? Infinity : 0;
+    // Scoopable cargo (ore) can be left loose anywhere: it survives the middle of nowhere, and a scoop picks it up again.
+    let room = here.length || scoopable(cargo) ? Infinity : 0;
     const cryo = (catalog.class_groups?.cryogenic ?? []).includes(cargo);
     if (cryo && here.length) {
       const cap = here.reduce((a, x) => a + (catalog.facility_types.find(f => f.id === x.type)?.cryo_capacity_t ?? 0), 0);
@@ -567,6 +569,16 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     }
     return kept;
   };
+
+  /** A station: a node with any structure, or with unlimited supplies. Only there can cargo be stored. */
+  const stationAt = (node: Id) => unlimitedAt(world, node) || world.structures.some(x => x.node === node);
+  const scoopable = (id: Id) => !!catalog.cargo_types.find(c => c.id === id)?.tags?.includes('scoopable');
+  /** A fluid can be pumped between trains anywhere: a propellant, or a cryogenic cargo. */
+  const isFluid = (id: Id) => (catalog.class_groups?.cryogenic ?? []).includes(id)
+    || catalog.car_types.some(c => c.kind === 'tender' && c.holds?.includes(id))
+    || catalog.mover_classes.some(m => m.modes.some(md => md.propellant === id));
+  // What each snapshot car has given up to pumps on this walk.
+  const pumped = new Map<Id, number>();
 
   /**
    * A cradle's mover ferries cargo between a car and the stock at a node one local hop away, as many
@@ -705,6 +717,11 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         continue;
       }
       if (hold && o.op === 'decouple') { hw(`${label}: the ${hold.type.name} is built in: it can't be decoupled`); continue; }
+      // Away from a station there is nothing to load from but loose scoopable cargo (ore), which takes a scoop.
+      if (o.op === 'load' && o.cargo && car && !stationAt(node)) {
+        if (!scoopable(o.cargo)) { hw(`${label}: ${node} isn't a station, so there is nothing to load ${nm(o.cargo)} from${isFluid(o.cargo) ? '; pump it from another train\'s car instead' : ''}`); continue; }
+        if (!car.type.scoop) { hw(`${label}: away from a station, loose ${nm(o.cargo)} can only be picked up by a scoop, not ${hold ? what : `${what} (${car.type.name ?? car.type.id})`}`); continue; }
+      }
       if (o.op === 'load' && car?.carried && o.cargo && car.carried.cls.modes.some(md => md.propellant === o.cargo)) {
         // Loading a cradle with its mover's propellant fills the mover's tanks.
         const hop = car.carried;
@@ -835,7 +852,14 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           notes.push(`hand ${car.type.name ?? car.type.id} to the ${host.cls.name} '${o.to}' (coupled, working)`);
           continue;
         }
-        // A car left behind is emptied into the stock where it is left. A carried mover keeps the
+        // Away from a station a car left behind stays parked with whatever it holds, for another train
+        // to couple, or to pump from.
+        if (!stationAt(node)) {
+          const held = Object.entries(car.contents).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q));
+          notes.push(`leave ${car.type.name ?? car.type.id} parked${held.length ? `, holding ${held.join(', ')}` : ''}`);
+          continue;
+        }
+        // At a station a car left behind is emptied into the stock. A carried mover keeps the
         // fuel in its own tanks: it is a vehicle, not a parked car.
         const stored: string[] = [];
         if (car.type.kind !== 'mover') for (const [k, q] of Object.entries(car.contents)) {
@@ -845,6 +869,32 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           car.contents[k] = 0;
         }
         notes.push(`leave ${car.type.name ?? car.type.id}${stored.length ? ` (${stored.join(', ')} put in store)` : ''}`);
+      } else if (o.op === 'pump') {
+        // A fluid from another train's car here, by hose: no station needed.
+        if (!o.cargo || !o.source || !car) { hw(`${label}: pump needs a cargo, a source and a car to pump into`); continue; }
+        if (!isFluid(o.cargo)) { hw(`${label}: ${nm(o.cargo)} isn't a fluid: only propellants and cryogenic cargo can be pumped`); continue; }
+        const ht = holdOf(car);
+        if (!holdsCargo(ht, o.cargo, catalog)) { hw(`${label}: ${hold ? what : `${what} (${car.type.name ?? car.type.id})`} can't hold ${o.cargo}`); continue; }
+        const snap = game.snapshot;
+        const onMover = (c: (typeof snap.cars)[number]) => (typeof c.at.mover === 'string' ? c.at.mover : undefined);
+        let src = snap.cars.find(c => c.id === o.source);
+        if (!src && snap.movers.some(m => m.id === o.source)) src = snap.cars.find(c => onMover(c) === o.source && holdsCargo(carType(c.type), o.cargo!, catalog));
+        if (!src) { hw(`${label}: pump: no car ${o.source}, or no car of ${o.source}'s that holds ${nm(o.cargo)}`); continue; }
+        const m = onMover(src);
+        const srcNode = m ? snap.movers.find(x => x.id === m)?.at.node : src.at.node;
+        if (srcNode !== node) { hw(`${label}: pump: ${src.id} is ${typeof srcNode === 'string' ? `at ${srcNode}` : 'not at a place'}, not at ${node}`); continue; }
+        if (ownerOf(src) !== ownerOf(voyage)) { hw(`${label}: pump: ${src.id} belongs to ${ownerOf(src)}`); continue; }
+        const room = (ht.capacity_t ?? 0) - stack.cargoMass(car.contents);
+        const fill = o.qty === 'fill' || o.qty === undefined || o.qty === 'all';
+        const want = fill ? room : Number(o.qty);
+        const fq = (q: number) => fmtQty(catalog, o.cargo!, q);
+        if (want > room + 1e-9) hw(`${label}: ${fq(want)} doesn't fit ${what} (room for ${fq(room)})`);
+        const avail = walkMode === 'hardware' ? Infinity : Math.max(0, (src.contents[o.cargo] ?? 0) - (pumped.get(src.id) ?? 0));
+        const q = Math.min(want, room, avail);
+        if (q < Math.min(want, room) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(q)} in ${src.id} to pump today; leaves with ${fq(q)}` });
+        pumped.set(src.id, (pumped.get(src.id) ?? 0) + q);
+        car.contents[o.cargo] = (car.contents[o.cargo] ?? 0) + q;
+        notes.push(`pump ${fq(q)} from ${src.id}`);
       } else {
         notes.push(`${o.op} (not simulated yet)`);
       }

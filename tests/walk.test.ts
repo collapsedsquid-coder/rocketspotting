@@ -57,14 +57,11 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['iapetus_orbit-leo arrival: short by 2.5 t of LH2 even with full tanks and tenders (needs 22.5 t)']);
   });
 
-  it('without the dumps the Venus route still passes the hardware check, but will scrub at Venus and carry no deuterium', () => {
+  it('without the dumps the Venus route is blocked: Iapetus orbit is no station, so there is no deuterium there to load', () => {
     const g = starter();
     const r = check(g, deuteriumRun('venus'));
-    expect(r.hardwareProblems).toEqual([]);
-    expect(r.status).toBe('confirm');
-    expect(r.fuelWarnings.some(w => w.includes('scrub at venus_orbit'))).toBe(true);
-    expect(r.cargoNotes.some(n => n.includes('deuterium'))).toBe(true);
-    expect(r.stock.rows.some(x => x.scrub)).toBe(true);
+    expect(r.hardwareProblems).toEqual(["stay iapetus_orbit: iapetus_orbit isn't a station, so there is nothing to load deuterium from; pump it from another train's car instead"]);
+    expect(r.status).toBe('blocked');
   });
 
   it('a voyage must have a setup and close with a stay', () => {
@@ -228,19 +225,24 @@ describe('milestone 2: the L0 walk', () => {
     expect(heron.stock.rows[0].massAfter).toBeLessThan(kestrel.stock.rows[0].massAfter - 60);
   });
 
-  it('a car left behind is emptied into the stock there; what cannot be stored is at risk', () => {
+  it('a car left at a station is emptied into its stock; one left anywhere else stays parked, still holding its cargo', () => {
     const g = starter();
     const kestrel = checkPlan(g, new L0Model(g.world), tugDelivery());
     const callisto = kestrel.stock.rows.find(x => x.label === 'stay callisto_l2')!;
     expect(callisto.notes.map(n => n.replace(/\u00a0/g, ' ')).join()).toContain('leave 40 t methalox tender (40 t methalox put in store)');
     expect(kestrel.lossWarnings).toEqual([]);
-    // Leave the full methalox tender somewhere with no station: the methalox would be lost.
+    // Leave the full methalox tender somewhere with no station: it stays parked there, still full.
     const v = tugDelivery();
     v.legs[2].phases![0] = { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 2 }, { op: 'refuel' }] }; // the Kestrel is car 2 by now
     (v.legs[0].phases ??= []).push({ type: 'stay', node: 'jupiter_capture', duration_d: 1, ops: [{ op: 'decouple', car: 2 }] });
-    const lossy = checkPlan(g, new L0Model(g.world), v);
-    expect(lossy.lossWarnings.some(w => w.includes('risk of cargo loss') && w.includes('jupiter_capture'))).toBe(true);
-    expect(lossy.status, JSON.stringify(lossy.hardwareProblems)).toBe('confirm');
+    const parked = checkPlan(g, new L0Model(g.world), v);
+    const capture = parked.stock.rows.find(x => x.label === 'stay jupiter_capture')!;
+    expect(capture.notes.map(n => n.replace(/\u00a0/g, ' ')).join()).toContain('leave 40 t methalox tender parked, holding 40 t methalox');
+    expect(parked.lossWarnings).toEqual([]);
+    // Unloading there is another matter: only scoopable cargo can be left loose away from a station.
+    const dumped = tugDelivery();
+    (dumped.legs[0].phases ??= []).push({ type: 'stay', node: 'jupiter_capture', duration_d: 1, ops: [{ op: 'unload', car: 'mx', cargo: 'methalox', qty: 'all' }] });
+    expect(checkPlan(g, new L0Model(g.world), dumped).lossWarnings.some(w => w.includes('risk of cargo loss') && w.includes('jupiter_capture'))).toBe(true);
   });
 });
 
@@ -459,7 +461,7 @@ describe('the Galea: a liquid-core upgrade on the Liburna', () => {
   });
 
   it('unblocks the Liburna voyages that were short of hydrogen, and burns less on the rest', () => {
-    const g = starter();
+    const g = withHypotheticalDumps(); // deuterium via Earth loads at the Iapetus dump
     for (const v of [moonRun(1), deuteriumRun('earth')]) {
       expect(check(g, v).status).toBe('blocked');
       expect(check(g, { ...v, movers: v.movers.map(m => (m === 'liburna' ? 'galea' : m)) }).hardwareProblems).toEqual([]);
@@ -481,7 +483,11 @@ describe('the Galea: a liquid-core upgrade on the Liburna', () => {
 describe('the Galea\'s boost mode', () => {
   const lander = (mode: string): Voyage => voyage({
     id: 'galea_lands', movers: ['galea'],
-    setup: { phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [couple('bulk_100', 'bulk'), { op: 'refuel', qty: 'fill' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 70 }] }] },
+    setup: { phases: [
+      { type: 'stay', node: 'luna_l2', duration_d: 1, ops: [couple('bulk_100', 'bulk'), { op: 'refuel', qty: 'fill' }, { op: 'load', car: 'bulk', cargo: 'metals', qty: 70 }] },
+      { type: 'local', edge: 'luna_l2-llo', variant: 'transfer' },
+      { type: 'stay', node: 'llo', duration_d: 1, ops: [{ op: 'refuel', qty: 'fill' }] },
+    ] },
     legs: [{ edge: 'llo-luna_surface', variant: 'landing', mode, phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1, ops: [] }] }],
   });
 
@@ -490,10 +496,11 @@ describe('the Galea\'s boost mode', () => {
     const cruise = check(g, lander('lcntr')), boost = check(g, lander('lcntr_boost'));
     expect(cruise.hardwareProblems.join()).toContain("can't land on Luna");
     expect(boost.hardwareProblems).toEqual([]);
-    const burn = (r: typeof boost) => r.hardware.rows.find(x => x.kind === 'local')!.propUsed;
+    const landing = (r: typeof boost) => r.hardware.rows.find(x => x.kind === 'local' && x.label === 'llo → luna_surface')!;
+    const burn = (r: typeof boost) => landing(r).propUsed;
     expect(burn(boost)).toBeGreaterThan(burn(cruise) * 1.4);
     // Both draw on the one 60 t tank: boost has no tank of its own.
-    expect(boost.hardware.rows.find(x => x.kind === 'local')!.propLeft.lh2).toBeCloseTo(60 - burn(boost), 2);
+    expect(landing(boost).propLeft.lh2).toBeCloseTo(60 - burn(boost), 2);
   });
 });
 
@@ -735,17 +742,17 @@ describe('Ryugu by Chert', () => {
   it('one Chert can\'t make the round trip even bare: 4 t of argon is not quite enough', () => {
     const g = starter();
     expect(check(g, run(['chert'], [], 0)).hardwareProblems.join()).toMatch(/short by .* of Ar/);
-    expect(check(g, run(['chert'], [['bulk_100', 'bulk']], 10)).status).toBe('blocked');
+    expect(check(g, run(['chert'], [['scoop_100', 'bulk']], 10)).status).toBe('blocked');
   });
 
   it('a pair, one with a bulk car and one with an argon tender, brings 75 t of carbonaceous ore home, slowly', () => {
     const g = starter();
-    const r = check(g, run(['chert', 'chert'], [['bulk_100', 'bulk'], ['tender_ar_20', 'ar']], 75));
+    const r = check(g, run(['chert', 'chert'], [['scoop_100', 'bulk'], ['tender_ar_20', 'ar']], 75));
     expect(r.hardwareProblems).toEqual([]);
     const home = r.hardware.rows.filter(x => x.kind === 'transit')[1];
     expect(home.notes.join()).toContain('crossing time set by thrust');
     expect(home.durationD).toBeGreaterThan(1000);
-    expect(check(g, run(['chert', 'chert'], [['bulk_100', 'bulk'], ['tender_ar_20', 'ar']], 90)).status).toBe('blocked');
+    expect(check(g, run(['chert', 'chert'], [['scoop_100', 'bulk'], ['tender_ar_20', 'ar']], 90)).status).toBe('blocked');
   });
 });
 
@@ -807,10 +814,10 @@ describe('the limax, a slug', () => {
 
 describe('the Chert\'s tank takes argon or xenon, and xenon is a premium mode', () => {
   const pair = (xenon: boolean) => voyage({ id: 'chert_pair', movers: ['chert', 'chert'],
-    setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('bulk_100', 'bulk'), couple(xenon ? 'tender_xe_20' : 'tender_ar_20', 'gas'), { op: 'refuel', ...(xenon ? { cargo: 'xenon' } : {}) }] }] },
+    setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('scoop_100', 'bulk'), couple(xenon ? 'tender_xe_20' : 'tender_ar_20', 'gas'), { op: 'refuel', ...(xenon ? { cargo: 'xenon' } : {}) }] }] },
     legs: [
-      { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: xenon ? 'ion_xe' : 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'load', car: 'bulk', cargo: 'carbon', qty: 50 }] }] },
-      { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: xenon ? 'ion_xe' : 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'unload', car: 'bulk', cargo: 'carbon', qty: 'all' }] }] },
+      { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: xenon ? 'ion_xe' : 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'load', car: 'bulk', cargo: 'c_ore', qty: 50 }] }] },
+      { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: xenon ? 'ion_xe' : 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'unload', car: 'bulk', cargo: 'c_ore', qty: 'all' }] }] },
     ] });
   it('fills with xenon when told to, flies faster on it, and is advised that it is premium', () => {
     const g = starter();

@@ -100,7 +100,7 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     expect(Object.keys(r.hardware.totals.propUsedBy)).toEqual(['argon']);
     expect(g.snapshot.movers.find(x => x.id === 'mgf_01')!.at).toEqual({ node: 'luna_l2' });
   });
-  it('a mining rig digs the ore its asteroid is made of; Ryugu has a Blue Dragon refining methane, and ore and methane stocked', () => {
+  it('a mining rig digs the ore its asteroid is made of; Ryugu has a Blue Dragon refining methane into its tank, and loose ore', () => {
     const g = starter();
     const rig = g.catalog.facility_types.find(t => t.id === 'mining_rig')!;
     expect(rig.outputs).toEqual({ m_ore: 1.5 });
@@ -110,7 +110,9 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     expect(g.snapshot.cars.filter(c => 'mover' in c.at && c.at.mover === 'bdr_01').map(c => c.type)).toEqual(['methane_refinery', 'cryo_tank_40']);
     // The Chert it replaced has gone home to L2 with its rig.
     expect(g.snapshot.movers.find(m => m.id === 'cht_02')!.at).toEqual({ node: 'luna_l2' });
-    expect(g.snapshot.stocks.ryugu_orbit).toMatchObject({ c_ore: 80, methane: 40 });
+    // Ryugu is no station: only loose ore lies there; the Dragon's methane is in its own tank.
+    expect(g.snapshot.stocks.ryugu_orbit).toEqual({ c_ore: 80 });
+    expect(g.snapshot.cars.find(c => c.id === 'car_0031')!.contents).toEqual({ methane: 40 });
     // The refinery digs its own ore and makes methane only on a carbonaceous body: 75% carbon against the ore's 4%.
     const ref = g.catalog.facility_types.find(t => t.id === 'methane_refinery')!;
     expect(ref.outputs).toEqual({});

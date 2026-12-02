@@ -1,5 +1,5 @@
 import type { Game, Id } from './schema';
-import { DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES } from './schema';
+import { CARGO_TAGS, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES } from './schema';
 import { structureProblems } from './voyage';
 
 // Checks that every reference in a game resolves, plus a few structural rules
@@ -110,6 +110,7 @@ export function validate(g: Game): Issue[] {
   }
   for (const st of w.structures) if (st.heading && !HEADINGS.includes(st.heading)) err(`world.structures[${st.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
   for (const m of g.catalog.mover_classes) for (const md of m.modes) for (const t of md.tags ?? []) if (!(t in DRIVE_TAGS)) warn(`catalog.mover_classes[${m.id}].modes[${md.id}].tags`, `unknown drive tag '${t}' (known: ${Object.keys(DRIVE_TAGS).join(', ')})`);
+  for (const c of g.catalog.cargo_types) for (const t of c.tags ?? []) if (!(t in CARGO_TAGS)) warn(`catalog.cargo_types[${c.id}].tags`, `unknown cargo tag '${t}' (known: ${Object.keys(CARGO_TAGS).join(', ')})`);
   for (const n of w.nodes) if (n.pass_through && !n.orbit_km) warn(`world.nodes[${n.id}]`, 'a pass-through node is an orbit: give it orbit_km so the calculators know its shape');
   for (const e of w.edges) for (const v of e.variants) if (v.lunar_window && !(v.window ?? e.window)) err(`world.edges[${e.id}].variants[${v.id}].lunar_window`, 'an inner window needs an outer one (the edge or variant window) to sit inside');
   for (const e of w.edges) for (const v of e.variants) if (v.heading && !HEADINGS.includes(v.heading)) err(`world.edges[${e.id}].variants[${v.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
@@ -177,6 +178,10 @@ export function validate(g: Game): Issue[] {
   for (const [node, stock] of Object.entries(s.stocks)) {
     if (!nodes.has(node)) err(`snapshot.stocks[${node}]`, `unknown node "${node}"`);
     for (const k of Object.keys(stock)) if (!cargo.has(k)) err(`snapshot.stocks[${node}]`, `unknown cargo "${k}"`);
+    // Only a station stores cargo; elsewhere only scoopable cargo (ore) can lie loose.
+    const station = w.structures.some(x => x.node === node);
+    const loose = Object.entries(stock).filter(([k, q]) => q && !g.catalog.cargo_types.find(c => c.id === k)?.tags?.includes('scoopable')).map(([k]) => k);
+    if (!station && loose.length) warn(`snapshot.stocks[${node}]`, `${node} isn't a station, so nothing but scoopable cargo can be stored there (${loose.join(', ')})`);
   }
   for (const id of Object.keys(s.structures)) {
     const st = structures.get(id);

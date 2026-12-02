@@ -496,7 +496,7 @@ export const phlogistonRyuguCarbon = (): Voyage => voyage({
   movers: ['chert', 'chert'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('cryo_tank_40', 'tank'), couple('tender_ar_20', 'ar'), { op: 'refuel' }] }] },
   legs: [
-    { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'load', car: 'tank', cargo: 'methane', qty: 40 }] }] },
+    { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'pump', source: 'bdr_01', car: 'tank', cargo: 'methane', qty: 40 }] }] },
     { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'unload', car: 'tank', cargo: 'methane', qty: 'all' }, { op: 'refuel' }] }] },
   ],
 });
@@ -514,7 +514,7 @@ export const montgolfiereMethaneRun = (): Voyage => voyage({
   movers: ['montgolfiere'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'refuel' }] }] },
   legs: [
-    { edge: 'luna_l2-ryugu_orbit', variant: 'sail', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 10, ops: [{ op: 'load', car: 'hold', cargo: 'methane', qty: 40 }] }] },
+    { edge: 'luna_l2-ryugu_orbit', variant: 'sail', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 10, ops: [{ op: 'pump', source: 'bdr_01', car: 'hold', cargo: 'methane', qty: 40 }] }] },
     { edge: 'ryugu_orbit-luna_l2', variant: 'sail', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'unload', car: 'hold', cargo: 'methane', qty: 'all' }, { op: 'refuel' }] }] },
   ],
 });
