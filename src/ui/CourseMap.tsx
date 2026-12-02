@@ -73,39 +73,39 @@ function CostText({ x, y, text, anchor = 'middle' }: { x: number; y: number; tex
 interface CostX { a: Pt; b: Pt; r0: number; r1: number; cost?: number; from: string; to: string;
   /** A flyby: the line swings round this body instead of stopping at it. */
   via?: Pt;
-  /** One end (a or b) is a Lagrange point beyond the body m (L2): the line doglegs round the body to it. */
-  around?: { m: Pt; at: 'a' | 'b' } }
+  /** One end (a or b) is a Lagrange point beside the body m, L1 inside it or L2 beyond (beyond): the line doglegs to it. */
+  around?: { m: Pt; at: 'a' | 'b'; beyond: boolean } }
 
 /**
- * To or from a point beyond a body (its L2): the line runs past the body's side and hooks round behind
- * it to the point, rather than straight through the body. It passes on the side it comes from, so a trip
- * there and back goes round one side and comes back round the other.
+ * To or from a Lagrange point beside a body (L1 just inside it, L2 just beyond): the line meets the point
+ * side-on, along the orbit, rather than head-on, so the point's name stays clear. To L2 it first runs past
+ * the body's side, so it never cuts through the body. The side is the one the line comes from (or goes
+ * to), so a trip there and back makes a loop: out round one side, back round the other. A line going
+ * outward never heads inward on the way, nor an inward one outward; only the last (or first) stretch
+ * runs along the orbit.
  */
-function doglegGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number, m: Pt, at: 'a' | 'b') {
+function doglegGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number, m: Pt, at: 'a' | 'b', beyond: boolean) {
   const ol = Math.hypot(m.x - c.x, m.y - c.y) || 1, out = { x: (m.x - c.x) / ol, y: (m.y - c.y) / ol };
   const far = at === 'b' ? a : b;
   let s = { x: -out.y, y: out.x }; if (s.x * (far.x - m.x) + s.y * (far.y - m.y) < 0) s = { x: -s.x, y: -s.y };
-  const pass = { x: m.x + s.x * 34 - out.x * 4, y: m.y + s.y * 34 - out.y * 4 };
   const u = (from: Pt, to: Pt) => { const l = Math.hypot(to.x - from.x, to.y - from.y) || 1; return { x: (to.x - from.x) / l, y: (to.y - from.y) / l }; };
-  const lp = at === 'b' ? b : a;
+  const add = (p: Pt, d: Pt, k: number) => ({ x: p.x + d.x * k, y: p.y + d.y * k });
+  const pass = add(add(m, s, 34), out, -4);
+  const mid3 = (p: Pt, q: Pt) => add({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, s, 16);
+  const cubicMid = (p0: Pt, p1: Pt, p2: Pt, p3: Pt) => ({ x: (p0.x + 3 * p1.x + 3 * p2.x + p3.x) / 8, y: (p0.y + 3 * p1.y + 3 * p2.y + p3.y) / 8 });
   if (at === 'b') {
-    // Arriving: the last stretch is straight, as long as the arrowhead, so the curve meets the arrowhead's base.
-    const dir = u(lp, { x: lp.x + s.x * 26 + out.x * 6, y: lp.y + s.y * 26 + out.y * 6 });
-    const e0 = { x: b.x + dir.x * r1, y: b.y + dir.y * r1 }, pre = { x: e0.x + dir.x * 18, y: e0.y + dir.y * 18 };
-    const c2 = { x: pre.x + dir.x * 22, y: pre.y + dir.y * 22 };
-    const ua = u(a, pass), s0 = { x: a.x + ua.x * r0, y: a.y + ua.y * r0 };
-    const mid = { x: (s0.x + 3 * pass.x + 3 * c2.x + pre.x) / 8, y: (s0.y + 3 * pass.y + 3 * c2.y + pre.y) / 8 };
-    return { d: `M${s0.x},${s0.y} C${pass.x},${pass.y} ${c2.x},${c2.y} ${pre.x},${pre.y} L${e0.x},${e0.y}`, mid };
+    // Arriving side-on; the last stretch straight, as long as the arrowhead, so the curve meets its base.
+    const e0 = add(b, s, r1), pre = add(e0, s, 18), c2 = add(pre, s, 22);
+    const c1 = beyond ? pass : mid3(a, pre), s0 = add(a, u(a, c1), r0);
+    return { d: `M${s0.x},${s0.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${pre.x},${pre.y} L${e0.x},${e0.y}`, mid: cubicMid(s0, c1, c2, pre) };
   }
-  // Leaving: a deeper hook outward first, clear of the point's name beside it.
-  const hook = { x: lp.x + s.x * 24 + out.x * 30, y: lp.y + s.y * 24 + out.y * 30 };
-  const ua = u(a, hook), ub = u(b, pass);
-  const s0 = { x: a.x + ua.x * r0, y: a.y + ua.y * r0 }, e0 = { x: b.x + ub.x * r1, y: b.y + ub.y * r1 };
-  const mid = { x: (s0.x + 3 * hook.x + 3 * pass.x + e0.x) / 8, y: (s0.y + 3 * hook.y + 3 * pass.y + e0.y) / 8 };
-  return { d: `M${s0.x},${s0.y} C${hook.x},${hook.y} ${pass.x},${pass.y} ${e0.x},${e0.y}`, mid };
+  // Leaving side-on, then curving in.
+  const s0 = add(a, s, r0), c1 = add(s0, s, 36);
+  const c2 = beyond ? pass : mid3(c1, b), e0 = add(b, u(b, c2), r1);
+  return { d: `M${s0.x},${s0.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${e0.x},${e0.y}`, mid: cubicMid(s0, c1, c2, e0) };
 }
 const legGeom = (x: CostX, c: Pt) => x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1)
-  : x.around ? doglegGeom(x.a, x.b, c, x.r0, x.r1, x.around.m, x.around.at) : crossingGeom(x.a, x.b, c, x.r0, x.r1);
+  : x.around ? doglegGeom(x.a, x.b, c, x.r0, x.r1, x.around.m, x.around.at, x.around.beyond) : crossingGeom(x.a, x.b, c, x.r0, x.r1);
 
 /**
  * A flyby: no arrowhead at the body, the line just curves round its far side and carries on. One
@@ -116,7 +116,7 @@ function flybyGeom(a: Pt, m: Pt, b: Pt, c: Pt, r0: number, r1: number) {
   const T = { x: m.x + out.x * 24, y: m.y + out.y * 24 };
   const P = { x: (8 * T.x - a.x - b.x) / 6, y: (8 * T.y - a.y - b.y) / 6 };
   let s = { x: -out.y, y: out.x }; if (s.x * (a.x - m.x) + s.y * (a.y - m.y) < 0) s = { x: -s.x, y: -s.y };
-  const p1 = { x: P.x + s.x * 24, y: P.y + s.y * 24 }, p2 = { x: P.x - s.x * 24, y: P.y - s.y * 24 };
+  const p1 = { x: P.x + s.x * 40, y: P.y + s.y * 40 }, p2 = { x: P.x - s.x * 40, y: P.y - s.y * 40 };
   const u = (from: Pt, to: Pt) => { const l = Math.hypot(to.x - from.x, to.y - from.y) || 1; return { x: (to.x - from.x) / l, y: (to.y - from.y) / l }; };
   const ua = u(a, p1), ub = u(b, p2);
   const s0 = { x: a.x + ua.x * r0, y: a.y + ua.y * r0 }, e0 = { x: b.x + ub.x * r1, y: b.y + ub.y * r1 };
@@ -388,7 +388,8 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const xs: CostX[] = withFlybys(zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
       r0: gap(k, sa.stops[sa.stops.length - 1]), r1: gap(k + 1, s.stops[0]) + 2, cost: wholeLeg(zStarts[k + 1] - 1),
       from: sa.stops[sa.stops.length - 1], to: s.stops[0],
-      around: !s.atCentre && lNum(s.stops[0]) === 2 ? { m: pos[k + 1], at: 'b' as const } : !sa.atCentre && lNum(sa.stops[sa.stops.length - 1]) === 2 ? { m: pos[k], at: 'a' as const } : undefined }; }), fly, k => pos[k]);
+      around: !s.atCentre && [1, 2].includes(lNum(s.stops[0])) ? { m: pos[k + 1], at: 'b' as const, beyond: lNum(s.stops[0]) === 2 }
+        : !sa.atCentre && [1, 2].includes(lNum(sa.stops[sa.stops.length - 1])) ? { m: pos[k], at: 'a' as const, beyond: lNum(sa.stops[sa.stops.length - 1]) === 2 } : undefined }; }), fly, k => pos[k]);
     // Only what is burned in this picture: stopping on the way in, starting on the way out.
     const inCost = fromLabel ? arriving(offset - 1) : undefined, outCost = toLabel ? leaving(offset + stops.length - 1) : undefined;
     const above = (k: number) => (k > 0 && pos[k - 1].y > pos[k].y + 8) || (k === 0 && n > 1 && pos[1].y > pos[0].y + 8);
@@ -425,13 +426,10 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
             <title>{nodeName(world, id)}</title>
             <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />
             <circle className="cm-halo-dot" cx={q.x} cy={q.y} r={1.6} />
-            {(() => { // the name on the side away from the line leaving it to the edge (lines leave rightward)
-              const leaving = !!toLabel && k === n - 1 && id === s.stops[s.stops.length - 1], arriving = !!fromLabel && k === 0 && id === s.stops[0];
-              // Away from the body when it sits beside the point (L4, L5 alone).
-              const bx = bodyAt(k).x, beside = bx !== pos[k].x || bodyAt(k).y !== pos[k].y;
-              const left = beside ? bx > q.x : leaving && !arriving;
-              return arriving && leaving ? <text className="cm-sub" x={q.x} y={q.y - 10} textAnchor="middle">L{L}</text>
-                : <text className="cm-sub" x={q.x + (left ? -16 : 16)} y={q.y + 4} textAnchor={left ? 'end' : 'start'}>L{L}</text>;
+            {(() => { // the name outside the orbit, where the lines don't go; L1's inside, towards the planet
+              const ox = q.x - cx, oy = q.y - cy, ol = Math.hypot(ox, oy) || 1, d = L === 1 ? -1 : 1;
+              const tx = q.x + (ox / ol) * 22 * d, ty = q.y + (oy / ol) * 17 * d;
+              return <text className="cm-sub" x={tx} y={ty + 4} textAnchor={Math.abs(ox / ol) < 0.45 ? 'middle' : (ox * d > 0 ? 'start' : 'end')}>L{L}</text>;
             })()}
           </g>; })}
         </g>;
