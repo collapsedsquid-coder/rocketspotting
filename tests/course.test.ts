@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
-import { carsThatFit, consistStats, cycleEstimate, legPlan } from '../src/planner/course';
+import { carsThatFit, consistStats, cycleEstimate, legPlan, moverGroup } from '../src/planner/course';
 
 describe('leg planner sums', () => {
   const g = starter();
@@ -15,6 +15,19 @@ describe('leg planner sums', () => {
     expect(s.dvKms).toBeGreaterThan(0);
     expect(consistStats(g.catalog, { ...c, cars: [{ type: 'bulk_100', cargo: 'metals', qty: 150 }] }).problems.join()).toContain('overfills');
     expect(carsThatFit(g.catalog, c)).toContain('tender_lh2_60');
+  });
+  it('a cradle carries its small craft, and its load is the craft\'s fuel', () => {
+    const hop = g.catalog.mover_classes.find(x => x.id === 'rockhopper')!;
+    const s = consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'cradle_hopper', cargo: 'rockhopper', qty: 12 }] });
+    expect(s.cargoT).toBeCloseTo(hop.dry_t + 12);
+    expect(s.dryT).toBeCloseTo(g.catalog.mover_classes.find(x => x.id === 'kestrel')!.dry_t + 2);
+    expect(consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'cradle_hopper', cargo: 'rockhopper', qty: 20 }] }).problems.join()).toContain('overfills');
+    expect(consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'cradle_hopper', cargo: 'isopod', qty: 1 }] }).problems.join()).toContain("can't carry");
+  });
+  it('groups movers for the picker', () => {
+    const groupOf = (id: string) => moverGroup(g.catalog.mover_classes.find(x => x.id === id)!);
+    expect([groupOf('liburna'), groupOf('kestrel'), groupOf('isopod'), groupOf('coracle'), groupOf('limax'), groupOf('birch'), groupOf('chert')])
+      .toEqual(['long-haul', 'tug', 'lander', 'sail', 'slug', 'station', 'other']);
   });
   it('takes the plain Hohmann way on a high-thrust main drive, the spiral on a low-thrust one', () => {
     expect(legPlan(g.world, m, 'leo', 'callisto_l2', 0).variant).toBe('hohmann');

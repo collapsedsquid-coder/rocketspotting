@@ -36,7 +36,17 @@ export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats
     const t = cat.car_types.find(x => x.id === car.type);
     if (!t) { out.problems.push(`unknown car ${car.type}`); continue; }
     out.dryT += t.dry_t;
-    if (!car.cargo || car.qty <= 0) continue;
+    if (!car.cargo) continue;
+    // A cradle carries its small craft, and the load is that craft's fuel.
+    if (t.carries?.length) {
+      const craft = cat.mover_classes.find(m => m.id === car.cargo);
+      if (!craft || !t.carries.includes(craft.id)) { out.problems.push(`a ${t.name ?? t.id} can't carry ${car.cargo}`); continue; }
+      const tank = primaryOf(craft)?.tank_t ?? 0;
+      if (car.qty > tank + 1e-9) out.problems.push(`${car.qty} t overfills the ${craft.name}'s tank (holds ${tank})`);
+      out.cargoT += craft.dry_t + Math.max(0, car.qty);
+      continue;
+    }
+    if (car.qty <= 0) continue;
     const crew = cat.cargo_types.find(x => x.id === car.cargo)?.class === 'crew';
     const cap = crew ? t.capacity_persons ?? 0 : t.capacity_t ?? 0;
     if (!holdsCargo(t, car.cargo, cat)) out.problems.push(`a ${t.name ?? t.id} can't hold ${car.cargo}`);
@@ -55,6 +65,24 @@ export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats
 }
 
 /** The car types that would still fit on a consist's couplers. */
+/** What a cradle car carries, for the picker: the small craft and how much fuel it takes. */
+export function cradleCraft(cat: Catalog, type: Id): { id: Id; name: string; tankT: number; propellant?: Id }[] {
+  const t = cat.car_types.find(x => x.id === type);
+  return (t?.carries ?? []).map(id => cat.mover_classes.find(m => m.id === id)).filter((m): m is MoverClass => !!m)
+    .map(m => ({ id: m.id, name: m.name, tankT: primaryOf(m)?.tank_t ?? 0, propellant: primaryOf(m)?.propellant }));
+}
+
+/** The picker's groups of movers: the main categories, sailcraft apart, and everything else. */
+export const MOVER_GROUPS: { key: string; label: string; has: (m: MoverClass) => boolean }[] = [
+  { key: 'long-haul', label: 'Long-haul', has: m => m.category === 'long-haul' },
+  { key: 'tug', label: 'Tugs', has: m => m.category === 'tug' },
+  { key: 'lander', label: 'Landers', has: m => m.category === 'lander' },
+  { key: 'sail', label: 'Sailcraft', has: m => !!m.sail || m.modes.some(x => x.kind === 'sail') },
+  { key: 'slug', label: 'Slugs', has: m => m.category === 'slug' },
+  { key: 'station', label: 'Stations', has: m => m.category === 'station' },
+];
+export const moverGroup = (m: MoverClass) => MOVER_GROUPS.find(g => g.has(m))?.key ?? 'other';
+
 export function carsThatFit(cat: Catalog, c: Consist): Id[] {
   const mover = cat.mover_classes.find(m => m.id === c.mover);
   if (!mover || c.cars.length >= mover.max_cars) return [];

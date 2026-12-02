@@ -300,3 +300,6 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .leg-planner .lp-legs td, .leg-planner .lp-legs th { padding: 3px 12px 3px 0; text-align: left; font-size: 13px; }
 .leg-planner .lp-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .leg-planner .lp-controls .buttons { display: flex; gap: 12px; }
+.consist-picker .row + .row { margin-top: 8px; }
+.consist-picker .mover-groups { display: flex; flex-wrap: wrap; gap: 6px; }
+.consist-picker .mover-groups select.chosen { border-color: var(--accent); background: var(--accent-bg); }
