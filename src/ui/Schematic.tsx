@@ -54,11 +54,16 @@ function Disc({ x, y, r, label, label2, sub, m, onClick, asteroid, above }: {
 
 function SystemView(p: SchematicProps) {
   const gs = groups(p.world);
-  const x0 = 70, x1 = W - 40, step = gs.length > 1 ? (x1 - x0) / (gs.length - 1) : 0;
+  // Planets on the lower line, asteroid groups on an upper one, each where it falls in distance from
+  // the Sun, so the belts sit between the planets they lie between.
+  const x0 = 70, x1 = W - 34, step = gs.length > 1 ? (x1 - x0) / (gs.length - 1) : 0;
+  const hasBelts = gs.some(g => !g.primary);
+  const yPlanets = hasBelts ? H / 2 + 40 : H / 2 - 10, yBelts = H / 2 - 60;
   return <>
-    <circle className="sun" cx={-60} cy={H / 2 - 10} r={90} />
-    <text className="sub" x={8} y={H / 2 + 100}>Sun</text>
-    <line className="axis" x1={40} y1={H / 2 - 10} x2={W} y2={H / 2 - 10} />
+    <circle className="sun" cx={-60} cy={H / 2 - 10} r={hasBelts ? 120 : 90} />
+    <text className="sub" x={8} y={H - 14}>Sun</text>
+    <line className="axis" x1={40} y1={yPlanets} x2={W} y2={yPlanets} />
+    {hasBelts && <line className="axis belt-axis" x1={40} y1={yBelts} x2={W} y2={yBelts} />}
     {gs.map((g, i) => {
       const x = gs.length > 1 ? x0 + i * step : (x0 + x1) / 2;
       const v = groupView(p.world, g.id);
@@ -66,7 +71,7 @@ function SystemView(p: SchematicProps) {
       const sp = name.indexOf(' ');
       const [l1, l2] = name.length > 9 && sp > 0 ? [name.slice(0, sp), name.slice(sp + 1)] : [name, undefined];
       const moons = g.bodies.length > 1 && g.primary ? `${g.bodies.length - 1} moon${g.bodies.length > 2 ? 's' : ''}` : undefined;
-      return <Disc key={g.id} x={x} y={H / 2 - 10} r={g.primary ? (g.bodies.length > 1 ? 18 : 14) : 14} asteroid={!g.primary}
+      return <Disc key={g.id} x={x} y={g.primary ? yPlanets : yBelts} r={g.primary ? (g.bodies.length > 1 ? 16 : 12) : 13} asteroid={!g.primary}
         label={l1} label2={l2} sub={moons}
         m={marks(p, v.level === 'body' ? v : { level: 'group', group: g.id })} onClick={p.onView && (() => p.onView!(v))} />;
     })}

@@ -313,3 +313,4 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .fix-btn { padding: 1px 8px; font-size: 12px; border-radius: 999px; }
 .consist-picker option.fuel-main, .consist-picker optgroup.fuel-main { color: var(--good); font-weight: 600; }
 .consist-picker option.fuel-other, .consist-picker optgroup.fuel-other { color: var(--warn); }
+.schematic .belt-axis { stroke-dasharray: 2 5; }
