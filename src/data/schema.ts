@@ -35,6 +35,18 @@ export const CARGO_TAGS: Record<string, string> = {
   scoopable: 'can be left loose anywhere, station or not, and picked up again away from a station by a scoop',
 };
 
+/**
+ * Coupler sizes. A car couples only to a mover with couplers of its size. Almost everything uses
+ * standard couplers; probes and their modules use extra-small ones; stations use large ones, for big
+ * cars. Nothing stops a ship having large couplers, but large cars don't suit today's ship sizes.
+ */
+export type CouplerSize = 'extra_small' | 'standard' | 'large';
+export const COUPLER_SIZES: Record<CouplerSize, string> = {
+  extra_small: 'probes and the modules and microtenders they carry',
+  standard: 'nearly every ship and car',
+  large: 'stations and the oversized cars they hold',
+};
+
 export interface CarType {
   id: Id;
   name?: string; // display name, e.g. "100 t bulk"; the id is shown if missing
@@ -45,6 +57,7 @@ export interface CarType {
   holds?: Id[]; // cargo classes, cargo ids or class groups
   equipment?: Id[];
   carries?: Id[]; // a cradle: the mover classes it can carry
+  coupler?: CouplerSize; // default 'standard'
   scoop?: boolean; // can pick up loose ore away from a station
   hypothetical?: boolean;
   note?: string;
@@ -78,6 +91,7 @@ export const MOVER_CATEGORIES: Record<string, string> = {
   utility: 'specialists: sails, asteroid workers and personnel transports',
   probe: 'small uncrewed buses that go one way',
   slug: 'dummy movers that power and guide something else: equipment left to run, or a load on its way down',
+  station: 'stations in space: movers with a cargo shunter and many large couplers, whose cars hold what a stock would',
 };
 
 /** Drive tags the game knows. Advisory: they explain a drive and raise advice, never block. */
@@ -109,6 +123,9 @@ export interface MoverClass {
   sail?: { wear_per_trip: number; refit_below: number; diameter_km?: number }; // diameter: for catching a beam
   // How one is built: at a structure of facility type `at`, from these cargoes (tonnes; cores are whole pieces).
   build?: { at: Id; from: Record<Id, number> };
+  // Its couplers' size (default 'standard'): it takes only cars of that size, and is that size itself
+  // when carried as a car.
+  coupler?: CouplerSize;
   aeroshell?: boolean; // an entry shell built in, as an aeroshell car would be (the Arion's)
   note?: string;
   hypothetical?: boolean;
@@ -124,7 +141,7 @@ export interface AssistMode {
 export interface FacilityType {
   id: Id;
   name?: string;
-  kind: 'producer' | 'assist' | 'lift' | 'depot' | 'refit' | 'habitat' | 'power' | 'instrument' | string;
+  kind: 'producer' | 'assist' | 'lift' | 'depot' | 'refit' | 'habitat' | 'power' | 'instrument' | 'shunter' | string;
   site: 'surface' | 'orbit' | 'atmosphere' | 'any';
   // A launcher fixed to the ground, like a mass driver: it always points one way (its structure's
   // heading), which only means something on a tidally locked body, so it can only be built on one.
@@ -186,6 +203,9 @@ export interface Body {
   atmosphere?: boolean;
   surface_g_ms2?: number; // surface gravity: landings and lift-offs need thrust to beat it
   tidally_locked?: boolean; // always shows its planet the same face (Luna, the Galilean moons)
+  // A small body: too small for structures to stand on, by our categorization (mass informs it; the
+  // code never checks mass). Its places are treated like open space: everything there is movers and cars.
+  small_body?: boolean;
   position?: Position;
   hypothetical?: boolean;
   note?: string;
@@ -428,9 +448,29 @@ export interface Plans extends FileHeader {
   voyages: Voyage[];
   // The player's operations: a voyage's `operation` names one. A short description says what it is for.
   operations?: Operation[];
+  // Stations' standing stays: what visiting trains may do with each station.
+  stations?: StationStay[];
   services: unknown[];
   feeders: unknown[];
   streams: Stream[];
+}
+
+/** What a visiting train may do with a station's cars. */
+export type StationOpKind = 'load' | 'unload' | 'pump' | 'refuel' | 'couple' | 'decouple';
+export const STATION_OP_KINDS: StationOpKind[] = ['load', 'unload', 'pump', 'refuel', 'couple', 'decouple'];
+
+/**
+ * A station's standing stay: a station mover, parked at its place, and the cargo orders it allows. Its
+ * owner may do anything. Anyone else may do only what an `allows` entry for their owner lists, so by
+ * default nobody else may do anything. On a station with a shunter, cargo moves freely between its
+ * cars: its capacity is pooled by kind (all its tank cars for LH2, say), unless cars themselves are
+ * being coupled or left.
+ */
+export interface StationStay {
+  id: Id;
+  mover: Id; // the station mover, by its id in the snapshot
+  allows?: { owner: Owner; ops: StationOpKind[]; cargo?: Id[] }[]; // no cargo list: any cargo
+  notes?: string;
 }
 
 /**

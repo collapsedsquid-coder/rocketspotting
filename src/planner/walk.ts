@@ -432,7 +432,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const m = catalog.mover_classes.find(x => x.id === id);
     if (m) {
       const tanks = m.modes.filter(md => md.propellant && md.tank_t);
-      return { id: m.id, name: m.name, kind: 'mover', dry_t: m.dry_t, capacity_t: tanks.reduce((a, md) => a + md.tank_t!, 0), holds: [...new Set(tanks.map(md => md.propellant!))] };
+      return { id: m.id, name: m.name, kind: 'mover', dry_t: m.dry_t, capacity_t: tanks.reduce((a, md) => a + md.tank_t!, 0), holds: [...new Set(tanks.map(md => md.propellant!))], coupler: m.coupler };
     }
     throw new Error(`unknown car type ${id}`);
   };
@@ -830,6 +830,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         // Coupled empty; a cradle comes with its mover aboard, tanks empty. Loads and refuels fill them.
         const type = carType(o.car_type);
         if (o.as && stack.cars.some(c => c.handle === o.as)) hw(`${label}: two cars called '${o.as}' in the train`);
+        // A car couples only to a mover with couplers of its size.
+        const size = type.coupler ?? 'standard';
+        if (!movers.some(m => (m.coupler ?? 'standard') === size)) hw(`${label}: the ${type.name ?? type.id} has ${size.replace('_', '-')} couplers, and no mover in the train has`);
         const cls = cradleOf(type);
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents: {}, ...(cls ? { carried: { cls, tanks: {} } } : {}) });
         notes.push(`couple ${type.name ?? o.car_type}${o.freight ? ' (as freight)' : ''}`);
@@ -839,6 +842,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const host = dropped.get(o.to);
           if (!host) { hw(`${label}: decouple to '${o.to}': no mover called that was left here earlier in this stay`); continue; }
           if (car.type.kind === 'mover') { hw(`${label}: a mover can't be handed to another mover`); continue; }
+          if ((car.type.coupler ?? 'standard') !== (host.cls.coupler ?? 'standard')) { hw(`${label}: the ${car.type.name ?? car.type.id} has ${(car.type.coupler ?? 'standard').replace('_', '-')} couplers, and the ${host.cls.name} doesn't`); continue; }
           if (host.cars.length >= host.cls.max_cars) { hw(`${label}: the ${host.cls.name} '${o.to}' has ${host.cls.max_cars} coupler${host.cls.max_cars === 1 ? '' : 's'}, all in use`); continue; }
         }
         stack.cars.splice(carIdx, 1);

@@ -1,5 +1,5 @@
 import type { Game, Id } from './schema';
-import { CARGO_TAGS, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES } from './schema';
+import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, STATION_OP_KINDS } from './schema';
 import { structureProblems } from './voyage';
 
 // Checks that every reference in a game resolves, plus a few structural rules
@@ -72,6 +72,7 @@ export function validate(g: Game): Issue[] {
     if (ct.kind === 'tender' && (ct.holds?.length ?? 0) !== 1)
       err(`catalog.car_types[${ct.id}].holds`, 'a tender must hold exactly one propellant');
     for (const e of ct.equipment ?? []) if (!facilities.has(e)) err(`catalog.car_types[${ct.id}].equipment`, `unknown facility type "${e}"`);
+    if (ct.coupler !== undefined && !(ct.coupler in COUPLER_SIZES)) err(`catalog.car_types[${ct.id}].coupler`, `must be one of ${Object.keys(COUPLER_SIZES).join(', ')}`);
   }
   for (const mc of c.mover_classes) {
     const prim = mc.modes.filter(m => m.primary).length;
@@ -81,6 +82,7 @@ export function validate(g: Game): Issue[] {
     for (const m of mc.modes) if (m.propellant && !cargo.has(m.propellant)) err(`catalog.mover_classes[${mc.id}].modes[${m.id}]`, `unknown propellant "${m.propellant}"`);
     for (const h of mc.hold?.holds ?? []) if (!holdable(h)) err(`catalog.mover_classes[${mc.id}].hold`, `"${h}" is not a cargo id, class or group`);
     for (const e of mc.equipment ?? []) if (!facilities.has(e)) err(`catalog.mover_classes[${mc.id}].equipment`, `unknown facility type "${e}"`);
+    if (mc.coupler !== undefined && !(mc.coupler in COUPLER_SIZES)) err(`catalog.mover_classes[${mc.id}].coupler`, `must be one of ${Object.keys(COUPLER_SIZES).join(', ')}`);
   }
   for (const ct of c.cargo_types)
     if (ct.deploys && !facilities.has(ct.deploys)) err(`catalog.cargo_types[${ct.id}].deploys`, `unknown facility type "${ct.deploys}"`);
@@ -131,6 +133,11 @@ export function validate(g: Game): Issue[] {
     if (st.serves && !edges.has(st.serves) && !nodes.has(st.serves)) err(`world.structures[${st.id}].serves`, `"${st.serves}" is not an edge or node`);
   }
   for (const col of w.colonies) if (!nodes.has(col.node)) err(`world.colonies[${col.id}].node`, `unknown node "${col.node}"`);
+  // Structures can't stand on a small body: everything there is movers and cars.
+  for (const st of w.structures) {
+    const body = w.bodies.find(b => b.id === w.nodes.find(n => n.id === st.node)?.body);
+    if (body?.small_body) err(`world.structures[${st.id}]`, `${body.name ?? body.id} is a small body: structures can't stand there (use movers and cars, such as a station or a slug)`);
+  }
 
   // --- plans ---
   const opNames = new Set<string>();
@@ -138,6 +145,25 @@ export function validate(g: Game): Issue[] {
     if (typeof op.name !== 'string' || !op.name) err('plans.operations', 'an operation needs a name');
     else if (opNames.has(op.name)) err(`plans.operations[${op.name}]`, 'two operations with the same name');
     else opNames.add(op.name);
+  }
+  // Stations' standing stays: one per station mover, and only listed owners may do listed things.
+  const stationIds = new Set<string>(), stationMovers = new Set<string>();
+  for (const st of p.stations ?? []) {
+    const where = `plans.stations[${st.id}]`;
+    if (stationIds.has(st.id)) err(where, 'two stations with the same id');
+    stationIds.add(st.id);
+    const m = s.movers.find(x => x.id === st.mover);
+    if (!m) { err(`${where}.mover`, `no mover "${st.mover}" in the snapshot`); continue; }
+    if (stationMovers.has(st.mover)) err(`${where}.mover`, `${st.mover} already has a standing stay`);
+    stationMovers.add(st.mover);
+    const cls = g.catalog.mover_classes.find(c => c.id === m.class);
+    if (cls && cls.category !== 'station') warn(`${where}.mover`, `${st.mover} is a ${cls.name}, not a station`);
+    if (cls && !(cls.equipment ?? []).some(e => g.catalog.facility_types.find(f => f.id === e)?.kind === 'shunter')) warn(`${where}.mover`, `${st.mover} has no cargo shunter, so nothing can be moved between its cars`);
+    for (const a of st.allows ?? []) {
+      if (typeof a.owner !== 'string' || !a.owner) err(`${where}.allows`, 'each entry names an owner');
+      for (const o of a.ops ?? []) if (!STATION_OP_KINDS.includes(o)) err(`${where}.allows`, `unknown station order "${o}" (known: ${STATION_OP_KINDS.join(', ')})`);
+      for (const c of a.cargo ?? []) if (!cargo.has(c)) err(`${where}.allows`, `unknown cargo "${c}"`);
+    }
   }
   for (const v of p.voyages) {
     for (const m of structureProblems(w, v)) (v.status === 'active' ? err : warn)(`plans.voyages[${v.id}]`, m);
