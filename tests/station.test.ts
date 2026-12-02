@@ -239,3 +239,61 @@ describe('the Spruce, a bootstrap station', () => {
     expect(validate(g).map(i => i.message)).toContain("a large car can't be coupled to spruce_1, which has no large couplers");
   });
 });
+
+describe('taking a real car off a mover, and leaving one on a mover', () => {
+  const at = (ops: Op[], owner?: string, legOps: Op[] = []): Voyage => voyage({
+    id: 'take_test', movers: ['liburna'], ...(owner ? { owner } : {}), assumed: { day: 0, tanks: 'full' },
+    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops }] },
+    legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: legOps }] }],
+  });
+  const notes = (r: ReturnType<typeof check>) => r.stock.rows.flatMap(x => x.notes).join(' | ').replace(/ /g, ' ');
+
+  it('takes the named car with what it holds, off the mover it is on, and counts that fuel', () => {
+    const g = starter();
+    const r = check(g, at([{ op: 'couple', take: 'car_0005', off: 'lib_01', as: 'lh2' }, { op: 'couple', take: 'car_0006', as: 'lh2b' }]));
+    expect(r.hardwareProblems).toEqual([]);
+    expect(notes(r)).toContain('couple 225 t LH2 tender car_0005 off lib_01, holding 225 t LH2');
+    expect(notes(r)).toContain('225 t LH2 tender car_0006 off lib_01, holding 225 t LH2');
+    // 450 t of LH2 aboard before any refuel.
+    expect(r.stock.rows[0].propLeft.lh2).toBeCloseTo(60 + 450, 3); // the Liburna's full tank and both tenders
+  });
+
+  it('refuses a car that isn\'t where it says, isn\'t here, is taken twice, is a station\'s own, or isn\'t yours', () => {
+    const g = starter();
+    const hw = (ops: Op[], owner?: string) => check(g, at(ops, owner)).hardwareProblems.join(' | ');
+    expect(hw([{ op: 'couple', take: 'car_0005', off: 'lib_02' }])).toContain("couple: car_0005 isn't on lib_02 (it is on lib_01)");
+    expect(hw([{ op: 'couple', take: 'car_0045' }])).toContain('couple: car_0045 is at luna_l2, not at leo');
+    expect(hw([{ op: 'couple', take: 'car_0005' }, { op: 'couple', take: 'car_0005' }])).toContain('car_0005 is already in this train');
+    expect(hw([{ op: 'couple', take: 'car_0040' }])).toContain("car_0040 is one of leo_station_1's own cars, part of its store, not a parked car");
+    expect(hw([{ op: 'couple', take: 'car_0028' }])).toContain("couple: car_0028 belongs to Ixion Lines, and lib_04's park doesn't allow player to couple");
+    // Ixion Lines can take its own.
+    expect(hw([{ op: 'couple', take: 'car_0028' }], 'Ixion Lines')).not.toContain('couple');
+    // A park can allow it.
+    g.plans.parks!.push({ id: 'ixion_liburna', mover: 'lib_04', allows: [{ owner: 'player', ops: ['couple'] }] });
+    expect(hw([{ op: 'couple', take: 'car_0028' }])).not.toContain('couple');
+  });
+
+  it('a car taken off a station\'s parking frees its coupler, and one left onto a mover keeps what it holds', () => {
+    const g = starter();
+    // L2's parking is empty: leave the bulk car there, still full, on the station.
+    const r = check(g, at([{ op: 'couple', take: 'car_0010', off: 'leo_station_1', as: 's' }, { op: 'load', car: 's', cargo: 'electronics', qty: 3 }], undefined, [{ op: 'decouple', car: 's', onto: 'l2_station_1' }]));
+    expect(r.hardwareProblems).toEqual([]);
+    expect(notes(r)).toContain('leave 24-berth sleeper on l2_station_1, holding 3 t electronics');
+    // Onto a Liburna parked here with no free coupler: lib_03 at LEO has four tenders on four couplers.
+    const full = check(g, at([couple('bulk_100', 'b'), { op: 'decouple', car: 'b', onto: 'lib_03', at: 'end' }]));
+    expect(full.hardwareProblems.join()).toContain('decouple onto lib_03: no free standard coupler');
+    // Taking one of lib_03's tenders first frees a coupler for the bulk car.
+    const swap = check(g, at([couple('bulk_100', 'b'), { op: 'couple', take: 'car_0001', as: 't' }, { op: 'decouple', car: 'b', onto: 'lib_03', at: 'end' }]));
+    expect(swap.hardwareProblems).toEqual([]);
+    // Nobody else's mover without its park allowing it; and not a station's large couplers.
+    expect(check(g, at([couple('bulk_100', 'b'), { op: 'decouple', car: 'b', onto: 'lib_04', at: 'end' }])).hardwareProblems.join()).toContain("decouple onto lib_04: it belongs to Ixion Lines, and its park doesn't allow player to leave cars");
+    expect(check(g, at([couple('bulk_100', 'b')], undefined, [{ op: 'decouple', car: 'b', onto: 'leo_station_1' }])).hardwareProblems.join()).toContain('decouple onto leo_station_1: it is at leo, not at luna_l2');
+  });
+
+  it('validation flags a take of a car that doesn\'t exist, or of the wrong type', () => {
+    const g = starter();
+    g.plans.voyages.push(at([{ op: 'couple', take: 'car_9999' }, { op: 'couple', take: 'car_0005', car_type: 'bulk_100' }]));
+    const msgs = validate(g).filter(i => i.where === 'plans.voyages[take_test]').map(i => `${i.level}: ${i.message}`);
+    expect(msgs).toEqual(expect.arrayContaining(['warning: couple at leo: no car "car_9999" in the snapshot to take', 'error: couple at leo: car_0005 is a tender_lh2_225, not a bulk_100']));
+  });
+});

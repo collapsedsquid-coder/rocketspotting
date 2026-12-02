@@ -353,6 +353,14 @@ export interface Op {
   // train at that moment (0 = first). Handles are better: positions shift as cars come and go.
   car?: CarRef | 'hold';
   car_type?: Id; // for couple: a car type, or a mover class to carry as a car
+  // couple: take a real car, by its id in the snapshot, with whatever it holds, off the mover it is
+  // coupled to (a parked ship, or a station's parking couplers) at this place; `off` names that
+  // mover, and must match. Your own car, or one whose mover's park allows you to couple.
+  take?: Id;
+  off?: Id;
+  // decouple: leave the car on a particular mover parked here (a station's parking couplers, or a
+  // parked ship of yours), by its id in the snapshot, still holding what it holds.
+  onto?: Id;
   as?: string; // for couple: the car's handle, unique among the cars in the train
   freight?: boolean; // for couple: a tender carried as cargo. Burns never draw on it and refuels never fill it, even if the movers burn its propellant; loads fill it
   cargo?: Id; // for refuel: only this propellant (with qty, up to that much of it)

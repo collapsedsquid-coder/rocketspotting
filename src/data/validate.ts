@@ -190,6 +190,12 @@ export function validate(g: Game): Issue[] {
     const stays = [...v.setup.phases, ...v.legs.flatMap(l => l.phases ?? [])].filter(p => p.type === 'stay');
     for (const st of stays) for (const o of st.ops ?? []) {
       if (o.op !== 'couple') continue;
+      if (o.take !== undefined) {
+        const car = s.cars.find(c => c.id === o.take);
+        if (!car) warn(`plans.voyages[${v.id}]`, `couple at ${st.node}: no car "${o.take}" in the snapshot to take`);
+        else if (o.car_type && o.car_type !== car.type) err(`plans.voyages[${v.id}]`, `couple at ${st.node}: ${o.take} is a ${car.type}, not a ${o.car_type}`);
+        continue;
+      }
       if (!o.car_type) err(`plans.voyages[${v.id}]`, `a couple order at ${st.node} names no car_type`);
       else if (!cars.has(o.car_type) && !movers.has(o.car_type)) err(`plans.voyages[${v.id}]`, `couple at ${st.node}: unknown car type or mover class "${o.car_type}"`);
     }
