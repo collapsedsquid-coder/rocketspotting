@@ -86,13 +86,23 @@ function doglegGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number, m: Pt, at: 'a' 
   const far = at === 'b' ? a : b;
   let s = { x: -out.y, y: out.x }; if (s.x * (far.x - m.x) + s.y * (far.y - m.y) < 0) s = { x: -s.x, y: -s.y };
   const pass = { x: m.x + s.x * 34 - out.x * 4, y: m.y + s.y * 34 - out.y * 4 };
-  const lp = at === 'b' ? b : a, hook = { x: lp.x + s.x * 26 + out.x * 6, y: lp.y + s.y * 26 + out.y * 6 };
-  const c1 = at === 'b' ? pass : hook, c2 = at === 'b' ? hook : pass;
   const u = (from: Pt, to: Pt) => { const l = Math.hypot(to.x - from.x, to.y - from.y) || 1; return { x: (to.x - from.x) / l, y: (to.y - from.y) / l }; };
-  const ua = u(a, c1), ub = u(b, c2);
+  const lp = at === 'b' ? b : a;
+  if (at === 'b') {
+    // Arriving: the last stretch is straight, as long as the arrowhead, so the curve meets the arrowhead's base.
+    const dir = u(lp, { x: lp.x + s.x * 26 + out.x * 6, y: lp.y + s.y * 26 + out.y * 6 });
+    const e0 = { x: b.x + dir.x * r1, y: b.y + dir.y * r1 }, pre = { x: e0.x + dir.x * 18, y: e0.y + dir.y * 18 };
+    const c2 = { x: pre.x + dir.x * 22, y: pre.y + dir.y * 22 };
+    const ua = u(a, pass), s0 = { x: a.x + ua.x * r0, y: a.y + ua.y * r0 };
+    const mid = { x: (s0.x + 3 * pass.x + 3 * c2.x + pre.x) / 8, y: (s0.y + 3 * pass.y + 3 * c2.y + pre.y) / 8 };
+    return { d: `M${s0.x},${s0.y} C${pass.x},${pass.y} ${c2.x},${c2.y} ${pre.x},${pre.y} L${e0.x},${e0.y}`, mid };
+  }
+  // Leaving: a deeper hook outward first, clear of the point's name beside it.
+  const hook = { x: lp.x + s.x * 24 + out.x * 30, y: lp.y + s.y * 24 + out.y * 30 };
+  const ua = u(a, hook), ub = u(b, pass);
   const s0 = { x: a.x + ua.x * r0, y: a.y + ua.y * r0 }, e0 = { x: b.x + ub.x * r1, y: b.y + ub.y * r1 };
-  const mid = { x: (s0.x + 3 * c1.x + 3 * c2.x + e0.x) / 8, y: (s0.y + 3 * c1.y + 3 * c2.y + e0.y) / 8 };
-  return { d: `M${s0.x},${s0.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${e0.x},${e0.y}`, mid };
+  const mid = { x: (s0.x + 3 * hook.x + 3 * pass.x + e0.x) / 8, y: (s0.y + 3 * hook.y + 3 * pass.y + e0.y) / 8 };
+  return { d: `M${s0.x},${s0.y} C${hook.x},${hook.y} ${pass.x},${pass.y} ${e0.x},${e0.y}`, mid };
 }
 const legGeom = (x: CostX, c: Pt) => x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1)
   : x.around ? doglegGeom(x.a, x.b, c, x.r0, x.r1, x.around.m, x.around.at) : crossingGeom(x.a, x.b, c, x.r0, x.r1);
@@ -307,7 +317,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     // A visit only to its body's L4 or L5 has the point in the visit's place, and the body beside it:
     // behind L4, ahead of L5 (so a trip to L4 and then L5 doesn't put the two points on top of each other).
     const only = (k: number, L: number) => zm.visits[k].stops.every(id => lNum(id) === L);
-    const bodyAt = (k: number): Pt => only(k, 4) ? along(k, -14) : only(k, 5) ? along(k, 14) : pos[k];
+    const bodyAt = (k: number): Pt => only(k, 4) ? along(k, -5) : only(k, 5) ? along(k, 5) : pos[k];
     const stopPos = (k: number, stop: Id): Pt => {
       const s = zm.visits[k], L = lNum(stop);
       if (!L || s.atCentre) return pos[k];
@@ -417,7 +427,9 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
             <circle className="cm-halo-dot" cx={q.x} cy={q.y} r={1.6} />
             {(() => { // the name on the side away from the line leaving it to the edge (lines leave rightward)
               const leaving = !!toLabel && k === n - 1 && id === s.stops[s.stops.length - 1], arriving = !!fromLabel && k === 0 && id === s.stops[0];
-              const left = leaving && !arriving;
+              // Away from the body when it sits beside the point (L4, L5 alone).
+              const bx = bodyAt(k).x, beside = bx !== pos[k].x || bodyAt(k).y !== pos[k].y;
+              const left = beside ? bx > q.x : leaving && !arriving;
               return arriving && leaving ? <text className="cm-sub" x={q.x} y={q.y - 10} textAnchor="middle">L{L}</text>
                 : <text className="cm-sub" x={q.x + (left ? -16 : 16)} y={q.y + 4} textAnchor={left ? 'end' : 'start'}>L{L}</text>;
             })()}
