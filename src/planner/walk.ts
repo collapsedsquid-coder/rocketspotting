@@ -621,7 +621,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   /** Whether the train's movers can take one more car of this size (beside the cars in the train, less one). */
   const trainFits = (size: CouplerSize, less?: Car): { ok: boolean; any: boolean; n: number } => {
     const slots = movers.flatMap(m => slotsOf(m));
-    const sizes = stack.cars.filter(c => c !== less).map(c => (c.type.coupler ?? 'standard') as CouplerSize);
+    // Cars no coupler could take (already a hardware problem) don't crowd out the rest.
+    const sizes = stack.cars.filter(c => c !== less).map(c => (c.type.coupler ?? 'standard') as CouplerSize).filter(z => accepts(slots, z));
     return { ok: canPlace(slots, [...sizes, size]), any: accepts(slots, size), n: slots.filter(x => x.sizes.includes(size)).reduce((a, x) => a + x.n, 0) };
   };
 
