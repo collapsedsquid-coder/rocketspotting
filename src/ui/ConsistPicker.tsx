@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Catalog } from '../data/schema';
+import { sortMovers } from '../data/schema';
 import { fmtMass } from '../format';
 import { carsThatFit, consistStats, cradleCraft, isMainFuel, MOVER_GROUPS, moverGroup, ownFill, ownSpaces, type Consist, type ConsistFill } from '../planner/course';
 import { holdsCargo } from '../planner/walk';
@@ -9,11 +11,15 @@ import { holdsCargo } from '../planner/walk';
 export function ConsistPicker({ catalog, value, onChange, onClose }: {
   catalog: Catalog; value?: Consist; onChange: (c: Consist | undefined) => void; onClose: () => void;
 }) {
-  const movers = [...catalog.mover_classes].sort((a, b) => a.name.localeCompare(b.name));
+  const c = value;
+  const movers = sortMovers(catalog, catalog.mover_classes);
   const groups = [...MOVER_GROUPS.map(gr => ({ key: gr.key, label: gr.label })), { key: 'other', label: 'Other' }]
     .map(gr => ({ ...gr, list: movers.filter(m => moverGroup(m) === gr.key) })).filter(gr => gr.list.length);
   const pickMover = (id: string) => onChange(id ? { mover: id, cars: [] } : undefined);
-  const c = value;
+  // The type list: the current mover's, or the one picked, or the first.
+  const current = catalog.mover_classes.find(m => m.id === c?.mover);
+  const [kindPicked, setKind] = useState<string | undefined>();
+  const kind = current ? moverGroup(current) : kindPicked ?? groups[0]?.key;
   const st = consistStats(catalog, c);
   const carName = (id: string) => catalog.car_types.find(t => t.id === id)?.name ?? id;
   const fits = c ? carsThatFit(catalog, c) : [];
@@ -34,13 +40,13 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
   const capOf = (type: string, cargo?: string) => { const t = catalog.car_types.find(x => x.id === type); return isCrew(cargo) ? t?.capacity_persons ?? 0 : t?.capacity_t ?? 0; };
   return <div className="consist-picker">
     <div className="row">
-      <span className="mover-groups">{groups.map(gr => {
-        const mine = gr.list.some(m => m.id === c?.mover);
-        return <select key={gr.key} className={mine ? 'chosen' : ''} value={mine ? c!.mover : ''} onChange={e => e.target.value && pickMover(e.target.value)} aria-label={gr.label}>
-          <option value="">{gr.label}</option>
-          {gr.list.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>;
-      })}</span>
+      <label>Type <select value={kind} onChange={e => { setKind(e.target.value); const first = groups.find(gr => gr.key === e.target.value)?.list[0]; pickMover(first?.id ?? ''); }}>
+        {groups.map(gr => <option key={gr.key} value={gr.key}>{gr.label}</option>)}
+      </select></label>
+      <label>Mover <select value={c?.mover ?? ''} onChange={e => pickMover(e.target.value)}>
+        <option value="">— pick one —</option>
+        {(groups.find(gr => gr.key === kind)?.list ?? []).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+      </select></label>
       {c && <button className="link" onClick={() => pickMover('')}>clear</button>}
     </div>
     <div className="row">

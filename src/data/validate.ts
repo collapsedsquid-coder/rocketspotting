@@ -56,6 +56,7 @@ export function validate(g: Game): Issue[] {
     const flows: [string, Record<Id, number> | undefined][] = [['inputs', f.inputs], ['outputs', f.outputs], ...Object.entries(f.outputs_by_tag ?? {}).map(([t, o]) => [`outputs_by_tag.${t}`, o] as [string, Record<Id, number>])];
     for (const [where, o] of flows) for (const k of Object.keys(o ?? {})) if (!cargo.has(k)) err(`catalog.facility_types[${f.id}].${where}`, `unknown cargo "${k}"`);
   }
+  for (const id of c.mover_order ?? []) if (!movers.has(id)) warn('catalog.mover_order', `unknown mover class "${id}"`);
   for (const mc of c.mover_classes) {
     if (!mc.category) warn(`catalog.mover_classes[${mc.id}].category`, `no category (one of: ${Object.keys(MOVER_CATEGORIES).join(', ')})`);
     else if (!(mc.category in MOVER_CATEGORIES)) warn(`catalog.mover_classes[${mc.id}].category`, `unknown category '${mc.category}' (known: ${Object.keys(MOVER_CATEGORIES).join(', ')})`);

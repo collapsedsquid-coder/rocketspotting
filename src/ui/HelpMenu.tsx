@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { slotName } from '../data/couplers';
 import type { Catalog, CarType, FacilityType, MoverClass, World, Snapshot } from '../data/schema';
-import { DRIVE_TAGS, MOVER_CATEGORIES } from '../data/schema';
+import { DRIVE_TAGS, MOVER_CATEGORIES, sortMovers } from '../data/schema';
 import { fmtMass } from '../format';
 
 // Help: a small glossary of the terms the app actually uses, and an encyclopedia of the loaded
@@ -173,7 +173,7 @@ export function HelpMenu({ catalog, world, snapshot }: { catalog: Catalog; world
             <p className="muted">Every mover and car in the loaded catalog. Loading a mod changes this list.</p>
             <h4 className="section">Movers</h4>
             {[...Object.keys(MOVER_CATEGORIES), ''].map(cat => {
-              const ms = catalog.mover_classes.filter(m => (m.category && m.category in MOVER_CATEGORIES ? m.category : '') === cat);
+              const ms = sortMovers(catalog, catalog.mover_classes.filter(m => (m.category && m.category in MOVER_CATEGORIES ? m.category : '') === cat));
               return ms.length > 0 && <div key={cat || 'other'} className="mover-category">
                 <h5>{cat ? cat.charAt(0).toUpperCase() + cat.slice(1) : 'Other'}{cat && <span className="muted"> · {MOVER_CATEGORIES[cat]}</span>}</h5>
                 {ms.map(m => <MoverEntry key={m.id} m={m} catalog={catalog} />)}

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
-import { carsThatFit, consistStats, cycleEstimate, fixFuel, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
+import { sortMovers } from '../src/data/schema';
+import { MOVER_GROUPS, carsThatFit, consistStats, cycleEstimate, fixFuel, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
 
 describe('leg planner sums', () => {
   const g = starter();
@@ -71,6 +72,12 @@ describe('leg planner sums', () => {
     const live = livePlanner(g.world, m, g.catalog, undefined);
     expect(cycleEstimate(['leo', 'llo', 'callisto_l2'], 0, live, 'direct')!.loop).toEqual(['leo', 'llo', 'callisto_l2', 'leo']);
     expect(cycleEstimate(['leo', 'llo', 'callisto_l2'], 0, live)!.loop).toEqual(['leo', 'llo', 'callisto_l2', 'llo', 'leo']);
+  });
+  it('lists movers in the progression order, then by name', () => {
+    const ids = (cat: string) => sortMovers(g.catalog, g.catalog.mover_classes.filter(x => x.category === cat)).map(x => x.id);
+    expect(ids('long-haul')).toEqual(['liburna', 'galea']);
+    expect(ids('tug')).toEqual(['kestrel', 'pelican', 'heron']);
+    expect(MOVER_GROUPS.map(x => x.key).slice(0, 4)).toEqual(['long-haul', 'tug', 'probe', 'lander']);
   });
   it('groups movers for the picker', () => {
     const groupOf = (id: string) => moverGroup(g.catalog.mover_classes.find(x => x.id === id)!);

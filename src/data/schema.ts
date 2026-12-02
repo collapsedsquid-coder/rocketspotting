@@ -195,6 +195,16 @@ export interface Catalog extends FileHeader {
   car_types: CarType[];
   mover_classes: MoverClass[];
   facility_types: FacilityType[];
+  // The progression order: movers listed here come first, in this order, wherever order matters (the
+  // leg planner's lists, the encyclopedia); the rest follow by name. Earlier and later ships can be
+  // added at either end.
+  mover_order?: Id[];
+}
+
+/** Movers in the catalog's progression order, then the rest by name. */
+export function sortMovers<T extends { id: Id; name: string }>(cat: { mover_order?: Id[] }, list: T[]): T[] {
+  const rank = (m: T) => { const i = cat.mover_order?.indexOf(m.id) ?? -1; return i < 0 ? Infinity : i; };
+  return [...list].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
 // ---------- world ----------

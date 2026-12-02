@@ -119,6 +119,7 @@ export function cradleCraft(cat: Catalog, type: Id): { id: Id; name: string; tan
 export const MOVER_GROUPS: { key: string; label: string; has: (m: MoverClass) => boolean }[] = [
   { key: 'long-haul', label: 'Long-haul', has: m => m.category === 'long-haul' },
   { key: 'tug', label: 'Tugs', has: m => m.category === 'tug' },
+  { key: 'probe', label: 'Probes', has: m => m.category === 'probe' },
   { key: 'lander', label: 'Landers', has: m => m.category === 'lander' },
   { key: 'sail', label: 'Sailcraft', has: m => !!m.sail || m.modes.some(x => x.kind === 'sail') },
   { key: 'slug', label: 'Slugs', has: m => m.category === 'slug' },
