@@ -19,11 +19,14 @@ function rings(keys: Id[], inner = 110, outer = H - 70) {
   const ry = (k: Id) => { const i = keys.indexOf(k); return keys.length > 1 ? inner + (i * (outer - inner)) / (keys.length - 1) : (inner + outer) / 2; };
   return { ry, rx: (k: Id) => ry(k) * 1.75 };
 }
-/** Visit k of n, a little further along (prograde: rightward along the near side). */
-const timelineAngle = (k: number, n: number, spreadMax: number) => {
-  const spread = Math.min(spreadMax, 28 * (n - 1));
-  return (90 + spread / 2 - (n > 1 ? (k * spread) / (n - 1) : 0)) * Math.PI / 180;
-};
+/** Visit k of n spread evenly over `spread` degrees, centred on the near side (the bottom): each a little
+ * further along (prograde: rightward along the near side). */
+const spreadAngle = (k: number, n: number, spread: number) => (90 + spread / 2 - (n > 1 ? (k * spread) / (n - 1) : 0)) * Math.PI / 180;
+/** Closest pair of labelled markers: below this the names collide. */
+const MIN_GAP = 88;
+const closest = (pts: Pt[]) => { let m = Infinity; for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) m = Math.min(m, Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y)); return m; };
+/** Height of the picture when the course needs the whole orbit, not just the near half. */
+const FULL_H = 470;
 
 /** A crossing between two points: a gentle bow away from the centre, like a transfer arc. */
 function Crossing({ a, b, c, r0, r1 }: { a: Pt; b: Pt; c: Pt; r0: number; r1: number }) {
@@ -49,7 +52,7 @@ function Visit({ p, step, name, sub, ghost, labelAbove, onClick }: { p: Pt; step
     <rect x={p.x - 50} y={p.y - (labelAbove ? 50 : 18)} width={100} height={70} fill="transparent" />
     <circle className="cm-body" cx={p.x} cy={p.y} r={13} />
     {step !== undefined && <text className="cm-step" x={p.x} y={p.y + 4} textAnchor="middle">{step + 1}</text>}
-    <text className="cm-label" x={p.x} y={labelAbove ? p.y - 36 : p.y + 31} textAnchor="middle">{name}{ghost ? ' (earlier)' : ''}</text>
+    {name && <text className="cm-label" x={p.x} y={labelAbove ? p.y - 36 : p.y + 31} textAnchor="middle">{name}{ghost ? ' (earlier)' : ''}</text>}
     <text className="cm-sub" x={p.x} y={labelAbove ? p.y - 22 : p.y + 45} textAnchor="middle">{sub}</text>
   </g>;
 }
@@ -82,12 +85,20 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
 
   function outer() {
     if (o!.centre !== 'sun') return systemView(o!.centre, course);
-    const cx = W / 2, cy = 34, c = { x: cx, y: cy };
-    const g = rings(o!.rings, 120);
     const n = o!.visits.length;
-    const pos = o!.visits.map(v => v.atCentre ? c : { x: cx + g.rx(v.body) * Math.cos(timelineAngle(v.step, n, 110)), y: cy + g.ry(v.body) * Math.sin(timelineAngle(v.step, n, 110)) });
+    // The near half when the course fits; the whole orbits, centred, when the names would collide.
+    const geom = (full: boolean, spread: number) => {
+      const VH = full ? FULL_H : H, cx = W / 2, cy = full ? VH / 2 : 34;
+      const g = full ? rings(o!.rings, 70, VH / 2 - 55) : rings(o!.rings, 120);
+      const pos = o!.visits.map(v => v.atCentre ? { x: cx, y: cy } : { x: cx + g.rx(v.body) * Math.cos(spreadAngle(v.step, n, spread)), y: cy + g.ry(v.body) * Math.sin(spreadAngle(v.step, n, spread)) });
+      return { VH, cx, cy, g, pos, gap: closest(pos.filter((_, k) => !o!.visits[k].atCentre)) };
+    };
+    let G = geom(false, Math.min(110, 28 * (n - 1)));
+    if (G.gap < MIN_GAP) for (let spread = Math.max(140, Math.min(330, 28 * (n - 1))); spread <= 330; spread += 10) { G = geom(true, spread); if (G.gap >= MIN_GAP) break; }
+    const { VH, cx, cy, g, pos } = G, c = { x: cx, y: cy };
     const above = (i: number) => (i > 0 && pos[i - 1].y > pos[i].y + 8) || (i === 0 && n > 1 && pos[1].y > pos[0].y + 8);
-    return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`The course around ${around(o!.centre)}: ${o!.visits.map(v => bodyName(world, v.body)).join(' to ')}`}>
+    const repeats = (b: Id) => o!.visits.filter(x => x.body === b).length;
+    return <svg viewBox={`0 0 ${W} ${VH}`} role="img" aria-label={`The course around ${around(o!.centre)}: ${o!.visits.map(v => bodyName(world, v.body)).join(' to ')}`}>
       <Defs />
       {o!.rings.map(id => <ellipse key={id} className="cm-ring" cx={cx} cy={cy} rx={g.rx(id)} ry={g.ry(id)} />)}
       <circle className={o!.centre === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={o!.centre === 'sun' ? 18 : 16} />
@@ -95,7 +106,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
       {o!.visits.slice(1).map((v, i) => <Crossing key={i} a={pos[i]} b={pos[i + 1]} c={c} r0={o!.visits[i].atCentre ? 20 : 15} r1={v.atCentre ? 22 : 17} />)}
       {o!.visits.map((v, i) => v.atCentre
         ? <text key={i} className="cm-sub click-text" x={cx - 26} y={cy + 5 + (i === 0 ? 0 : 14)} textAnchor="end" onClick={() => setZoom(i)}>{i + 1}. {stopsText(v.stops)}</text>
-        : <Visit key={i} p={pos[i]} step={i} name={bodyName(world, v.body)} sub={stopsText(v.stops, `${v.body}_orbit`)} ghost={v.ghost} labelAbove={above(i)} onClick={() => setZoom(i)} />)}
+        : <Visit key={i} p={pos[i]} step={i} name={v.ghost && repeats(v.body) >= 3 ? '' : bodyName(world, v.body)} sub={v.ghost && repeats(v.body) >= 3 ? '' : stopsText(v.stops, `${v.body}_orbit`)} ghost={v.ghost} labelAbove={above(i)} onClick={() => setZoom(i)} />)}
     </svg>;
   }
 
@@ -115,17 +126,30 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
    */
   function systemView(body: Id, stops: Id[], fromLabel?: string, toLabel?: string) {
     const zm = visitZoom(world, body, stops);
-    const cx = W / 2, cy = 40, c = { x: cx, y: cy };
     const isBand = (key: Id) => world.nodes.some(nd => nd.id === key && nd.kind !== 'lpoint');
-    // The body's own orbits hug it; its moons spread out beyond.
     const ownKeys = zm.rings.filter(isBand), moonKeys = zm.rings.filter(k => !isBand(k));
-    const ownRy = (k: Id) => 62 + ownKeys.indexOf(k) * 24;
-    const moonInner = ownKeys.length ? ownRy(ownKeys[ownKeys.length - 1]) + 70 : 110, moonOuter = H - 80;
-    const moonRy = (k: Id) => { const i = moonKeys.indexOf(k); return moonKeys.length > 1 ? moonInner + (i * (moonOuter - moonInner)) / (moonKeys.length - 1) : moonKeys.length ? Math.max(moonInner, (moonInner + moonOuter) / 2) : moonInner; };
-    const g = { ry: (k: Id) => isBand(k) ? ownRy(k) : moonRy(k), rx: (k: Id) => (isBand(k) ? ownRy(k) : moonRy(k)) * 1.75 };
     const n = zm.visits.length;
-    const ang = zm.visits.map(s => timelineAngle(s.step, n, 80));
-    const pos = zm.visits.map((s, k) => s.atCentre ? c : { x: cx + g.rx(s.key) * Math.cos(ang[k]), y: cy + g.ry(s.key) * Math.sin(ang[k]) });
+    // The near half of the orbits when the course fits there; the whole orbits, centred, when the names
+    // would collide (a busy course, such as many trips back and forth).
+    const geom = (full: boolean, spread: number) => {
+      const VH = full ? FULL_H : H, cx = W / 2, cy = full ? VH / 2 : 40;
+      // The body's own orbits hug it; its moons spread out beyond.
+      const ownRy = (k: Id) => 62 + ownKeys.indexOf(k) * 24;
+      const moonInner = ownKeys.length ? ownRy(ownKeys[ownKeys.length - 1]) + 70 : 110, moonOuter = full ? VH / 2 - 55 : H - 80;
+      const moonRy = (k: Id) => { const i = moonKeys.indexOf(k); return moonKeys.length > 1 ? moonInner + (i * (moonOuter - moonInner)) / (moonKeys.length - 1) : moonKeys.length ? Math.max(moonInner, (moonInner + moonOuter) / 2) : moonInner; };
+      const g = { ry: (k: Id) => isBand(k) ? ownRy(k) : moonRy(k), rx: (k: Id) => (isBand(k) ? ownRy(k) : moonRy(k)) * 1.75 };
+      const ang = zm.visits.map(s => spreadAngle(s.step, n, spread));
+      const pos = zm.visits.map((s, k) => s.atCentre ? { x: cx, y: cy } : { x: cx + g.rx(s.key) * Math.cos(ang[k]), y: cy + g.ry(s.key) * Math.sin(ang[k]) });
+      const labelled = pos.filter((_, k) => !zm.visits[k].atCentre && !isBand(zm.visits[k].key));
+      return { VH, cx, cy, g, ang, pos, gap: closest(labelled) };
+    };
+    let G = geom(false, Math.min(80, 28 * (n - 1)));
+    // Going round, give each visit the room it would have had on the near side, up to the whole orbit.
+    if (G.gap < MIN_GAP) for (let spread = Math.max(140, Math.min(330, 28 * (n - 1))); spread <= 330; spread += 10) { G = geom(true, spread); if (G.gap >= MIN_GAP) break; }
+    const { VH, cx, cy, g, ang, pos } = G;
+    // A body visited three times or more is named once, at its last visit; the earlier ones just numbered.
+    const quiet = (s: typeof zm.visits[number]) => s.ghost && zm.visits.filter(x => x.key === s.key).length >= 3;
+    const c = { x: cx, y: cy };
     // Where on its visit a stop is: the moon itself, or one of its Lagrange points beside it.
     const lNum = (id: Id) => { const nd = world.nodes.find(x => x.id === id); return nd?.kind === 'lpoint' ? Number(/L([1-5])\b/.exec(nd.name ?? '')?.[1] ?? /l([1-5])$/.exec(id)?.[1] ?? 0) : 0; };
     const stopPos = (k: number, stop: Id): Pt => {
@@ -151,7 +175,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
     const toEdge = (p: Pt, d: Pt): Pt => {
       const m = 10, ts = [
         d.x > 0 ? (W - m - p.x) / d.x : d.x < 0 ? (m - p.x) / d.x : Infinity,
-        d.y > 0 ? (H - m - p.y) / d.y : d.y < 0 ? (m + 14 - p.y) / d.y : Infinity,
+        d.y > 0 ? (VH - m - p.y) / d.y : d.y < 0 ? (m + 14 - p.y) / d.y : Infinity,
       ];
       const t = Math.min(...ts.filter(x => x > 0));
       return { x: p.x + d.x * t, y: p.y + d.y * t };
@@ -185,13 +209,13 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
           : !left && l.label.x < W - 120 ? { x: l.label.x + 8, y: l.label.y + 14, textAnchor: 'start' as const }
           : { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y + 22, textAnchor: l.anchor };
       }
-      return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - (l.label.y > H - 40 ? 20 : 10), textAnchor: l.anchor };
+      return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - (l.label.y > VH - 40 ? 20 : 10), textAnchor: l.anchor };
     };
     const inLine = fromLabel ? lineFor(0, 'in') : undefined, outLine = toLabel ? lineFor(n - 1, 'out') : undefined;
     const above = (k: number) => (k > 0 && pos[k - 1].y > pos[k].y + 8) || (k === 0 && n > 1 && pos[1].y > pos[0].y + 8);
     const centreStops = zm.visits.filter(s => s.atCentre);
     const bands = new Set(zm.visits.filter(s => !s.atCentre && isBand(s.key)).map(s => s.key));
-    return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Inside ${bodyName(world, body)}'s space: ${zm.visits.map(s => s.label).join(' to ')}`}>
+    return <svg viewBox={`0 0 ${W} ${VH}`} role="img" aria-label={`Inside ${bodyName(world, body)}'s space: ${zm.visits.map(s => s.label).join(' to ')}`}>
       <Defs />
       {zm.rings.map(k => bands.has(k)
         ? <ellipse key={k} className="cm-band" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />
@@ -208,7 +232,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
         const lps = s.stops.filter(id => lNum(id));
         const rest = s.stops.filter(id => !lNum(id));
         return <g key={k}>
-          <Visit p={pos[k]} step={rest.length ? k : undefined} name={s.label} sub={stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
+          <Visit p={pos[k]} step={rest.length ? k : undefined} name={quiet(s) ? '' : s.label} sub={quiet(s) ? '' : stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
           {lps.map(id => { const q = stopPos(k, id), L = lNum(id); return <g key={id} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
             <title>{nodeName(world, id)}</title>
             <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />
