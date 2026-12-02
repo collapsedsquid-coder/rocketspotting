@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groups, nodeContents, nodeName, nodesOf, onSurface } from '../src/atlas';
+import { cryoCapacity, heldAt, stationAt, stationCars, stationMovers } from '../src/data/stations';
 import { starter } from './helpers';
 
 describe('the Atlas', () => {
@@ -17,13 +18,14 @@ describe('the Atlas', () => {
     expect(cal.filter(n => !onSurface(n)).map(n => n.id)).toEqual(['callisto_l2']);
     const c = nodeContents(g, 'callisto_l2')!;
     expect(nodeName(g.world, 'callisto_l2')).toBe('Callisto L2');
-    expect(c.structures.map(s => s.type)).toEqual(['habitat_24', 'ice_cracker', 'depot']);
+    // In space, the station is a mover; its cars' contents are the place's store.
+    expect(c.structures).toEqual([]);
+    expect(c.movers.map(m => m.class)).toEqual(['station']);
     expect(c.stock.find(l => l.cargo === 'lh2')?.qty).toBe(120);
-    expect(c.cars.map(x => x.type)).toEqual(['tender_mx_40']);
-    expect(c.movers).toEqual([]);
+    expect(c.cars.map(x => x.type)).toEqual(['tender_mx_40']); // idle cars only: a station's are coupled
     // The Kestrels work the Earth system: one at LEO, one at the Luna L2 station.
     expect(nodeContents(g, 'leo')!.movers.map(m => m.class)).toContain('kestrel');
-    expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel', 'pelican', 'chert', 'montgolfiere']);
+    expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel', 'pelican', 'chert', 'montgolfiere', 'station']);
   });
 });
 
@@ -47,11 +49,14 @@ describe('Luna L2', () => {
   it('is a real station with at least twice the fuel of Callisto L2', () => {
     const g = starter();
     expect(nodeName(g.world, 'luna_l2')).toBe('Luna L2');
-    const depot = g.world.structures.find(s => s.node === 'luna_l2')!;
-    expect(depot.type).toBe('depot');
-    expect(depot.hypothetical).toBeFalsy();
+    const [station] = stationMovers(g, 'luna_l2');
+    expect(station.class).toBe('station');
+    expect(stationAt(g, 'luna_l2')).toBe(true);
+    // Its cars are large: no ship's couplers take them.
+    expect(stationCars(g, 'luna_l2').map(c => g.catalog.car_types.find(t => t.id === c.type)!.coupler)).toEqual(Array(6).fill('large'));
     const fuels = ['lh2', 'hydrolox', 'methalox'];
-    const fuel = (n: string) => fuels.reduce((a, k) => a + Number((g.snapshot.stocks[n] as Record<string, number>)[k] ?? 0), 0);
+    const fuel = (n: string) => fuels.reduce((a, k) => a + Number(heldAt(g, n)[k] ?? 0), 0);
     expect(fuel('luna_l2')).toBeGreaterThanOrEqual(2 * fuel('callisto_l2'));
+    expect(cryoCapacity(g, 'luna_l2')).toBe(1000); // two 500 t tanks, as the depot held
   });
 });

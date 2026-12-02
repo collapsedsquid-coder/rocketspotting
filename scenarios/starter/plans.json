@@ -5,5 +5,10 @@
   "voyages": [],
   "services": [],
   "feeders": [],
-  "streams": []
+  "streams": [],
+  "stations": [
+    {"id": "leo_station", "mover": "leo_station_1", "allows": [], "notes": "The LEO station: fuel and stores at the bottom of the Earth system, and the sail refit shop."},
+    {"id": "l2_station", "mover": "l2_station_1", "allows": [], "notes": "The Luna L2 station, long established for the Jupiter runs: fuel, stores, the shipyard and a methalox plant."},
+    {"id": "callisto_station", "mover": "callisto_station_1", "allows": [], "notes": "The Callisto L2 station: water from Callisto's ice, cracked to fuel, and quarters for crew."}
+  ]
 }

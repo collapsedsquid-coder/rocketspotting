@@ -1,6 +1,7 @@
 import type { Game, Id } from './schema';
 import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, STATION_OP_KINDS } from './schema';
 import { structureProblems } from './voyage';
+import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt } from './stations';
 
 // Checks that every reference in a game resolves, plus a few structural rules
 // from the rulebook. Errors make a game unusable; warnings are worth a look.
@@ -76,7 +77,9 @@ export function validate(g: Game): Issue[] {
   }
   for (const mc of c.mover_classes) {
     const prim = mc.modes.filter(m => m.primary).length;
-    if (prim !== 1) err(`catalog.mover_classes[${mc.id}].modes`, `needs exactly one primary mode (has ${prim})`);
+    // A mover with no drive at all (a station, an installation) has no primary mode either.
+    if (mc.modes.length && prim !== 1) err(`catalog.mover_classes[${mc.id}].modes`, `needs exactly one primary mode (has ${prim})`);
+    if (!mc.modes.length && !['station', 'installation'].includes(mc.category ?? '')) warn(`catalog.mover_classes[${mc.id}].modes`, 'a mover with no drive: only stations and installations are meant to stay put');
     for (const md of mc.modes) if (md.thrust_kn !== undefined && !(md.thrust_kn > 0)) err(`catalog.mover_classes[${mc.id}].modes[${md.id}].thrust_kn`, `must be greater than 0`);
     for (const md of mc.modes) if (md.accuracy !== undefined && !(md.accuracy > 0)) err(`catalog.mover_classes[${mc.id}].modes[${md.id}].accuracy`, `must be greater than 0`);
     for (const m of mc.modes) if (m.propellant && !cargo.has(m.propellant)) err(`catalog.mover_classes[${mc.id}].modes[${m.id}]`, `unknown propellant "${m.propellant}"`);
@@ -133,6 +136,12 @@ export function validate(g: Game): Issue[] {
     if (st.serves && !edges.has(st.serves) && !nodes.has(st.serves)) err(`world.structures[${st.id}].serves`, `"${st.serves}" is not an edge or node`);
   }
   for (const col of w.colonies) if (!nodes.has(col.node)) err(`world.colonies[${col.id}].node`, `unknown node "${col.node}"`);
+  // In space (orbits and L-points), stations are movers: only assists and beams still stand as
+  // structures there, until they move onto stations too. Hypothetical structures are what-ifs, allowed anywhere.
+  for (const st of w.structures) {
+    const kind = facilities.get(st.type)?.kind;
+    if (!st.hypothetical && isInSpace(w, st.node) && kind && !SPACE_STRUCTURE_KINDS.includes(kind)) err(`world.structures[${st.id}]`, `${st.node} is in space, where stations are movers: a ${st.type} goes on a station, as a car or as equipment`);
+  }
   // Structures can't stand on a small body: everything there is movers and cars.
   for (const st of w.structures) {
     const body = w.bodies.find(b => b.id === w.nodes.find(n => n.id === st.node)?.body);
@@ -201,11 +210,40 @@ export function validate(g: Game): Issue[] {
     if (!cars.has(car.type)) err(`snapshot.cars[${car.id}].type`, `unknown car type "${car.type}"`);
     for (const k of Object.keys(car.contents)) if (!cargo.has(k)) err(`snapshot.cars[${car.id}].contents`, `unknown cargo "${k}"`);
   }
+  // A coupled car fits its mover's couplers, and a mover has no more cars than couplers.
+  for (const m of s.movers) {
+    const cls = movers.get(m.class);
+    const on = s.cars.filter(c => (c.at as { mover?: Id }).mover === m.id);
+    if (!cls || !on.length) continue;
+    if (on.length > cls.max_cars) err(`snapshot.movers[${m.id}]`, `${on.length} cars coupled, but a ${cls.name} takes ${cls.max_cars}`);
+    for (const c of on) {
+      const size = cars.get(c.type)?.coupler ?? 'standard';
+      if (cars.has(c.type) && size !== (cls.coupler ?? 'standard')) err(`snapshot.cars[${c.id}].at`, `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, whose couplers are ${(cls.coupler ?? 'standard').replace('_', '-')}`);
+    }
+  }
+  // What a car holds fits it: cargo it can hold, within its tonnes and berths.
+  for (const car of s.cars) {
+    const t = cars.get(car.type);
+    if (!t) continue;
+    const groups = g.catalog.class_groups ?? {};
+    let tonnes = 0, people = 0;
+    for (const [k, q] of Object.entries(car.contents)) {
+      const ct = g.catalog.cargo_types.find(c => c.id === k);
+      if (!ct || !q) continue;
+      if (ct.class === 'crew') { people += q; continue; }
+      tonnes += q;
+      const ok = (t.holds ?? []).some(h => h === k || h === ct.class || (groups[h] ?? []).includes(k) || (groups[h] ?? []).includes(ct.class));
+      if (!ok) err(`snapshot.cars[${car.id}].contents`, `a ${t.name ?? t.id} can't hold ${ct.name ?? k}`);
+    }
+    if (tonnes > (t.capacity_t ?? 0) + 1e-9) err(`snapshot.cars[${car.id}].contents`, `${tonnes} t in a ${t.name ?? t.id} that holds ${t.capacity_t ?? 0} t`);
+    if (people > (t.capacity_persons ?? 0)) err(`snapshot.cars[${car.id}].contents`, `${people} people in a ${t.name ?? t.id} with ${t.capacity_persons ?? 0} berths`);
+  }
   for (const [node, stock] of Object.entries(s.stocks)) {
     if (!nodes.has(node)) err(`snapshot.stocks[${node}]`, `unknown node "${node}"`);
     for (const k of Object.keys(stock)) if (!cargo.has(k)) err(`snapshot.stocks[${node}]`, `unknown cargo "${k}"`);
     // Only a station stores cargo; elsewhere only scoopable cargo (ore) can lie loose.
-    const station = w.structures.some(x => x.node === node);
+    const station = stationAt(g, node);
+    if (isInSpace(w, node) && Object.values(stock).some(q => q)) warn(`snapshot.stocks[${node}]`, `${node} is in space, where a store is a station's cars: this stock belongs in them`);
     const loose = Object.entries(stock).filter(([k, q]) => q && !g.catalog.cargo_types.find(c => c.id === k)?.tags?.includes('scoopable')).map(([k]) => k);
     if (!station && loose.length) warn(`snapshot.stocks[${node}]`, `${node} isn't a station, so nothing but scoopable cargo can be stored there (${loose.join(', ')})`);
   }

@@ -1,5 +1,6 @@
 import type { Game, Id, Stream, Voyage } from '../data/schema';
 import { holdsCargo } from './walk';
+import { heldAt } from '../data/stations';
 
 /**
  * A pod stream checked like a plan: engineless pods thrown along an engineless edge variant by a
@@ -118,7 +119,7 @@ export function checkStream(g: Game, s: Stream, voyages: Voyage[] = g.plans.voya
 
   // Today: the cargo waiting, and the pods to throw it in. Not blocking: stock and pods come and go.
   if (load) {
-    const have = g.snapshot.stocks[edge.from]?.[load.cargo];
+    const have = heldAt(g, edge.from)[load.cargo];
     const q = typeof have === 'number' ? have : have ? Infinity : 0;
     if (q === Infinity) notes.push(`${edge.from} has unlimited ${load.cargo}`);
     else notes.push(s.meets ? `${edge.from} has ${fmt(q)} t of ${load.cargo} today: ${Math.floor(q / load.qty)} pods' worth` : `${edge.from} has ${fmt(q)} t of ${load.cargo} today: ${Math.floor(q / load.qty)} launches' worth, ${fmt(q / Math.max(out.perDay, 1e-9), 0)} d at this rate, without new production`);

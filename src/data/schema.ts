@@ -92,6 +92,7 @@ export const MOVER_CATEGORIES: Record<string, string> = {
   probe: 'small uncrewed buses that go one way',
   slug: 'dummy movers that power and guide something else: equipment left to run, or a load on its way down',
   station: 'stations in space: movers with a cargo shunter and many large couplers, whose cars hold what a stock would',
+  installation: 'works in space that are not stations: a power array, an observatory. Movers in name; they stay put',
 };
 
 /** Drive tags the game knows. Advisory: they explain a drive and raise advice, never block. */
@@ -506,7 +507,8 @@ export interface Snapshot extends FileHeader {
   file: 'snapshot';
   now_d: Day;
   // Movers and cars have an owner; only the owner can manipulate them (fly, couple, load). Cargo has no
-  // owner, only possession: whoever holds it. Stations and colonies have no owner for now.
+  // owner, only possession: whoever holds it. Stations in space are movers, so they have owners;
+  // structures and colonies have none for now.
   movers: { id: Id; class: Id; owner: Owner; tanks: Record<Id, number>; at: Record<string, unknown>; hold?: Record<Id, number>; sail_condition?: number }[];
   cars: { id: Id; type: Id; owner: Owner; at: Record<string, unknown>; contents: Record<Id, number> }[];
   stocks: Record<Id, Stock>;
@@ -515,7 +517,7 @@ export interface Snapshot extends FileHeader {
   hypothetical_stocks?: Record<Id, Record<Id, number>>;
   structures: Record<Id, { active: boolean }>;
   feeders: Record<Id, unknown>;
-  requests?: { id: Id; node: Id; from?: Id; note?: string; needs: Record<Id, number>; delivered: Record<Id, number>; on_fulfil?: { build?: Id }; reward?: string; status: string }[]; // reward: free text, what fulfilling it is for
+  requests?: { id: Id; node: Id; from?: Id /* a structure or a mover (a station or installation) */; note?: string; needs: Record<Id, number>; delivered: Record<Id, number>; on_fulfil?: { build?: Id }; reward?: string; status: string }[]; // reward: free text, what fulfilling it is for
   log: { d: Day; event: string }[];
   rulings: { d: Day; question: string; ruling: string }[];
 }

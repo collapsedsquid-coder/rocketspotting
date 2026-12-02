@@ -1,3 +1,4 @@
+import { stationCars } from '../src/data/stations';
 import { describe, expect, it } from 'vitest';
 import { validate } from '../src/data/validate';
 import { checkPlan, walk } from '../src/planner/walk';
@@ -182,7 +183,7 @@ describe('milestone 2: the L0 walk', () => {
 
   it('an unload that finds less than it could reports the best case instead', () => {
     const g = starter();
-    g.snapshot.stocks.callisto_l2.water = 30; // only 30 t of ice to bring home today
+    stationCars(g, 'callisto_l2').find(c => 'water' in c.contents)!.contents.water = 30; // only 30 t of ice to bring home today
     const r = walk(g, new L0Model(g.world), iceHauler(), 'stock');
     const close = r.rows.at(-1)!; // the closing stay on Luna
     expect(close.bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t water']);

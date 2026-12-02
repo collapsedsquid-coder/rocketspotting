@@ -4,6 +4,7 @@ import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
+import { cryoCapacity, heldStocks, stationAt as stationIn } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -297,7 +298,7 @@ type StockMap = Record<Id, Record<Id, number>>; // Infinity = unlimited
 
 function stockCopy(g: Game): StockMap {
   const out: StockMap = {};
-  for (const [node, st] of Object.entries(g.snapshot.stocks)) {
+  for (const [node, st] of Object.entries(heldStocks(g))) {
     out[node] = {};
     for (const [k, v] of Object.entries(st)) out[node][k] = typeof v === 'number' ? v : Infinity;
   }
@@ -539,8 +540,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
 
   /**
    * Put cargo into a node's stock, as an unload or as the contents of a car left behind (left cars are
-   * always emptied into the stock). Stations (nodes with any structure) take bulk, parcels and other
-   * cargo without limit; cryogenic cargo is limited by their depots' cryo capacity. Whatever can't be
+   * always emptied into the stock). Stations take bulk, parcels and other cargo without limit (for
+   * now); cryogenic cargo is limited by their depots' and station tanks' cryo capacity. Whatever can't be
    * stored is lost, and the stock walk warns about it.
    */
   const storeAt = (node: Id, cargo: Id, q: number, label: string): number => {
@@ -553,25 +554,25 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const storeKept = (node: Id, cargo: Id, q: number, label: string): number => {
     stocks[node] ??= {};
     const st = stocks[node];
-    const here = world.structures.filter(x => x.node === node);
+    const station = stationAt(node);
     // Scoopable cargo (ore) can be left loose anywhere: it survives the middle of nowhere, and a scoop picks it up again.
-    let room = here.length || scoopable(cargo) ? Infinity : 0;
+    let room = station || scoopable(cargo) ? Infinity : 0;
     const cryo = (catalog.class_groups?.cryogenic ?? []).includes(cargo);
-    if (cryo && here.length) {
-      const cap = here.reduce((a, x) => a + (catalog.facility_types.find(f => f.id === x.type)?.cryo_capacity_t ?? 0), 0);
+    if (cryo && station) {
+      const cap = cryoCapacity(game, node);
       const used = (catalog.class_groups?.cryogenic ?? []).reduce((a, k) => a + (st[k] ?? 0), 0);
       room = Number.isFinite(used) ? Math.max(0, cap - used) : Infinity;
     }
     const kept = Math.min(q, room);
     st[cargo] = (st[cargo] ?? 0) + kept;
     if (kept < q - 1e-9 && walkMode === 'stock') {
-      problems.push({ kind: 'loss', message: `${label}: risk of cargo loss: ${fmtQty(catalog, cargo, q - kept)} can't be stored at ${node} (${here.length ? 'cryogenic storage full' : 'no station there'}) and would be lost` });
+      problems.push({ kind: 'loss', message: `${label}: risk of cargo loss: ${fmtQty(catalog, cargo, q - kept)} can't be stored at ${node} (${station ? 'cryogenic storage full' : 'no station there'}) and would be lost` });
     }
     return kept;
   };
 
-  /** A station: a node with any structure, or with unlimited supplies. Only there can cargo be stored. */
-  const stationAt = (node: Id) => unlimitedAt(world, node) || world.structures.some(x => x.node === node);
+  /** A station: a station mover, a structure on a surface (or a hypothetical one), or unlimited supplies. Only there can cargo be stored. */
+  const stationAt = (node: Id) => stationIn(game, node);
   const scoopable = (id: Id) => !!catalog.cargo_types.find(c => c.id === id)?.tags?.includes('scoopable');
   /** A fluid can be pumped between trains anywhere: a propellant, or a cryogenic cargo. */
   const isFluid = (id: Id) => (catalog.class_groups?.cryogenic ?? []).includes(id)

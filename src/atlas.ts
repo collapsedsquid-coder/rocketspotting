@@ -1,5 +1,6 @@
 import type { Body, Game, Id, Structure, World, WorldNode } from './data/schema';
 import { unlimitedAt } from './data/hypothetical';
+import { heldAt } from './data/stations';
 
 // The Atlas: the world as nested lists for the player. Groups (a planetary system, or a named
 // grouping such as an asteroid field) hold bodies; bodies hold nodes, on the surface or in space;
@@ -82,7 +83,7 @@ export interface NodeContents {
 export function nodeContents(g: Game, id: Id): NodeContents | null {
   const node = g.world.nodes.find(n => n.id === id);
   if (!node) return null;
-  const raw = g.snapshot.stocks[id] ?? {};
+  const raw = heldAt(g, id); // the stock there, and its stations' cars
   const hyp = g.snapshot.hypothetical_stocks?.[id] ?? {};
   const stock: StockLine[] = [];
   for (const [cargo, q] of Object.entries(raw)) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validate } from '../src/data/validate';
 import { parseFile, LoadError, toBundle, loadGame } from '../src/data/load';
+import { stationCars } from '../src/data/stations';
 import { starter } from './helpers';
 
 describe('milestone 1: load and validate', () => {
@@ -84,7 +85,10 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     expect(sum(f.inputs)).toBeCloseTo(sum(f.outputs), 6);
     expect(Object.keys(f.inputs!).sort()).toEqual(['methane', 'water']);
     expect(f.outputs!.methalox / f.inputs!.methane).toBeCloseTo(4.6, 6); // methalox at 3.6 t of oxygen to each tonne of methane
-    expect(g.world.structures.filter(s => s.type === 'methalox_plant').map(s => s.node).sort()).toEqual(['luna_l2', 'luna_surface']);
+    // On the Moon, a structure; at L2, a module car on the station.
+    expect(g.world.structures.filter(s => s.type === 'methalox_plant').map(s => s.node)).toEqual(['luna_surface']);
+    expect(stationCars(g, 'luna_l2').map(c => c.type)).toContain('station_methalox_module');
+    expect(g.catalog.car_types.find(c => c.id === 'station_methalox_module')!.equipment).toEqual(['methalox_plant']);
   });
   it('a Montgolfière hauls 40 t of methane from Ryugu to L2 by sail, about a year round trip, on no propellant but argon for corrections', async () => {
     const { montgolfiereMethaneRun } = await import('../src/demo');
@@ -171,7 +175,8 @@ describe('the L2 shipyard', () => {
       }
     }
     expect(g.catalog.mover_classes.find(m => m.id === 'chert')!.modes[0].propellant).toBe('argon');
-    expect(g.world.structures.find(s => s.type === 'shipyard')!.node).toBe('luna_l2');
+    // The yard is a module car on the L2 station.
+    expect(stationCars(g, 'luna_l2').map(c => c.type)).toContain('station_yard_module');
   });
   it('a build recipe naming an unknown cargo or facility is an error', () => {
     const g = starter();

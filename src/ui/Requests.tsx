@@ -45,12 +45,15 @@ export function Requests({ route, voyages, onOpenVoyage }: { route: string[]; vo
       </li>)}</ul>}
   </>;
 
-  const from = r.from ? g.world.structures.find(s => s.id === r.from) : undefined;
+  // Who asks: a structure, or a mover (a station or installation in space).
+  const fromMover = r.from ? g.snapshot.movers.find(m => m.id === r.from) : undefined;
+  const fromStructure = r.from ? g.world.structures.find(s => s.id === r.from) : undefined;
+  const from = fromStructure ? { id: fromStructure.id, what: pretty(fromStructure.type) } : fromMover ? { id: fromMover.id, what: (g.catalog.mover_classes.find(c => c.id === fromMover.class)?.name ?? pretty(fromMover.class)).toLowerCase() } : undefined;
   const builds = r.on_fulfil?.build ? g.catalog.facility_types.find(f => f.id === r.on_fulfil!.build) : undefined;
   const by = deliverers(voyages, r.id);
   return <>
     <p className="crumbs"><a href={href('requests')}>Requests</a> › <strong>{r.note ?? pretty(r.id)}</strong></p>
-    <p>At <strong><NodeLink id={r.node} /></strong>{from && <>, from the {pretty(from.type)} <span className="muted">({from.id})</span></>} · <span className="chip">{r.status}</span></p>
+    <p>At <strong><NodeLink id={r.node} /></strong>{from && <>, from the {from.what} <span className="muted">({from.id})</span></>} · <span className="chip">{r.status}</span></p>
     <table className="breakdown request-needs">
       <thead><tr><th>Needs</th><th>Asked</th><th>Delivered</th><th>Still to come</th></tr></thead>
       <tbody>{Object.entries(r.needs).map(([k, q]) => {

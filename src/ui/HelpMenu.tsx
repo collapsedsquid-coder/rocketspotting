@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Catalog, CarType, FacilityType, MoverClass, World } from '../data/schema';
+import type { Catalog, CarType, FacilityType, MoverClass, World, Snapshot } from '../data/schema';
 import { DRIVE_TAGS, MOVER_CATEGORIES } from '../data/schema';
 import { fmtMass } from '../format';
 
@@ -78,11 +78,12 @@ const FACILITY_KINDS: Record<string, string> = {
   depot: 'cryogenic storage',
   refit: 'repair and refit shops',
   habitat: 'room for crew',
+  shunter: 'moving cargo between the cars of a station',
   beam: 'lasers that push sails',
   instrument: 'science',
 };
 
-function FacilityEntry({ f, catalog, world }: { f: FacilityType; catalog: Catalog; world?: World }) {
+function FacilityEntry({ f, catalog, world, snapshot }: { f: FacilityType; catalog: Catalog; world?: World; snapshot?: Snapshot }) {
   const cargo = (id: string) => { const ct = catalog.cargo_types.find(c => c.id === id); return ct?.name ?? ct?.abbr ?? id.replace(/_/g, ' '); };
   const list = (m?: Record<string, number>) => Object.entries(m ?? {}).map(([k, q]) => `${tonnes(q)} ${cargo(k)}`).join(', ');
   const bits = [
@@ -106,8 +107,17 @@ function FacilityEntry({ f, catalog, world }: { f: FacilityType; catalog: Catalo
     const label = `${n?.name ?? st.node}${st.hypothetical ? ' (hypothetical)' : ''}`;
     at.set(label, (at.get(label) ?? 0) + 1);
   }
+  // And on the movers in space: as equipment of a station's class, or of a car coupled to it.
+  for (const m of snapshot?.movers ?? []) {
+    const cls = catalog.mover_classes.find(c => c.id === m.class);
+    const on = (snapshot?.cars ?? []).filter(c => c.at?.mover === m.id).filter(c => catalog.car_types.find(t => t.id === c.type)?.equipment?.includes(f.id)).length + (cls?.equipment?.includes(f.id) ? 1 : 0);
+    if (!on || !['station', 'installation'].includes(cls?.category ?? '')) continue;
+    const n = world?.nodes.find(x => x.id === m.at?.node);
+    const label = `${n?.name ?? String(m.at?.node)} (on ${m.id})`;
+    at.set(label, (at.get(label) ?? 0) + on);
+  }
   // Equipment rides on cars rather than standing as a structure (a mining rig on a prospecting-rig car).
-  const carriedOn = catalog.car_types.filter(c => c.equipment?.includes(f.id)).map(c => c.name ?? c.id);
+  const carriedOn = [...catalog.mover_classes, ...catalog.car_types].filter(c => c.equipment?.includes(f.id)).map(c => c.name ?? c.id);
   const where = [at.size ? `In the world: ${[...at].map(([l, n]) => (n > 1 ? `${l} (${n})` : l)).join(', ')}` : '', carriedOn.length ? `Carried as equipment on: ${carriedOn.join(', ')}` : ''].filter(Boolean).join('. ');
   const name = f.name ?? f.id.replace(/_/g, ' ');
   return <div className="entry">
@@ -130,7 +140,7 @@ function CarEntry({ c, catalog }: { c: CarType; catalog: Catalog }) {
   return <tr><td>{c.name ?? c.id}</td><td className="muted">{c.kind}</td><td>{bits.join(' · ')}</td></tr>;
 }
 
-export function HelpMenu({ catalog, world }: { catalog: Catalog; world?: World }) {
+export function HelpMenu({ catalog, world, snapshot }: { catalog: Catalog; world?: World; snapshot?: Snapshot }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'glossary' | 'encyclopedia'>('glossary');
   const [section, setSection] = useState<'stock' | 'facilities'>('stock');
@@ -171,12 +181,12 @@ export function HelpMenu({ catalog, world }: { catalog: Catalog; world?: World }
             <table className="cars"><tbody>{catalog.car_types.map(c => <CarEntry key={c.id} c={c} catalog={catalog} />)}</tbody></table>
           </>}
           {tab === 'encyclopedia' && section === 'facilities' && <>
-            <p className="muted">Every kind of structure in the loaded catalog: what it does, and where the world has one.</p>
+            <p className="muted">Every kind of structure and equipment in the loaded catalog: what it does, and where the world has one. In space, they ride on stations, as cars or as the station's own equipment.</p>
             {[...Object.keys(FACILITY_KINDS), ''].map(kind => {
               const fs = catalog.facility_types.filter(f => (f.kind in FACILITY_KINDS ? f.kind : '') === kind);
               return fs.length > 0 && <div key={kind || 'other'} className="mover-category">
                 <h5>{kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : 'Other'}{kind && <span className="muted"> · {FACILITY_KINDS[kind]}</span>}</h5>
-                {fs.map(f => <FacilityEntry key={f.id} f={f} catalog={catalog} world={world} />)}
+                {fs.map(f => <FacilityEntry key={f.id} f={f} catalog={catalog} world={world} snapshot={snapshot} />)}
               </div>;
             })}
           </>}
