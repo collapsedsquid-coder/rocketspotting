@@ -583,7 +583,7 @@ describe('the Coracle and the Chert', () => {
   it('a Chert takes one car, a rig or an ore pod; for both, fly two', () => {
     const g = starter();
     expect(check(g, trip('chert', ['prospecting_rig'])).hardwareProblems.join()).not.toContain('cars but');
-    expect(check(g, trip('chert', ['prospecting_rig', 'ore_pod_40'])).hardwareProblems.join()).toContain('2 cars but the movers can take only 1');
+    expect(check(g, trip('chert', ['prospecting_rig', 'ore_pod_40'])).hardwareProblems.join()).toContain('no free standard coupler for the 40 t ore pod: the movers have 1 that take it');
     const pair = { ...trip('chert', ['prospecting_rig', 'ore_pod_40']), movers: ['chert', 'chert'] };
     expect(check(g, pair).hardwareProblems.join()).not.toContain('cars but');
     expect(g.snapshot.cars.find(c => c.type === 'prospecting_rig')!.at).toEqual({ mover: 'cht_01' });

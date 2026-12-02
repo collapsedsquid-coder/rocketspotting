@@ -1,6 +1,6 @@
 import type { CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import { carTypeOf, craftType, ownerOf } from '../data/schema';
-import { accepts, canPlace, slotsOf } from '../data/couplers';
+import { accepts, canPlace, couplerWord, slotsOf } from '../data/couplers';
 import type { CouplerSize, ParkOpKind } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
@@ -915,8 +915,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (o.as && stack.cars.some(c => c.handle === o.as)) hw(`${label}: two cars called '${o.as}' in the train`);
         const size = (type.coupler ?? 'standard') as CouplerSize;
         const fit = trainFits(size);
-        if (!fit.any) hw(`${label}: the ${type.name ?? type.id} has ${size.replace('_', '-')} couplers, and no mover in the train has`);
-        else if (!fit.ok) hw(`${label}: no free ${size.replace('_', '-')} coupler for the ${type.name ?? type.id}: the movers have ${fit.n} that take it`);
+        if (!fit.any) hw(`${label}: the ${type.name ?? type.id} ${size === 'extra_small' ? 'goes in a socket, and no mover in the train has one' : `has ${size.replace('_', '-')} couplers, and no mover in the train has`}`);
+        else if (!fit.ok) hw(`${label}: no free ${couplerWord(size)} for the ${type.name ?? type.id}: the movers have ${fit.n} that take it`);
         // Its contents come with it, less anything this voyage pumped out of it first.
         const contents: Record<Id, number> = {};
         for (const [k, q] of Object.entries(src.contents)) { const left = q - (pumped.get(src.id) && isFluid(k) ? pumped.get(src.id)! : 0); if (left > 1e-9) contents[k] = left; }
@@ -968,8 +968,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         // A car couples only to a mover with couplers of its size.
         const size = (type.coupler ?? 'standard') as CouplerSize;
         const fit = trainFits(size);
-        if (!fit.any) hw(`${label}: the ${type.name ?? type.id} has ${size.replace('_', '-')} couplers, and no mover in the train has`);
-        else if (!fit.ok) hw(`${label}: no free ${size.replace('_', '-')} coupler for the ${type.name ?? type.id}: the movers have ${fit.n} that take it`);
+        if (!fit.any) hw(`${label}: the ${type.name ?? type.id} ${size === 'extra_small' ? 'goes in a socket, and no mover in the train has one' : `has ${size.replace('_', '-')} couplers, and no mover in the train has`}`);
+        else if (!fit.ok) hw(`${label}: no free ${couplerWord(size)} for the ${type.name ?? type.id}: the movers have ${fit.n} that take it`);
         const cls = cradleOf(type);
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents: {}, ...(cls ? { carried: { cls, tanks: {} } } : {}) });
         // At a station, a car of this type parked there by the voyage's owner is the one taken, which frees its coupler.
@@ -995,7 +995,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const who = ownerOf(voyage);
           if (ownerOf(host) !== who && !parkAllows(game, host.id, who, 'decouple')) { hw(`${label}: decouple onto ${host.id}: it belongs to ${ownerOf(host)}, and its park doesn't allow ${who} to leave cars`); continue; }
           const size = (car.type.coupler ?? 'standard') as CouplerSize;
-          if (!freeOn(host, size)) { hw(`${label}: decouple onto ${host.id}: no free ${size.replace('_', '-')} coupler${isStation(host) ? ' for parking' : ''}`); continue; }
+          if (!freeOn(host, size)) { hw(`${label}: decouple onto ${host.id}: no free ${couplerWord(size)}${isStation(host) ? ' for parking' : ''}`); continue; }
           stack.cars.splice(carIdx, 1);
           leaveOn(host.id, size);
           const held = Object.entries(car.contents).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q));
@@ -1025,7 +1025,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (stations.length) {
           const size = (car.type.coupler ?? 'standard') as CouplerSize;
           const free = stations.map(m => ({ m, ok: freeOn(m, size) })).find(x => x.ok);
-          if (!free) { hw(`${label}: decouple: no free ${size.replace('_', '-')} parking coupler on the station here to leave the ${car.type.name ?? car.type.id} on`); continue; }
+          if (!free) { hw(`${label}: decouple: no free ${size === 'extra_small' ? 'parking socket' : `${size.replace('_', '-')} parking coupler`} on the station here to leave the ${car.type.name ?? car.type.id} on`); continue; }
           leaveOn(free.m.id, size);
           parkedOn = ` on ${free.m.id}`;
         }

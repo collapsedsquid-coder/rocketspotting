@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Catalog } from '../data/schema';
-import { sortMovers } from '../data/schema';
+import { couplersOf, sortMovers } from '../data/schema';
+import { couplerCounts, sizeLabel } from '../data/couplers';
 import { fmtMass } from '../format';
 import { carsThatFit, consistStats, craftOf, isMainFuel, MOVER_GROUPS, moverGroup, ownFill, ownSpaces, type Consist, type ConsistFill } from '../planner/course';
 import { holdsCargo } from '../planner/walk';
@@ -51,7 +52,7 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
       {c && <button className="link" onClick={() => pickMover('')}>clear</button>}
     </div>
     <div className="row">
-      {st.mover ? <span><strong>{st.mover.name}</strong> <span className="muted">· {st.mover.max_cars} coupler{st.mover.max_cars === 1 ? '' : 's'}{st.mode ? ` · ${st.mode.kind}` : ' · no drive'}{st.mode?.isp_s ? `, ${st.mode.isp_s} s` : ''}{st.mode?.propellant ? `, ${fmtMass(st.mode.tank_t ?? 0)} of ${st.mode.propellant}` : ''}</span></span> : <span className="muted">Pick a mover from one of the lists.</span>}
+      {st.mover ? <span><strong>{st.mover.name}</strong> <span className="muted">· {st.mover.max_cars ? couplerCounts(couplersOf(st.mover)) : 'no couplers'}{st.mode ? ` · ${st.mode.kind}` : ' · no drive'}{st.mode?.isp_s ? `, ${st.mode.isp_s} s` : ''}{st.mode?.propellant ? `, ${fmtMass(st.mode.tank_t ?? 0)} of ${st.mode.propellant}` : ''}</span></span> : <span className="muted">Pick a mover from one of the lists.</span>}
       <button className="close" onClick={onClose}>Done</button>
     </div>
     {c && <>
@@ -88,7 +89,7 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
             // A docked small craft: its fuel is the load, its propellant fixed.
             const craft = craftOf(catalog, car.type);
             if (craft) return <tr key={i}>
-              <td>{craft.name} <span className="muted">· docked · {catalog.mover_classes.find(m => m.id === car.type)?.coupler}</span></td>
+              <td>{craft.name} <span className="muted">· docked · {sizeLabel(catalog.mover_classes.find(m => m.id === car.type)?.coupler ?? 'standard')}</span></td>
               <td><span className="locked">{craft.propellant ? catalog.cargo_types.find(k => k.id === craft.propellant)?.abbr ?? craft.propellant : '—'}</span></td>
               <td><input type="number" min={0} max={craft.tankT} step="any" value={car.qty} className={car.qty > craft.tankT ? 'over' : ''} onChange={e => upd({ qty: Math.max(0, Number(e.target.value) || 0) })} /> <span className="muted">/ {craft.tankT} t in its tank</span> <button className="link" onClick={() => upd({ qty: craft.tankT })}>fill</button></td>
               <td>{remove}</td>
@@ -97,7 +98,7 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
             const cap = capOf(car.type, car.cargo);
             const fuel = isMainFuel(catalog, st.mover, car);
             return <tr key={i} className={fuel ? 'fuel' : ''}>
-              <td>{carName(car.type)} <span className="muted">· {t?.coupler ?? 'standard'}</span></td>
+              <td>{carName(car.type)} <span className="muted">· {sizeLabel(t?.coupler ?? 'standard')}</span></td>
               <td>{cargoes.length ? <select value={car.cargo ?? ''} onChange={e => upd({ cargo: e.target.value || undefined, qty: e.target.value ? Math.min(car.qty || capOf(car.type, e.target.value), capOf(car.type, e.target.value)) : 0 })}>
                 <option value="">empty</option>
                 {cargoes.map(k => <option key={k.id} value={k.id}>{k.abbr ?? k.id}</option>)}

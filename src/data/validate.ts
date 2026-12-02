@@ -1,7 +1,7 @@
 import type { CouplerSize, Game, Id } from './schema';
 import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf, craftType } from './schema';
 import { structureProblems } from './voyage';
-import { accepts, canPlace, slotName, slotsOf, validSlotKey } from './couplers';
+import { accepts, canPlace, couplerCounts, slotsOf, validSlotKey } from './couplers';
 import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt, storeStructures } from './stations';
 
 // Checks that every reference in a game resolves, plus a few structural rules
@@ -243,9 +243,9 @@ export function validate(g: Game): Issue[] {
       if (!t) continue;
       const size = t.coupler ?? 'standard';
       sizes.push(size);
-      if (!accepts(slots, size)) err(`snapshot.cars[${c.id}].at`, `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, which has no couplers that take ${size.replace('_', '-')} cars`);
+      if (!accepts(slots, size)) err(`snapshot.cars[${c.id}].at`, size === 'extra_small' ? `a socket car can't go on ${m.id}, which has no sockets` : `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, which has no couplers that take ${size.replace('_', '-')} cars`);
     }
-    if (on.length <= cls.max_cars && !canPlace(slots, sizes.filter(z => accepts(slots, z)))) err(`snapshot.movers[${m.id}]`, `its cars don't all fit a ${cls.name}'s couplers (${Object.entries(couplersOf(cls)).map(([k, n]) => `${n} ${slotName(k)}`).join(', ')})`);
+    if (on.length <= cls.max_cars && !canPlace(slots, sizes.filter(z => accepts(slots, z)))) err(`snapshot.movers[${m.id}]`, `its cars don't all fit a ${cls.name}'s couplers (${couplerCounts(couplersOf(cls))})`);
   }
   // A docked craft: docked to a mover there is, carried on a coupler of its own size (a craft has one).
   for (const m of s.movers) {

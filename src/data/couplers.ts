@@ -13,8 +13,29 @@ export const slotsOf = (m: HasCouplers): Slot[] =>
 /** Whether any of these couplers takes a car of this size. */
 export const accepts = (slots: Slot[], size: CouplerSize) => slots.some(s => s.n > 0 && s.sizes.includes(size));
 
+/**
+ * Extra-small couplers are "sockets" in anything a player reads. By the rules they are a coupler size,
+ * built with the same technology, but at that size they are mostly power and propellant hookups, and
+ * nobody but a pedant calls them couplers or counts them among a mover's couplers.
+ */
+export const sizeLabel = (size: string) => size === 'extra_small' ? 'socket' : size.replace('_', '-');
+
 /** "standard", or "standard-or-large" for a hybrid. */
-export const slotName = (key: string) => key.split('|').map(k => k.replace('_', '-')).join('-or-');
+export const slotName = (key: string) => key.split('|').map(sizeLabel).join('-or-');
+
+/** What a car of this size goes on: "standard coupler", or "socket". */
+export const couplerWord = (size: string) => size === 'extra_small' ? 'socket' : `${sizeLabel(size)} coupler`;
+
+/** A mover's couplers in words, sockets apart: "4 standard, 1 small couplers and 4 sockets". */
+export function couplerCounts(couplers: Record<string, number>): string {
+  const real = Object.entries(couplers).filter(([k, n]) => n > 0 && k !== 'extra_small');
+  const total = real.reduce((a, [, n]) => a + n, 0);
+  const sockets = couplers.extra_small ?? 0;
+  const parts: string[] = [];
+  if (real.length) parts.push(`${real.map(([k, n]) => `${n} ${slotName(k)}`).join(', ')} coupler${total === 1 ? '' : 's'}`);
+  if (sockets) parts.push(`${sockets} socket${sockets === 1 ? '' : 's'}`);
+  return parts.join(' and ') || 'no couplers';
+}
 
 /** Whether a coupler kind's name is valid: a size, or two sizes joined by "|". */
 export const validSlotKey = (key: string) => { const p = key.split('|'); return p.length <= 3 && p.every(x => x in COUPLER_SIZES) && new Set(p).size === p.length; };

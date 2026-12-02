@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { slotName } from '../data/couplers';
+import { couplerCounts, sizeLabel } from '../data/couplers';
 import type { Catalog, CarType, FacilityType, MoverClass, World, Snapshot } from '../data/schema';
-import { DRIVE_TAGS, MOVER_CATEGORIES, sortMovers } from '../data/schema';
+import { DRIVE_TAGS, MOVER_CATEGORIES, couplersOf, sortMovers } from '../data/schema';
 import { fmtMass } from '../format';
 
 // Help: a small glossary of the terms the app actually uses, and an encyclopedia of the loaded
@@ -10,7 +10,8 @@ import { fmtMass } from '../format';
 const GLOSSARY: [string, string][] = [
   ['Mover', 'The rocket that flies a voyage: the locomotive of the train. It has one or more drives (thruster modes), its own tanks, and a limit on how many cars it can pull. Several movers can push one train together.'],
   ['Car', 'Anything a mover pulls: tenders, freight, sleepers, enablers and modules, and small craft docked on small couplers. Cars can be coupled and left behind at stays.'],
-  ['Coupler', 'The docking collar that joins a car to a mover rigidly enough that it won\'t twist off under thrust. Sizes: extra-small (probes and their modules; at that size it is mostly the power and propellant hookups, and most movers carry a few), small (landers and other small craft, and small tenders), standard (nearly everything) and large (stations\' cars). A car\'s size is how it is built to be held, not its mass: a light module can need a wide collar. A few couplers are hybrids that take either of two sizes (the Pelican\'s, any of three), which is tricky to build and so rare.'],
+  ['Coupler', 'The docking collar that joins a car to a mover rigidly enough that it won\'t twist off under thrust. Sizes: small (landers and other small craft, and small tenders), standard (nearly everything) and large (stations\' cars). A car\'s size is how it is built to be held, not its mass: a light module can need a wide collar. A few couplers are hybrids that take either of two sizes (the Pelican\'s, any of three), which is tricky to build and so rare. Sockets are, by the rules, a fourth and extra-small size of coupler.'],
+  ['Socket', 'An extra-small coupler: by the rules a coupler size, built with the same technology, but at that size it is mostly power and propellant hookups, and nobody but a pedant calls it a coupler or counts it among a mover\'s couplers. Probes plug into sockets, and so do their modules and microtenders. Most movers have a few: tugs and slugs two, long-haulers four, stations six or twelve.'],
   ['Consist', 'The train as assembled: its movers and the cars behind them, in order. It can change at each stay.'],
   ['Propelled stock', 'Every kind of mover and car there is, the space version of a railway\'s rolling stock. Listed in the Encyclopedia.'],
   ['Tender', 'A car holding propellant. It feeds the movers if they can burn what it holds; otherwise it is carried as cargo.'],
@@ -46,7 +47,7 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
   const abbr = (id?: string) => { const ct = id ? catalog.cargo_types.find(c => c.id === id) : undefined; return ct?.abbr || ct?.name || id; };
   return <div className="entry">
     <h4>{m.name}{m.category && <span className="mover-cat"> {m.category}</span>}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
-    <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : m.couplers ? `${Object.entries(m.couplers).map(([k, n]) => `${n} ${slotName(k)}`).join(', ')} couplers` : `pulls up to ${m.max_cars} car${m.max_cars === 1 ? "" : "s"}${m.coupler && m.coupler !== 'standard' ? ` (${m.coupler.replace('_', '-')} couplers)` : ''}`}</p>
+    <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : couplerCounts(couplersOf(m))}</p>
     {m.modes.length > 0 && <table className="drives">
       <thead><tr><th>Drive</th><th>Propellant</th><th className="num">Isp</th><th className="num">Thrust</th><th className="num">Accuracy</th><th>Tank</th><th>Tags</th></tr></thead>
       <tbody>{m.modes.map(md => {
@@ -139,7 +140,7 @@ function CarEntry({ c, catalog }: { c: CarType; catalog: Catalog }) {
     c.holds?.length ? `of ${c.holds.join(', ')}` : '',
     carried ? `carries a ${carried}` : '',
   ].filter(Boolean);
-  return <tr><td>{c.name ?? c.id}</td><td className="muted">{c.kind}</td><td className="muted">{(c.coupler ?? 'standard').replace('_', '-')}</td><td>{bits.join(' · ')}</td></tr>;
+  return <tr><td>{c.name ?? c.id}</td><td className="muted">{c.kind}</td><td className="muted">{sizeLabel(c.coupler ?? 'standard')}</td><td>{bits.join(' · ')}</td></tr>;
 }
 
 export function HelpMenu({ catalog, world, snapshot }: { catalog: Catalog; world?: World; snapshot?: Snapshot }) {
