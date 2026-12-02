@@ -749,14 +749,14 @@ describe('Ryugu by Chert', () => {
   });
 });
 
-describe('Project Phlogiston: two Cherts fetch carbon from Ryugu', () => {
-  it('the hardware is fit for 75 t, and on argon the L2 station has the fuel today', async () => {
+describe('Project Phlogiston: two Cherts fetch methane from Ryugu', () => {
+  it('the hardware is fit for a full 40 t methane tank, and on argon the L2 station has the fuel today', async () => {
     const { phlogistonRyuguCarbon } = await import('../src/demo');
     const g = starter();
     const r = check(g, phlogistonRyuguCarbon());
     expect(r.hardwareProblems).toEqual([]);
     expect(r.status).toBe('ok');
-    expect(r.hardware.rows.find(x => x.label === 'arrive luna_l2' && !x.setup)!.massParts.some(p => p.label === 'carbonaceous ore' && p.contents?.c_ore === 75)).toBe(true);
+    expect(r.hardware.rows.find(x => x.label === 'arrive luna_l2' && !x.setup)!.massParts.some(p => p.label === 'methane' && p.contents?.methane === 40)).toBe(true);
   });
 });
 

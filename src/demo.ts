@@ -312,7 +312,7 @@ export const demoOperations = (): Operation[] => [
   { name: 'Operation Laelaps', description: 'Build a full underground human habitat on Europa, one that can reach and explore the subcrustal sea, and possibly more. Step one, under way: start drilling the ice shaft, by delivering deuterium, metals, crew and the driller to the Europa shafthead and setting up the tugs and supply runs at Callisto L2 that it depends on.' },
   { name: 'Project Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. The early equipment was designed around it and around each other: the Luna mass driver, the satellite fairing, the solar power satellite, the Kestrel and the Pelican. The works on the Moon builds a satellite every 10 days; the driver throws each one up, a Kestrel catches it and brings it to the L2 station, and a Pelican takes them three at a time to Rebis Station One in GEO, which beams power to a rectenna on Earth. Not fully simulated yet: production is not, and nor are the station\'s power and the supply runs between the L2 station and the surface' },
   { name: 'Project Ea-Nasir', description: 'Precious metals from the Moon to the ground on Earth: the smelter separates platinum-group metals and gold from asteroid ore, and Arions, built on the Moon mostly of glass fibre, are loaded with them and thrown by the long retrograde driver down to Earth\'s atmosphere, one at a time as the metals accumulate.' },
-  { name: 'Project Phlogiston', description: 'Carbon for the Moon: a Chert mines carbonaceous ore on Ryugu, Chert pairs bring it to the Luna L2 station, the chewer on the surface gets carbon (about 4% of it) out of it, and the hydromethanator turns the carbon and lunar water into methalox. Carbon is the scarce part: the hydromethanator wants far more than Ryugu runs can bring.' },
+  { name: 'Project Phlogiston', description: 'Carbon for the Moon from Ryugu. A Blue Dragon there digs carbonaceous ore and refines it into liquid methane, 75% carbon against the ore\'s 4%; Chert pairs bring it to the Luna L2 station in a cryo tank. Raw ore can still go to the chewer on the surface. Carbon is the scarce part: the hydromethanator wants far more than Ryugu runs can bring.' },
   { name: 'Operation Vanguard', description: 'Build a full radiation observatory and research centre. It starts with robotic probes sent ahead of crews: Plumbatae probes to look at Jupiter and its radiation belts.' },
 ];
 
@@ -483,21 +483,21 @@ export const oberthPodsToCallisto = (): Stream => ({
 });
 
 /**
- * Project Phlogiston's carbon run: two Cherts, one with a bulk car and one with an argon tender,
- * from the Luna L2 station to Ryugu, where the resident Chert's rig has been digging carbonaceous
- * ore, and back with 75 t of it, about as much as the pair can bring. The chewer on the Moon gets
- * about 3 t of carbon out of that. Thrust sets the pace: 3 N between them.
+ * Project Phlogiston's carbon run: two Cherts, one with a 40 t cryo tank and one with an argon
+ * tender, from the Luna L2 station to Ryugu, where the Blue Dragon refines carbonaceous ore into
+ * liquid methane, and back with a full tank: 40 t of methane, 30 t of carbon. Thrust sets the pace:
+ * 3 N between them.
  */
 export const phlogistonRyuguCarbon = (): Voyage => voyage({
   id: 'phlogiston_ryugu_carbon',
   operation: 'Project Phlogiston',
-  notes: 'Carbonaceous ore from Ryugu, for the Moon\'s chewer and so its hydromethanator. Two Cherts fly as a pair, one coupling a bulk car and the other a 20 t argon tender, since one Chert can\'t carry both or make the trip alone. Out from the Luna L2 station to Ryugu, where the resident Chert has been digging carbonaceous ore with its rig, then back with 75 t, about the most the pair can bring (90 t runs out of argon). Slow: 3 N between them on argon, so about two and a half years out and five and a half back with the load. The ore goes down to the surface from L2 by Isopod or Kestrel, where the chewer gets about 3 t of carbon out of it, and 19 t of water, 4 t of sulfur, 14 t of metals and 35 t of clay. Carbon is about 4% of the ore: a run brings a few days\' worth for the hydromethanator.',
+  notes: 'Methane from Ryugu, refined there by the Blue Dragon, for the Moon. Two Cherts fly as a pair, one coupling a 40 t cryo tank and the other a 20 t argon tender, since one Chert can\'t carry both or make the trip alone. Out from the Luna L2 station to Ryugu, where the Dragon digs carbonaceous ore and refines it into liquid methane, then back with a full tank: 40 t of methane holds 30 t of carbon, ten times what 75 t of raw ore did. Slow: 3 N between them on argon. The methane stays at the L2 station\'s depot for now: turning it into methalox on the Moon needs only oxygen, a step the hydromethanator doesn\'t yet take.',
   repeatable: true,
   movers: ['chert', 'chert'],
-  setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('bulk_100', 'bulk'), couple('tender_ar_20', 'ar'), { op: 'refuel' }] }] },
+  setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('cryo_tank_40', 'tank'), couple('tender_ar_20', 'ar'), { op: 'refuel' }] }] },
   legs: [
-    { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'load', car: 'bulk', cargo: 'c_ore', qty: 75 }] }] },
-    { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'unload', car: 'bulk', cargo: 'c_ore', qty: 'all' }, { op: 'refuel' }] }] },
+    { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'load', car: 'tank', cargo: 'methane', qty: 40 }] }] },
+    { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'unload', car: 'tank', cargo: 'methane', qty: 'all' }, { op: 'refuel' }] }] },
   ],
 });
 
@@ -530,7 +530,7 @@ export const ixionIapetusRun = (): Voyage => voyage({
 export const limaxRigToRyugu = (): Voyage => voyage({
   id: 'limax_rig_to_ryugu',
   operation: 'Project Phlogiston',
-  notes: 'A second rig for Ryugu\'s carbonaceous ore without tying up a Chert: a Pelican hauls a limax, a slug, and a prospecting rig out from the Luna L2 station with an argon tender, leaves the limax at Ryugu and hands it the rig (coupled to the slug, the rig is working, not parked), and comes home with the tender. The limax can\'t make the trip itself: its ion engine is for manoeuvring.',
+  notes: 'A rig for Ryugu\'s carbonaceous ore without tying up a Chert: a Pelican hauls a limax, a slug, and a prospecting rig out from the Luna L2 station with an argon tender, leaves the limax at Ryugu and hands it the rig (coupled to the slug, the rig is working, not parked), and comes home with the tender. The limax can\'t make the trip itself: its ion engine is for manoeuvring.',
   movers: ['pelican'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
     couple('limax', 'slug'),

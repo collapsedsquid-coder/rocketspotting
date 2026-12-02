@@ -85,15 +85,22 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     expect(g.world.structures.find(s => s.id === 'luna_methanator_1')).toMatchObject({ type: 'hydromethanator', node: 'luna_surface' });
     expect(f.note).toMatch(/no native carbon/);
   });
-  it('a mining rig digs the ore its asteroid is made of; Ryugu has a Chert and rig there, and carbonaceous ore stocked', () => {
+  it('a mining rig digs the ore its asteroid is made of; Ryugu has a Blue Dragon refining methane, and ore and methane stocked', () => {
     const g = starter();
     const rig = g.catalog.facility_types.find(t => t.id === 'mining_rig')!;
     expect(rig.outputs).toEqual({ m_ore: 1.5 });
     expect(rig.outputs_by_tag).toEqual({ carbonaceous: { c_ore: 1.5 }, stony: { regolith: 1.5 } });
-    const pro = g.snapshot.movers.find(m => m.id === 'cht_02')!;
-    expect(pro.at).toEqual({ node: 'ryugu_orbit' });
-    expect(g.snapshot.cars.find(c => 'mover' in c.at && c.at.mover === 'cht_02')!.type).toBe('prospecting_rig');
-    expect(g.snapshot.stocks.ryugu_orbit.c_ore).toBe(80);
+    const dragon = g.snapshot.movers.find(m => m.id === 'bdr_01')!;
+    expect(dragon).toMatchObject({ class: 'blue_dragon', at: { node: 'ryugu_orbit' } });
+    expect(g.snapshot.cars.filter(c => 'mover' in c.at && c.at.mover === 'bdr_01').map(c => c.type)).toEqual(['methane_refinery', 'cryo_tank_40']);
+    // The Chert it replaced has gone home to L2 with its rig.
+    expect(g.snapshot.movers.find(m => m.id === 'cht_02')!.at).toEqual({ node: 'luna_l2' });
+    expect(g.snapshot.stocks.ryugu_orbit).toMatchObject({ c_ore: 80, methane: 40 });
+    // The refinery digs its own ore and makes methane only on a carbonaceous body: 75% carbon against the ore's 4%.
+    const ref = g.catalog.facility_types.find(t => t.id === 'methane_refinery')!;
+    expect(ref.outputs).toEqual({});
+    expect(ref.outputs_by_tag!.carbonaceous.methane).toBeCloseTo(0.48, 6);
+    expect(g.catalog.mover_classes.find(m => m.id === 'blue_dragon')).toMatchObject({ category: 'slug', dry_t: 9, max_cars: 2 });
     expect(g.snapshot.stocks.luna_surface).toMatchObject({ carbon: 40, methane: 20 });
   });
   it('a facility naming an unknown cargo, even under outputs_by_tag, is an error', () => {
@@ -165,7 +172,7 @@ describe('mover categories', () => {
     expect(g.catalog.mover_classes.every(m => m.category && m.category in MOVER_CATEGORIES)).toBe(true);
     expect(by('long-haul')).toEqual(['galea', 'liburna']);
     expect(by('utility')).toEqual(['chert', 'coracle', 'skiff']);
-    expect(by('slug')).toEqual(['arion', 'limax']);
+    expect(by('slug')).toEqual(['arion', 'blue_dragon', 'limax']);
   });
   it('a missing or unknown category is a warning', () => {
     const g = starter();
