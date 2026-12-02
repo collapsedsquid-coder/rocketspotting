@@ -39,16 +39,19 @@ export const CARGO_TAGS: Record<string, string> = {
  * standard couplers; probes and their modules use extra-small ones; stations use large ones, for big
  * cars. Nothing stops a ship having large couplers, but large cars don't suit today's ship sizes.
  */
-export type CouplerSize = 'extra_small' | 'standard' | 'medium' | 'large';
+export type CouplerSize = 'extra_small' | 'standard' | 'large';
 export const COUPLER_SIZES: Record<CouplerSize, string> = {
   extra_small: 'probes and the modules and microtenders they carry',
   standard: 'nearly every ship and car',
-  medium: 'bootstrap stations and their modules: the biggest pieces a heavy-lift rocket can put up from Earth',
   large: 'stations and the oversized cars they hold',
 };
 
-/** How many couplers of each size a mover class has. */
-export const couplersOf = (m: { coupler?: CouplerSize; couplers?: Partial<Record<CouplerSize, number>>; max_cars: number }): Partial<Record<CouplerSize, number>> =>
+/**
+ * How many couplers of each kind a mover class has. A kind is one size ("standard"), or, rarely, a
+ * hybrid that takes either of two sizes ("standard|large": the Pelican's third coupler). Couplers are
+ * generally one size; hybrids are the exception.
+ */
+export const couplersOf = (m: { coupler?: CouplerSize; couplers?: Record<string, number>; max_cars: number }): Record<string, number> =>
   m.couplers ?? (m.max_cars > 0 ? { [m.coupler ?? 'standard']: m.max_cars } : {});
 
 export interface CarType {
@@ -131,9 +134,10 @@ export interface MoverClass {
   // Its couplers' size (default 'standard'): it takes only cars of that size, and is that size itself
   // when carried as a car.
   coupler?: CouplerSize;
-  // Couplers of more than one size (a station: large ones for its own cars, standard ones for parking
-  // ships' cars). The counts add up to max_cars. Without it, all max_cars couplers are `coupler`.
-  couplers?: Partial<Record<CouplerSize, number>>;
+  // Couplers of more than one kind (a station: large ones for its own cars, standard ones for parking
+  // ships' cars), by size, or "a|b" for a hybrid that takes either. The counts add up to max_cars.
+  // Without it, all max_cars couplers are `coupler`.
+  couplers?: Record<string, number>;
   aeroshell?: boolean; // an entry shell built in, as an aeroshell car would be (the Arion's)
   note?: string;
   hypothetical?: boolean;

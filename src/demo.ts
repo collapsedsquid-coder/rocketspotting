@@ -548,11 +548,12 @@ export const ixionIapetusRun = (): Voyage => voyage({
 export const limaxRigToRyugu = (): Voyage => voyage({
   id: 'limax_rig_to_ryugu',
   operation: 'Project Phlogiston',
-  notes: 'A rig for Ryugu\'s carbonaceous ore without tying up a Chert: a Pelican hauls a limax, a slug, and a prospecting rig out from the Luna L2 station on its two standard couplers, leaves the limax at Ryugu and hands it the rig (coupled to the slug, the rig is working, not parked), and comes home. Its own 11 t of argon is enough without a tender, which is as well: its third coupler is a large one. The limax can\'t make the trip itself: its ion engine is for manoeuvring.',
+  notes: 'A rig for Ryugu\'s carbonaceous ore without tying up a Chert: a Pelican hauls a limax, a slug, and a prospecting rig out from the Luna L2 station with an argon tender, leaves the limax at Ryugu and hands it the rig (coupled to the slug, the rig is working, not parked), and comes home with the tender. The limax can\'t make the trip itself: its ion engine is for manoeuvring.',
   movers: ['pelican'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
     couple('limax', 'slug'),
     couple('prospecting_rig', 'rig'),
+    couple('tender_ar_20', 'ar'),
     { op: 'load', car: 'slug', cargo: 'argon', qty: 'fill' },
     { op: 'refuel' },
   ] }] },
@@ -693,30 +694,33 @@ export const rebisKestrelCatch = (): Voyage => voyage({
 });
 
 /**
- * The Pelican's part in Project Rebis: two satellites at a time from the L2 station down to the
+ * The Pelican's part in Project Rebis: three satellites at a time from the L2 station down to the
  * station in GEO, each in a fairing, on argon from its own tank, and the empty fairings back to L2.
  */
 export const rebisPelicanToGeo = (): Voyage => voyage({
   id: 'rebis_pelican_to_geo',
   operation: 'Project Rebis',
-  notes: 'The Pelican takes the satellites on from the L2 station to Rebis Station One in GEO: two at a time, one on each of its standard couplers, each still in a fairing, spiralling down on argon from its own 11 t tank (about 4.9 t a round trip). Its third coupler is a large one, which a fairing doesn\'t fit. About 65 days a round trip for two satellites, under a third of the rate the works makes them (one every 10 days): it takes four Pelicans to keep up. The satellites go to the station\'s request for more. The Pelican keeps its two fairings and brings them back empty to load again at L2; the Kestrel\'s fairings pile up there, waiting to go back down to the Moon.',
+  notes: 'The Pelican takes the satellites on from the L2 station to Rebis Station One in GEO: three at a time, one per coupler, each still in a fairing, spiralling down on argon from its own 11 t tank (about 6.4 t a round trip). About two months a round trip for three satellites, half the rate the works makes them: it takes two Pelicans to keep up. The satellites go to the station\'s request for more. The Pelican keeps its three fairings and brings them back empty to load again at L2; the Kestrel\'s fairings pile up there, waiting to go back down to the Moon.',
   repeatable: true,
   movers: ['pelican'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
-    couple('satellite_fairing', 'f1'), couple('satellite_fairing', 'f2'),
+    couple('satellite_fairing', 'f1'), couple('satellite_fairing', 'f2'), couple('satellite_fairing', 'f3'),
     { op: 'load', car: 'f1', cargo: 'solar_power_satellite', qty: 16 },
     { op: 'load', car: 'f2', cargo: 'solar_power_satellite', qty: 16 },
+    { op: 'load', car: 'f3', cargo: 'solar_power_satellite', qty: 16 },
     { op: 'refuel' },
   ] }] },
   legs: [
     { edge: 'luna_l2-geo', variant: 'spiral', mode: 'vasimr', phases: [{ type: 'stay', node: 'geo', duration_d: 3, ops: [
       { op: 'deliver', car: 'f1', request: 'rebis_station_expansion', cargo: 'solar_power_satellite', qty: 'all' },
       { op: 'deliver', car: 'f2', request: 'rebis_station_expansion', cargo: 'solar_power_satellite', qty: 'all' },
+      { op: 'deliver', car: 'f3', request: 'rebis_station_expansion', cargo: 'solar_power_satellite', qty: 'all' },
     ] }] },
     { edge: 'geo-luna_l2', variant: 'spiral', mode: 'vasimr', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
       { op: 'load', car: 'f1', cargo: 'solar_power_satellite', qty: 16 },
       { op: 'load', car: 'f2', cargo: 'solar_power_satellite', qty: 16 },
-        { op: 'refuel' },
+      { op: 'load', car: 'f3', cargo: 'solar_power_satellite', qty: 16 },
+      { op: 'refuel' },
     ] }] },
   ],
 });

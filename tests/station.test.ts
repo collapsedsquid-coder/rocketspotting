@@ -131,13 +131,13 @@ describe('stations in space are movers', () => {
     car('car_0047').contents.metals = 5; // metals in a propellant tank
     const errs = validate(g).filter(i => i.level === 'error').map(i => i.message);
     expect(errs).toEqual(expect.arrayContaining([
-      "a extra-small car can't be coupled to l2_station_1, which has no extra-small couplers",
+      "a extra-small car can't be coupled to l2_station_1, which has no couplers that take extra-small cars",
       '600 t in a 500 t station cryo tank that holds 500 t',
       "a 200 t station propellant tank can't hold metals",
     ]));
     expect(errs.join()).not.toContain('car_0007');
     for (let i = 0; i < 6; i++) g.snapshot.cars.push({ id: `extra_${i}`, type: 'station_hold_500', owner: 'player', at: { mover: 'l2_station_1' }, contents: {} });
-    expect(validate(g).map(i => i.message)).toContain('13 large cars coupled, but a Birch has 12 large couplers');
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard)");
   });
 
   it('a station\'s cryogenic store is pooled across its cryo tanks, and a node with only a catcher stores nothing', () => {
@@ -214,43 +214,45 @@ describe('the planner at stations (phase 3)', () => {
     expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'liburna')!)).toEqual({ standard: 4 });
     // Five 60 t tenders on a four-coupler Liburna: the fifth has no free coupler.
     const five = Array.from({ length: 5 }, (_, i) => couple('tender_lh2_60', `t${i}`));
-    expect(check(g, at('leo', five)).hardwareProblems.join()).toContain('no free standard coupler for the 60 t LH2 tender: the movers have 4');
+    expect(check(g, at('leo', five)).hardwareProblems.join()).toContain('no free standard coupler for the 60 t LH2 tender: the movers have 4 that take it');
   });
 });
 
 const stationCarIds = (g: Game, node: string) => stationCars(g, node).map(c => c.id);
 
 describe('the Spruce, a bootstrap station', () => {
-  it('has five medium couplers and one large, and a medium bootstrap shipyard module fits it; both go up from Earth in one heavy lift', () => {
+  it('makes do with ordinary standard cars for its store, has one large coupler and one standard-or-extra-small; it and its yard go up from Earth in one heavy lift each', () => {
     const g = starter();
     const spruce = g.catalog.mover_classes.find(m => m.id === 'spruce')!;
-    expect(spruce).toMatchObject({ category: 'station', coupler: 'medium', equipment: ['cargo_shunter'] });
-    expect(couplersOf(spruce)).toEqual({ medium: 5, large: 1 });
+    expect(spruce).toMatchObject({ category: 'station', coupler: 'standard', equipment: ['cargo_shunter'] });
+    expect(couplersOf(spruce)).toEqual({ standard: 4, large: 1, 'standard|extra_small': 1 });
     // The bootstrap yard builds the first Birch.
     expect(g.catalog.mover_classes.find(m => m.id === 'birch')!.build?.at).toBe('bootstrap_shipyard');
     const yard = g.catalog.car_types.find(c => c.id === 'bootstrap_yard_module')!;
-    expect(yard.coupler).toBe('medium');
+    expect(yard.coupler ?? 'standard').toBe('standard');
     expect(g.catalog.facility_types.find(f => f.id === yard.equipment![0])!.kind).toBe('shipyard');
     const lift = g.catalog.facility_types.find(f => f.id === 'heavy_lift')!.payload_t!;
     expect(spruce.dry_t).toBeLessThanOrEqual(lift);
     expect(yard.dry_t).toBeLessThanOrEqual(lift);
-    // One put up at LEO with its yard is a valid world; a Birch's large cars don't fit it.
+    // One at LEO: its yard, four standard cars as its store, a large section on the large coupler and a probe on the hybrid.
     g.snapshot.movers.push({ id: 'spruce_1', class: 'spruce', owner: 'player', tanks: {}, at: { node: 'leo' } });
-    g.snapshot.cars.push({ id: 'yard_1', type: 'bootstrap_yard_module', owner: 'player', at: { mover: 'spruce_1' }, contents: {} });
+    const put = (id: string, type: string, contents: Record<string, number> = {}) => g.snapshot.cars.push({ id, type, owner: 'player', at: { mover: 'spruce_1' }, contents });
+    put('yard_1', 'bootstrap_yard_module'); put('t1', 'cryo_tank_40', { lh2: 40 }); put('t2', 'tender_mx_40', { methalox: 40 }); put('b1', 'bulk_100', { metals: 50 });
+    put('big', 'station_cryo_500'); put('probe', 'trd_pod');
     g.plans.parks!.push({ id: 'spruce_park', mover: 'spruce_1' });
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
-    // One large car fits, on its one large coupler: not part of its store, which is its medium modules.
-    g.snapshot.cars.push({ id: 'tank_x', type: 'station_cryo_500', owner: 'player', at: { mover: 'spruce_1' }, contents: {} });
+    // Its store is its standard cars: the large section and the probe module aren't part of it.
+    expect(stationCarIds(g, 'leo')).toEqual(expect.arrayContaining(['yard_1', 't1', 't2', 'b1']));
+    expect(stationCarIds(g, 'leo')).not.toContain('big');
+    // A fifth standard car fits on the hybrid coupler, but not while the probe module is on it.
+    g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'big');
+    put('b2', 'bulk_100');
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Spruce's couplers (4 standard, 1 large, 1 standard-or-extra-small)");
+    g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'probe');
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
-    expect(stationCarIds(g, 'leo')).not.toContain('tank_x');
-    g.snapshot.cars.push({ id: 'tank_y', type: 'station_cryo_500', owner: 'player', at: { mover: 'spruce_1' }, contents: {} });
-    expect(validate(g).map(i => i.message)).toContain('2 large cars coupled, but a Spruce has 1 large couplers');
-    // A standard car still doesn't fit.
-    g.snapshot.cars.push({ id: 'bulk_x', type: 'bulk_100', owner: 'player', at: { mover: 'spruce_1' }, contents: {} });
-    expect(validate(g).map(i => i.message)).toContain("a standard car can't be coupled to spruce_1, which has no standard couplers");
   });
 
-  it('a Pelican hauls a large car on its large coupler', () => {
+  it('a Pelican hauls a large car on its hybrid standard-or-large coupler', () => {
     const g = starter();
     const v = voyage({ id: 'haul_large', movers: ['pelican'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [couple('station_cryo_500', 'tank'), couple('tender_ar_20', 'ar'), { op: 'refuel' }] }] },
@@ -259,6 +261,9 @@ describe('the Spruce, a bootstrap station', () => {
     // A Liburna has no large coupler.
     const lib = { ...v, movers: ['liburna'] };
     expect(check(g, lib).hardwareProblems.join()).toContain('the 500 t station cryo tank has large couplers, and no mover in the train has');
+    // The Pelican's hybrid coupler takes the large car or a third standard one, not both.
+    const both = { ...v, setup: { phases: [{ type: 'stay' as const, node: 'luna_l2', duration_d: 1, ops: [couple('station_cryo_500', 'tank'), couple('tender_ar_20', 'ar'), couple('tender_ar_20', 'ar2'), couple('tender_ar_20', 'ar3')] }] } };
+    expect(check(g, both).hardwareProblems.join()).toContain('no free standard coupler for the 20 t argon tender: the movers have 3 that take it');
   });
 });
 
@@ -338,7 +343,7 @@ describe('swapping cars between single-coupler movers', () => {
   it('trades its empty pod for the parked Chert\'s full one, in one go, and flies home with 40 t of ore', () => {
     const g = world();
     // Without a swap it deadlocks: neither Chert has a free coupler.
-    expect(check(g, run([{ op: 'couple', take: 'pod_full', as: 'full' }])).hardwareProblems.join()).toContain('no free standard coupler for the 40 t ore pod: the movers have 1');
+    expect(check(g, run([{ op: 'couple', take: 'pod_full', as: 'full' }])).hardwareProblems.join()).toContain('no free standard coupler for the 40 t ore pod: the movers have 1 that take it');
     expect(check(g, run([{ op: 'decouple', car: 'pod', onto: 'cht_01', at: 'end' }])).hardwareProblems.join()).toContain('decouple onto cht_01: no free standard coupler');
     const r = check(g, run([{ op: 'swap', car: 'pod', take: 'pod_full', off: 'cht_01' }]));
     expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'pod_full', off: 'cht_01' }]))).toEqual([]);

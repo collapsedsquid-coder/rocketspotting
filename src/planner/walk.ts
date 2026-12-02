@@ -1,5 +1,6 @@
 import type { CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
-import { couplersOf, ownerOf } from '../data/schema';
+import { ownerOf } from '../data/schema';
+import { accepts, canPlace, slotsOf } from '../data/couplers';
 import type { CouplerSize, ParkOpKind } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
@@ -585,18 +586,26 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   // What each snapshot car has given up to pumps on this walk.
   const pumped = new Map<Id, number>();
   // Cars this walk has left on stations' parking couplers, by station and coupler size.
-  const parkedInWalk = new Map<string, number>();
+  const parkedInWalk = new Map<Id, CouplerSize[]>();
+  const leaveOn = (m: Id, size: CouplerSize) => parkedInWalk.set(m, [...(parkedInWalk.get(m) ?? []), size]);
   // Snapshot cars this walk has coupled into the train (named, or taken off a station's parking).
   const takenInWalk = new Set<Id>();
   const isStation = (m: { class: Id }) => catalog.mover_classes.find(c => c.id === m.class)?.category === 'station';
-  /** Free couplers of a size on a mover parked here, for leaving a car: a station's own size is for its store, not parking. */
-  const freeOn = (m: { id: Id; class: Id }, size: CouplerSize): number => {
+  const sizeOfType = (t: Id): CouplerSize => catalog.car_types.find(x => x.id === t)?.coupler ?? 'standard';
+  /** Whether a car of this size can be left on a mover parked here, as things stand in this walk (less
+   *  the cars taken off it, plus those left on it). A station's own size is its store, not parking. */
+  const freeOn = (m: { id: Id; class: Id }, size: CouplerSize, without?: Id): boolean => {
     const cls = catalog.mover_classes.find(c => c.id === m.class);
-    if (!cls) return 0;
-    const cap = isStation(m) && (cls.coupler ?? 'standard') === size ? 0 : couplersOf(cls)[size] ?? 0;
-    const sizeOf = (c: { type: Id }) => catalog.car_types.find(t => t.id === c.type)?.coupler ?? 'standard';
-    const on = game.snapshot.cars.filter(c => c.at?.mover === m.id && sizeOf(c) === size && !takenInWalk.has(c.id)).length;
-    return cap - on - (parkedInWalk.get(`${m.id}/${size}`) ?? 0);
+    if (!cls) return false;
+    if (isStation(m) && (cls.coupler ?? 'standard') === size) return false;
+    const on = game.snapshot.cars.filter(c => c.at?.mover === m.id && !takenInWalk.has(c.id) && c.id !== without).map(c => sizeOfType(c.type));
+    return canPlace(slotsOf(cls), [...on, ...(parkedInWalk.get(m.id) ?? []), size]);
+  };
+  /** Whether the train's movers can take one more car of this size (beside the cars in the train, less one). */
+  const trainFits = (size: CouplerSize, less?: Car): { ok: boolean; any: boolean; n: number } => {
+    const slots = movers.flatMap(m => slotsOf(m));
+    const sizes = stack.cars.filter(c => c !== less).map(c => (c.type.coupler ?? 'standard') as CouplerSize);
+    return { ok: canPlace(slots, [...sizes, size]), any: accepts(slots, size), n: slots.filter(x => x.sizes.includes(size)).reduce((a, x) => a + x.n, 0) };
   };
 
   /**
@@ -870,11 +879,10 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const type = carType(src.type);
         if (o.car_type && o.car_type !== src.type) hw(`${label}: couple: ${src.id} is a ${type.name ?? src.type}, not a ${o.car_type}`);
         if (o.as && stack.cars.some(c => c.handle === o.as)) hw(`${label}: two cars called '${o.as}' in the train`);
-        const size = type.coupler ?? 'standard';
-        const sizeCap = movers.reduce((a, m) => a + (couplersOf(m)[size] ?? 0), 0);
-        const sizeUsed = stack.cars.filter(c => (c.type.coupler ?? 'standard') === size).length;
-        if (!sizeCap) hw(`${label}: the ${type.name ?? type.id} has ${size.replace('_', '-')} couplers, and no mover in the train has`);
-        else if (sizeUsed >= sizeCap) hw(`${label}: no free ${size.replace('_', '-')} coupler for the ${type.name ?? type.id}: the movers have ${sizeCap}`);
+        const size = (type.coupler ?? 'standard') as CouplerSize;
+        const fit = trainFits(size);
+        if (!fit.any) hw(`${label}: the ${type.name ?? type.id} has ${size.replace('_', '-')} couplers, and no mover in the train has`);
+        else if (!fit.ok) hw(`${label}: no free ${size.replace('_', '-')} coupler for the ${type.name ?? type.id}: the movers have ${fit.n} that take it`);
         // Its contents come with it, less anything this voyage pumped out of it first.
         const contents: Record<Id, number> = {};
         for (const [k, q] of Object.entries(src.contents)) { const left = q - (pumped.get(src.id) && isFluid(k) ? pumped.get(src.id)! : 0); if (left > 1e-9) contents[k] = left; }
@@ -904,14 +912,12 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const ours = (car.type.coupler ?? 'standard') as CouplerSize;
         const theirs = (type.coupler ?? 'standard') as CouplerSize;
         // The host gets our car on the coupler theirs leaves; the train gets theirs on the coupler ours leaves.
-        if (freeOn(host, ours) + (ours === theirs ? 1 : 0) <= 0) { hw(`${label}: swap: ${host.id} has no ${ours.replace('_', '-')} coupler for the ${car.type.name ?? car.type.id}`); continue; }
-        const cap = movers.reduce((a, m) => a + (couplersOf(m)[theirs] ?? 0), 0);
-        const used = stack.cars.filter(c => c !== car && (c.type.coupler ?? 'standard') === theirs).length;
-        if (used >= cap) { hw(`${label}: swap: the train has no ${theirs.replace('_', '-')} coupler for the ${type.name ?? type.id}`); continue; }
+        if (!freeOn(host, ours, src.id)) { hw(`${label}: swap: ${host.id} has no ${ours.replace('_', '-')} coupler for the ${car.type.name ?? car.type.id}`); continue; }
+        if (!trainFits(theirs, car).ok) { hw(`${label}: swap: the train has no ${theirs.replace('_', '-')} coupler for the ${type.name ?? type.id}`); continue; }
         const contents: Record<Id, number> = {};
         for (const [k, q] of Object.entries(src.contents)) { const left = q - (pumped.get(src.id) && isFluid(k) ? pumped.get(src.id)! : 0); if (left > 1e-9) contents[k] = left; }
         takenInWalk.add(src.id);
-        parkedInWalk.set(`${host.id}/${ours}`, (parkedInWalk.get(`${host.id}/${ours}`) ?? 0) + 1);
+        leaveOn(host.id, ours);
         const handle = o.as ?? car.handle;
         stack.cars.splice(carIdx, 1, { type, ...(handle ? { handle } : {}), contents });
         const show = (c: Record<Id, number>) => { const h = Object.entries(c).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q)); return h.length ? ` (${h.join(', ')})` : ' (empty)'; };
@@ -921,11 +927,10 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const type = carType(o.car_type);
         if (o.as && stack.cars.some(c => c.handle === o.as)) hw(`${label}: two cars called '${o.as}' in the train`);
         // A car couples only to a mover with couplers of its size.
-        const size = type.coupler ?? 'standard';
-        const sizeCap = movers.reduce((a, m) => a + (couplersOf(m)[size] ?? 0), 0);
-        const sizeUsed = stack.cars.filter(c => (c.type.coupler ?? 'standard') === size).length;
-        if (!sizeCap) hw(`${label}: the ${type.name ?? type.id} has ${size.replace('_', '-')} couplers, and no mover in the train has`);
-        else if (sizeUsed >= sizeCap) hw(`${label}: no free ${size.replace('_', '-')} coupler for the ${type.name ?? type.id}: the movers have ${sizeCap}`);
+        const size = (type.coupler ?? 'standard') as CouplerSize;
+        const fit = trainFits(size);
+        if (!fit.any) hw(`${label}: the ${type.name ?? type.id} has ${size.replace('_', '-')} couplers, and no mover in the train has`);
+        else if (!fit.ok) hw(`${label}: no free ${size.replace('_', '-')} coupler for the ${type.name ?? type.id}: the movers have ${fit.n} that take it`);
         const cls = cradleOf(type);
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents: {}, ...(cls ? { carried: { cls, tanks: {} } } : {}) });
         // At a station, a car of this type parked there by the voyage's owner is the one taken, which frees its coupler.
@@ -939,7 +944,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const host = dropped.get(o.to);
           if (!host) { hw(`${label}: decouple to '${o.to}': no mover called that was left here earlier in this stay`); continue; }
           if (car.type.kind === 'mover') { hw(`${label}: a mover can't be handed to another mover`); continue; }
-          if (!couplersOf(host.cls)[(car.type.coupler ?? 'standard') as CouplerSize]) { hw(`${label}: the ${car.type.name ?? car.type.id} has ${(car.type.coupler ?? 'standard').replace('_', '-')} couplers, and the ${host.cls.name} doesn't`); continue; }
+          if (!accepts(slotsOf(host.cls), (car.type.coupler ?? 'standard') as CouplerSize)) { hw(`${label}: the ${car.type.name ?? car.type.id} has ${(car.type.coupler ?? 'standard').replace('_', '-')} couplers, and the ${host.cls.name} doesn't`); continue; }
           if (host.cars.length >= host.cls.max_cars) { hw(`${label}: the ${host.cls.name} '${o.to}' has ${host.cls.max_cars} coupler${host.cls.max_cars === 1 ? '' : 's'}, all in use`); continue; }
         }
         if (o.onto !== undefined) {
@@ -951,9 +956,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const who = ownerOf(voyage);
           if (ownerOf(host) !== who && !parkAllows(game, host.id, who, 'decouple')) { hw(`${label}: decouple onto ${host.id}: it belongs to ${ownerOf(host)}, and its park doesn't allow ${who} to leave cars`); continue; }
           const size = (car.type.coupler ?? 'standard') as CouplerSize;
-          if (freeOn(host, size) <= 0) { hw(`${label}: decouple onto ${host.id}: no free ${size.replace('_', '-')} coupler${isStation(host) ? ' for parking' : ''}`); continue; }
+          if (!freeOn(host, size)) { hw(`${label}: decouple onto ${host.id}: no free ${size.replace('_', '-')} coupler${isStation(host) ? ' for parking' : ''}`); continue; }
           stack.cars.splice(carIdx, 1);
-          parkedInWalk.set(`${host.id}/${size}`, (parkedInWalk.get(`${host.id}/${size}`) ?? 0) + 1);
+          leaveOn(host.id, size);
           const held = Object.entries(car.contents).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q));
           notes.push(`leave ${car.type.name ?? car.type.id} on ${host.id}${held.length ? `, holding ${held.join(', ')}` : ''}`);
           continue;
@@ -980,9 +985,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const stations = car.type.kind === 'mover' ? [] : stationMovers(game, node);
         if (stations.length) {
           const size = (car.type.coupler ?? 'standard') as CouplerSize;
-          const free = stations.map(m => ({ m, left: freeOn(m, size) })).find(x => x.left > 0);
+          const free = stations.map(m => ({ m, ok: freeOn(m, size) })).find(x => x.ok);
           if (!free) { hw(`${label}: decouple: no free ${size.replace('_', '-')} parking coupler on the station here to leave the ${car.type.name ?? car.type.id} on`); continue; }
-          parkedInWalk.set(`${free.m.id}/${size}`, (parkedInWalk.get(`${free.m.id}/${size}`) ?? 0) + 1);
+          leaveOn(free.m.id, size);
           parkedOn = ` on ${free.m.id}`;
         }
         // At a station a car left behind is emptied into the stock. A carried mover keeps the

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { slotName } from '../data/couplers';
 import type { Catalog, CarType, FacilityType, MoverClass, World, Snapshot } from '../data/schema';
 import { DRIVE_TAGS, MOVER_CATEGORIES } from '../data/schema';
 import { fmtMass } from '../format';
@@ -44,7 +45,7 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
   const abbr = (id?: string) => { const ct = id ? catalog.cargo_types.find(c => c.id === id) : undefined; return ct?.abbr || ct?.name || id; };
   return <div className="entry">
     <h4>{m.name}{m.category && <span className="mover-cat"> {m.category}</span>}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
-    <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : m.couplers ? `${Object.entries(m.couplers).map(([k, n]) => `${n} ${k.replace('_', '-')}`).join(' and ')} couplers` : `pulls up to ${m.max_cars} car${m.max_cars === 1 ? "" : "s"}${m.coupler && m.coupler !== 'standard' ? ` (${m.coupler.replace('_', '-')} couplers)` : ''}`}</p>
+    <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : m.couplers ? `${Object.entries(m.couplers).map(([k, n]) => `${n} ${slotName(k)}`).join(', ')} couplers` : `pulls up to ${m.max_cars} car${m.max_cars === 1 ? "" : "s"}${m.coupler && m.coupler !== 'standard' ? ` (${m.coupler.replace('_', '-')} couplers)` : ''}`}</p>
     {m.modes.length > 0 && <table className="drives">
       <thead><tr><th>Drive</th><th>Propellant</th><th className="num">Isp</th><th className="num">Thrust</th><th className="num">Accuracy</th><th>Tank</th><th>Tags</th></tr></thead>
       <tbody>{m.modes.map(md => {

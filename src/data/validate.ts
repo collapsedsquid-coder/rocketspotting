@@ -1,6 +1,7 @@
 import type { CouplerSize, Game, Id } from './schema';
 import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf } from './schema';
 import { structureProblems } from './voyage';
+import { accepts, canPlace, slotName, slotsOf, validSlotKey } from './couplers';
 import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt, storeStructures } from './stations';
 
 // Checks that every reference in a game resolves, plus a few structural rules
@@ -87,7 +88,7 @@ export function validate(g: Game): Issue[] {
     for (const e of mc.equipment ?? []) if (!facilities.has(e)) err(`catalog.mover_classes[${mc.id}].equipment`, `unknown facility type "${e}"`);
     if (mc.coupler !== undefined && !(mc.coupler in COUPLER_SIZES)) err(`catalog.mover_classes[${mc.id}].coupler`, `must be one of ${Object.keys(COUPLER_SIZES).join(', ')}`);
     if (mc.couplers) {
-      for (const k of Object.keys(mc.couplers)) if (!(k in COUPLER_SIZES)) err(`catalog.mover_classes[${mc.id}].couplers`, `unknown coupler size "${k}"`);
+      for (const k of Object.keys(mc.couplers)) if (!validSlotKey(k)) err(`catalog.mover_classes[${mc.id}].couplers`, `unknown coupler kind "${k}" (a size, or two joined by "|": ${Object.keys(COUPLER_SIZES).join(', ')})`);
       const n = Object.values(mc.couplers).reduce((a, b) => a + (b ?? 0), 0);
       if (n !== mc.max_cars) err(`catalog.mover_classes[${mc.id}].couplers`, `${n} couplers in all, but max_cars is ${mc.max_cars}`);
     }
@@ -225,21 +226,21 @@ export function validate(g: Game): Issue[] {
     if (!cars.has(car.type)) err(`snapshot.cars[${car.id}].type`, `unknown car type "${car.type}"`);
     for (const k of Object.keys(car.contents)) if (!cargo.has(k)) err(`snapshot.cars[${car.id}].contents`, `unknown cargo "${k}"`);
   }
-  // A coupled car fits its mover's couplers: no more cars of a size than couplers of that size.
+  // A coupled car fits its mover's couplers: all its cars placed at once, each on a coupler that takes its size.
   for (const m of s.movers) {
     const cls = movers.get(m.class);
     const on = s.cars.filter(c => (c.at as { mover?: Id }).mover === m.id);
     if (!cls || !on.length) continue;
-    const has = couplersOf(cls);
+    const slots = slotsOf(cls);
     if (on.length > cls.max_cars) err(`snapshot.movers[${m.id}]`, `${on.length} cars coupled, but a ${cls.name} takes ${cls.max_cars}`);
-    const bySize = new Map<CouplerSize, number>();
+    const sizes: CouplerSize[] = [];
     for (const c of on) {
       if (!cars.has(c.type)) continue;
       const size = cars.get(c.type)!.coupler ?? 'standard';
-      bySize.set(size, (bySize.get(size) ?? 0) + 1);
-      if (!has[size]) err(`snapshot.cars[${c.id}].at`, `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, which has no ${size.replace('_', '-')} couplers`);
+      sizes.push(size);
+      if (!accepts(slots, size)) err(`snapshot.cars[${c.id}].at`, `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, which has no couplers that take ${size.replace('_', '-')} cars`);
     }
-    for (const [size, n] of bySize) if (has[size] && n > has[size]!) err(`snapshot.movers[${m.id}]`, `${n} ${size.replace('_', '-')} cars coupled, but a ${cls.name} has ${has[size]} ${size.replace('_', '-')} couplers`);
+    if (on.length <= cls.max_cars && !canPlace(slots, sizes.filter(z => accepts(slots, z)))) err(`snapshot.movers[${m.id}]`, `its cars don't all fit a ${cls.name}'s couplers (${Object.entries(couplersOf(cls)).map(([k, n]) => `${n} ${slotName(k)}`).join(', ')})`);
   }
   // No car in abeyance: a car is coupled to a mover, or stands in the yard of a station on a surface.
   for (const car of s.cars) {
