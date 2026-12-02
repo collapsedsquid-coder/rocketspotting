@@ -91,16 +91,18 @@ function doglegGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number, m: Pt, at: 'a' 
   const u = (from: Pt, to: Pt) => { const l = Math.hypot(to.x - from.x, to.y - from.y) || 1; return { x: (to.x - from.x) / l, y: (to.y - from.y) / l }; };
   const add = (p: Pt, d: Pt, k: number) => ({ x: p.x + d.x * k, y: p.y + d.y * k });
   const pass = add(add(m, s, 34), out, -4);
-  const mid3 = (p: Pt, q: Pt) => add({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, s, 16);
+  // To L1 there's nothing in the way: just a gentle turn onto the orbit, not a swing round.
+  const mid3 = (p: Pt, q: Pt) => add({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, s, 4);
+  const side = beyond ? 1 : 0.5;
   const cubicMid = (p0: Pt, p1: Pt, p2: Pt, p3: Pt) => ({ x: (p0.x + 3 * p1.x + 3 * p2.x + p3.x) / 8, y: (p0.y + 3 * p1.y + 3 * p2.y + p3.y) / 8 });
   if (at === 'b') {
     // Arriving side-on; the last stretch straight, as long as the arrowhead, so the curve meets its base.
-    const e0 = add(b, s, r1), pre = add(e0, s, 18), c2 = add(pre, s, 22);
+    const e0 = add(b, s, r1), pre = add(e0, s, 18), c2 = add(pre, s, 22 * side);
     const c1 = beyond ? pass : mid3(a, pre), s0 = add(a, u(a, c1), r0);
     return { d: `M${s0.x},${s0.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${pre.x},${pre.y} L${e0.x},${e0.y}`, mid: cubicMid(s0, c1, c2, pre) };
   }
   // Leaving side-on, then curving in.
-  const s0 = add(a, s, r0), c1 = add(s0, s, 36);
+  const s0 = add(a, s, r0), c1 = add(s0, s, 36 * side);
   const c2 = beyond ? pass : mid3(c1, b), e0 = add(b, u(b, c2), r1);
   return { d: `M${s0.x},${s0.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${e0.x},${e0.y}`, mid: cubicMid(s0, c1, c2, e0) };
 }
@@ -413,6 +415,12 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
         ? <ellipse key={k} className="cm-band" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />
         : <ellipse key={k} className="cm-ring" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />)}
       {/* Named just inside the band, below the body: the course's lines only meet it from outside. */}
+      {/* Each stay in a band: the stretch of it between arriving and leaving. */}
+      {zm.visits.map((s, k) => {
+        if (!dwell(k)) return null;
+        const p0 = firstAt(k), p1 = lastAt(k);
+        return <path key={'dw' + k} className="cm-dwell" d={`M${p0.x},${p0.y} A${g.rx(s.key)},${g.ry(s.key)} 0 0 0 ${p1.x},${p1.y}`} />;
+      })}
       {[...bands].map(k => <text key={k} className="cm-band-name" x={cx} y={cy + g.ry(k) - 12} textAnchor="middle">{nodeName(world, k)}</text>)}
       <circle className={body === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={22} />
       <text className="cm-centre-name" x={cx + 30} y={cy + 5}>{bodyName(world, body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}</text>
