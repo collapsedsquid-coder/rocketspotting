@@ -243,7 +243,7 @@ export function validate(g: Game): Issue[] {
       if (!t) continue;
       const size = t.coupler ?? 'standard';
       sizes.push(size);
-      if (!accepts(slots, size)) err(`snapshot.cars[${c.id}].at`, size === 'extra_small' ? `a socket car can't go on ${m.id}, which has no sockets` : `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, which has no couplers that take ${size.replace('_', '-')} cars`);
+      if (!accepts(slots, size)) err(`snapshot.cars[${c.id}].at`, size === 'extra_small' ? `a hardpoint car can't mount on ${m.id}, which has no hardpoints` : `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, which has no couplers that take ${size.replace('_', '-')} cars`);
     }
     if (on.length <= cls.max_cars && !canPlace(slots, sizes.filter(z => accepts(slots, z)))) err(`snapshot.movers[${m.id}]`, `its cars don't all fit a ${cls.name}'s couplers (${couplerCounts(couplersOf(cls))})`);
   }

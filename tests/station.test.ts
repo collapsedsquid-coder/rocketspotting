@@ -23,8 +23,8 @@ describe('coupler sizes', () => {
     expect(['plumbatae', 'microtender_hx_850', 'trd_pod'].map(size)).toEqual(['extra_small', 'extra_small', 'extra_small']);
     expect(['liburna', 'bulk_100'].map(size)).toEqual(['standard', 'standard']);
     expect(check(g, hop(['liburna'], 'bulk_100')).hardwareProblems.join()).not.toContain('couplers');
-    expect(check(g, hop(['liburna'], 'trd_pod')).hardwareProblems.join()).not.toContain('couplers'); // a Liburna has four sockets
-    expect(check(g, hop(['skiff'], 'trd_pod')).hardwareProblems.join()).toContain('the radiation detector pod goes in a socket, and no mover in the train has one');
+    expect(check(g, hop(['liburna'], 'trd_pod')).hardwareProblems.join()).not.toContain('couplers'); // a Liburna has four hardpoints
+    expect(check(g, hop(['skiff'], 'trd_pod')).hardwareProblems.join()).toContain('the radiation detector pod mounts on a hardpoint, and no mover in the train has one');
     expect(check(g, hop(['plumbatae'], 'bulk_100')).hardwareProblems.join()).toContain('the 100 t bulk has standard couplers, and no mover in the train has');
   });
 
@@ -127,18 +127,18 @@ describe('stations in space are movers', () => {
     const g = starter();
     const car = (id: string) => g.snapshot.cars.find(c => c.id === id)!;
     car('car_0007').at = { mover: 'l2_station_1' }; // a standard bulk car parked on a Birch's standard couplers: fine
-    g.snapshot.cars.push({ id: 'pod', type: 'trd_pod', owner: 'player', at: { mover: 'cor_001' }, contents: {} }); // a probe module on a Coracle: no sockets for it
+    g.snapshot.cars.push({ id: 'pod', type: 'trd_pod', owner: 'player', at: { mover: 'cor_001' }, contents: {} }); // a probe module on a Coracle: no hardpoints for it
     car('car_0045').contents = { lh2: 600 }; // more than the tank holds
     car('car_0047').contents.metals = 5; // metals in a propellant tank
     const errs = validate(g).filter(i => i.level === 'error').map(i => i.message);
     expect(errs).toEqual(expect.arrayContaining([
-      "a socket car can't go on cor_001, which has no sockets",
+      "a hardpoint car can't mount on cor_001, which has no hardpoints",
       '600 t in a 500 t station cryo tank that holds 500 t',
       "a 200 t station propellant tank can't hold metals",
     ]));
     expect(errs.join()).not.toContain('car_0007');
     for (let i = 0; i < 7; i++) g.snapshot.cars.push({ id: `extra_${i}`, type: 'station_hold_500', owner: 'player', at: { mover: 'l2_station_1' }, contents: {} });
-    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard, 6 small couplers and 12 sockets)");
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard, 6 small couplers and 12 hardpoints)");
   });
 
   it('a station\'s cryogenic store is pooled across its cryo tanks, and a node with only a catcher stores nothing', () => {
@@ -227,7 +227,7 @@ describe('the planner at stations (phase 3)', () => {
 const stationCarIds = (g: Game, node: string) => stationCars(g, node).map(c => c.id);
 
 describe('the Spruce, a bootstrap station', () => {
-  it('makes do with ordinary standard cars for its store, has one large coupler and six sockets; it and its yard go up from Earth in one heavy lift each', () => {
+  it('makes do with ordinary standard cars for its store, has one large coupler and six hardpoints; it and its yard go up from Earth in one heavy lift each', () => {
     const g = starter();
     const spruce = g.catalog.mover_classes.find(m => m.id === 'spruce')!;
     expect(spruce).toMatchObject({ category: 'station', coupler: 'standard', equipment: ['cargo_shunter'] });
@@ -250,12 +250,12 @@ describe('the Spruce, a bootstrap station', () => {
     // Its store is its standard cars: the large section and the probe module aren't part of it.
     expect(stationCarIds(g, 'leo')).toEqual(expect.arrayContaining(['yard_1', 't1', 't2', 'b1']));
     expect(stationCarIds(g, 'leo')).not.toContain('big');
-    // The probe module takes one of its six sockets; five standard cars fit, a sixth doesn't.
+    // The probe module takes one of its six hardpoints; five standard cars fit, a sixth doesn't.
     g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'big');
     put('b2', 'bulk_100');
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     put('b3', 'bulk_100');
-    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Spruce's couplers (5 standard, 1 large, 2 small couplers and 6 sockets)");
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Spruce's couplers (5 standard, 1 large, 2 small couplers and 6 hardpoints)");
     g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'b3');
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
   });

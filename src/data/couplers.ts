@@ -14,26 +14,27 @@ export const slotsOf = (m: HasCouplers): Slot[] =>
 export const accepts = (slots: Slot[], size: CouplerSize) => slots.some(s => s.n > 0 && s.sizes.includes(size));
 
 /**
- * Extra-small couplers are "sockets" in anything a player reads. By the rules they are a coupler size,
- * built with the same technology, but at that size they are mostly power and propellant hookups, and
- * nobody but a pedant calls them couplers or counts them among a mover's couplers.
+ * Extra-small couplers are "hardpoints" in anything a player reads. By the rules they are a coupler size,
+ * built with the same technology and still locking what they hold into the structure, though at that size
+ * the power and propellant hookups matter more; nobody but a pedant calls them couplers or counts them
+ * among a mover's couplers. ("Socket" is kept for a colony's selectable slots.)
  */
-export const sizeLabel = (size: string) => size === 'extra_small' ? 'socket' : size.replace('_', '-');
+export const sizeLabel = (size: string) => size === 'extra_small' ? 'hardpoint' : size.replace('_', '-');
 
 /** "standard", or "standard-or-large" for a hybrid. */
 export const slotName = (key: string) => key.split('|').map(sizeLabel).join('-or-');
 
-/** What a car of this size goes on: "standard coupler", or "socket". */
-export const couplerWord = (size: string) => size === 'extra_small' ? 'socket' : `${sizeLabel(size)} coupler`;
+/** What a car of this size goes on: "standard coupler", or "hardpoint". */
+export const couplerWord = (size: string) => size === 'extra_small' ? 'hardpoint' : `${sizeLabel(size)} coupler`;
 
-/** A mover's couplers in words, sockets apart: "4 standard, 1 small couplers and 4 sockets". */
+/** A mover's couplers in words, hardpoints apart: "4 standard, 1 small couplers and 4 hardpoints". */
 export function couplerCounts(couplers: Record<string, number>): string {
   const real = Object.entries(couplers).filter(([k, n]) => n > 0 && k !== 'extra_small');
   const total = real.reduce((a, [, n]) => a + n, 0);
-  const sockets = couplers.extra_small ?? 0;
+  const hardpoints = couplers.extra_small ?? 0;
   const parts: string[] = [];
   if (real.length) parts.push(`${real.map(([k, n]) => `${n} ${slotName(k)}`).join(', ')} coupler${total === 1 ? '' : 's'}`);
-  if (sockets) parts.push(`${sockets} socket${sockets === 1 ? '' : 's'}`);
+  if (hardpoints) parts.push(`${hardpoints} hardpoint${hardpoints === 1 ? '' : 's'}`);
   return parts.join(' and ') || 'no couplers';
 }
 

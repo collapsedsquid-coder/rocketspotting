@@ -36,7 +36,7 @@ export const CARGO_TAGS: Record<string, string> = {
 
 /**
  * Coupler sizes. A car couples only to a mover with couplers of its size. Almost everything uses
- * standard couplers; probes and their modules use extra-small ones ("sockets" in player-facing text:
+ * standard couplers; probes and their modules use extra-small ones ("hardpoints" in player-facing text:
  * see sizeLabel in couplers.ts); stations use large ones, for big
  * cars. Nothing stops a ship having large couplers, but large cars don't suit today's ship sizes.
  */
