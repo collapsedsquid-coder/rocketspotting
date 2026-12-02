@@ -377,16 +377,12 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
         const outward = dot(plus) > dot(minus) ? plus : minus, inward = outward === plus ? minus : plus;
         d = dir === 'in' ? inward : outward;
       }
-      // Its cost a little way out along it, to the side away from the middle of the picture.
-      const away = dir === 'in' ? { x: -d.x, y: -d.y } : d, at = { x: p.x + away.x * 80, y: p.y + away.y * 80 };
-      let nx = -away.y, ny = away.x; if (nx * (at.x - cx) + ny * (at.y - cy) < 0) { nx = -nx; ny = -ny; }
-      const cost = { x: at.x + nx * 12, y: at.y + ny * 12 + 4, anchor: (Math.abs(nx) < 0.3 ? 'middle' : nx > 0 ? 'start' : 'end') as 'start' | 'end' | 'middle' };
       if (dir === 'in') {
         const from = toEdge(p, { x: -d.x, y: -d.y }), end = { x: p.x - d.x * r, y: p.y - d.y * r };
-        return { d: `M${from.x},${from.y} L${end.x},${end.y}`, label: from, anchor: (from.x < W / 2 ? 'start' : 'end') as 'start' | 'end', cost };
+        return { d: `M${from.x},${from.y} L${end.x},${end.y}`, label: from, anchor: (from.x < W / 2 ? 'start' : 'end') as 'start' | 'end' };
       }
       const start = { x: p.x + d.x * r, y: p.y + d.y * r }, to = toEdge(p, d);
-      return { d: `M${start.x},${start.y} L${to.x},${to.y}`, label: to, anchor: (to.x < W / 2 ? 'start' : 'end') as 'start' | 'end', cost };
+      return { d: `M${start.x},${start.y} L${to.x},${to.y}`, label: to, anchor: (to.x < W / 2 ? 'start' : 'end') as 'start' | 'end' };
     };
     const labelAt = (l: { label: Pt; anchor: 'start' | 'end' }) => {
       if (l.label.y < 40) {
@@ -425,9 +421,9 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       <circle className={body === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={22} />
       <text className="cm-centre-name" x={cx + 30} y={cy + 5}>{bodyName(world, body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}</text>
       {inLine && <><path className="cm-leg" d={inLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(inLine)}>{fromLabel}</text>
-        {inCost !== undefined && <CostText x={inLine.cost.x} y={inLine.cost.y} anchor={inLine.cost.anchor} text={fmt(inCost)} />}</>}
+        {inCost !== undefined && (() => { const l = labelAt(inLine); return <CostText x={l.x} y={l.y + 15} anchor={l.textAnchor} text={fmt(inCost)} />; })()}</>}
       {outLine && <><path className="cm-leg" d={outLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(outLine)}>{toLabel}</text>
-        {outCost !== undefined && <CostText x={outLine.cost.x} y={outLine.cost.y} anchor={outLine.cost.anchor} text={fmt(outCost)} />}</>}
+        {outCost !== undefined && (() => { const l = labelAt(outLine); return <CostText x={l.x} y={l.y + 15} anchor={l.textAnchor} text={fmt(outCost)} />; })()}</>}
       {xs.map((x, k) => <Leg key={k} x={x} c={c} />)}
       {zm.visits.map((s, k) => {
         if (s.atCentre || isBand(s.key)) return null;
