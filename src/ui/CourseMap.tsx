@@ -25,8 +25,15 @@ const spreadAngle = (k: number, n: number, spread: number) => (90 + spread / 2 -
 /** Closest pair of labelled markers: below this the names collide. */
 const MIN_GAP = 88;
 const closest = (pts: Pt[]) => { let m = Infinity; for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) m = Math.min(m, Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y)); return m; };
-/** Height of the picture when the course needs the whole orbit, not just the near half. */
+/** Height of the picture when the course needs more than the near half of the orbit. */
 const FULL_H = 470;
+/**
+ * A busy course goes further round the orbit, not all the way: each visit a set step along, from a
+ * little under a half-circle up to a little over one, and past that the visits squeeze closer rather
+ * than spread round into a star.
+ */
+const FULL_STEP = 20, FULL_MIN = 150, FULL_MAX = 240;
+const fullSpread = (n: number) => Math.max(FULL_MIN, Math.min(FULL_MAX, FULL_STEP * (n - 1)));
 
 /** A crossing between two points: a gentle bow away from the centre, like a transfer arc. */
 function Crossing({ a, b, c, r0, r1 }: { a: Pt; b: Pt; c: Pt; r0: number; r1: number }) {
@@ -94,7 +101,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
       return { VH, cx, cy, g, pos, gap: closest(pos.filter((_, k) => !o!.visits[k].atCentre)) };
     };
     let G = geom(false, Math.min(110, 28 * (n - 1)));
-    if (G.gap < MIN_GAP) for (let spread = Math.max(140, Math.min(330, 28 * (n - 1))); spread <= 330; spread += 10) { G = geom(true, spread); if (G.gap >= MIN_GAP) break; }
+    if (G.gap < MIN_GAP) for (let spread = fullSpread(n); spread <= FULL_MAX; spread += 10) { G = geom(true, spread); if (G.gap >= MIN_GAP) break; }
     const { VH, cx, cy, g, pos } = G, c = { x: cx, y: cy };
     const above = (i: number) => (i > 0 && pos[i - 1].y > pos[i].y + 8) || (i === 0 && n > 1 && pos[1].y > pos[0].y + 8);
     const repeats = (b: Id) => o!.visits.filter(x => x.body === b).length;
@@ -144,8 +151,8 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
       return { VH, cx, cy, g, ang, pos, gap: closest(labelled) };
     };
     let G = geom(false, Math.min(80, 28 * (n - 1)));
-    // Going round, give each visit the room it would have had on the near side, up to the whole orbit.
-    if (G.gap < MIN_GAP) for (let spread = Math.max(140, Math.min(330, 28 * (n - 1))); spread <= 330; spread += 10) { G = geom(true, spread); if (G.gap >= MIN_GAP) break; }
+    // Going further round: a set step per visit, up to a little over a half-circle, then squeezing.
+    if (G.gap < MIN_GAP) for (let spread = fullSpread(n); spread <= FULL_MAX; spread += 10) { G = geom(true, spread); if (G.gap >= MIN_GAP) break; }
     const { VH, cx, cy, g, ang, pos } = G;
     // A body visited three times or more is named once, at its last visit; the earlier ones just numbered.
     const quiet = (s: typeof zm.visits[number]) => s.ghost && zm.visits.filter(x => x.key === s.key).length >= 3;
