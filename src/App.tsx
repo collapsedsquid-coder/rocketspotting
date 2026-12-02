@@ -136,11 +136,13 @@ export default function App() {
 
   function store(v: Voyage, status: Voyage['status']) {
     if (!canManipulate(v)) { setLoadMsg(`${v.id} belongs to ${ownerOf(v)}: you can't change it.`); return; }
+    // Under way, the only change is to stop repeating.
+    if (v.status !== 'draft' && game.plans.voyages.some(x => x.id === v.id) && !(v.status === 'active' && status === 'suspended')) { setLoadMsg(`${v.id} is under way: it can't be changed or called back.`); return; }
     const saved = { ...structuredClone(v), status };
     const list = game.plans.voyages.filter(x => x.id !== v.id);
     setGame({ ...game, plans: { ...game.plans, voyages: [...list, saved] } });
     setSelected(list.length);
-    setLoadMsg(status === 'active' ? `Activated ${v.id}.` : `Saved ${v.id} as a draft.`);
+    setLoadMsg(status === 'active' ? `Activated ${v.id}.` : status === 'suspended' ? `${v.id} won't repeat: it parks after this run.` : `Saved ${v.id} as a draft.`);
   }
 
   /** Notes are saved with the voyage; an example voyage becomes a draft in the plans. */
@@ -246,7 +248,7 @@ export default function App() {
 
       <section className="split">
         <nav>
-          <h2>Voyages</h2>
+          <h2>Deployed</h2>
           {operations.length > 0 && <label className="op-filter">Operation <select value={opFilter ?? '*'} onChange={e => setOpFilter(e.target.value === '*' ? undefined : e.target.value)}>
             <option value="*">all</option>
             {operations.map(o => <option key={o} value={o}>{o}</option>)}
@@ -283,8 +285,14 @@ export default function App() {
               {check.cargoNotes.length > 0 && <><h3>Less cargo than asked</h3><ul className="issues">{check.cargoNotes.map((p, k) => <li key={k} className="note"><Linkify text={p} /></li>)}</ul></>}
               {check.hypotheticals.length > 0 && <p className="warn">Hypothetical: {check.hypotheticals.join('; ')}</p>}
               <div className="bar">
+                {v.status === 'draft' ? <>
                 <button disabled={!canManipulate(v)} onClick={() => store(v, 'draft')}>Save as draft</button>
                 <button disabled={!check.activatable || !canManipulate(v)} onClick={() => activate(v)} title={!canManipulate(v) ? `Owned by ${ownerOf(v)}` : check.activatable ? '' : check.status === 'blocked' ? 'Fix the problems first' : 'Uses hypothetical entities'}>Activate</button>
+                </> : <>
+                {/* Once under way a voyage is out of your hands: the only order left is not to go out again. */}
+                {v.status === 'active' && v.repeatable && <button disabled={!canManipulate(v)} onClick={() => store(v, 'suspended')} title="Finish the current run, then park at the closing stay">Don't repeat</button>}
+                <span className="muted">{v.status === 'suspended' ? 'Finishing its last run, then parks' : 'Under way: it can no longer be changed'}</span>
+                </>}
                 <label>View <select value={options.voyageView} onChange={e => setOptions({ ...options, voyageView: e.target.value as Options['voyageView'] })}>
                   <option value="states">phases and states</option><option value="table">table</option>
                 </select></label>

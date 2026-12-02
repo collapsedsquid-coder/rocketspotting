@@ -447,9 +447,9 @@ export interface Voyage {
   owner?: Owner; // who runs it; only the owner can edit or activate it. Default: the player.
   notes?: string; // free text: what the voyage is for, reminders
   operation?: string; // the player's own grouping, any text ("Operation Laelaps"): for filtering, and for seeing what belongs together
-  // draft: being planned. active: running. suspended: no new runs start; trains finish their current run and wait
-  // at their closing stay. halted: emergency stop; nothing departs again, and trains in transit stop at their next stay.
-  status: 'draft' | 'active' | 'suspended' | 'halted';
+  // draft: being planned. active: running. suspended: told not to repeat; the train finishes its current run and
+  // parks at its closing stay. Once active a voyage can't be changed or aborted: not repeating is the only control.
+  status: 'draft' | 'active' | 'suspended';
   priority?: number;
   repeatable?: boolean;
   movers: Id[]; // mover class ids. A voyage starts with its movers only: cars are coupled by the setup's couple orders.
