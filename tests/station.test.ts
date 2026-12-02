@@ -297,3 +297,42 @@ describe('taking a real car off a mover, and leaving one on a mover', () => {
     expect(msgs).toEqual(expect.arrayContaining(['warning: couple at leo: no car "car_9999" in the snapshot to take', 'error: couple at leo: car_0005 is a tender_lh2_225, not a bulk_100']));
   });
 });
+
+describe('swapping cars between single-coupler movers', () => {
+  // A parked Chert at Psyche with a full ore pod in place of its rig.
+  const world = () => {
+    const g = starter();
+    g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'car_0024');
+    g.snapshot.cars.push({ id: 'pod_full', type: 'ore_pod_40', owner: 'player', at: { mover: 'cht_01' }, contents: { m_ore: 40 } });
+    return g;
+  };
+  const run = (ops: Op[], owner?: string): Voyage => voyage({
+    id: 'swap_test', movers: ['chert'], ...(owner ? { owner } : {}), assumed: { day: 0, tanks: 'full' },
+    setup: { phases: [{ type: 'stay', node: 'psyche_orbit', duration_d: 1, ops: [couple('ore_pod_40', 'pod'), ...ops] }] },
+    legs: [{ edge: 'psyche_orbit-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }],
+  });
+  const swapProblems = (g: Game, v: Voyage) => check(g, v).hardwareProblems.filter(p => /swap|coupler/.test(p));
+
+  it('trades its empty pod for the parked Chert\'s full one, in one go, and flies home with 40 t of ore', () => {
+    const g = world();
+    // Without a swap it deadlocks: neither Chert has a free coupler.
+    expect(check(g, run([{ op: 'couple', take: 'pod_full', as: 'full' }])).hardwareProblems.join()).toContain('no free standard coupler for the 40 t ore pod: the movers have 1');
+    expect(check(g, run([{ op: 'decouple', car: 'pod', onto: 'cht_01', at: 'end' }])).hardwareProblems.join()).toContain('decouple onto cht_01: no free standard coupler');
+    const r = check(g, run([{ op: 'swap', car: 'pod', take: 'pod_full', off: 'cht_01' }]));
+    expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'pod_full', off: 'cht_01' }]))).toEqual([]);
+    expect(r.stock.rows[0].notes.join().replace(/ /g, ' ')).toContain('swap 40 t ore pod (empty) for 40 t ore pod pod_full (40 t metallic ore) on cht_01');
+    // The new car keeps the handle 'pod', and carries the ore.
+    expect(r.stock.rows[0].massParts.find(p => p.contents?.m_ore)?.contents?.m_ore).toBe(40);
+  });
+
+  it('needs the other car to be on a mover here, and yours or allowed', () => {
+    const g = world();
+    expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'pod_full', off: 'cor_001' }])).join()).toContain("swap: pod_full isn't on cor_001 (it is on cht_01)");
+    expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'car_0005' }])).join()).toContain('swap: lib_01 is at leo, not at psyche_orbit');
+    g.snapshot.cars.find(c => c.id === 'pod_full')!.owner = 'Ixion Lines';
+    g.snapshot.movers.find(m => m.id === 'cht_01')!.owner = 'Ixion Lines';
+    expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'pod_full' }])).join()).toContain("swap: pod_full belongs to Ixion Lines, and cht_01's park doesn't allow player to couple");
+    g.plans.parks!.push({ id: 'ixion_chert', mover: 'cht_01', allows: [{ owner: 'player', ops: ['couple', 'decouple'] }] });
+    expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'pod_full' }]))).toEqual([]);
+  });
+});

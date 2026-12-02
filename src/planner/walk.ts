@@ -883,6 +883,39 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const held = Object.entries(contents).map(([k, q]) => fmtQty(catalog, k, q));
         notes.push(`couple ${type.name ?? src.type} ${src.id} off ${hostId ?? node}${held.length ? `, holding ${held.join(', ')}` : ''}`);
         checkCars(label);
+      } else if (o.op === 'swap') {
+        // Our car for theirs, in one go: each goes on the coupler the other leaves free.
+        if (!car || hold || o.take === undefined) { hw(`${label}: swap needs a car from the train and a car to take`); continue; }
+        if (car.type.kind === 'mover') { hw(`${label}: swap: a mover carried as a car can't be swapped`); continue; }
+        const snap = game.snapshot;
+        const src = snap.cars.find(c => c.id === o.take);
+        if (!src) { hw(`${label}: swap: no car ${o.take}`); continue; }
+        if (takenInWalk.has(src.id)) { hw(`${label}: swap: ${src.id} is already in this train`); continue; }
+        const hostId = typeof src.at.mover === 'string' ? src.at.mover : undefined;
+        const host = hostId ? snap.movers.find(m => m.id === hostId) : undefined;
+        if (!host) { hw(`${label}: swap: ${src.id} isn't on a mover to swap with`); continue; }
+        if (o.off !== undefined && host.id !== o.off) { hw(`${label}: swap: ${src.id} isn't on ${o.off} (it is on ${host.id})`); continue; }
+        if (host.at?.node !== node) { hw(`${label}: swap: ${host.id} is ${typeof host.at?.node === 'string' ? `at ${host.at.node}` : 'not parked at a place'}, not at ${node}`); continue; }
+        if (isStation(host) && ownCars(game, host).some(c => c.id === src.id)) { hw(`${label}: swap: ${src.id} is one of ${host.id}'s own cars, part of its store, not a parked car`); continue; }
+        const who = ownerOf(voyage);
+        if (ownerOf(src) !== who && !(ownerOf(host) === ownerOf(src) && parkAllows(game, host.id, who, 'couple'))) { hw(`${label}: swap: ${src.id} belongs to ${ownerOf(src)}, and ${host.id}'s park doesn't allow ${who} to couple`); continue; }
+        if (ownerOf(host) !== who && !parkAllows(game, host.id, who, 'decouple')) { hw(`${label}: swap: ${host.id} belongs to ${ownerOf(host)}, and its park doesn't allow ${who} to leave cars`); continue; }
+        const type = carType(src.type);
+        const ours = (car.type.coupler ?? 'standard') as CouplerSize;
+        const theirs = (type.coupler ?? 'standard') as CouplerSize;
+        // The host gets our car on the coupler theirs leaves; the train gets theirs on the coupler ours leaves.
+        if (freeOn(host, ours) + (ours === theirs ? 1 : 0) <= 0) { hw(`${label}: swap: ${host.id} has no ${ours.replace('_', '-')} coupler for the ${car.type.name ?? car.type.id}`); continue; }
+        const cap = movers.reduce((a, m) => a + (couplersOf(m)[theirs] ?? 0), 0);
+        const used = stack.cars.filter(c => c !== car && (c.type.coupler ?? 'standard') === theirs).length;
+        if (used >= cap) { hw(`${label}: swap: the train has no ${theirs.replace('_', '-')} coupler for the ${type.name ?? type.id}`); continue; }
+        const contents: Record<Id, number> = {};
+        for (const [k, q] of Object.entries(src.contents)) { const left = q - (pumped.get(src.id) && isFluid(k) ? pumped.get(src.id)! : 0); if (left > 1e-9) contents[k] = left; }
+        takenInWalk.add(src.id);
+        parkedInWalk.set(`${host.id}/${ours}`, (parkedInWalk.get(`${host.id}/${ours}`) ?? 0) + 1);
+        const handle = o.as ?? car.handle;
+        stack.cars.splice(carIdx, 1, { type, ...(handle ? { handle } : {}), contents });
+        const show = (c: Record<Id, number>) => { const h = Object.entries(c).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q)); return h.length ? ` (${h.join(', ')})` : ' (empty)'; };
+        notes.push(`swap ${car.type.name ?? car.type.id}${show(car.contents)} for ${type.name ?? src.type} ${src.id}${show(contents)} on ${host.id}`);
       } else if (o.op === 'couple' && o.car_type) {
         // Coupled empty; a cradle comes with its mover aboard, tanks empty. Loads and refuels fill them.
         const type = carType(o.car_type);

@@ -344,7 +344,7 @@ export interface World extends FileHeader {
 
 // ---------- plans ----------
 
-export type OpKind = 'load' | 'unload' | 'lift' | 'deliver' | 'refuel' | 'couple' | 'decouple' | 'crew_swap' | 'shuttle' | 'pump';
+export type OpKind = 'load' | 'unload' | 'lift' | 'deliver' | 'refuel' | 'couple' | 'decouple' | 'swap' | 'crew_swap' | 'shuttle' | 'pump';
 
 export interface Op {
   op: OpKind;
@@ -358,6 +358,10 @@ export interface Op {
   // mover, and must match. Your own car, or one whose mover's park allows you to couple.
   take?: Id;
   off?: Id;
+  // swap: exchange train car `car` for the real car `take` on a mover parked here (`off`, optional,
+  // must match), in one go: each car goes where the other was, with what it holds. For movers with
+  // no spare coupler (two Cherts trading an empty ore pod for a full one). The new car takes `as`,
+  // or the old car's handle.
   // decouple: leave the car on a particular mover parked here (a station's parking couplers, or a
   // parked ship of yours), by its id in the snapshot, still holding what it holds.
   onto?: Id;
