@@ -1,4 +1,5 @@
-import type { Game, Id, Stock, World } from './schema';
+import type { CarType, Game, Id, Owner, ParkOpKind, Stock, World } from './schema';
+import { ownerOf } from './schema';
 import { unlimitedAt } from './hypothetical';
 
 /**
@@ -64,4 +65,61 @@ export function cryoCapacity(g: Game, node: Id): number {
     return a + ((t?.holds ?? []).some(h => h === 'cryogenic' || cryo.includes(h)) ? t?.capacity_t ?? 0 : 0);
   }, 0);
   return depots + tanks;
+}
+
+/** A mover is parked when it sits at a place and is in no voyage, stream or pool: its snapshot `at` names a node only. */
+export const isParked = (m: { at?: Record<string, unknown> }) => typeof m.at?.node === 'string' && Object.keys(m.at).every(k => k === 'node');
+
+/** Whether a car type can hold a cargo (its class, its id, or a class group with either). */
+function holds(g: Game, t: CarType, cargo: Id): boolean {
+  const ct = g.catalog.cargo_types.find(c => c.id === cargo);
+  if (!ct) return false;
+  if (ct.class === 'crew') return (t.capacity_persons ?? 0) > 0;
+  const groups = g.catalog.class_groups ?? {};
+  return (t.holds ?? []).some(h => h === cargo || h === ct.class || (groups[h] ?? []).includes(cargo) || (groups[h] ?? []).includes(ct.class));
+}
+
+/**
+ * Room for more of a cargo in the stations at a node, given what they hold now (pooled, by cargo).
+ * With a shunter, cargo moves freely between a station's cars, so capacity is pooled by kind: what is
+ * held is spread over the cars that can take it (the most particular cargo first), and the room is
+ * what is left in the cars that take this one. People take berths, not tonnes.
+ */
+export function stationRoom(g: Game, node: Id, held: Record<Id, number>, cargo: Id): number {
+  const cars = stationCars(g, node).map(c => g.catalog.car_types.find(t => t.id === c.type)).filter((t): t is CarType => !!t);
+  const crew = (id: Id) => g.catalog.cargo_types.find(c => c.id === id)?.class === 'crew';
+  if (crew(cargo)) {
+    const people = Object.entries(held).filter(([k]) => crew(k)).reduce((a, [, q]) => a + (Number.isFinite(q) ? q : 0), 0);
+    return Math.max(0, cars.reduce((a, t) => a + (t.capacity_persons ?? 0), 0) - people);
+  }
+  const free = cars.map(t => t.capacity_t ?? 0);
+  const items = Object.entries(held).filter(([k, q]) => q > 1e-9 && Number.isFinite(q) && !crew(k))
+    .map(([k, q]) => ({ k, q, fits: cars.map((t, i) => (holds(g, t, k) ? i : -1)).filter(i => i >= 0) }))
+    .sort((a, b) => a.fits.length - b.fits.length);
+  for (const it of items) {
+    let left = it.q;
+    for (const i of it.fits) { const q = Math.min(left, free[i]); free[i] -= q; left -= q; if (left <= 1e-9) break; }
+  }
+  return cars.reduce((a, t, i) => a + (holds(g, t, cargo) ? free[i] : 0), 0);
+}
+
+/** What a park lets an owner do with a parked mover: its owner anything, others what it allows. */
+export function parkAllows(g: Game, mover: Id, who: Owner, op: ParkOpKind, cargo?: Id): boolean {
+  const m = g.snapshot.movers.find(x => x.id === mover);
+  if (!m || ownerOf(m) === who) return true;
+  const pk = g.plans.parks?.find(p => p.mover === mover);
+  return !!pk?.allows?.some(a => a.owner === who && a.ops.includes(op) && (!a.cargo || !cargo || a.cargo.includes(cargo)));
+}
+
+/**
+ * Why an owner may not use the store at a node, or null if they may. The store at a node with
+ * station movers is theirs: someone else needs one of them to allow the order. Surface structures
+ * have no owner for now, so anyone may use them.
+ */
+export function storeRefusal(g: Game, node: Id, who: Owner, op: ParkOpKind, cargo?: Id): string | null {
+  const stations = stationMovers(g, node);
+  if (!stations.length || unlimitedAt(g.world, node)) return null;
+  if (stations.some(m => parkAllows(g, m.id, who, op, cargo))) return null;
+  const names = stations.map(m => `${m.id} (${ownerOf(m)}'s)`).join(', ');
+  return `the station${stations.length > 1 ? 's' : ''} here, ${names}, ${stations.length > 1 ? "don't" : "doesn't"} allow ${who} to ${op}${cargo ? ` ${cargo}` : ''}`;
 }

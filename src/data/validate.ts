@@ -1,5 +1,5 @@
-import type { Game, Id } from './schema';
-import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, STATION_OP_KINDS } from './schema';
+import type { CouplerSize, Game, Id } from './schema';
+import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf } from './schema';
 import { structureProblems } from './voyage';
 import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt } from './stations';
 
@@ -86,9 +86,12 @@ export function validate(g: Game): Issue[] {
     for (const h of mc.hold?.holds ?? []) if (!holdable(h)) err(`catalog.mover_classes[${mc.id}].hold`, `"${h}" is not a cargo id, class or group`);
     for (const e of mc.equipment ?? []) if (!facilities.has(e)) err(`catalog.mover_classes[${mc.id}].equipment`, `unknown facility type "${e}"`);
     if (mc.coupler !== undefined && !(mc.coupler in COUPLER_SIZES)) err(`catalog.mover_classes[${mc.id}].coupler`, `must be one of ${Object.keys(COUPLER_SIZES).join(', ')}`);
+    if (mc.couplers) {
+      for (const k of Object.keys(mc.couplers)) if (!(k in COUPLER_SIZES)) err(`catalog.mover_classes[${mc.id}].couplers`, `unknown coupler size "${k}"`);
+      const n = Object.values(mc.couplers).reduce((a, b) => a + (b ?? 0), 0);
+      if (n !== mc.max_cars) err(`catalog.mover_classes[${mc.id}].couplers`, `${n} couplers in all, but max_cars is ${mc.max_cars}`);
+    }
   }
-  for (const ct of c.cargo_types)
-    if (ct.deploys && !facilities.has(ct.deploys)) err(`catalog.cargo_types[${ct.id}].deploys`, `unknown facility type "${ct.deploys}"`);
 
   // every cargo type should fit something
   const canHold = (cargoId: Id) => {
@@ -155,25 +158,30 @@ export function validate(g: Game): Issue[] {
     else if (opNames.has(op.name)) err(`plans.operations[${op.name}]`, 'two operations with the same name');
     else opNames.add(op.name);
   }
-  // Stations' standing stays: one per station mover, and only listed owners may do listed things.
-  const stationIds = new Set<string>(), stationMovers = new Set<string>();
-  for (const st of p.stations ?? []) {
-    const where = `plans.stations[${st.id}]`;
-    if (stationIds.has(st.id)) err(where, 'two stations with the same id');
-    stationIds.add(st.id);
-    const m = s.movers.find(x => x.id === st.mover);
-    if (!m) { err(`${where}.mover`, `no mover "${st.mover}" in the snapshot`); continue; }
-    if (stationMovers.has(st.mover)) err(`${where}.mover`, `${st.mover} already has a standing stay`);
-    stationMovers.add(st.mover);
+  // Parks: standing orders for parked movers, one per mover; only listed owners may do listed things.
+  const parkIds = new Set<string>(), parked = new Set<string>();
+  const shunts = (cls?: { equipment?: Id[] }) => (cls?.equipment ?? []).some(e => g.catalog.facility_types.find(f => f.id === e)?.kind === 'shunter');
+  for (const pk of p.parks ?? []) {
+    const where = `plans.parks[${pk.id}]`;
+    if (parkIds.has(pk.id)) err(where, 'two parks with the same id');
+    parkIds.add(pk.id);
+    const m = s.movers.find(x => x.id === pk.mover);
+    if (!m) { err(`${where}.mover`, `no mover "${pk.mover}" in the snapshot`); continue; }
+    if (parked.has(pk.mover)) err(`${where}.mover`, `${pk.mover} already has a park`);
+    parked.add(pk.mover);
+    if (typeof m.at?.node !== 'string' || Object.keys(m.at).some(k => k !== 'node')) warn(`${where}.mover`, `${pk.mover} isn't parked at a place`);
     const cls = g.catalog.mover_classes.find(c => c.id === m.class);
-    if (cls && cls.category !== 'station') warn(`${where}.mover`, `${st.mover} is a ${cls.name}, not a station`);
-    if (cls && !(cls.equipment ?? []).some(e => g.catalog.facility_types.find(f => f.id === e)?.kind === 'shunter')) warn(`${where}.mover`, `${st.mover} has no cargo shunter, so nothing can be moved between its cars`);
-    for (const a of st.allows ?? []) {
+    // Loading, unloading and refuelling from a mover's store needs a shunter: a station.
+    const storeOps = (pk.allows ?? []).flatMap(a => a.ops ?? []).filter(o => o === 'load' || o === 'unload' || o === 'refuel');
+    if (cls && storeOps.length && !shunts(cls)) warn(`${where}.allows`, `${pk.mover} has no cargo shunter, so it has no store to ${[...new Set(storeOps)].join(' or ')} from`);
+    for (const a of pk.allows ?? []) {
       if (typeof a.owner !== 'string' || !a.owner) err(`${where}.allows`, 'each entry names an owner');
-      for (const o of a.ops ?? []) if (!STATION_OP_KINDS.includes(o)) err(`${where}.allows`, `unknown station order "${o}" (known: ${STATION_OP_KINDS.join(', ')})`);
+      for (const o of a.ops ?? []) if (!PARK_OP_KINDS.includes(o)) err(`${where}.allows`, `unknown order "${o}" (known: ${PARK_OP_KINDS.join(', ')})`);
       for (const c of a.cargo ?? []) if (!cargo.has(c)) err(`${where}.allows`, `unknown cargo "${c}"`);
     }
   }
+  // Every station has a park: what it allows other owners is its whole reason for being.
+  for (const m of s.movers) if (g.catalog.mover_classes.find(c => c.id === m.class)?.category === 'station' && !parked.has(m.id)) warn(`snapshot.movers[${m.id}]`, `the station ${m.id} has no park in the plans, so it allows other owners nothing`);
   for (const v of p.voyages) {
     for (const m of structureProblems(w, v)) (v.status === 'active' ? err : warn)(`plans.voyages[${v.id}]`, m);
     if (v.operation !== undefined && typeof v.operation !== 'string') err(`plans.voyages[${v.id}].operation`, 'an operation is a piece of text, such as "Operation Laelaps"');
@@ -210,16 +218,21 @@ export function validate(g: Game): Issue[] {
     if (!cars.has(car.type)) err(`snapshot.cars[${car.id}].type`, `unknown car type "${car.type}"`);
     for (const k of Object.keys(car.contents)) if (!cargo.has(k)) err(`snapshot.cars[${car.id}].contents`, `unknown cargo "${k}"`);
   }
-  // A coupled car fits its mover's couplers, and a mover has no more cars than couplers.
+  // A coupled car fits its mover's couplers: no more cars of a size than couplers of that size.
   for (const m of s.movers) {
     const cls = movers.get(m.class);
     const on = s.cars.filter(c => (c.at as { mover?: Id }).mover === m.id);
     if (!cls || !on.length) continue;
+    const has = couplersOf(cls);
     if (on.length > cls.max_cars) err(`snapshot.movers[${m.id}]`, `${on.length} cars coupled, but a ${cls.name} takes ${cls.max_cars}`);
+    const bySize = new Map<CouplerSize, number>();
     for (const c of on) {
-      const size = cars.get(c.type)?.coupler ?? 'standard';
-      if (cars.has(c.type) && size !== (cls.coupler ?? 'standard')) err(`snapshot.cars[${c.id}].at`, `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, whose couplers are ${(cls.coupler ?? 'standard').replace('_', '-')}`);
+      if (!cars.has(c.type)) continue;
+      const size = cars.get(c.type)!.coupler ?? 'standard';
+      bySize.set(size, (bySize.get(size) ?? 0) + 1);
+      if (!has[size]) err(`snapshot.cars[${c.id}].at`, `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, which has no ${size.replace('_', '-')} couplers`);
     }
+    for (const [size, n] of bySize) if (has[size] && n > has[size]!) err(`snapshot.movers[${m.id}]`, `${n} ${size.replace('_', '-')} cars coupled, but a ${cls.name} has ${has[size]} ${size.replace('_', '-')} couplers`);
   }
   // What a car holds fits it: cargo it can hold, within its tonnes and berths.
   for (const car of s.cars) {

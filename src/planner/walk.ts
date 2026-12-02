@@ -1,10 +1,11 @@
 import type { CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
-import { ownerOf } from '../data/schema';
+import { couplersOf, ownerOf } from '../data/schema';
+import type { CouplerSize, ParkOpKind } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
-import { cryoCapacity, heldStocks, stationAt as stationIn } from '../data/stations';
+import { cryoCapacity, heldStocks, parkAllows, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -555,10 +556,13 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     stocks[node] ??= {};
     const st = stocks[node];
     const station = stationAt(node);
+    const movers_ = stationMovers(game, node).length > 0;
     // Scoopable cargo (ore) can be left loose anywhere: it survives the middle of nowhere, and a scoop picks it up again.
     let room = station || scoopable(cargo) ? Infinity : 0;
     const cryo = (catalog.class_groups?.cryogenic ?? []).includes(cargo);
-    if (cryo && station) {
+    // A station mover's store is its cars, pooled by kind: room is what its cars that take this cargo have left.
+    if (movers_) room = Math.max(stationRoom(game, node, st, cargo), scoopable(cargo) ? Infinity : 0);
+    else if (cryo && station) {
       const cap = cryoCapacity(game, node);
       const used = (catalog.class_groups?.cryogenic ?? []).reduce((a, k) => a + (st[k] ?? 0), 0);
       room = Number.isFinite(used) ? Math.max(0, cap - used) : Infinity;
@@ -566,7 +570,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const kept = Math.min(q, room);
     st[cargo] = (st[cargo] ?? 0) + kept;
     if (kept < q - 1e-9 && walkMode === 'stock') {
-      problems.push({ kind: 'loss', message: `${label}: risk of cargo loss: ${fmtQty(catalog, cargo, q - kept)} can't be stored at ${node} (${station ? 'cryogenic storage full' : 'no station there'}) and would be lost` });
+      problems.push({ kind: 'loss', message: `${label}: risk of cargo loss: ${fmtQty(catalog, cargo, q - kept)} can't be stored at ${node} (${movers_ ? 'no room left in the station\'s cars that take it' : station ? 'cryogenic storage full' : 'no station there'}) and would be lost` });
     }
     return kept;
   };
@@ -700,7 +704,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       if (!unlimited && mode === 'stock') stock[k] = (stock[k] ?? 0) - q;
     };
     const ops = st.ops ?? [];
-    const when = (o: Op) => o.at ?? (['unload', 'deliver', 'decouple', 'deploy'].includes(o.op) || (o.op === 'shuttle' && o.dir !== 'back') ? 'start' : 'end');
+    const when = (o: Op) => o.at ?? (['unload', 'deliver', 'decouple'].includes(o.op) || (o.op === 'shuttle' && o.dir !== 'back') ? 'start' : 'end');
     let shuttleDays = 0;
     const ordered = [...ops.filter(o => when(o) === 'start'), ...ops.filter(o => when(o) === 'end')];
     let crewMid: number | undefined;
@@ -718,6 +722,12 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         continue;
       }
       if (hold && o.op === 'decouple') { hw(`${label}: the ${hold.type.name} is built in: it can't be decoupled`); continue; }
+      // A station's store is its owner's: anyone else needs the station's park to allow the order.
+      const parkOp = ({ load: 'load', unload: 'unload', refuel: 'refuel', couple: 'couple', decouple: 'decouple' } as Record<string, ParkOpKind>)[o.op];
+      if (parkOp && !(o.op === 'decouple' && o.to !== undefined)) {
+        const why = storeRefusal(game, node, ownerOf(voyage), parkOp, o.cargo);
+        if (why) { hw(`${label}: ${o.op}: ${why}`); continue; }
+      }
       // Away from a station there is nothing to load from but loose scoopable cargo (ore), which takes a scoop.
       if (o.op === 'load' && o.cargo && car && !stationAt(node)) {
         if (!scoopable(o.cargo)) { hw(`${label}: ${node} isn't a station, so there is nothing to load ${nm(o.cargo)} from${isFluid(o.cargo) ? '; pump it from another train\'s car instead' : ''}`); continue; }
@@ -833,7 +843,10 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (o.as && stack.cars.some(c => c.handle === o.as)) hw(`${label}: two cars called '${o.as}' in the train`);
         // A car couples only to a mover with couplers of its size.
         const size = type.coupler ?? 'standard';
-        if (!movers.some(m => (m.coupler ?? 'standard') === size)) hw(`${label}: the ${type.name ?? type.id} has ${size.replace('_', '-')} couplers, and no mover in the train has`);
+        const sizeCap = movers.reduce((a, m) => a + (couplersOf(m)[size] ?? 0), 0);
+        const sizeUsed = stack.cars.filter(c => (c.type.coupler ?? 'standard') === size).length;
+        if (!sizeCap) hw(`${label}: the ${type.name ?? type.id} has ${size.replace('_', '-')} couplers, and no mover in the train has`);
+        else if (sizeUsed >= sizeCap) hw(`${label}: no free ${size.replace('_', '-')} coupler for the ${type.name ?? type.id}: the movers have ${sizeCap}`);
         const cls = cradleOf(type);
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents: {}, ...(cls ? { carried: { cls, tanks: {} } } : {}) });
         notes.push(`couple ${type.name ?? o.car_type}${o.freight ? ' (as freight)' : ''}`);
@@ -843,7 +856,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const host = dropped.get(o.to);
           if (!host) { hw(`${label}: decouple to '${o.to}': no mover called that was left here earlier in this stay`); continue; }
           if (car.type.kind === 'mover') { hw(`${label}: a mover can't be handed to another mover`); continue; }
-          if ((car.type.coupler ?? 'standard') !== (host.cls.coupler ?? 'standard')) { hw(`${label}: the ${car.type.name ?? car.type.id} has ${(car.type.coupler ?? 'standard').replace('_', '-')} couplers, and the ${host.cls.name} doesn't`); continue; }
+          if (!couplersOf(host.cls)[(car.type.coupler ?? 'standard') as CouplerSize]) { hw(`${label}: the ${car.type.name ?? car.type.id} has ${(car.type.coupler ?? 'standard').replace('_', '-')} couplers, and the ${host.cls.name} doesn't`); continue; }
           if (host.cars.length >= host.cls.max_cars) { hw(`${label}: the ${host.cls.name} '${o.to}' has ${host.cls.max_cars} coupler${host.cls.max_cars === 1 ? '' : 's'}, all in use`); continue; }
         }
         stack.cars.splice(carIdx, 1);
@@ -888,7 +901,11 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const m = onMover(src);
         const srcNode = m ? snap.movers.find(x => x.id === m)?.at.node : src.at.node;
         if (srcNode !== node) { hw(`${label}: pump: ${src.id} is ${typeof srcNode === 'string' ? `at ${srcNode}` : 'not at a place'}, not at ${node}`); continue; }
-        if (ownerOf(src) !== ownerOf(voyage)) { hw(`${label}: pump: ${src.id} belongs to ${ownerOf(src)}`); continue; }
+        // Someone else's tank can be pumped from only if it is on their parked mover, and its park allows it.
+        const host = m ? snap.movers.find(x => x.id === m) : undefined;
+        if (ownerOf(src) !== ownerOf(voyage) && !(host && ownerOf(host) === ownerOf(src) && parkAllows(game, host.id, ownerOf(voyage), 'pump', o.cargo))) {
+          hw(`${label}: pump: ${src.id} belongs to ${ownerOf(src)}${host && ownerOf(host) === ownerOf(src) ? `, and ${host.id}'s park doesn't allow ${ownerOf(voyage)} to pump ${nm(o.cargo)}` : ''}`); continue;
+        }
         const room = (ht.capacity_t ?? 0) - stack.cargoMass(car.contents);
         const fill = o.qty === 'fill' || o.qty === undefined || o.qty === 'all';
         const want = fill ? room : Number(o.qty);

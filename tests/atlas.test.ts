@@ -20,12 +20,12 @@ describe('the Atlas', () => {
     expect(nodeName(g.world, 'callisto_l2')).toBe('Callisto L2');
     // In space, the station is a mover; its cars' contents are the place's store.
     expect(c.structures).toEqual([]);
-    expect(c.movers.map(m => m.class)).toEqual(['station']);
+    expect(c.movers.map(m => m.class)).toEqual(['birch']);
     expect(c.stock.find(l => l.cargo === 'lh2')?.qty).toBe(120);
     expect(c.cars.map(x => x.type)).toEqual(['tender_mx_40']); // idle cars only: a station's are coupled
     // The Kestrels work the Earth system: one at LEO, one at the Luna L2 station.
     expect(nodeContents(g, 'leo')!.movers.map(m => m.class)).toContain('kestrel');
-    expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel', 'pelican', 'chert', 'montgolfiere', 'station']);
+    expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel', 'pelican', 'chert', 'montgolfiere', 'birch']);
   });
 });
 
@@ -50,10 +50,10 @@ describe('Luna L2', () => {
     const g = starter();
     expect(nodeName(g.world, 'luna_l2')).toBe('Luna L2');
     const [station] = stationMovers(g, 'luna_l2');
-    expect(station.class).toBe('station');
+    expect(station.class).toBe('birch');
     expect(stationAt(g, 'luna_l2')).toBe(true);
     // Its cars are large: no ship's couplers take them.
-    expect(stationCars(g, 'luna_l2').map(c => g.catalog.car_types.find(t => t.id === c.type)!.coupler)).toEqual(Array(6).fill('large'));
+    expect(stationCars(g, 'luna_l2').map(c => g.catalog.car_types.find(t => t.id === c.type)!.coupler)).toEqual(Array(7).fill('large'));
     const fuels = ['lh2', 'hydrolox', 'methalox'];
     const fuel = (n: string) => fuels.reduce((a, k) => a + Number(heldAt(g, n)[k] ?? 0), 0);
     expect(fuel('luna_l2')).toBeGreaterThanOrEqual(2 * fuel('callisto_l2'));

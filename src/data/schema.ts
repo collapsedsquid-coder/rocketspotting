@@ -22,7 +22,6 @@ export interface CargoType {
   unit?: 'person';
   t_per_unit?: number;
   piece_t?: number;
-  deploys?: Id;
   max_g?: number; // the most acceleration it can take at launch, in g (a mass driver's throw)
   // Behaviour tags (see CARGO_TAGS). 'scoopable': it can be left loose anywhere, and picked up
   // again away from a station only by a scoop. Only the ores have it, for now.
@@ -46,6 +45,10 @@ export const COUPLER_SIZES: Record<CouplerSize, string> = {
   standard: 'nearly every ship and car',
   large: 'stations and the oversized cars they hold',
 };
+
+/** How many couplers of each size a mover class has. */
+export const couplersOf = (m: { coupler?: CouplerSize; couplers?: Partial<Record<CouplerSize, number>>; max_cars: number }): Partial<Record<CouplerSize, number>> =>
+  m.couplers ?? (m.max_cars > 0 ? { [m.coupler ?? 'standard']: m.max_cars } : {});
 
 export interface CarType {
   id: Id;
@@ -127,6 +130,9 @@ export interface MoverClass {
   // Its couplers' size (default 'standard'): it takes only cars of that size, and is that size itself
   // when carried as a car.
   coupler?: CouplerSize;
+  // Couplers of more than one size (a station: large ones for its own cars, standard ones for parking
+  // ships' cars). The counts add up to max_cars. Without it, all max_cars couplers are `coupler`.
+  couplers?: Partial<Record<CouplerSize, number>>;
   aeroshell?: boolean; // an entry shell built in, as an aeroshell car would be (the Arion's)
   note?: string;
   hypothetical?: boolean;
@@ -337,7 +343,7 @@ export interface World extends FileHeader {
 
 // ---------- plans ----------
 
-export type OpKind = 'load' | 'unload' | 'lift' | 'deploy' | 'deliver' | 'refuel' | 'couple' | 'decouple' | 'crew_swap' | 'shuttle' | 'pump';
+export type OpKind = 'load' | 'unload' | 'lift' | 'deliver' | 'refuel' | 'couple' | 'decouple' | 'crew_swap' | 'shuttle' | 'pump';
 
 export interface Op {
   op: OpKind;
@@ -450,27 +456,29 @@ export interface Plans extends FileHeader {
   // The player's operations: a voyage's `operation` names one. A short description says what it is for.
   operations?: Operation[];
   // Stations' standing stays: what visiting trains may do with each station.
-  stations?: StationStay[];
+  // Parks: standing orders for parked movers, chiefly what other owners may do with a station.
+  parks?: Park[];
   services: unknown[];
   feeders: unknown[];
   streams: Stream[];
 }
 
-/** What a visiting train may do with a station's cars. */
-export type StationOpKind = 'load' | 'unload' | 'pump' | 'refuel' | 'couple' | 'decouple';
-export const STATION_OP_KINDS: StationOpKind[] = ['load', 'unload', 'pump', 'refuel', 'couple', 'decouple'];
+/** What a visiting train may do with a parked mover: with a station's cars and store, or pumping from a tank. */
+export type ParkOpKind = 'load' | 'unload' | 'pump' | 'refuel' | 'couple' | 'decouple';
+export const PARK_OP_KINDS: ParkOpKind[] = ['load', 'unload', 'pump', 'refuel', 'couple', 'decouple'];
 
 /**
- * A station's standing stay: a station mover, parked at its place, and the cargo orders it allows. Its
- * owner may do anything. Anyone else may do only what an `allows` entry for their owner lists, so by
- * default nobody else may do anything. On a station with a shunter, cargo moves freely between its
- * cars: its capacity is pooled by kind (all its tank cars for LH2, say), unless cars themselves are
- * being coupled or left.
+ * A park: the do-nothing stay. A mover that is in no voyage sits parked at its place (its snapshot
+ * `at` names a node and nothing else); a park records its standing orders, which only matter when
+ * other owners come by. Its owner may do anything. Anyone else may do only what an `allows` entry for
+ * their owner lists, so by default nobody else may do anything. Chiefly for stations: on a station
+ * with a shunter, cargo moves freely between its cars, so its capacity is pooled by kind (all its tank
+ * cars for LH2, say), unless cars themselves are being coupled or left.
  */
-export interface StationStay {
+export interface Park {
   id: Id;
-  mover: Id; // the station mover, by its id in the snapshot
-  allows?: { owner: Owner; ops: StationOpKind[]; cargo?: Id[] }[]; // no cargo list: any cargo
+  mover: Id; // the parked mover, by its id in the snapshot
+  allows?: { owner: Owner; ops: ParkOpKind[]; cargo?: Id[] }[]; // no cargo list: any cargo
   notes?: string;
 }
 
