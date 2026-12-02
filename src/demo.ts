@@ -309,11 +309,11 @@ export const heronMetalsToEuropa = (): Voyage => voyage({
 
 /** The example operations, with what each is for. Saved plans can rename or redescribe them. */
 export const demoOperations = (): Operation[] => [
-  { name: 'Operation Laelaps', description: 'Start drilling the ice shaft on Europa: deliver deuterium, metals, crew and the driller to the Europa shafthead, and set up the tugs and supply runs at Callisto L2 that it depends on.' },
+  { name: 'Operation Laelaps', description: 'Build a full underground human habitat on Europa, one that can reach and explore the subcrustal sea, and possibly more. Step one, under way: start drilling the ice shaft, by delivering deuterium, metals, crew and the driller to the Europa shafthead and setting up the tugs and supply runs at Callisto L2 that it depends on.' },
   { name: 'Project Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. The early equipment was designed around it and around each other: the Luna mass driver, the satellite fairing, the solar power satellite, the Kestrel and the Pelican. The works on the Moon builds a satellite every 10 days; the driver throws each one up, a Kestrel catches it and brings it to the L2 station, and a Pelican takes them three at a time to Rebis Station One in GEO, which beams power to a rectenna on Earth. Not fully simulated yet: production is not, and nor are the station\'s power and the supply runs between the L2 station and the surface' },
   { name: 'Project Ea-Nasir', description: 'Precious metals from the Moon to the ground on Earth: the smelter separates platinum-group metals and gold from asteroid ore, and Arions, built on the Moon mostly of glass fibre, are loaded with them and thrown by the long retrograde driver down to Earth\'s atmosphere, one at a time as the metals accumulate.' },
   { name: 'Project Phlogiston', description: 'Carbon for the Moon: a Chert mines carbon on Ryugu, Chert pairs bring it to the Luna L2 station, and the hydromethanator on the surface turns it and lunar water into methalox.' },
-  { name: 'Operation Vanguard', description: 'Robotic probes sent ahead of crews, starting with Plumbatae probes to look at Jupiter and its radiation belts.' },
+  { name: 'Operation Vanguard', description: 'Build a full radiation observatory and research centre. It starts with robotic probes sent ahead of crews: Plumbatae probes to look at Jupiter and its radiation belts.' },
 ];
 
 /**
