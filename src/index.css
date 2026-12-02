@@ -278,3 +278,8 @@ button.primary { border-color: var(--accent); background: var(--accent); color: 
 .leg-planner .bar.actions { justify-content: space-between; }
 .leg-planner .bar.actions .buttons { display: flex; gap: 12px; }
 kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid currentColor; border-radius: 3px; opacity: .8; }
+.schematic .inset-box { fill: var(--bg); stroke: var(--rule); }
+.schematic .inset .body { stroke-width: 1.2; }
+.schematic .inset .place .label { font-size: 12px; }
+.schematic .dir { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.schematic .dir-head { fill: var(--muted); }

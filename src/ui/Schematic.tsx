@@ -98,7 +98,8 @@ function BodyView(p: SchematicProps & { body: Id }) {
   const rings = ns.filter(n => n.kind === 'orbit' || n.kind === 'asteroid');
   const lpoints = ns.filter(n => n.kind === 'lpoint');
   const small = b?.kind === 'asteroid';
-  const cx = 130, cy = H / 2 + 10, r = small ? 26 : 46;
+  const inset = lpoints.length > 0;
+  const cx = inset ? 100 : 130, cy = H / 2 + 10, r = small ? 26 : 46;
   const gap = Math.min(30, (H / 2 - r - 20) / Math.max(1, rings.length));
   const pick = (id: Id) => p.onPick && (() => p.onPick!(id));
   return <>
@@ -108,7 +109,7 @@ function BodyView(p: SchematicProps & { body: Id }) {
     <text className="body-name" x={cx} y={cy + 5} textAnchor="middle">{b?.name ?? p.body}</text>
     {rings.map((n, i) => {
       const rr = r + gap * (i + 1);
-      const a = (-35 - 18 * i) * Math.PI / 180;
+      const a = (inset ? -62 - 14 * i : -35 - 18 * i) * Math.PI / 180;
       return <g key={n.id}>
         <circle className="ring" cx={cx} cy={cy} r={rr} />
         <Place {...p} id={n.id} name={nodeName(p.world, n.id)} x={cx + rr * Math.cos(a)} y={cy + rr * Math.sin(a)} onClick={pick(n.id)} />
@@ -117,28 +118,59 @@ function BodyView(p: SchematicProps & { body: Id }) {
     {ground.map((n, i) => {
       const a = (-90 - 40 * i) * Math.PI / 180;
       const rr = n.kind === 'atmosphere' ? r - 8 : r;
-      return <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} x={cx + rr * Math.cos(a)} y={cy + rr * Math.sin(a)} onClick={pick(n.id)} labelAbove square />;
+      return <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} x={cx + rr * Math.cos(a)} y={cy + rr * Math.sin(a)} onClick={pick(n.id)} labelLeft square />;
     })}
-    {lpoints.length > 0 && <>
-      <text className="sub" x={330} y={34}>Lagrange points</text>
-      {lpoints.map((n, i) => <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} x={340} y={60 + i * Math.min(44, (H - 80) / lpoints.length)} onClick={pick(n.id)} diamond />)}
-    </>}
+    {lpoints.length > 0 && <LagrangeInset {...p} body={p.body} lpoints={lpoints} pick={pick} />}
     {ns.length === 0 && <text className="sub" x={cx} y={cy + r + 24} textAnchor="middle">no places here</text>}
   </>;
 }
 
+/**
+ * A body's Lagrange points, laid out in their real arrangement (not to scale) in an inset: the parent
+ * at the centre, the body on its orbit to the right, L1 between them, L2 beyond the body, L3 opposite,
+ * L4 leading 60° ahead (above, the body moving anticlockwise) and L5 trailing 60° behind (below).
+ */
+function LagrangeInset(p: SchematicProps & { body: Id; lpoints: { id: Id }[]; pick: (id: Id) => (() => void) | undefined }) {
+  const b = p.world.bodies.find(x => x.id === p.body);
+  const parent = b?.parent ? bodyName(p.world, b.parent) : 'Sun';
+  const cx = 350, cy = H / 2 + 10, R = 76;
+  const at: Record<number, [number, number]> = {
+    1: [cx + R - 24, cy], 2: [cx + R + 24, cy], 3: [cx - R, cy],
+    4: [cx + R * Math.cos(Math.PI / 3), cy - R * Math.sin(Math.PI / 3)], 5: [cx + R * Math.cos(Math.PI / 3), cy + R * Math.sin(Math.PI / 3)],
+  };
+  const num = (id: Id) => Number(/l([1-5])\b/i.exec(nodeName(p.world, id))?.[1] ?? /l([1-5])$/i.exec(id)?.[1] ?? 0);
+  const placed = p.lpoints.filter(n => at[num(n.id)]);
+  const other = p.lpoints.filter(n => !at[num(n.id)]);
+  return <g className="inset">
+    <rect className="inset-box" x={cx - R - 34} y={cy - R - 40} width={2 * R + 80} height={2 * R + 74} rx={8} />
+    <text className="sub" x={cx - R - 26} y={cy - R - 24}>{parent}–{b?.name ?? p.body} Lagrange points</text>
+    <circle className="ring" cx={cx} cy={cy} r={R} />
+    <circle className="body" cx={cx} cy={cy} r={13} />
+    <text className="sub" x={cx} y={cy + 26} textAnchor="middle">{parent}</text>
+    <circle className="body" cx={cx + R} cy={cy} r={6} />
+    <text className="sub" x={cx + R + 4} y={cy + 36} textAnchor="middle">{b?.name}</text>
+    <path className="dir" d={`M${cx + R * Math.cos(-0.35)},${cy + R * Math.sin(-0.35)} A${R},${R} 0 0 0 ${cx + R * Math.cos(-0.6)},${cy + R * Math.sin(-0.6)}`} markerEnd="url(#arrow)" />
+    <defs><marker id="arrow" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L6,3 L0,6 z" className="dir-head" /></marker></defs>
+    {placed.map(n => { const k = num(n.id); const [x, y] = at[k];
+      return <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} label={`L${k}`} x={x} y={y} size={5}
+        onClick={p.pick(n.id)} diamond labelAbove={k === 2} labelBelow={k === 1} labelLeft={k === 3} />; })}
+    {other.map((n, i) => <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} x={cx - R - 20} y={cy + R + 20 + i * 18} size={5} onClick={p.pick(n.id)} diamond />)}
+  </g>;
+}
+
 /** A place you can pick: a marker and its name. */
-function Place(p: SchematicProps & { id: Id; name: string; x: number; y: number; onClick?: () => void; labelLeft?: boolean; labelAbove?: boolean; square?: boolean; diamond?: boolean }) {
+function Place(p: SchematicProps & { id: Id; name: string; x: number; y: number; onClick?: () => void; label?: string; size?: number; labelLeft?: boolean; labelAbove?: boolean; labelBelow?: boolean; square?: boolean; diamond?: boolean }) {
   const here = p.here === p.id, sel = p.selected === p.id, reach = p.reachable?.has(p.id);
   const cls = ['place', p.onClick ? 'click' : '', here ? 'here' : '', sel ? 'selected' : '', reach ? 'reach' : ''].join(' ');
-  const s = 7;
+  const s = p.size ?? 7;
   return <g className={cls} onClick={p.onClick} tabIndex={p.onClick ? 0 : undefined} aria-label={p.name}
     onKeyDown={e => { if (p.onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); p.onClick(); } }}>
-    <circle cx={p.x} cy={p.y} r={18} fill="transparent" />
-    {sel && <circle className="sel-ring" cx={p.x} cy={p.y} r={s + 6} />}
+    <title>{p.name}</title>
+    <circle cx={p.x} cy={p.y} r={p.size ? 12 : 18} fill="transparent" />
+    {sel && <circle className="sel-ring" cx={p.x} cy={p.y} r={s + 5} />}
     {p.diamond ? <rect className="mark" x={p.x - s} y={p.y - s} width={s * 2} height={s * 2} transform={`rotate(45 ${p.x} ${p.y})`} />
       : p.square ? <rect className="mark" x={p.x - s} y={p.y - s} width={s * 2} height={s * 2} rx={2} />
       : <circle className="mark" cx={p.x} cy={p.y} r={s} />}
-    <text className="label" x={p.labelAbove ? p.x : p.labelLeft ? p.x - s - 8 : p.x + s + 8} y={p.labelAbove ? p.y - s - 8 : p.y + 4} textAnchor={p.labelAbove ? 'middle' : p.labelLeft ? 'end' : 'start'}>{p.name}{here ? ' · here' : ''}</text>
+    <text className="label" x={p.labelAbove || p.labelBelow ? p.x : p.labelLeft ? p.x - s - 7 : p.x + s + 7} y={p.labelAbove ? p.y - s - 7 : p.labelBelow ? p.y + s + 16 : p.y + 4} textAnchor={p.labelAbove || p.labelBelow ? 'middle' : p.labelLeft ? 'end' : 'start'}>{p.label ?? p.name}{here ? ' · here' : ''}</text>
   </g>;
 }
