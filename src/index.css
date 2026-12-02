@@ -311,3 +311,5 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .live-tag { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
 .small { font-size: 12px; }
 .fix-btn { padding: 1px 8px; font-size: 12px; border-radius: 999px; }
+.consist-picker option.fuel-main, .consist-picker optgroup.fuel-main { color: var(--good); font-weight: 600; }
+.consist-picker option.fuel-other, .consist-picker optgroup.fuel-other { color: var(--warn); }

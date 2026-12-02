@@ -18,6 +18,17 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
   const carName = (id: string) => catalog.car_types.find(t => t.id === id)?.name ?? id;
   const fits = c ? carsThatFit(catalog, c) : [];
   const own = st.mover ? ownSpaces(catalog, st.mover) : [];
+  // Tenders for the main drive's fuel first (green), then tenders for the mover's other drives (amber), then the rest.
+  const mainP = st.mode?.propellant;
+  const otherP = new Set((st.mover?.modes ?? []).flatMap(m => [m.propellant, ...(m.tank_propellants ?? [])]).filter((x): x is string => !!x && x !== mainP));
+  const tenderFor = (id: string) => { const t = catalog.car_types.find(x => x.id === id); return t?.kind === 'tender' ? t : undefined; };
+  const holdsAny = (id: string, ps: Iterable<string>) => { const t = tenderFor(id); return !!t && [...ps].some(p => holdsCargo(t, p, catalog)); };
+  const pName = (id?: string) => catalog.cargo_types.find(k => k.id === id)?.abbr ?? id;
+  const fitGroups = [
+    { key: 'fuel-main', label: `Tenders for the main drive${mainP ? ` (${pName(mainP)})` : ''}`, ids: fits.filter(id => mainP && holdsAny(id, [mainP])) },
+    { key: 'fuel-other', label: `Tenders for its other drives (${[...otherP].map(pName).join(', ') || 'none'})`, ids: fits.filter(id => !(mainP && holdsAny(id, [mainP])) && holdsAny(id, otherP)) },
+    { key: 'other-cars', label: 'Other cars', ids: fits.filter(id => !(mainP && holdsAny(id, [mainP])) && !holdsAny(id, otherP)) },
+  ];
   const set = (cars: Consist['cars']) => c && onChange({ ...c, cars });
   const isCrew = (id?: string) => catalog.cargo_types.find(x => x.id === id)?.class === 'crew';
   const capOf = (type: string, cargo?: string) => { const t = catalog.car_types.find(x => x.id === type); return isCrew(cargo) ? t?.capacity_persons ?? 0 : t?.capacity_t ?? 0; };
@@ -84,7 +95,9 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
           })}
           <tr><td colSpan={4}>{fits.length ? <select value="" onChange={e => e.target.value && set([...c.cars, { type: e.target.value, qty: 0 }])}>
             <option value="">+ add a car…</option>
-            {fits.map(id => <option key={id} value={id}>{carName(id)}</option>)}
+            {fitGroups.map(gr => gr.ids.length > 0 && <optgroup key={gr.key} label={gr.label} className={gr.key}>
+              {gr.ids.map(id => <option key={id} value={id} className={gr.key}>{carName(id)}</option>)}
+            </optgroup>)}
           </select> : <span className="muted">{c.cars.length ? 'No free coupler takes another car.' : 'No car fits this mover.'}</span>}</td></tr>
         </tbody>
       </table>

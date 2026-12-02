@@ -97,6 +97,10 @@ describe('leg planner sums', () => {
     // Three-body and atmospheric legs fall back to the stored edge.
     expect(live('luna_l2', 'llo', 0).source).toBe('stored');
     expect(live('earth_surface', 'leo', 0)).toMatchObject({ source: 'stored', dvKms: 9.4 });
+    // Low Callisto orbit has no stored routes at all, but the orbits reach it.
+    const lco = live('leo', 'callisto_orbit', 0);
+    expect(lco.source).toBe('live'); expect(lco.dvKms).toBeGreaterThan(8); // less than to L2: the capture burn gets Callisto's Oberth
+    expect(live('callisto_orbit', 'callisto_surface', 0).source).toBe('live');
     const c = cycleEstimate(['leo', 'callisto_l2'], 0, live)!;
     expect(c.periodD).toBeGreaterThan(2000);
   });

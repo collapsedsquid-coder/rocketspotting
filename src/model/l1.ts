@@ -32,7 +32,7 @@ export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
 
 /** Assumed altitudes (km) of the parking orbits that orbit nodes stand for. */
 export const PARKING_ALT_KM: Record<Id, number> = {
-  leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
+  leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, callisto_orbit: 100, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
 };
 
 // ---------- the formulas ----------

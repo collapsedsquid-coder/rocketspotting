@@ -15,7 +15,7 @@ describe('the Atlas', () => {
     const g = starter();
     const cal = nodesOf(g.world, 'callisto');
     expect(cal.filter(onSurface).map(n => n.id)).toEqual(['callisto_surface']);
-    expect(cal.filter(n => !onSurface(n)).map(n => n.id)).toEqual(['callisto_l2']);
+    expect(cal.filter(n => !onSurface(n)).map(n => n.id)).toEqual(['callisto_l2', 'callisto_orbit']);
     const c = nodeContents(g, 'callisto_l2')!;
     expect(nodeName(g.world, 'callisto_l2')).toBe('Callisto L2');
     // In space, the station is a mover; its cars' contents are the place's store.

@@ -41,6 +41,7 @@
     {"id": "callisto_surface", "name": "Callisto surface", "body": "callisto", "kind": "surface"},
     {"id": "callisto_l2", "name": "Callisto L2", "body": "callisto", "kind": "lpoint"},
     {"id": "europa_orbit", "name": "Europa orbit", "body": "europa", "kind": "orbit"},
+    {"id": "callisto_orbit", "name": "Low Callisto orbit", "body": "callisto", "kind": "orbit", "note": "A 100 km parking orbit. No stored routes yet: the leg planner's live mode works legs to and from it out from the orbits."},
     {"id": "jupiter_capture", "name": "Jupiter capture orbit", "body": "jupiter", "kind": "orbit", "orbit_km": {"periapsis": 1000000, "apoapsis": 20000000}, "note": "A loose, highly elliptical orbit around Jupiter that costs little to enter: its low point between Europa and Ganymede, outside the worst of the radiation belts, its high point 20 million km out. Low-thrust ships spiral down to the moons from here."},
     {"id": "jupiter_low_orbit", "name": "Low Jupiter orbit", "body": "jupiter", "kind": "orbit", "orbit_km": {"periapsis": 76500, "apoapsis": 20000000}, "note": "A capture orbit with its low point 5,000 km above the cloud tops, deep in the radiation belts, and its high point 20 million km out. Inserting into it costs far less than a circular low orbit."},
     {"id": "europa_surface", "name": "Europa surface", "body": "europa", "kind": "surface"},

@@ -15,7 +15,7 @@ import { fmtMass } from '../format';
 // and confirm it. Not hooked up to voyages yet.
 
 /** Places the live mode offers as quick picks: anywhere goes there, so these are just the usual stops. */
-const COMMON = ['leo', 'llo', 'psyche_orbit', 'callisto_l2'];
+const COMMON = ['leo', 'llo', 'psyche_orbit', 'callisto_orbit'];
 
 export function LegPlanner({ live = false }: { live?: boolean }) {
   const g = useGame();
