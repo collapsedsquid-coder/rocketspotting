@@ -7,6 +7,7 @@ import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
 import { consistStats, cycleEstimate, fixFuel, livePlanner, storedPlanner, tripPhases, type Consist } from '../planner/course';
 import { Consist as ConsistCell } from './cells';
+import { CourseMap } from './CourseMap';
 import { L0Model } from '../model/l0';
 import { calendarDate, days, fromToday } from './time';
 import { fmtMass } from '../format';
@@ -119,6 +120,7 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
         </tr>)}</tbody>
       </table>
       <p><strong>Total:</strong> Δv {km(phases.reduce((a, p) => a + (Number.isFinite(p.dvKms) ? p.dvKms : 0), 0))} · arrives {when(end)}, <strong className="key-stat">{days(end - t0)}</strong> after setting out{short ? <span className="bad"> · runs out of propellant at "{short.label}"</span> : null}</p>
+      <CourseMap world={w} course={course} />
       <p className="muted small">Assumptions, for now: the consist as chosen and nothing loaded or unloaded, only propellant burned (tenders and tanks pooled, no refuelling); each leg the simplest course on the main drive, leaving at its next window; burns take no time, and a low-thrust leg is one long transit.</p>
     </>;
   }

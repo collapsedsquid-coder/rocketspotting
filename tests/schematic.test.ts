@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { starter } from './helpers';
-import { groupView, nextStops, nodesIn, trail, viewOf } from '../src/schematic';
+import { courseOutline, groupView, nextStops, nodesIn, trail, viewOf } from '../src/schematic';
 
 describe('the schematic map', () => {
   const w = starter().world;
@@ -14,5 +14,19 @@ describe('the schematic map', () => {
   it('knows where one leg goes', () => {
     expect([...nextStops(w, 'llo')].sort()).toEqual(['earth_lunar_fall', 'leo', 'luna_l2', 'luna_surface']);
     expect(nextStops(w, undefined).size).toBe(0);
+  });
+  it('outlines a course from its outermost level, a revisited body drawn again with the earlier one a ghost', () => {
+    const a = courseOutline(w, ['callisto_orbit', 'llo', 'iapetus_orbit'])!;
+    expect(a.centre).toBe('sun');
+    expect(a.visits.map(v => v.body)).toEqual(['jupiter', 'earth', 'saturn']);
+    expect(a.rings).toEqual(['earth', 'jupiter', 'saturn']);
+    const b = courseOutline(w, ['callisto_orbit', 'llo', 'europa_orbit'])!;
+    expect(b.visits.map(v => [v.body, v.ghost])).toEqual([['jupiter', true], ['earth', false], ['jupiter', false]]);
+    const c = courseOutline(w, ['callisto_orbit', 'callisto_l2', 'europa_orbit'])!;
+    expect(c.centre).toBe('jupiter');
+    expect(c.visits.map(v => [v.body, v.stops.length])).toEqual([['callisto', 2], ['europa', 1]]);
+    const d = courseOutline(w, ['leo', 'llo'])!;
+    expect(d.centre).toBe('earth');
+    expect(d.visits.map(v => v.atCentre)).toEqual([true, false]);
   });
 });

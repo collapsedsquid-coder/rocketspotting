@@ -317,3 +317,18 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .leg-planner .lp-phase-head { display: flex; align-items: center; gap: 16px; margin: 4px 0 10px; }
 .leg-planner .lp-phase-head .order-title { margin: 0; }
 .leg-planner .lp-phases td, .leg-planner .lp-phases th { padding: 4px 10px 4px 0; text-align: left; font-size: 13px; }
+.course-map { margin: 14px 0 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 8px 12px; }
+.course-map svg { display: block; width: 100%; height: auto; }
+.course-map svg text { fill: var(--text); font-size: 13px; }
+.course-map .cm-ring { fill: none; stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.course-map .cm-sun { fill: var(--cat-tare); opacity: .6; }
+.course-map .cm-centre { fill: var(--surface-2); stroke: var(--text-2); stroke-width: 1.5; }
+.course-map .cm-centre-name { fill: var(--text-2); font-size: 12px; }
+.course-map .cm-body { fill: var(--surface-2); stroke: var(--text-2); stroke-width: 1.5; }
+.course-map .cm-step { font-size: 10px; font-weight: 700; fill: var(--text-2); }
+.course-map .cm-label { font-weight: 600; }
+.course-map svg .cm-sub { fill: var(--muted); font-size: 11px; }
+.course-map .ghost { opacity: .45; }
+.course-map .ghost .cm-body { stroke-dasharray: 3 3; }
+.course-map .cm-leg { fill: none; stroke: var(--accent); stroke-width: 2; }
+.course-map .cm-arrowhead { fill: var(--accent); }

@@ -48,3 +48,46 @@ export const nextStops = (w: World, from: Id | undefined): Set<Id> =>
 
 export const sameView = (a: SchematicView, b: SchematicView) =>
   a.level === b.level && (a.level === 'system' || (a.level === 'group' && b.level === 'group' && a.group === b.group) || (a.level === 'body' && b.level === 'body' && a.body === b.body));
+
+// ---------- the course outline: the outermost level a course crosses ----------
+
+export interface OutlineVisit {
+  body: Id; // the body orbiting the centre that stands for these stops (or the centre itself)
+  stops: Id[]; // the course's stops during this visit
+  atCentre: boolean;
+  ghost: boolean; // the body is visited again later: this is the earlier one
+  step: number; // order along the course, 0 first
+}
+export interface CourseOutline { centre: Id; visits: OutlineVisit[]; rings: Id[] }
+
+const chainOf = (w: World, body: Id): Id[] => {
+  const out: Id[] = [];
+  for (let b: Id | undefined = body; b && !out.includes(b); b = w.bodies.find(x => x.id === b)?.parent ?? undefined) out.push(b);
+  return out;
+};
+
+/**
+ * A course seen from its outermost level: the centre is the innermost body every stop orbits (the Sun
+ * for Callisto to Luna, Jupiter for Callisto to Europa), and each stop is drawn as the body orbiting
+ * that centre it lies in. Stops in a row inside one such body are one visit; a body visited again is
+ * drawn again further on, its earlier visit a ghost.
+ */
+export function courseOutline(w: World, course: Id[]): CourseOutline | undefined {
+  const bodies = course.map(id => w.nodes.find(n => n.id === id)?.body).filter((b): b is Id => !!b);
+  if (bodies.length === 0) return undefined;
+  const chains = bodies.map(b => chainOf(w, b));
+  const centre = chains[0].find(b => chains.every(c => c.includes(b))) ?? chains[0][chains[0].length - 1];
+  const visits: OutlineVisit[] = [];
+  course.forEach((stop, i) => {
+    const c = chains[i];
+    const k = c.indexOf(centre);
+    const body = k > 0 ? c[k - 1] : centre;
+    const last = visits[visits.length - 1];
+    if (last && last.body === body) last.stops.push(stop);
+    else visits.push({ body, stops: [stop], atCentre: body === centre, ghost: false, step: visits.length });
+  });
+  for (const v of visits) v.ghost = !v.atCentre && visits.some(x => x.body === v.body && x.step > v.step);
+  const dist = (id: Id) => { const p = w.bodies.find(b => b.id === id)?.position as { orbit_au?: number; orbit_km?: number } | undefined; return p?.orbit_au !== undefined ? p.orbit_au * 1.496e8 : p?.orbit_km ?? 0; };
+  const rings = [...new Set(visits.filter(v => !v.atCentre).map(v => v.body))].sort((a, b) => dist(a) - dist(b));
+  return { centre, visits, rings };
+}
