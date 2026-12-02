@@ -262,7 +262,7 @@ export default function App() {
           {showParking && parked.map(p => <button key={p.mover} className={p.mover === parkSel ? 'sel' : ''} onClick={() => { setStreamSel(undefined); setParkSel(p.mover); }}>{p.mover}<span className="muted"> · {nodeName(effective.world, p.node)}</span></button>)}
         </nav>
         <div className="walk">
-          {parkSel !== undefined && <ParkingView parks={parked} selected={parkSel || undefined} />}
+          {parkSel !== undefined && <ParkingView parks={parkSel ? parked.filter(p => p.mover === parkSel) : parked} single={!!parkSel} />}
           {parkSel === undefined && streamSel !== undefined && streams[streamSel] && <StreamView s={streams[streamSel]} c={checkStream(effective, streams[streamSel], voyages)} />}
           {parkSel === undefined && streamSel === undefined && check && 'error' in check && <p className="bad">{check.error}</p>}
           {parkSel === undefined && streamSel === undefined && check && !('error' in check) && (() => {
