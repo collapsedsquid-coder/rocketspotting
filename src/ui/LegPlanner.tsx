@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Id } from '../data/schema';
 import { nodeName } from '../atlas';
 import { nextStops, SYSTEM, viewOf, type SchematicView } from '../schematic';
@@ -32,6 +32,19 @@ export function LegPlanner() {
     setView(viewOf(w, undone));
   };
   const reset = () => { setCourse([]); setPick(undefined); setView(SYSTEM); };
+  // F confirms, unless you're typing somewhere.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key !== 'f' && e.key !== 'F') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+      e.preventDefault();
+      confirm();
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  });
 
   return <section className="leg-planner">
     <h2>Leg planner</h2>
@@ -49,11 +62,13 @@ export function LegPlanner() {
           : [...reach].map(id => <button key={id} className={'chip-btn' + (id === pick ? ' sel' : '')} onClick={() => { setView(viewOf(w, id)); setPick(id); }}>{name(id)}</button>)}</p>}
       </div>
     </div>
-    <div className="bar">
-      <button onClick={confirm} disabled={!pick || pick === last} className="primary">Confirm</button>
-      <button onClick={back} disabled={!course.length}>Back</button>
-      <button onClick={reset} disabled={!course.length && !pick && view.level === 'system'}>Reset</button>
+    <div className="bar actions">
       <span className="muted legend"><span className="key here" /> here <span className="key reach" /> one leg away <span className="key sel" /> picked</span>
+      <span className="buttons">
+        <button onClick={reset} disabled={!course.length && !pick && view.level === 'system'}>Reset</button>
+        <button onClick={back} disabled={!course.length}>Back</button>
+        <button onClick={confirm} disabled={!pick || pick === last} className="primary" title="Confirm (F)">Confirm <kbd>F</kbd></button>
+      </span>
     </div>
     <p className="course">{course.length === 0 ? <span className="muted">No stops yet.</span> : course.map((id, i) => <span key={i}>
       {i > 0 && <span className={direct(course[i - 1], id) ? 'muted' : 'warn'} title={direct(course[i - 1], id) ? '' : 'no direct leg'}>{direct(course[i - 1], id) ? ' → ' : ' ⇢ '}</span>}

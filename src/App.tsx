@@ -6,10 +6,11 @@ import { validate } from './data/validate';
 import { L0Model } from './model/l0';
 import { checkPlan, cargoLabel } from './planner/walk';
 import { Consist, Dv, MassBreakdown, Tonnes } from './ui/cells';
-import { demoOperations, demoStreams, demoVoyages, withHypotheticalDumps } from './demo';
+import { demoOperations, demoStreams, demoVoyages } from './demo';
 import { fmtMass } from './format';
 import { ClickTip, Hint, Th } from './ui/Th';
 import { OptionsMenu } from './ui/OptionsMenu';
+import { GameMenu } from './ui/GameMenu';
 import { HelpMenu } from './ui/HelpMenu';
 import { VoyageNotes } from './ui/VoyageNotes';
 import { StatesView } from './ui/StatesView';
@@ -84,7 +85,6 @@ export default function App() {
   const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : route[0] === 'parked' ? 'parked' : route[0] === 'legs' ? 'legs' : 'planner';
   const [game, setGame] = useState<Game>(STARTER);
   const [loadMsg, setLoadMsg] = useState<string>('Starter scenario loaded.');
-  const [dumps, setDumps] = useState(true);
   const [realMode, setRealMode] = useState<RealMode>('today');
   const [options, setOptions] = useState<Options>(loadOptions);
   useEffect(() => {
@@ -111,7 +111,7 @@ export default function App() {
     requestAnimationFrame(() => document.querySelector(`[data-rows~="${row}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   };
 
-  const effective = useMemo(() => (dumps ? withHypotheticalDumps(game) : game), [game, dumps]);
+  const effective = game; // the game the screens see (hypothetical fuel dumps are no longer added)
   const issues = useMemo(() => validate(effective), [effective]);
   const voyages = useMemo(() => {
     const saved = effective.plans.voyages;
@@ -239,17 +239,12 @@ export default function App() {
           </nav>
         </div>
         <div className="header-buttons">
+          <GameMenu onFiles={onFiles} onSave={save} onReset={() => { setGame(STARTER); setLoadMsg('Starter scenario loaded.'); }} />
           <HelpMenu catalog={effective.catalog} world={effective.world} snapshot={effective.snapshot} />
           <OptionsMenu options={options} onChange={setOptions} />
         </div>
       </header>
 
-      <section className="bar">
-        <label className="btn">Load save or mod… <input type="file" accept=".json" multiple hidden onChange={e => onFiles(e.target.files)} /></label>
-        <button onClick={save}>Download save</button>
-        <button onClick={() => { setGame(STARTER); setLoadMsg('Starter scenario loaded.'); }}>Reset to starter</button>
-        <label><input type="checkbox" checked={dumps} onChange={e => setDumps(e.target.checked)} /> Include hypothetical fuel dumps</label>
-      </section>
       <p className="msg">{loadMsg}</p>
 
       {screen === 'legs' ? <LegPlanner />

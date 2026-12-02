@@ -272,3 +272,9 @@ button.primary { border-color: var(--accent); background: var(--accent); color: 
 .leg-planner .reach-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; font-size: 13px; }
 .chip-btn { padding: 2px 9px; border-radius: 999px; font-size: 13px; border-color: var(--good); }
 .chip-btn.sel { border-color: var(--accent); background: var(--accent-bg); }
+.game-menu { width: 200px; display: flex; flex-direction: column; gap: 6px; padding: 10px; }
+.options-panel.game-menu label.btn { display: block; margin: 0; text-align: left; }
+.game-menu button { text-align: left; }
+.leg-planner .bar.actions { justify-content: space-between; }
+.leg-planner .bar.actions .buttons { display: flex; gap: 12px; }
+kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid currentColor; border-radius: 3px; opacity: .8; }
