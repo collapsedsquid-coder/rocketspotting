@@ -11,6 +11,9 @@ import { julianDay, planetState, transfer } from './l2';
 
 export interface LiveLeg {
   dvKms: number; tripDays: number;
+  kind: 'local' | 'interplanetary';
+  /** The burns, where they split: leaving, on the way (corrections, a broken-plane turn), arriving. */
+  departureKms?: number; transitKms?: number; arrivalKms?: number;
   /** Days between windows, and the next best departure on or after the day asked; undefined: always open. */
   periodD?: number; departDay?: Day;
   method: string; notes: string[];
@@ -22,7 +25,7 @@ const bodyPeriod = (w: World, id: Id) => (w.bodies.find(b => b.id === id)?.posit
 
 // ---------- interplanetary windows (level 2), cached per world and pair ----------
 
-interface Win { departDay: Day; tofD: number; dv: number }
+interface Win { departDay: Day; tofD: number; dv: number; dep: number; arr: number; mid: number }
 const cache = new WeakMap<World, Map<string, { until: Day; wins: Win[] }>>();
 
 function winsFor(w: World, from: Id, to: Id, hohD: number, syn: number, need: Day, start: Day): Win[] {
@@ -45,7 +48,7 @@ function winsFor(w: World, from: Id, to: Id, hohD: number, syn: number, need: Da
       let best: Win | null = null;
       for (let d = grid[k].d - step; d <= grid[k].d + step; d += step / 8) for (const f of [0.9, 0.95, 1, 1.05, 1.1]) {
         const t = cost(d, hohD * f);
-        if (t && (!best || t.cost < best.dv)) best = { departDay: d, tofD: t.tofD, dv: t.cost };
+        if (t && (!best || t.cost < best.dv)) best = { departDay: d, tofD: t.tofD, dv: t.cost, dep: t.dep, arr: t.arr ?? 0, mid: t.midKms };
       }
       if (best && best.departDay >= s0 && best.departDay < s1 && c.wins.every(x => Math.abs(x.departDay - best!.departDay) > syn / 2)) c.wins.push(best);
     }
@@ -84,16 +87,16 @@ export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: bool
       const dv = Math.abs(vCirc(PHYS.sun.mu, r1) - vCirc(PHYS.sun.mu, r2)) + well(from) + well(to);
       if (!isFinite(dv)) return { unsupported: 'a spiral from a place of a kind not modelled' };
       const days = drive.thrustKn && drive.ispS && drive.massT ? lowThrustDays(dv, drive.thrustKn, drive.ispS, drive.massT) : NaN;
-      return { dvKms: dv, tripDays: days, method: 'low-thrust spiral (Edelbaum), level 1', notes: isFinite(days) ? [] : ['time needs a consist: thrust and mass'] };
+      return { dvKms: dv, tripDays: days, kind: 'interplanetary', method: 'low-thrust spiral (Edelbaum), level 1', notes: isFinite(days) ? [] : ['time needs a consist: thrust and mass'] };
     }
     if (planetState(pa.id, 2451545) && planetState(pb.id, 2451545)) {
       const wins = winsFor(w, from, to, h.time_d, syn, day, day);
       const next = wins.find(x => x.departDay >= day);
-      if (next) return { dvKms: next.dv, tripDays: next.tofD, periodD: syn, departDay: next.departDay, method: 'Lambert on real orbits, level 2', notes: [] };
+      if (next) return { dvKms: next.dv, tripDays: next.tofD, kind: 'interplanetary', departureKms: next.dep, transitKms: next.mid, arrivalKms: next.arr, periodD: syn, departDay: next.departDay, method: 'Lambert on real orbits, level 2', notes: next.mid > 0.005 ? [`includes a ${next.mid.toFixed(2)} km/s mid-course plane change`] : [] };
     }
     const est = estimate(w, synthetic(from, to, 'interplanetary', { id: 'hohmann', time_d: 1e9 }), { id: 'hohmann', time_d: 1e9 });
     if (est.unsupported || est.dv_kms === undefined) return { unsupported: est.unsupported ?? 'not modelled' };
-    return { dvKms: est.dv_kms, tripDays: est.time_d ?? h.time_d, periodD: syn, method: 'Hohmann on circular orbits, level 1 (no window dates: no orbital elements)', notes: est.notes };
+    return { dvKms: est.dv_kms, tripDays: est.time_d ?? h.time_d, kind: 'interplanetary', departureKms: est.departure_kms, transitKms: 0, arrivalKms: est.arrival_kms, periodD: syn, method: 'Hohmann on circular orbits, level 1 (no window dates: no orbital elements)', notes: est.notes };
   }
 
   // Within one planet's system: level 1's Hohmann, landing or spiral. Windows inside a system aren't modelled.
@@ -102,5 +105,5 @@ export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: bool
   if (est.unsupported || est.dv_kms === undefined) return { unsupported: est.unsupported ?? 'not modelled' };
   let days = est.time_d ?? 0; // a landing or ascent: hours
   if (drive.low) days = drive.thrustKn && drive.ispS && drive.massT ? lowThrustDays(est.dv_kms, drive.thrustKn, drive.ispS, drive.massT) : NaN;
-  return { dvKms: est.dv_kms, tripDays: days, method: `${est.method}, level 1`, notes: est.notes };
+  return { dvKms: est.dv_kms, tripDays: days, kind: 'local', method: `${est.method}, level 1`, notes: est.notes };
 }

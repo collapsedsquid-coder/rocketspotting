@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
 import { sortMovers } from '../src/data/schema';
-import { MOVER_GROUPS, carsThatFit, consistStats, cycleEstimate, fixFuel, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
+import { MOVER_GROUPS, tripPhases, carsThatFit, consistStats, cycleEstimate, fixFuel, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
 
 describe('leg planner sums', () => {
   const g = starter();
@@ -78,6 +78,24 @@ describe('leg planner sums', () => {
     expect(ids('long-haul')).toEqual(['liburna', 'galea']);
     expect(ids('tug')).toEqual(['kestrel', 'pelican', 'heron']);
     expect(MOVER_GROUPS.map(x => x.key).slice(0, 4)).toEqual(['long-haul', 'tug', 'probe', 'lander']);
+  });
+  it('breaks a course into phases: stays for windows, local hops, departure, transit and arrival', () => {
+    const st = storedPlanner(g.world, m);
+    const ph = tripPhases(g.catalog, g.world, ['llo', 'leo', 'callisto_l2'], 0, st, undefined);
+    expect(ph.map(p => p.kind)).toEqual(['local', 'stay', 'departure', 'transit', 'arrival']);
+    const dv = ph.reduce((a, p) => a + p.dvKms, 0);
+    expect(ph[ph.length - 1].totalDvKms).toBeCloseTo(dv);
+    expect(ph[0].propT).toBeUndefined(); // no consist: no propellant columns
+    expect(ph[1].startDay).toBeCloseTo(4); expect(ph[2].startDay).toBe(283); // waits at LEO for the window
+    // With a consist, propellant burns by the rocket equation and runs short.
+    const c = { mover: 'liburna', cars: [{ type: 'tender_lh2_60', cargo: 'lh2', qty: 60 }, { type: 'bulk_100', cargo: 'metals', qty: 100 }] };
+    const pc = tripPhases(g.catalog, g.world, ['llo', 'leo', 'callisto_l2'], 0, st, c);
+    expect(pc[0].propT).toBeGreaterThan(0);
+    expect(pc[0].massT).toBeCloseTo(consistStats(g.catalog, c).fullT - pc[0].propT!);
+    expect(pc.some(p => p.short)).toBe(true);
+    // Live: the same shape.
+    const lp = tripPhases(g.catalog, g.world, ['leo', 'mars_orbit'], 0, livePlanner(g.world, m, g.catalog, undefined), undefined);
+    expect(lp.map(p => p.kind)).toEqual(['stay', 'departure', 'transit', 'arrival']);
   });
   it('groups movers for the picker', () => {
     const groupOf = (id: string) => moverGroup(g.catalog.mover_classes.find(x => x.id === id)!);

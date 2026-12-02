@@ -142,6 +142,9 @@ export interface LegPlan {
   options: number; // ways of flying the leg at all (the others are "creative")
   /** Where the numbers come from: the stored edge, or worked out live from the orbits. */
   source: 'stored' | 'live';
+  kind?: 'local' | 'interplanetary';
+  /** The burns, where they split (interplanetary, high thrust): leaving, on the way, arriving. */
+  departureKms?: number; transitKms?: number; arrivalKms?: number;
   method?: string; notes?: string[];
 }
 
@@ -169,7 +172,8 @@ export function legPlan(w: World, model: PhysicsModel, from: Id, to: Id, now: Da
   const t = model.transfer(e.id, v.id, now);
   const win = v.window === null ? undefined : v.window ?? e.window;
   return { from, to, edge: e.id, variant: v.id, dvKms: dvOf(t), aerocaptureKms: t.aerocaptureKms, tripDays: t.tripDays, thrust: t.thrust,
-    windowPeriodD: win?.period_d, nextOptimum: win ? t.departDay : undefined, options: flyable.length, source: 'stored' };
+    windowPeriodD: win?.period_d, nextOptimum: win ? t.departDay : undefined, options: flyable.length, source: 'stored',
+    kind: e.kind, departureKms: t.departureKms, transitKms: t.transitKms, arrivalKms: t.arrivalKms };
 }
 
 export interface CycleEstimate {
@@ -202,7 +206,8 @@ export function livePlanner(w: World, model: PhysicsModel, cat: Catalog, c: Cons
     }
     return { from, to, edge: w.edges.find(e => e.from === from && e.to === to)?.id, variant: drive.low ? 'spiral' : 'hohmann',
       dvKms: r.dvKms, aerocaptureKms: 0, tripDays: r.tripDays >= 10 ? Math.round(r.tripDays) : Math.round(r.tripDays * 10) / 10, thrust: drive.low ? 'low' : 'high',
-      windowPeriodD: r.departDay !== undefined && r.periodD ? Math.round(r.periodD) : undefined, nextOptimum: r.departDay !== undefined ? Math.round(r.departDay) : undefined, options: 1, source: 'live', method: r.method, notes: r.notes };
+      windowPeriodD: r.departDay !== undefined && r.periodD ? Math.round(r.periodD) : undefined, nextOptimum: r.departDay !== undefined ? Math.round(r.departDay) : undefined, options: 1, source: 'live', method: r.method, notes: r.notes,
+      kind: r.kind, departureKms: r.departureKms, transitKms: r.transitKms, arrivalKms: r.arrivalKms };
   };
 }
 
@@ -285,6 +290,66 @@ export function fixFuel(cat: Catalog, c: Consist, needKms: number): Consist {
     if (f.cargo !== P) continue;
     const q = Math.min(f.qty, down(spare));
     out.tanks![sp.tank!] = { cargo: P, qty: Math.round((f.qty - q) * 10) / 10 }; spare -= q;
+  }
+  return out;
+}
+
+
+// ---------- the trip, phase by phase ----------
+
+export type PhaseKind = 'stay' | 'local' | 'departure' | 'transit' | 'arrival';
+export interface TripPhase {
+  kind: PhaseKind; label: string;
+  startDay: Day; durationD: number;
+  dvKms: number; totalDvKms: number;
+  /** With a consist: propellant burned, mass after, propellant left (negative: short). */
+  propT?: number; massT?: number; propLeftT?: number;
+  short?: boolean; note?: string;
+}
+
+/**
+ * A first breakdown of a course into phases, the simplest course on the main drive: each leg as the
+ * planner's sums fly it, waiting at a stop for its window (a stay), then a local hop, or a departure,
+ * transit and arrival. Nothing is loaded or unloaded; only propellant burns, by the rocket equation
+ * from what the consist carries (no refuelling). Burns take no time; a low-thrust leg is one long
+ * transit. Without a consist only the Δv and its running total.
+ */
+export function tripPhases(cat: Catalog, w: World, course: Id[], now: Day, plan: PlanLeg, c: Consist | undefined): TripPhase[] {
+  const st = consistStats(cat, c);
+  const ve = st.mode?.isp_s ? st.mode.isp_s * G0 / 1000 : 0;
+  const fuel = !!c && ve > 0;
+  let mass = st.fullT, prop = st.propT, total = 0, t = now;
+  const name = (id: Id) => w.nodes.find(n => n.id === id)?.name ?? id;
+  const out: TripPhase[] = [];
+  const push = (kind: PhaseKind, label: string, dur: number, dv: number, note?: string) => {
+    total += dv;
+    const ph: TripPhase = { kind, label, startDay: t, durationD: dur, dvKms: dv, totalDvKms: total, note };
+    if (fuel && dv > 0) {
+      const burn = mass * (1 - Math.exp(-dv / ve));
+      prop -= burn; mass -= burn;
+      Object.assign(ph, { propT: burn });
+    } else if (fuel) ph.propT = 0;
+    if (fuel) Object.assign(ph, { massT: mass, propLeftT: prop, short: prop < -1e-6 });
+    out.push(ph);
+    t += dur;
+  };
+  for (let i = 1; i < course.length; i++) {
+    const a = course[i - 1], b = course[i];
+    const l = plan(a, b, t);
+    if (!l.variant || !isFinite(l.dvKms)) { out.push({ kind: 'local', label: `${name(a)} → ${name(b)}`, startDay: t, durationD: 0, dvKms: NaN, totalDvKms: NaN, short: true, note: 'no way to fly this leg' }); break; }
+    const depart = l.nextOptimum ?? t;
+    if (depart > t + 0.05) push('stay', `stay at ${name(a)}`, depart - t, 0, `waiting ${Math.round(depart - t)} d for the window`);
+    const trip = isFinite(l.tripDays) ? l.tripDays : 0;
+    if (l.kind === 'interplanetary' && l.thrust !== 'low' && l.departureKms !== undefined) {
+      push('departure', `departure from ${name(a)}`, 0, l.departureKms);
+      push('transit', `transit to ${name(b)}`, trip, l.transitKms ?? 0, l.notes?.find(n => n.includes('plane change')));
+      push('arrival', `arrival at ${name(b)}`, 0, l.arrivalKms ?? Math.max(0, l.dvKms - l.departureKms - (l.transitKms ?? 0)),
+        l.aerocaptureKms > 0 ? `${l.aerocaptureKms.toFixed(2)} km/s of it could be aerocapture` : undefined);
+    } else if (l.kind === 'interplanetary') {
+      push('transit', `spiral to ${name(b)}`, trip, l.dvKms, 'low thrust: one long burn');
+    } else {
+      push('local', `${name(a)} → ${name(b)}`, trip, l.dvKms, l.thrust === 'low' ? 'spiral' : undefined);
+    }
   }
   return out;
 }

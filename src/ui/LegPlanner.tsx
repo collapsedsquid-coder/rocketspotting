@@ -5,7 +5,8 @@ import { nextStops, SYSTEM, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { consistStats, cycleEstimate, fixFuel, livePlanner, storedPlanner, type Consist } from '../planner/course';
+import { consistStats, cycleEstimate, fixFuel, livePlanner, storedPlanner, tripPhases, type Consist } from '../planner/course';
+import { Consist as ConsistCell } from './cells';
 import { L0Model } from '../model/l0';
 import { calendarDate, days, fromToday } from './time';
 import { fmtMass } from '../format';
@@ -26,12 +27,15 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
   const [consist, setConsist] = useState<Consist | undefined>();
   const [picking, setPicking] = useState(false);
   const [fixMsg, setFixMsg] = useState('');
+  // The second step: the course broken into phases.
+  const [stage, setStage] = useState<'course' | 'phases'>('course');
   const model = useMemo(() => new L0Model(w), [w]);
   const now = g.snapshot.now_d;
   const cs = consistStats(g.catalog, consist);
   const plan = useMemo(() => (live ? livePlanner(w, model, g.catalog, consist) : storedPlanner(w, model, cs.mover)), [live, w, model, g.catalog, consist, cs.mover]);
   const legs = useMemo(() => course.slice(1).map((to, i) => plan(course[i], to, now)), [course, plan, now]);
   const cycle = useMemo(() => cycleEstimate(course, now, plan, live ? 'direct' : 'retrace'), [course, now, plan, live]);
+  const phases = useMemo(() => (stage === 'phases' ? tripPhases(g.catalog, w, course, now, plan, consist) : []), [stage, g.catalog, w, course, now, plan, consist]);
   const last = course[course.length - 1];
   const reach = nextStops(w, last);
   const name = (id: Id) => nodeName(w, id);
@@ -53,6 +57,7 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.key !== 'f' && e.key !== 'F') return;
+      if (stage !== 'course') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
@@ -80,6 +85,44 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
     {cs.dvKms >= need ? <span className="good"> · enough ({km(cs.dvKms - need)} spare)</span> : <span className="bad"> · short by {km(need - cs.dvKms)}</span>}
     {' '}<button className="fix-btn" onClick={() => fix(need)} title={cs.dvKms >= need ? 'Empty fuel down to just enough: tenders first, last one first, then the mover' : 'Fill the mover, then its tenders, then add tenders on free couplers'}>{cs.dvKms >= need ? 'trim fuel' : 'fuel up'}</button>
   </>;
+  function phaseView() {
+    const fuel = phases.some(p => p.propT !== undefined);
+    const t0 = phases[0]?.startDay ?? now;
+    const end = phases.length ? phases[phases.length - 1].startDay + phases[phases.length - 1].durationD : t0;
+    const short = phases.find(p => p.short);
+    const mt = (d: number) => `T+${days(d - t0)}`;
+    const t = (x: number | undefined) => x === undefined ? '' : fmtMass(Math.max(0, x));
+    const carTypes = (consist?.cars ?? []).map(x => x.type);
+    return <>
+      <div className="lp-phase-head">
+        <button onClick={() => setStage('course')}>← Back to the course</button>
+        <p className="order-title"><strong>{course.map(name).join(' → ')}</strong> <span className="muted">· the simplest course on the main drive{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist chosen'}</span></p>
+      </div>
+      <table className="lp-phases">
+        <thead><tr>
+          <th>Mission time</th><th>Phase</th><th>Ends</th><th>Δv</th>
+          {fuel ? <><th>Prop used</th><th>Mass after</th><th>Consist</th><th>Prop left</th></> : <><th>Total Δv</th><th /><th /><th /></>}
+          <th>Notes</th>
+        </tr></thead>
+        <tbody>{phases.map((p, i) => <tr key={i} className={[p.kind === 'stay' ? 'stay' : '', p.short ? 'short' : ''].join(' ')}>
+          <td>{mt(p.startDay)}</td>
+          <td>{p.label}{p.durationD > 0 ? <span className="muted"> ({days(p.durationD)})</span> : null}</td>
+          <td>{when(p.startDay + p.durationD)}</td>
+          <td>{p.dvKms > 0 ? p.dvKms.toFixed(2) : Number.isNaN(p.dvKms) ? '—' : ''}</td>
+          {fuel ? <>
+            <td>{p.propT ? t(p.propT) : ''}</td>
+            <td>{t(p.massT)}</td>
+            <td><ConsistCell cars={carTypes} catalog={g.catalog} /></td>
+            <td>{p.propLeftT !== undefined ? (p.propLeftT < -1e-6 ? `short ${fmtMass(-p.propLeftT)}` : `${fmtMass(p.propLeftT)} ${cs.mode?.propellant ? g.catalog.cargo_types.find(k => k.id === cs.mode!.propellant)?.abbr ?? '' : ''}`) : ''}</td>
+          </> : <><td>{Number.isFinite(p.totalDvKms) ? p.totalDvKms.toFixed(2) : '—'}</td><td /><td /><td /></>}
+          <td className="muted">{p.note ?? ''}</td>
+        </tr>)}</tbody>
+      </table>
+      <p><strong>Total:</strong> Δv {km(phases.reduce((a, p) => a + (Number.isFinite(p.dvKms) ? p.dvKms : 0), 0))} · arrives {when(end)}, <strong className="key-stat">{days(end - t0)}</strong> after setting out{short ? <span className="bad"> · runs out of propellant at "{short.label}"</span> : null}</p>
+      <p className="muted small">Assumptions, for now: the consist as chosen and nothing loaded or unloaded, only propellant burned (tenders and tanks pooled, no refuelling); each leg the simplest course on the main drive, leaving at its next window; burns take no time, and a low-thrust leg is one long transit.</p>
+    </>;
+  }
+
   function courseSummary() {
     if (course.length === 0) return <div className="lp-summary muted">Confirm a first stop, then the next: each leg's cost appears here.</div>;
     return <div className="lp-summary">
@@ -119,6 +162,7 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
       <button onClick={() => setPicking(!picking)} aria-expanded={picking}>{consist && cs.mover ? <>Consist: <strong>{cs.mover.name}</strong>{consist.cars.length ? ` + ${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : ''} · Δv {cs.dvKms.toFixed(2)} km/s</> : 'Select consist'}</button>
     </div>
     {picking && <ConsistPicker catalog={g.catalog} value={consist} onChange={setConsist} onClose={() => setPicking(false)} />}
+    {stage === 'phases' ? phaseView() : <>
     <p className="order-title"><strong>{title}</strong></p>
     <div className="panes">
       <div className="pane">
@@ -142,8 +186,10 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
           <button onClick={reset} disabled={!course.length && !pick && view.level === 'system'}>Reset</button>
           <button onClick={back} disabled={!course.length}>Back</button>
           <button onClick={confirm} disabled={!pick || pick === last} className="primary" title="Confirm (F)">Confirm <kbd>F</kbd></button>
+          <button onClick={() => setStage('phases')} disabled={course.length < 2} title="Break the course into phases">Next →</button>
         </span>
       </div>
     </div>
+    </>}
   </section>;
 }

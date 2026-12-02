@@ -314,3 +314,6 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .consist-picker option.fuel-main, .consist-picker optgroup.fuel-main { color: var(--good); font-weight: 600; }
 .consist-picker option.fuel-other, .consist-picker optgroup.fuel-other { color: var(--warn); }
 .schematic .belt-axis { stroke-dasharray: 2 5; }
+.leg-planner .lp-phase-head { display: flex; align-items: center; gap: 16px; margin: 4px 0 10px; }
+.leg-planner .lp-phase-head .order-title { margin: 0; }
+.leg-planner .lp-phases td, .leg-planner .lp-phases th { padding: 4px 10px 4px 0; text-align: left; font-size: 13px; }
