@@ -1,5 +1,5 @@
 import type { CouplerSize, Game, Id } from './schema';
-import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf } from './schema';
+import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf, craftType } from './schema';
 import { structureProblems } from './voyage';
 import { accepts, canPlace, slotName, slotsOf, validSlotKey } from './couplers';
 import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt, storeStructures } from './stations';
@@ -232,30 +232,30 @@ export function validate(g: Game): Issue[] {
   // A coupled car fits its mover's couplers: all its cars placed at once, each on a coupler that takes its size.
   for (const m of s.movers) {
     const cls = movers.get(m.class);
-    const on = s.cars.filter(c => (c.at as { mover?: Id }).mover === m.id);
+    // Docked craft count as cars on its couplers of their size.
+    const on = [...s.cars.filter(c => (c.at as { mover?: Id }).mover === m.id), ...s.movers.filter(x => (x.at as { docked?: Id }).docked === m.id).map(x => ({ id: x.id, type: x.class }))];
     if (!cls || !on.length) continue;
     const slots = slotsOf(cls);
     if (on.length > cls.max_cars) err(`snapshot.movers[${m.id}]`, `${on.length} cars coupled, but a ${cls.name} takes ${cls.max_cars}`);
     const sizes: CouplerSize[] = [];
     for (const c of on) {
-      if (!cars.has(c.type)) continue;
-      const size = cars.get(c.type)!.coupler ?? 'standard';
+      const t = cars.get(c.type) ?? craftType(g.catalog, c.type);
+      if (!t) continue;
+      const size = t.coupler ?? 'standard';
       sizes.push(size);
       if (!accepts(slots, size)) err(`snapshot.cars[${c.id}].at`, `a ${size.replace('_', '-')} car can't be coupled to ${m.id}, which has no couplers that take ${size.replace('_', '-')} cars`);
     }
     if (on.length <= cls.max_cars && !canPlace(slots, sizes.filter(z => accepts(slots, z)))) err(`snapshot.movers[${m.id}]`, `its cars don't all fit a ${cls.name}'s couplers (${Object.entries(couplersOf(cls)).map(([k, n]) => `${n} ${slotName(k)}`).join(', ')})`);
   }
-  // A lander docked in a cradle: the car is a cradle that carries its class, and holds only it.
-  const inCradle = new Map<Id, Id>();
+  // A docked craft: docked to a mover there is, carried on a coupler of its own size (a craft has one).
   for (const m of s.movers) {
-    const c = (m.at as { cradle?: unknown }).cradle;
-    if (c === undefined) continue;
-    const car = s.cars.find(x => x.id === c);
-    const t = car ? cars.get(car.type) : undefined;
-    if (!car) err(`snapshot.movers[${m.id}].at`, `no cradle car "${String(c)}"`);
-    else if (!t?.carries?.includes(m.class)) err(`snapshot.movers[${m.id}].at`, `${car.id} (${t?.name ?? car.type}) isn't a cradle that carries a ${movers.get(m.class)?.name ?? m.class}`);
-    else if (inCradle.has(car.id)) err(`snapshot.movers[${m.id}].at`, `${car.id} already carries ${inCradle.get(car.id)}`);
-    else inCradle.set(car.id, m.id);
+    const h = (m.at as { docked?: unknown }).docked;
+    if (h === undefined) continue;
+    const host = s.movers.find(x => x.id === h);
+    const cls = movers.get(m.class);
+    if (!host) err(`snapshot.movers[${m.id}].at`, `no mover "${String(h)}" to be docked to`);
+    else if (host.id === m.id || (host.at as { docked?: unknown }).docked !== undefined) err(`snapshot.movers[${m.id}].at`, `can't dock to ${host.id}, which is itself docked or the craft itself`);
+    if (cls && !cls.coupler) err(`snapshot.movers[${m.id}].at`, `a ${cls.name} can't dock: it has no coupler of its own (a small craft has "coupler")`);
   }
   // No car in abeyance: a car is coupled to a mover, or stands in the yard of a station on a surface.
   for (const car of s.cars) {

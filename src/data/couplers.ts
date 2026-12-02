@@ -17,7 +17,7 @@ export const accepts = (slots: Slot[], size: CouplerSize) => slots.some(s => s.n
 export const slotName = (key: string) => key.split('|').map(k => k.replace('_', '-')).join('-or-');
 
 /** Whether a coupler kind's name is valid: a size, or two sizes joined by "|". */
-export const validSlotKey = (key: string) => { const p = key.split('|'); return p.length <= 2 && p.every(x => x in COUPLER_SIZES) && new Set(p).size === p.length; };
+export const validSlotKey = (key: string) => { const p = key.split('|'); return p.length <= 3 && p.every(x => x in COUPLER_SIZES) && new Set(p).size === p.length; };
 
 /**
  * Whether cars of these sizes can all be coupled to these couplers at once, each on one that takes

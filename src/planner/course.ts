@@ -4,6 +4,7 @@
 
 import type { Catalog, Day, Id, Mode, MoverClass, World } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
+import { carTypeOf, craftType } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
 import { holdsCargo } from './walk';
 import { liveLeg } from '../model/live';
@@ -76,19 +77,17 @@ export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats
     else out.cargoT += f.qty; // another drive's propellant, or the hold's cargo: carried, not burned
   }
   for (const car of c.cars) {
+    // A small craft docked on a coupler of its size: it rides as cargo, with its fuel (the load).
+    const craft = craftOf(cat, car.type);
+    if (craft) {
+      if (car.qty > craft.tankT + 1e-9) out.problems.push(`${car.qty} t overfills the ${craft.name}'s tank (holds ${craft.tankT})`);
+      out.cargoT += craft.dryT + Math.max(0, car.qty);
+      continue;
+    }
     const t = cat.car_types.find(x => x.id === car.type);
     if (!t) { out.problems.push(`unknown car ${car.type}`); continue; }
     out.dryT += t.dry_t;
     if (!car.cargo) continue;
-    // A cradle carries its small craft, and the load is that craft's fuel.
-    if (t.carries?.length) {
-      const craft = cat.mover_classes.find(m => m.id === car.cargo);
-      if (!craft || !t.carries.includes(craft.id)) { out.problems.push(`a ${t.name ?? t.id} can't carry ${car.cargo}`); continue; }
-      const tank = primaryOf(craft)?.tank_t ?? 0;
-      if (car.qty > tank + 1e-9) out.problems.push(`${car.qty} t overfills the ${craft.name}'s tank (holds ${tank})`);
-      out.cargoT += craft.dry_t + Math.max(0, car.qty);
-      continue;
-    }
     if (car.qty <= 0) continue;
     const crew = cat.cargo_types.find(x => x.id === car.cargo)?.class === 'crew';
     const cap = crew ? t.capacity_persons ?? 0 : t.capacity_t ?? 0;
@@ -98,7 +97,7 @@ export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats
     else if (isMainFuel(cat, mover, car)) out.propT += car.qty;
     else out.cargoT += car.qty;
   }
-  const sizes = c.cars.map(car => cat.car_types.find(x => x.id === car.type)?.coupler ?? 'standard');
+  const sizes = c.cars.map(car => carTypeOf(cat, car.type)?.coupler ?? 'standard');
   if (c.cars.length > mover.max_cars || !canPlace(slotsOf(mover), sizes)) out.problems.push(`its cars don't fit a ${mover.name}'s couplers`);
   out.fullT = out.dryT + out.cargoT + out.propT;
   const empty = out.dryT + out.cargoT;
@@ -108,11 +107,12 @@ export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats
 }
 
 /** The car types that would still fit on a consist's couplers. */
-/** What a cradle car carries, for the picker: the small craft and how much fuel it takes. */
-export function cradleCraft(cat: Catalog, type: Id): { id: Id; name: string; tankT: number; propellant?: Id }[] {
-  const t = cat.car_types.find(x => x.id === type);
-  return (t?.carries ?? []).map(id => cat.mover_classes.find(m => m.id === id)).filter((m): m is MoverClass => !!m)
-    .map(m => ({ id: m.id, name: m.name, tankT: primaryOf(m)?.tank_t ?? 0, propellant: primaryOf(m)?.propellant }));
+/** A craft that docks: a mover class with a coupler of its own that isn't a station's (stations name their own size). */
+const isCraft = (m: MoverClass) => !!m.coupler && !['station', 'installation'].includes(m.category ?? '');
+/** A small craft as a consist car (its mover class id as the car type): its name, dry mass and fuel tank. */
+export function craftOf(cat: Catalog, type: Id): { id: Id; name: string; dryT: number; tankT: number; propellant?: Id } | undefined {
+  const m = cat.mover_classes.find(x => x.id === type && isCraft(x));
+  return m && { id: m.id, name: m.name, dryT: m.dry_t, tankT: primaryOf(m)?.tank_t ?? 0, propellant: primaryOf(m)?.propellant };
 }
 
 /** The picker's groups of movers: the main categories, sailcraft apart, and everything else. */
@@ -130,8 +130,10 @@ export const moverGroup = (m: MoverClass) => MOVER_GROUPS.find(g => g.has(m))?.k
 export function carsThatFit(cat: Catalog, c: Consist): Id[] {
   const mover = cat.mover_classes.find(m => m.id === c.mover);
   if (!mover || c.cars.length >= mover.max_cars) return [];
-  const sizes = c.cars.map(car => cat.car_types.find(x => x.id === car.type)?.coupler ?? 'standard');
-  return cat.car_types.filter(t => canPlace(slotsOf(mover), [...sizes, t.coupler ?? 'standard'])).map(t => t.id);
+  const sizes = c.cars.map(car => carTypeOf(cat, car.type)?.coupler ?? 'standard');
+  // Cars, and small craft that dock (a mover class with a coupler of its own).
+  const candidates = [...cat.car_types, ...cat.mover_classes.filter(isCraft).map(m => craftType(cat, m.id)!)];
+  return candidates.filter(t => canPlace(slotsOf(mover), [...sizes, t.coupler ?? 'standard'])).map(t => t.id);
 }
 
 export interface LegPlan {

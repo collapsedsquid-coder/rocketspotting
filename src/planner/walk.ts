@@ -1,12 +1,12 @@
 import type { CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
-import { ownerOf } from '../data/schema';
+import { carTypeOf, craftType, ownerOf } from '../data/schema';
 import { accepts, canPlace, slotsOf } from '../data/couplers';
 import type { CouplerSize, ParkOpKind } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
-import { cradled, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
+import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -112,7 +112,7 @@ export interface PlanCheck {
   activatable: boolean; // not blocked and nothing hypothetical (may still need confirmation)
 }
 
-/** A car; a cradle also carries a mover (its tanks travel fuelled; its hold is empty in transit). */
+/** A car; a docked craft is a car that is a mover (its tanks travel fuelled; its hold is empty in transit). */
 interface Car { type: CarType; handle?: string; freight?: boolean; contents: Record<Id, number>; carried?: { cls: MoverClass; tanks: Record<Id, number> } }
 /** A tender that feeds the movers: not one coupled as freight (cargo, even if the movers could burn it). */
 const feeds = (c: Car) => c.type.kind === 'tender' && !c.freight;
@@ -243,8 +243,8 @@ class Stack {
     for (const c of this.cars) {
       const items = Object.entries(c.contents).filter(([, q]) => q > 1e-9);
       if (c.carried) {
-        // Like freight: what it takes to carry the mover (cradle + mover), the mover itself in brackets.
-        add(`carried:${c.carried.cls.id}`, c.carried.cls.name, c.type.dry_t + c.carried.cls.dry_t, c.carried.cls.id, c.carried.cls.dry_t);
+        // Like freight: what it takes to carry the craft, the craft itself in brackets.
+        add(`carried:${c.carried.cls.id}`, `${c.carried.cls.name} (carried)`, c.type.dry_t + c.carried.cls.dry_t, c.carried.cls.id, c.carried.cls.dry_t);
         for (const [k, q] of Object.entries(c.carried.tanks)) if (q > 1e-9) add(`cargo:${k}`, name(k), q, k, q);
         for (const [k, q] of items) add(`cargo:${k}`, name(k), this.cargoMass({ [k]: q }), k, this.cargoMass({ [k]: q }));
       } else if (c.type.kind === 'mover') {
@@ -270,8 +270,8 @@ class Stack {
   /**
    * Mass by role. Movers: the voyage's movers dry. Propellant: what they can burn (their tanks and
    * tenders of it). Cargo: everything carried for delivery, including other propellants, crew and
-   * carried movers with their fuel. Tare: the dry mass of tenders, freight cars, sleepers and cradles.
-   * Enablers and modules: those cars' dry mass. Other: a cradled mover and its fuel.
+   * carried movers (docked craft) with their fuel. Tare: the dry mass of tenders, freight cars and
+   * sleepers. Enablers and modules: those cars' dry mass. Other: nothing for now.
    */
   categories(): MassCats {
     const c: MassCats = { movers: 0, propellant: 0, cargo: 0, tare: 0, enablers: 0, modules: 0, other: 0 };
@@ -282,13 +282,12 @@ class Stack {
     for (const car of this.cars) {
       const k = car.type.kind;
       const load = this.cargoMass(car.contents);
-      if (k === 'mover') { c.cargo += car.type.dry_t + load; continue; }
+      if (k === 'mover') { c.cargo += car.type.dry_t + load + carriedMass(car); continue; }
       if (k === 'tender') { if (feeds(car) && usable.has(car.type.holds?.[0] ?? '')) c.propellant += load; else c.cargo += load; c.tare += car.type.dry_t; continue; }
       if (k === 'aeroshell' || k === 'enabler') { c.enablers += car.type.dry_t; c.cargo += load; continue; }
       if (['cargo', 'tank', 'parcel', 'crew', 'cradle'].includes(k)) c.tare += car.type.dry_t;
       else c.modules += car.type.dry_t;
       c.cargo += load;
-      if (car.carried) c.other += carriedMass(car);
     }
     for (const key of Object.keys(c) as MassCat[]) c[key] = r3(c[key]);
     return c;
@@ -437,12 +436,10 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const carType = (id: Id): CarType => {
     const c = catalog.car_types.find(x => x.id === id);
     if (c) return c;
-    // A mover class in the consist is a mover carried as a car (delivered, not flying the voyage).
-    const m = catalog.mover_classes.find(x => x.id === id);
-    if (m) {
-      const tanks = m.modes.filter(md => md.propellant && md.tank_t);
-      return { id: m.id, name: m.name, kind: 'mover', dry_t: m.dry_t, capacity_t: tanks.reduce((a, md) => a + md.tank_t!, 0), holds: [...new Set(tanks.map(md => md.propellant!))], coupler: m.coupler };
-    }
+    // A mover class in the consist is a mover carried as a car (a small craft docked on a coupler of
+    // its size, or a mover delivered): the craft rides with its own tanks, not flying the voyage.
+    const m = craftType(catalog, id);
+    if (m) return m;
     throw new Error(`unknown car type ${id}`);
   };
   const assumed = voyage.assumed ?? {};
@@ -603,10 +600,10 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const leaveOn = (m: Id, size: CouplerSize) => parkedInWalk.set(m, [...(parkedInWalk.get(m) ?? []), size]);
   // Snapshot cars this walk has coupled into the train (named, or taken off a station's parking).
   const takenInWalk = new Set<Id>();
-  /** A snapshot cradle car's lander, if one rides in it: its class and fuel, as the walk carries them. */
+  /** A snapshot docked craft: its class and fuel, as the walk carries them. */
   const landerIn = (carId: Id, type: CarType): Car['carried'] => {
     const cls = cradleOf(type);
-    const m = cradled(game, carId);
+    const m = docked(game, carId);
     if (!cls || !m || m.class !== cls.id) return cls ? { cls, tanks: {} } : undefined;
     const tanks: Record<Id, number> = {};
     for (const md of cls.modes) if (md.propellant && md.tank_t && m.tanks[md.id]) tanks[md.propellant] = (tanks[md.propellant] ?? 0) + m.tanks[md.id];
@@ -626,14 +623,14 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     }
   };
   const isStation = (m: { class: Id }) => catalog.mover_classes.find(c => c.id === m.class)?.category === 'station';
-  const sizeOfType = (t: Id): CouplerSize => catalog.car_types.find(x => x.id === t)?.coupler ?? 'standard';
+  const sizeOfType = (t: Id): CouplerSize => carTypeOf(catalog, t)?.coupler ?? 'standard';
   /** Whether a car of this size can be left on a mover parked here, as things stand in this walk (less
    *  the cars taken off it, plus those left on it). A station's own size is its store, not parking. */
   const freeOn = (m: { id: Id; class: Id }, size: CouplerSize, without?: Id): boolean => {
     const cls = catalog.mover_classes.find(c => c.id === m.class);
     if (!cls) return false;
     if (isStation(m) && (cls.coupler ?? 'standard') === size) return false;
-    const on = game.snapshot.cars.filter(c => c.at?.mover === m.id && !takenInWalk.has(c.id) && c.id !== without).map(c => sizeOfType(c.type));
+    const on = carsOn(game, m.id).filter(c => !takenInWalk.has(c.id) && c.id !== without).map(c => sizeOfType(c.type));
     return canPlace(slotsOf(cls), [...on, ...(parkedInWalk.get(m.id) ?? []), size]);
   };
   /** Whether the train's movers can take one more car of this size (beside the cars in the train, less one). */
@@ -662,7 +659,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const cradle = stack.cars[carAt(o.car)];
     const hop = cradle?.carried;
     const mother = stack.cars[carAt(o.with_car)];
-    if (!hop || !cradle) { hw(`${label}: shuttle needs a cradle with a mover in it (car ${o.car})`); return null; }
+    if (!hop || !cradle) { hw(`${label}: shuttle needs a docked craft (car ${o.car})`); return null; }
     if (!mother || !o.cargo || !o.node) { hw(`${label}: shuttle needs with_car, cargo and node`); return null; }
     const down = world.edges.find(e => e.kind === 'local' && e.from === node && e.to === o.node);
     const up = world.edges.find(e => e.kind === 'local' && e.from === o.node && e.to === node);
@@ -793,7 +790,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (!car.type.scoop) { hw(`${label}: away from a station, loose ${nm(o.cargo)} can only be picked up by a scoop, not ${hold ? what : `${what} (${car.type.name ?? car.type.id})`}`); continue; }
       }
       if (o.op === 'load' && car?.carried && o.cargo && car.carried.cls.modes.some(md => md.propellant === o.cargo)) {
-        // Loading a cradle with its mover's propellant fills the mover's tanks.
+        // Loading a docked craft with its propellant fills its tanks.
         const hop = car.carried;
         const cap = hop.cls.modes.filter(md => md.propellant === o.cargo).reduce((a, md) => a + (md.tank_t ?? 0), 0);
         const room = cap - (hop.tanks[o.cargo] ?? 0);
@@ -899,7 +896,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       } else if (o.op === 'couple' && o.take !== undefined) {
         // A real car, by its id, off a mover parked here, with whatever it holds.
         const snap = game.snapshot;
-        const src = snap.cars.find(c => c.id === o.take);
+        const src = snapshotCar(game, o.take);
         if (!src) { hw(`${label}: couple: no car ${o.take}`); continue; }
         if (takenInWalk.has(src.id)) { hw(`${label}: couple: ${src.id} is already in this train`); continue; }
         const hostId = typeof src.at.mover === 'string' ? src.at.mover : undefined;
@@ -928,15 +925,14 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const carried = landerIn(src.id, type);
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents, ...(carried ? { carried } : {}) });
         const held = Object.entries(contents).map(([k, q]) => fmtQty(catalog, k, q));
-        const lander = cradled(game, src.id);
-        notes.push(`couple ${type.name ?? src.type} ${src.id} off ${hostId ?? node}${lander ? `, carrying ${carried?.cls.name ?? lander.class} ${lander.id}` : ''}${held.length ? `, holding ${held.join(', ')}` : ''}`);
+        notes.push(`${type.kind === 'mover' ? 'dock' : 'couple'} ${type.name ?? src.type} ${src.id} off ${hostId ?? node}${held.length ? `, holding ${held.join(', ')}` : ''}`);
         checkCars(label);
       } else if (o.op === 'swap') {
         // Our car for theirs, in one go: each goes on the coupler the other leaves free.
         if (!car || hold || o.take === undefined) { hw(`${label}: swap needs a car from the train and a car to take`); continue; }
         if (car.type.kind === 'mover') { hw(`${label}: swap: a mover carried as a car can't be swapped`); continue; }
         const snap = game.snapshot;
-        const src = snap.cars.find(c => c.id === o.take);
+        const src = snapshotCar(game, o.take);
         if (!src) { hw(`${label}: swap: no car ${o.take}`); continue; }
         if (takenInWalk.has(src.id)) { hw(`${label}: swap: ${src.id} is already in this train`); continue; }
         const hostId = typeof src.at.mover === 'string' ? src.at.mover : undefined;
@@ -966,7 +962,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const show = (c: Record<Id, number>) => { const h = Object.entries(c).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q)); return h.length ? ` (${h.join(', ')})` : ' (empty)'; };
         notes.push(`swap ${car.type.name ?? car.type.id}${show(car.contents)} for ${type.name ?? src.type} ${src.id}${show(contents)} on ${host.id}`);
       } else if (o.op === 'couple' && o.car_type) {
-        // Coupled empty; a cradle comes with its mover aboard, tanks empty. Loads and refuels fill them.
+        // Coupled empty; a docked craft comes with its tanks empty. Loads and refuels fill them.
         const type = carType(o.car_type);
         if (o.as && stack.cars.some(c => c.handle === o.as)) hw(`${label}: two cars called '${o.as}' in the train`);
         // A car couples only to a mover with couplers of its size.
@@ -995,7 +991,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const host = game.snapshot.movers.find(m => m.id === o.onto);
           if (!host) { hw(`${label}: decouple onto ${o.onto}: no such mover`); continue; }
           if (host.at?.node !== node) { hw(`${label}: decouple onto ${o.onto}: it is ${typeof host.at?.node === 'string' ? `at ${host.at.node}` : 'not parked at a place'}, not at ${node}`); continue; }
-          if (car.type.kind === 'mover') { hw(`${label}: a mover can't be left on another mover`); continue; }
+          if (car.type.kind === 'mover' && !car.type.coupler) { hw(`${label}: a mover can't be left on another mover`); continue; }
           const who = ownerOf(voyage);
           if (ownerOf(host) !== who && !parkAllows(game, host.id, who, 'decouple')) { hw(`${label}: decouple onto ${host.id}: it belongs to ${ownerOf(host)}, and its park doesn't allow ${who} to leave cars`); continue; }
           const size = (car.type.coupler ?? 'standard') as CouplerSize;

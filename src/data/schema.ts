@@ -42,7 +42,7 @@ export const CARGO_TAGS: Record<string, string> = {
 export type CouplerSize = 'extra_small' | 'small' | 'standard' | 'large';
 export const COUPLER_SIZES: Record<CouplerSize, string> = {
   extra_small: 'probes and the modules and microtenders they carry',
-  small: 'small landers (the Rockhopper and the Isopod), carried as a car: nothing hauls one that way now; they ride in standard cradles',
+  small: 'small craft (the Rockhopper and the Isopod) docked on a ship or station, and small tenders to fuel them or to fill the slot when no craft rides along',
   standard: 'nearly every ship and car',
   large: 'stations and the oversized cars they hold',
 };
@@ -64,7 +64,7 @@ export interface CarType {
   capacity_persons?: number;
   holds?: Id[]; // cargo classes, cargo ids or class groups
   equipment?: Id[];
-  carries?: Id[]; // a cradle: the mover classes it can carry
+  carries?: Id[]; // a small craft docked as a car (made by craftType): the mover class it is
   coupler?: CouplerSize; // default 'standard'
   scoop?: boolean; // can pick up loose ore away from a station
   hypothetical?: boolean;
@@ -95,7 +95,7 @@ export interface Mode {
 export const MOVER_CATEGORIES: Record<string, string> = {
   'long-haul': 'crossings between planets: the nuclear thermal ships',
   tug: 'moving cars between nearby places: orbits, L-points and stations',
-  lander: 'down to a surface and back up, usually carried to the world in a cradle',
+  lander: 'down to a surface and back up, usually carried to the world docked on a small coupler',
   utility: 'specialists: sails, asteroid workers and personnel transports',
   probe: 'small uncrewed buses that go one way',
   slug: 'dummy movers that power and guide something else: equipment left to run, or a load on its way down',
@@ -389,7 +389,7 @@ export interface Op {
   structure?: Id;
   into?: number | 'stock';
   target?: 'tanks' | 'tenders' | 'all'; // for refuel
-  // shuttle: the mover in cradle `car` ferries `cargo` between car `with_car` and the stock at `node`,
+  // shuttle: the small craft docked as `car` ferries `cargo` between car `with_car` and the stock at `node`,
   // a local hop away: 'out' takes it to the node, 'back' brings it from the node. As many trips as needed.
   node?: Id;
   dir?: 'out' | 'back';
@@ -552,8 +552,9 @@ export interface Snapshot extends FileHeader {
   // Movers and cars have an owner; only the owner can manipulate them (fly, couple, load). Cargo has no
   // owner, only possession: whoever holds it. Stations in space are movers, so they have owners;
   // structures and colonies have none for now.
-  // A mover's `at`: a node (parked there), a voyage or stream it is underway on, or a cradle car it
-  // rides in ({"cradle": car id}: a lander docked in its cradle, wherever that car is).
+  // A mover's `at`: a node (parked there), a voyage or stream it is underway on, or the mover it is
+  // docked to ({"docked": mover id}: a small craft, such as a lander, on one of that mover's couplers
+  // of its size, wherever that mover is).
   movers: { id: Id; class: Id; owner: Owner; tanks: Record<Id, number>; at: Record<string, unknown>; hold?: Record<Id, number>; sail_condition?: number }[];
   cars: { id: Id; type: Id; owner: Owner; at: Record<string, unknown>; contents: Record<Id, number> }[];
   stocks: Record<Id, Stock>;
@@ -577,3 +578,16 @@ export interface Game {
 }
 
 export const SCHEMA_VERSION = '0.1';
+
+/**
+ * A mover class carried as a car: a small craft docked on a coupler of its size (a lander), or a
+ * mover being delivered. It weighs nothing as a car; the craft itself and its fuel ride with it
+ * (`carries`). Anything that looks up a car type by id falls back to this for a mover class.
+ */
+export function craftType(cat: { mover_classes: MoverClass[] }, id: Id): CarType | undefined {
+  const m = cat.mover_classes.find(x => x.id === id);
+  return m ? { id: m.id, name: m.name, kind: 'mover', dry_t: 0, coupler: m.coupler, carries: [m.id] } : undefined;
+}
+/** A car type by id, or a mover class carried as a car. */
+export const carTypeOf = (cat: { car_types: CarType[]; mover_classes: MoverClass[] }, id: Id): CarType | undefined =>
+  cat.car_types.find(x => x.id === id) ?? craftType(cat, id);

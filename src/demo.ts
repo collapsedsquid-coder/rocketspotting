@@ -212,7 +212,7 @@ export const tugDelivery = (): Voyage => voyage({
 export const europaCrewRotation = (): Voyage => voyage({
   id: 'europa_crew_rotation',
   operation: 'Operation Laelaps',
-  notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by Rockhopper in three trips, back up at the end of the season, home to Luna. The Liburna never lands: it waits in low lunar orbit, by the Spruce there, while the Rockhopper it carries in a cradle brings the crew up from the Moon and later takes them home, fuelled from the Spruce\'s methalox tenders: a full tank, and more in the train\'s methalox tender for the top-ups before each trip. Three round trips to the surface take about 28 t each way the crew goes, more than twice the Rockhopper\'s 12 t tank, so the first run\'s visits take about 100 t: more than the Spruce\'s two tenders hold today, which is a fuel warning, not a block. At Europa the Rockhopper fuels from the train\'s own methalox tender, filled at Callisto L2. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet.',
+  notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by Rockhopper in three trips, back up at the end of the season, home to Luna. The Liburna never lands: it waits in low lunar orbit, by the Spruce there, while the Rockhopper docked on its small coupler brings the crew up from the Moon and later takes them home, fuelled from the Spruce\'s methalox tenders: a full tank, and more in the train\'s methalox tender for the top-ups before each trip. Three round trips to the surface take about 28 t each way the crew goes, more than twice the Rockhopper\'s 12 t tank, so the first run\'s visits take about 100 t: more than the Spruce\'s two tenders hold today, which is a fuel warning, not a block. At Europa the Rockhopper fuels from the train\'s own methalox tender, filled at Callisto L2. Tests crew as cargo, a small craft docked on a small coupler, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet.',
   repeatable: true,
   movers: ['liburna'],
   // First run only: made up at LEO, fuelled there, up to low lunar orbit, where the Rockhopper brings the first crew up.
@@ -220,7 +220,7 @@ export const europaCrewRotation = (): Voyage => voyage({
     { type: 'stay', node: 'leo', duration_d: 5, ops: [
       couple('tender_lh2_225', 'lh2'),
       couple('crew_24', 'sleeper'),
-      couple('cradle_hopper', 'hopper'),
+      couple('rockhopper', 'hopper'),
       couple('tender_mx_40', 'mx'),
       { op: 'refuel' },
     ] },

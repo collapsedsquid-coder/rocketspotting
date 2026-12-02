@@ -9,14 +9,14 @@ import { fmtMass } from '../format';
 
 const GLOSSARY: [string, string][] = [
   ['Mover', 'The rocket that flies a voyage: the locomotive of the train. It has one or more drives (thruster modes), its own tanks, and a limit on how many cars it can pull. Several movers can push one train together.'],
-  ['Car', 'Anything a mover pulls: tenders, freight, sleepers, cradles, enablers and modules. Cars can be coupled and left behind at stays.'],
-  ['Coupler', 'The docking collar that joins a car to a mover rigidly enough that it won\'t twist off under thrust. Sizes: extra-small (probes and their modules), small (bare landers), standard (nearly everything) and large (stations\' cars). A car\'s size is how it is built to be held, not its mass: a light module can need a wide collar. A few couplers are hybrids that take either of two sizes, which is tricky to build and so rare.'],
+  ['Car', 'Anything a mover pulls: tenders, freight, sleepers, enablers and modules, and small craft docked on small couplers. Cars can be coupled and left behind at stays.'],
+  ['Coupler', 'The docking collar that joins a car to a mover rigidly enough that it won\'t twist off under thrust. Sizes: extra-small (probes and their modules), small (landers and other small craft, and small tenders), standard (nearly everything) and large (stations\' cars). A car\'s size is how it is built to be held, not its mass: a light module can need a wide collar. A few couplers are hybrids that take either of two sizes (the Pelican\'s, any of three), which is tricky to build and so rare.'],
   ['Consist', 'The train as assembled: its movers and the cars behind them, in order. It can change at each stay.'],
   ['Propelled stock', 'Every kind of mover and car there is, the space version of a railway\'s rolling stock. Listed in the Encyclopedia.'],
   ['Tender', 'A car holding propellant. It feeds the movers if they can burn what it holds; otherwise it is carried as cargo.'],
   ['Freight', 'Cars that carry cargo: bulk cars, cryo tanks, ore pods, parcel cars.'],
   ['Sleeper', 'A car with berths for crew on the long trips between worlds.'],
-  ['Cradle', 'A car that carries a small mover, such as a rockhopper, so cargo and people can move between the train and that mover on site without docking.'],
+  ['Small craft', 'A small mover, such as a Rockhopper or an Isopod, that rides docked on a small coupler of a ship or station and flies off it on site: down to a surface and back. It fuels from the train\'s tenders of its propellant. A small coupler with no craft on it can take a small tender.'],
   ['Enabler', 'A car that helps the voyage itself but carries nothing and burns nothing: an aeroshell for braking in an atmosphere, and later things like radiation shields.'],
   ['Module', 'A car for the voyage\'s task rather than the voyage itself: an instrument pod, later survey imagers and mining rigs.'],
   ['Voyage', 'A movers\' itinerary: a setup, then a chain of legs that closes with a stay. A repeating voyage closes where it starts, and that closing stay resets the train for the next run; a one-way voyage may end in a flyby instead.'],

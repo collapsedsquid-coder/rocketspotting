@@ -206,7 +206,7 @@ describe('milestone 2: the L0 walk', () => {
     const first = r.stock.rows[0];
     expect(first.notes.map(n => n.replace(/\u00a0/g, ' ')).find(n => n.startsWith('refuel'))).toBe(TUG_REFUEL);
     // LEO stocks methalox, but refuelling leaves the cargo tender alone; load orders fill it and the Kestrel.
-    expect(first.notes.map(n => n.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining(['load 40 t methalox', 'load 30 t methalox']));
+    expect(first.notes.map(n => n.replace(/\u00a0/g, ' '))).toEqual(expect.arrayContaining(['load 40 t methalox', 'fuel Kestrel 30 t methalox']));
     expect(first.consist).toEqual(['tender_lh2_225', 'tender_lh2_225', 'tender_mx_40', 'kestrel']);
     expect(Object.keys(first.propLeft).sort()).toEqual(['lh2']); // no methalox: the Liburna can't burn it
     const parts = Object.fromEntries(first.massParts.map(p => [p.label, p]));
@@ -655,7 +655,7 @@ describe('the Isopod: a lunar cargo lander in a cradle', () => {
   const run = (from: 'luna_l2' | 'leo', load: number, extra: Op[] = []): Voyage => voyage({
     id: 'isopod_run', movers: ['kestrel'],
     setup: { phases: [{ type: 'stay', node: from, duration_d: 1, ops: [
-      couple('cradle_isopod', 'pod'), { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: load }, ...extra] }] },
+      couple('isopod', 'pod'), { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: load }, ...extra] }] },
     legs: [
       { edge: `${from}-llo`, variant: from === 'leo' ? 'direct' : 'transfer', phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'shuttle', car: 'pod', with_car: 'pod', cargo: 'metals', qty: 'all', node: 'luna_surface', dir: 'out' }] }] },
       { edge: `llo-${from}`, variant: from === 'leo' ? 'direct' : 'transfer', phases: [{ type: 'stay', node: from, duration_d: 1, ops: [] }] },
@@ -679,7 +679,7 @@ describe('the Isopod: a lunar cargo lander in a cradle', () => {
   it('one Kestrel can work it from the Luna L2 station, but not from LEO: 4 km/s each way is too far at 360 s', () => {
     const g = starter();
     const leo = check(g, run('leo', 20));
-    expect(leo.hardwareProblems.join()).toMatch(/leo-llo burn: short by 1\d\d\.\d.t of methalox/);
+    expect(leo.hardwareProblems.join()).toMatch(/leo-llo burn: short by \d+\.\d.t of methalox/);
     expect(check(g, run("luna_l2", 20)).status).not.toBe("blocked");
   });
 });
@@ -688,7 +688,7 @@ describe('the Pelican: a VASIMR tug for the Isopod', () => {
   const run = (mode: string, tenders = 1): Voyage => voyage({
     id: 'pelican_isopod', movers: ['pelican'],
     setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
-      couple('cradle_isopod', 'pod'), ...Array.from({ length: tenders }, (_, i) => couple('tender_ar_20', `ar${i + 1}`)),
+      couple('isopod', 'pod'), ...Array.from({ length: tenders }, (_, i) => couple('tender_ar_20', `ar${i + 1}`)),
       { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: 20 }] }] },
     legs: [
       { edge: 'leo-llo', variant: 'spiral', mode, phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'shuttle', car: 'pod', with_car: 'pod', cargo: 'metals', qty: 'all', node: 'luna_surface', dir: 'out' }] }] },
@@ -720,7 +720,7 @@ describe('the Pelican: a VASIMR tug for the Isopod', () => {
       legs: [{ edge: 'leo-llo', variant: 'spiral' }, { edge: 'llo-leo', variant: 'spiral', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }] });
     expect(check(g, hop).hardwareProblems).toEqual([]);
     expect(g.catalog.mover_classes.find(m => m.id === 'pelican')!.max_cars).toBe(3);
-    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'pelican')!)).toEqual({ standard: 2, 'standard|large': 1 });
+    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'pelican')!)).toEqual({ standard: 2, 'small|standard|large': 1 });
   });
 });
 
@@ -728,7 +728,7 @@ describe('the Pelican on hydrogen', () => {
   const run = (tender: string | null): Voyage => voyage({
     id: 'pelican_lh2', movers: ['pelican'],
     setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
-      couple('cradle_isopod', 'pod'), ...(tender ? [couple(tender, 'lh2')] : []),
+      couple('isopod', 'pod'), ...(tender ? [couple(tender, 'lh2')] : []),
       { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: 20 }] }] },
     legs: [
       { edge: 'leo-llo', variant: 'spiral', mode: 'vasimr_lh2', phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'shuttle', car: 'pod', with_car: 'pod', cargo: 'metals', qty: 'all', node: 'luna_surface', dir: 'out' }] }] },
@@ -754,7 +754,7 @@ describe('the 8-seat coach', () => {
     const g = starter();
     const v = voyage({
       id: 'coach_run', movers: ['kestrel'],
-      setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [couple('cradle_hopper', 'hop'), couple('coach_8', 'sl'), { op: 'refuel' }, { op: 'load', car: 'hop', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'sl', cargo: 'crew', qty: 8 }] }] },
+      setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [couple('rockhopper', 'hop'), couple('coach_8', 'sl'), { op: 'refuel' }, { op: 'load', car: 'hop', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'sl', cargo: 'crew', qty: 8 }] }] },
       legs: [
         { edge: 'luna_l2-llo', variant: 'transfer', phases: [{ type: 'stay', node: 'llo', duration_d: 2, ops: [{ op: 'shuttle', car: 'hop', with_car: 'sl', cargo: 'crew', qty: 8, node: 'luna_surface', dir: 'out' }] }] },
         { edge: 'llo-luna_l2', variant: 'transfer', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] },

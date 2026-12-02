@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Catalog } from '../data/schema';
 import { sortMovers } from '../data/schema';
 import { fmtMass } from '../format';
-import { carsThatFit, consistStats, cradleCraft, isMainFuel, MOVER_GROUPS, moverGroup, ownFill, ownSpaces, type Consist, type ConsistFill } from '../planner/course';
+import { carsThatFit, consistStats, craftOf, isMainFuel, MOVER_GROUPS, moverGroup, ownFill, ownSpaces, type Consist, type ConsistFill } from '../planner/course';
 import { holdsCargo } from '../planner/walk';
 
 // Assemble a consist for the leg planner: a mover, cars that fit its couplers, and cargo in them.
@@ -21,7 +21,7 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
   const [kindPicked, setKind] = useState<string | undefined>();
   const kind = current ? moverGroup(current) : kindPicked ?? groups[0]?.key;
   const st = consistStats(catalog, c);
-  const carName = (id: string) => catalog.car_types.find(t => t.id === id)?.name ?? id;
+  const carName = (id: string) => catalog.car_types.find(t => t.id === id)?.name ?? catalog.mover_classes.find(m => m.id === id)?.name ?? id;
   const fits = c ? carsThatFit(catalog, c) : [];
   const own = st.mover ? ownSpaces(catalog, st.mover) : [];
   // Tenders for the main drive's fuel first (green), then tenders for the mover's other drives (amber), then the rest.
@@ -33,7 +33,8 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
   const fitGroups = [
     { key: 'fuel-main', label: `Tenders for the main drive${mainP ? ` (${pName(mainP)})` : ''}`, ids: fits.filter(id => mainP && holdsAny(id, [mainP])) },
     { key: 'fuel-other', label: `Tenders for its other drives (${[...otherP].map(pName).join(', ') || 'none'})`, ids: fits.filter(id => !(mainP && holdsAny(id, [mainP])) && holdsAny(id, otherP)) },
-    { key: 'other-cars', label: 'Other cars', ids: fits.filter(id => !(mainP && holdsAny(id, [mainP])) && !holdsAny(id, otherP)) },
+    { key: 'craft', label: 'Small craft (docked)', ids: fits.filter(id => !!craftOf(catalog, id)) },
+    { key: 'other-cars', label: 'Other cars', ids: fits.filter(id => !craftOf(catalog, id) && !(mainP && holdsAny(id, [mainP])) && !holdsAny(id, otherP)) },
   ];
   const set = (cars: Consist['cars']) => c && onChange({ ...c, cars });
   const isCrew = (id?: string) => catalog.cargo_types.find(x => x.id === id)?.class === 'crew';
@@ -82,24 +83,30 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
           <tr className="section"><td colSpan={4}>Cars</td></tr>
           {c.cars.map((car, i) => {
             const t = catalog.car_types.find(x => x.id === car.type);
-            const crafts = cradleCraft(catalog, car.type);
-            const craft = crafts.find(x => x.id === car.cargo);
-            const cargoes = crafts.length ? crafts.map(x => ({ id: x.id, abbr: x.name })) : t ? catalog.cargo_types.filter(k => holdsCargo(t, k.id, catalog)) : [];
-            const cap = crafts.length ? craft?.tankT ?? 0 : capOf(car.type, car.cargo);
-            const capOfPick = (id: string) => crafts.length ? crafts.find(x => x.id === id)?.tankT ?? 0 : capOf(car.type, id);
             const upd = (patch: Partial<typeof car>) => set(c.cars.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+            const remove = <button className="link" onClick={() => set(c.cars.filter((_, j) => j !== i))} title="Take this car off">remove</button>;
+            // A docked small craft: its fuel is the load, its propellant fixed.
+            const craft = craftOf(catalog, car.type);
+            if (craft) return <tr key={i}>
+              <td>{craft.name} <span className="muted">· docked · {catalog.mover_classes.find(m => m.id === car.type)?.coupler}</span></td>
+              <td><span className="locked">{craft.propellant ? catalog.cargo_types.find(k => k.id === craft.propellant)?.abbr ?? craft.propellant : '—'}</span></td>
+              <td><input type="number" min={0} max={craft.tankT} step="any" value={car.qty} className={car.qty > craft.tankT ? 'over' : ''} onChange={e => upd({ qty: Math.max(0, Number(e.target.value) || 0) })} /> <span className="muted">/ {craft.tankT} t in its tank</span> <button className="link" onClick={() => upd({ qty: craft.tankT })}>fill</button></td>
+              <td>{remove}</td>
+            </tr>;
+            const cargoes = t ? catalog.cargo_types.filter(k => holdsCargo(t, k.id, catalog)) : [];
+            const cap = capOf(car.type, car.cargo);
             const fuel = isMainFuel(catalog, st.mover, car);
             return <tr key={i} className={fuel ? 'fuel' : ''}>
               <td>{carName(car.type)} <span className="muted">· {t?.coupler ?? 'standard'}</span></td>
-              <td>{cargoes.length ? <select value={car.cargo ?? ''} onChange={e => upd({ cargo: e.target.value || undefined, qty: e.target.value ? Math.min(car.qty || capOfPick(e.target.value), capOfPick(e.target.value)) : 0 })}>
+              <td>{cargoes.length ? <select value={car.cargo ?? ''} onChange={e => upd({ cargo: e.target.value || undefined, qty: e.target.value ? Math.min(car.qty || capOf(car.type, e.target.value), capOf(car.type, e.target.value)) : 0 })}>
                 <option value="">empty</option>
                 {cargoes.map(k => <option key={k.id} value={k.id}>{k.abbr ?? k.id}</option>)}
               </select> : <span className="muted">—</span>}</td>
-              <td>{car.cargo ? <><input type="number" min={0} max={cap} step="any" value={car.qty} className={car.qty > cap ? 'over' : ''} onChange={e => upd({ qty: Math.max(0, Number(e.target.value) || 0) })} /> <span className="muted">/ {cap} {craft ? `t ${craft.propellant ?? 'fuel'} in its tank` : isCrew(car.cargo) ? 'people' : 't'}</span> <button className="link" onClick={() => upd({ qty: cap })}>fill</button></> : null}</td>
-              <td>{fuel ? <span className="fuel-note">fuel for the main drive · </span> : null}<button className="link" onClick={() => set(c.cars.filter((_, j) => j !== i))} title="Take this car off">remove</button></td>
+              <td>{car.cargo ? <><input type="number" min={0} max={cap} step="any" value={car.qty} className={car.qty > cap ? 'over' : ''} onChange={e => upd({ qty: Math.max(0, Number(e.target.value) || 0) })} /> <span className="muted">/ {cap} {isCrew(car.cargo) ? 'people' : 't'}</span> <button className="link" onClick={() => upd({ qty: cap })}>fill</button></> : null}</td>
+              <td>{fuel ? <span className="fuel-note">fuel for the main drive · </span> : null}{remove}</td>
             </tr>;
           })}
-          <tr><td colSpan={4}>{fits.length ? <select value="" onChange={e => e.target.value && set([...c.cars, { type: e.target.value, qty: 0 }])}>
+          <tr><td colSpan={4}>{fits.length ? <select value="" onChange={e => e.target.value && set([...c.cars, { type: e.target.value, qty: craftOf(catalog, e.target.value)?.tankT ?? 0 }])}>
             <option value="">+ add a car…</option>
             {fitGroups.map(gr => gr.ids.length > 0 && <optgroup key={gr.key} label={gr.label} className={gr.key}>
               {gr.ids.map(id => <option key={id} value={id} className={gr.key}>{carName(id)}</option>)}

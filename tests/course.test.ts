@@ -17,13 +17,17 @@ describe('leg planner sums', () => {
     expect(consistStats(g.catalog, { ...c, cars: [{ type: 'bulk_100', cargo: 'metals', qty: 150 }] }).problems.join()).toContain('overfills');
     expect(carsThatFit(g.catalog, c)).toContain('tender_lh2_60');
   });
-  it('a cradle carries its small craft, and its load is the craft\'s fuel', () => {
+  it('a small craft docks on a small coupler, and its load is its fuel', () => {
     const hop = g.catalog.mover_classes.find(x => x.id === 'rockhopper')!;
-    const s = consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'cradle_hopper', cargo: 'rockhopper', qty: 12 }] });
+    const s = consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'rockhopper', qty: 12 }] });
     expect(s.cargoT).toBeCloseTo(hop.dry_t + 12);
-    expect(s.dryT).toBeCloseTo(g.catalog.mover_classes.find(x => x.id === 'kestrel')!.dry_t + 2);
-    expect(consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'cradle_hopper', cargo: 'rockhopper', qty: 20 }] }).problems.join()).toContain('overfills');
-    expect(consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'cradle_hopper', cargo: 'isopod', qty: 1 }] }).problems.join()).toContain("can't carry");
+    expect(s.dryT).toBeCloseTo(g.catalog.mover_classes.find(x => x.id === 'kestrel')!.dry_t);
+    expect(s.problems).toEqual([]);
+    expect(consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'rockhopper', qty: 20 }] }).problems.join()).toContain('overfills');
+    // The Kestrel has one small coupler: a second craft doesn't fit; the Galea takes a craft and a small tender.
+    expect(consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'rockhopper', qty: 0 }, { type: 'isopod', qty: 0 }] }).problems.join()).toContain("don't fit");
+    expect(consistStats(g.catalog, { mover: 'galea', cars: [{ type: 'rockhopper', qty: 12 }, { type: 'tender_mx_12', cargo: 'methalox', qty: 12 }] }).problems).toEqual([]);
+    expect(carsThatFit(g.catalog, { mover: 'liburna', cars: [] })).toEqual(expect.arrayContaining(['rockhopper', 'isopod', 'tender_mx_12']));
   });
   it('the mover\'s own tanks and hold count like cars: full tanks by default, the main drive\'s propellant as fuel', () => {
     const empty = consistStats(g.catalog, { mover: 'liburna', tanks: { ntr: { cargo: 'lh2', qty: 0 } }, cars: [] });
@@ -55,7 +59,8 @@ describe('leg planner sums', () => {
     expect(dv(b)).toBeCloseTo(9, 1);
     // Impossible: it fills everything it can and stops short.
     const c = fixFuel(g.catalog, base, 30);
-    expect(c.cars.length).toBe(4);
+    expect(c.cars.length).toBe(5); // the small coupler too, with a small LH2 tender
+    expect(c.cars[4].type).toBe('tender_lh2_8');
     expect(dv(c)).toBeLessThan(30);
     // Spare: tenders empty first, the last one first, then the mover.
     const full = { mover: 'liburna', cars: [{ type: 'tender_lh2_60', cargo: 'lh2', qty: 60 }, { type: 'tender_lh2_60', cargo: 'lh2', qty: 60 }] };

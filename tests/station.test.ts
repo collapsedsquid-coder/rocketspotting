@@ -4,7 +4,7 @@ import { L0Model } from '../src/model/l0';
 import { validate } from '../src/data/validate';
 import { couple, voyage } from '../src/demo';
 import { starter } from './helpers';
-import { cradled, moverNode, cryoCapacity, heldAt, stationCars, isInSpace, isParked, ownCars, parkedCars, stationAt, stationRoom, parkedMovers, parkSummary } from '../src/data/stations';
+import { carsOn, docked, moverNode, cryoCapacity, heldAt, stationCars, isInSpace, isParked, ownCars, parkedCars, stationAt, stationRoom, parkedMovers, parkSummary } from '../src/data/stations';
 import type { Game, Op, Voyage } from '../src/data/schema';
 import { couplersOf } from '../src/data/schema';
 
@@ -137,7 +137,7 @@ describe('stations in space are movers', () => {
     ]));
     expect(errs.join()).not.toContain('car_0007');
     for (let i = 0; i < 7; i++) g.snapshot.cars.push({ id: `extra_${i}`, type: 'station_hold_500', owner: 'player', at: { mover: 'l2_station_1' }, contents: {} });
-    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard)");
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard, 6 small)");
   });
 
   it('a station\'s cryogenic store is pooled across its cryo tanks, and a node with only a catcher stores nothing', () => {
@@ -214,9 +214,9 @@ describe('the planner at stations (phase 3)', () => {
   it('a Birch has large couplers for its own cars and standard ones for parking; each car takes a coupler of its size', () => {
     const g = starter();
     const birch = g.catalog.mover_classes.find(m => m.id === 'birch')!;
-    expect(couplersOf(birch)).toEqual({ large: 12, standard: 12 });
-    expect(birch.max_cars).toBe(24);
-    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'liburna')!)).toEqual({ standard: 4 });
+    expect(couplersOf(birch)).toEqual({ large: 12, standard: 12, small: 6 });
+    expect(birch.max_cars).toBe(30);
+    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'liburna')!)).toEqual({ standard: 4, small: 1 });
     // Five 60 t tenders on a four-coupler Liburna: the fifth has no free coupler.
     const five = Array.from({ length: 5 }, (_, i) => couple('tender_lh2_60', `t${i}`));
     expect(check(g, at('leo', five)).hardwareProblems.join()).toContain('no free standard coupler for the 60 t LH2 tender: the movers have 4 that take it');
@@ -230,7 +230,7 @@ describe('the Spruce, a bootstrap station', () => {
     const g = starter();
     const spruce = g.catalog.mover_classes.find(m => m.id === 'spruce')!;
     expect(spruce).toMatchObject({ category: 'station', coupler: 'standard', equipment: ['cargo_shunter'] });
-    expect(couplersOf(spruce)).toEqual({ standard: 4, large: 1, 'standard|extra_small': 1 });
+    expect(couplersOf(spruce)).toEqual({ standard: 4, large: 1, 'standard|extra_small': 1, small: 2 });
     // The bootstrap yard builds the first Birch.
     expect(g.catalog.mover_classes.find(m => m.id === 'birch')!.build?.at).toBe('bootstrap_shipyard');
     const yard = g.catalog.car_types.find(c => c.id === 'bootstrap_yard_module')!;
@@ -252,7 +252,7 @@ describe('the Spruce, a bootstrap station', () => {
     // A fifth standard car fits on the hybrid coupler, but not while the probe module is on it.
     g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'big');
     put('b2', 'bulk_100');
-    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Spruce's couplers (4 standard, 1 large, 1 standard-or-extra-small)");
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Spruce's couplers (4 standard, 1 large, 1 standard-or-extra-small, 2 small)");
     g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'probe');
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
   });
@@ -370,57 +370,65 @@ describe('swapping cars between single-coupler movers', () => {
 });
 
 describe('the Spruce in low lunar orbit', () => {
-  it('holds methalox in two tenders and a sleeper, and a Rockhopper and an Isopod docked in their cradles, fuelled', () => {
+  it('holds methalox in two tenders and a sleeper, with a Rockhopper and an Isopod docked on its small couplers, fuelled', () => {
     const g = starter();
     expect(stationAt(g, 'llo')).toBe(true);
     expect(heldAt(g, 'llo')).toEqual({ methalox: 80 });
     expect(stationRoom(g, 'llo', heldAt(g, 'llo') as Record<string, number>, 'crew')).toBe(24);
-    // Five standard cars on a Spruce: four standard couplers and the standard-or-extra-small hybrid.
-    expect(g.snapshot.cars.filter(c => c.at.mover === 'llo_spruce_1').map(c => c.type)).toEqual(['tender_mx_40', 'tender_mx_40', 'crew_24', 'cradle_hopper', 'cradle_isopod']);
-    // The cradles are docked landers, not store.
+    expect(g.snapshot.cars.filter(c => c.at.mover === 'llo_spruce_1').map(c => c.type)).toEqual(['tender_mx_40', 'tender_mx_40', 'crew_24']);
+    // The landers are docked craft on its small couplers, not store.
+    expect(carsOn(g, 'llo_spruce_1').map(c => c.id)).toEqual(['car_0059', 'car_0060', 'car_0061', 'rkh_01', 'iso_01']);
     expect(stationCarIds(g, 'llo')).toEqual(['car_0059', 'car_0060', 'car_0061']);
-    expect(cradled(g, 'car_0062')).toMatchObject({ id: 'rkh_01', class: 'rockhopper', tanks: { chem: 12 } });
-    expect(cradled(g, 'car_0063')).toMatchObject({ id: 'iso_01', class: 'isopod', tanks: { chem: 27 } });
-    expect(moverNode(g, cradled(g, 'car_0062')!)).toBe('llo');
+    expect(docked(g, 'rkh_01')).toMatchObject({ id: 'rkh_01', class: 'rockhopper', tanks: { chem: 12 } });
+    expect(moverNode(g, docked(g, 'iso_01')!)).toBe('llo');
     expect(g.snapshot.movers.filter(m => m.at.node === 'llo').map(m => m.id)).toEqual(['llo_spruce_1']);
   });
 
-  it('a lander in a cradle must be in a cradle that carries its class, one to a cradle', () => {
+  it('a docked craft must dock to a mover there is, with a coupler of its size free', () => {
     const g = starter();
-    g.snapshot.movers.push({ id: 'rkh_02', class: 'rockhopper', owner: 'player', tanks: {}, at: { cradle: 'car_0062' } });
-    expect(validate(g).map(i => i.message)).toContain('car_0062 already carries rkh_01');
+    g.snapshot.movers.push({ id: 'rkh_02', class: 'rockhopper', owner: 'player', tanks: {}, at: { docked: 'llo_spruce_1' } });
+    expect(validate(g).map(i => i.message).join()).toContain("its cars don't all fit a Spruce's couplers");
     g.snapshot.movers.pop();
-    g.snapshot.movers.find(m => m.id === 'iso_01')!.at = { cradle: 'car_0061' };
-    expect(validate(g).map(i => i.message)).toContain("car_0061 (24-berth sleeper) isn't a cradle that carries a Isopod");
+    g.snapshot.movers.find(m => m.id === 'iso_01')!.at = { docked: 'nowhere_1' };
+    expect(validate(g).map(i => i.message)).toContain('no mover "nowhere_1" to be docked to');
+    g.snapshot.movers.find(m => m.id === 'iso_01')!.at = { docked: 'llo_spruce_1' };
+    g.snapshot.movers.push({ id: 'lib_09', class: 'liburna', owner: 'player', tanks: {}, at: { docked: 'llo_spruce_1' } });
+    expect(validate(g).map(i => i.message).join()).toContain("a Liburna can't dock");
   });
 
-  it('taking a cradle off the Spruce brings its lander, fuelled, so it can shuttle at once', () => {
+  it('taking a docked Rockhopper off the Spruce brings it fuelled, so it can shuttle at once', () => {
     const g = starter();
     const v = voyage({ id: 'take_hopper', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('coach_8', 'coach'), couple('tender_lh2_225', 'lh2'), { op: 'refuel', qty: 'fill' }] }, { type: 'local', edge: 'leo-llo', variant: 'direct' }, { type: 'stay', node: 'llo', duration_d: 3, ops: [
-        { op: 'couple', take: 'car_0062', off: 'llo_spruce_1', as: 'hopper' },
+        { op: 'couple', take: 'rkh_01', off: 'llo_spruce_1', as: 'hopper' },
         { op: 'shuttle', car: 'hopper', with_car: 'coach', cargo: 'crew', qty: 8, node: 'luna_surface', dir: 'back' }] }] },
       legs: [{ edge: 'llo-leo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }] });
     const r = check(g, v);
     expect(r.hardwareProblems).toEqual([]);
     const notes = r.stock.rows.find(x => x.label === 'stay llo')!.notes.join(' | ').replace(/\u00a0/g, ' ');
-    expect(notes).toContain('couple rockhopper cradle car_0062 off llo_spruce_1, carrying Rockhopper rkh_01');
+    expect(notes).toContain('dock Rockhopper rkh_01 off llo_spruce_1');
     expect(notes).toContain('Rockhopper: 8 crew up from luna_surface in 1 trip');
   });
 });
 
-describe('small landers', () => {
-  it('the Rockhopper and the Isopod are small as cars: nothing hauls one bare, so they ride in their standard cradles', () => {
+describe('small couplers', () => {
+  it('small craft dock on small couplers: the Liburna has one, the Galea two, the tugs one, the Pelican a three-way hybrid', () => {
     const g = starter();
     const cls = (id: string) => g.catalog.mover_classes.find(m => m.id === id)!;
     expect([cls('rockhopper').coupler, cls('isopod').coupler]).toEqual(['small', 'small']);
-    expect(['cradle_hopper', 'cradle_isopod'].map(id => g.catalog.car_types.find(c => c.id === id)!.coupler ?? 'standard')).toEqual(['standard', 'standard']);
-    const bare = voyage({ id: 'bare_hopper', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
-      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('rockhopper', 'hop'), couple('cradle_hopper', 'cradled')] }] },
+    expect(['liburna', 'galea', 'kestrel', 'heron', 'pelican', 'spruce', 'birch'].map(id => couplersOf(cls(id)).small ?? 0)).toEqual([1, 2, 1, 1, 0, 2, 6]);
+    expect(couplersOf(cls('pelican'))['small|standard|large']).toBe(1);
+    expect(g.catalog.car_types.some(c => c.kind === 'cradle')).toBe(false);
+    // A Skiff has no small coupler: no lander rides on it.
+    const bare = voyage({ id: 'bare_hopper', movers: ['skiff'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('rockhopper', 'hop')] }] },
       legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [] }] }] });
-    const p = check(g, bare).hardwareProblems;
-    expect(p.join()).toContain('the Rockhopper has small couplers, and no mover in the train has');
-    expect(p.join()).not.toContain('rockhopper cradle');
+    expect(check(g, bare).hardwareProblems.join()).toContain('the Rockhopper has small couplers, and no mover in the train has');
+    // The Galea takes a Rockhopper and a small methalox tender side by side.
+    const galea = voyage({ id: 'galea_hopper', movers: ['galea'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('rockhopper', 'hop'), couple('tender_mx_12', 'mx')] }] },
+      legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [] }] }] });
+    expect(check(g, galea).hardwareProblems.join()).not.toContain('coupler');
   });
 });
 

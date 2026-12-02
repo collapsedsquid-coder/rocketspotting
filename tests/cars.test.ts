@@ -17,7 +17,7 @@ describe('cars are coupled in the setup and named by handle', () => {
   it('later runs keep the cars the setup coupled, without coupling them again', () => {
     const g = starter();
     const r = walk(g, new L0Model(g.world), europaCrewRotation(), 'hardware', 'later');
-    expect(r.initial.consist).toEqual(['tender_lh2_225', 'crew_24', 'cradle_hopper', 'tender_mx_40']);
+    expect(r.initial.consist).toEqual(['tender_lh2_225', 'crew_24', 'rockhopper', 'tender_mx_40']);
     expect(r.rows.flatMap(x => x.notes).join()).not.toContain('couple');
   });
 

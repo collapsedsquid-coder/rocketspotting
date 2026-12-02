@@ -1,4 +1,4 @@
-import { cradled } from '../data/stations';
+import { carsOn } from '../data/stations';
 import type { ReactNode } from 'react';
 import { bodyName, groupOf, groups, KIND_WORDS, nodeContents, nodeName, nodesOf, onSurface, tally, type Group, type Tally } from '../atlas';
 import type { Body, Game, WorldNode } from '../data/schema';
@@ -170,7 +170,7 @@ function NodePage({ g, n }: { g: Game; n: WorldNode }) {
       <Item key={m.id} head={<>{moverName(m.class)} <span className="muted">· {g.catalog.mover_classes.find(x => x.id === m.class)?.category ?? 'mover'} · {m.id}{typeof m.at.pool === 'string' ? ` · pool ${pretty(m.at.pool)}` : ''}{m.owner && m.owner !== 'player' ? ` · owned by ${m.owner}` : ''}</span></>}>
         <p className="muted">Tanks</p><Amounts g={g} of={tanksByPropellant(m.class, m.tanks)} />
         {m.hold && <><p className="muted">Hold</p><Amounts g={g} of={m.hold} /></>}
-        {(() => { const on = g.snapshot.cars.filter(car => car.at?.mover === m.id); return on.length > 0 && <><p className="muted">Coupled</p><p>{on.map(car => { const l = cradled(g, car.id); return `${carName(car.type)} (${car.id})${l ? `, carrying ${moverName(l.class)} ${l.id}` : ''}`; }).join(', ')}</p></>; })()}
+        {(() => { const on = carsOn(g, m.id); return on.length > 0 && <><p className="muted">Coupled</p><p>{on.map(car => { const craft = g.catalog.mover_classes.some(c => c.id === car.type); return craft ? `${moverName(car.type)} ${car.id} (docked)` : `${carName(car.type)} (${car.id})`; }).join(', ')}</p></>; })()}
       </Item>)}</ul> : <p className="muted">None.</p>}
 
     <h3>Routes from here</h3>
