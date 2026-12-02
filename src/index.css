@@ -229,3 +229,46 @@ table.cycle-table td { vertical-align: top; padding: 3px 16px 3px 0 !important; 
 table.cycle-table tr.hypo td { color: var(--warn); }
 .cycle-rates p { margin: 0 0 2px; } .cycle-rates details { margin: 0; }
 nav .nav-head { margin: 10px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Leg planner and the schematic map: two panes side by side, each a nest of views. */
+.leg-planner .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 860px) { .leg-planner .panes { grid-template-columns: 1fr; } }
+.leg-planner .pane h3 { margin: 0 0 6px; }
+.leg-planner .order-title { margin: 0 0 12px; font-size: 16px; }
+.leg-planner .course { margin-top: 12px; }
+.leg-planner .legend { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.leg-planner .legend .key { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--border); margin-left: 8px; }
+.leg-planner .legend .key.here { background: var(--accent); border-color: var(--accent); }
+.leg-planner .legend .key.reach { border-color: var(--good); }
+.leg-planner .legend .key.sel { border-color: var(--accent); border-width: 3px; }
+button.primary { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+.schematic { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 8px 10px; }
+.pane.current .schematic { border-color: var(--accent); }
+.schematic.read-only { background: var(--surface-2); }
+.schematic.empty { min-height: 200px; display: flex; align-items: center; justify-content: center; }
+.schematic .crumbs { font-size: 13px; min-height: 20px; }
+.schematic svg { display: block; width: 100%; height: auto; }
+.schematic svg text { fill: var(--text); font-size: 13px; }
+.schematic svg .sub { fill: var(--muted); font-size: 11px; }
+.schematic svg .tag { fill: var(--accent); font-size: 11px; font-weight: 600; }
+.schematic svg .body-name { fill: var(--text-2); font-size: 12px; }
+.schematic .sun { fill: var(--cat-tare); opacity: .35; }
+.schematic .axis { stroke: var(--rule); stroke-width: 2; }
+.schematic .ring { fill: none; stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.schematic .body { fill: var(--surface-2); stroke: var(--text-2); stroke-width: 1.5; }
+.schematic .click { cursor: pointer; }
+.schematic .click:hover .body, .schematic .click:focus .body { stroke: var(--accent); stroke-width: 2.5; }
+.schematic g:focus { outline: none; }
+.schematic .disc.here .body { fill: var(--accent-bg); stroke: var(--accent); }
+.schematic .disc.selected .body { stroke: var(--accent); stroke-width: 3; }
+.schematic .badge circle { fill: var(--good); }
+.schematic .badge text { fill: var(--surface); font-size: 11px; font-weight: 700; }
+.schematic .place .mark { fill: var(--surface); stroke: var(--text-2); stroke-width: 2; }
+.schematic .place.reach .mark { stroke: var(--good); stroke-width: 3; }
+.schematic .place.here .mark { fill: var(--accent); stroke: var(--accent); }
+.schematic .place .sel-ring { fill: none; stroke: var(--accent); stroke-width: 3; }
+.schematic .place.click:hover .mark, .schematic .place.click:focus .mark { stroke: var(--accent); }
+.schematic .place.selected .label, .schematic .place.here .label { font-weight: 600; }
+.leg-planner .reach-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; font-size: 13px; }
+.chip-btn { padding: 2px 9px; border-radius: 999px; font-size: 13px; border-color: var(--good); }
+.chip-btn.sel { border-color: var(--accent); background: var(--accent-bg); }

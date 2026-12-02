@@ -20,6 +20,7 @@ import { Atlas } from './ui/Atlas';
 import { Requests } from './ui/Requests';
 import { StreamView } from './ui/StreamView';
 import { ParkedScreen } from './ui/ParkingView';
+import { LegPlanner } from './ui/LegPlanner';
 import { parkedMovers } from './data/stations';
 import { checkStream } from './planner/stream';
 import { GameCtx } from './ui/game';
@@ -80,7 +81,7 @@ const TIPS = {
 
 export default function App() {
   const route = useRoute();
-  const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : route[0] === 'parked' ? 'parked' : 'planner';
+  const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : route[0] === 'parked' ? 'parked' : route[0] === 'legs' ? 'legs' : 'planner';
   const [game, setGame] = useState<Game>(STARTER);
   const [loadMsg, setLoadMsg] = useState<string>('Starter scenario loaded.');
   const [dumps, setDumps] = useState(true);
@@ -231,6 +232,7 @@ export default function App() {
           <p className="sub">Milestones 1–2: data layer and level-0 voyage walk</p>
           <nav className="tabs">
             <a href={href()} className={screen === 'planner' ? 'sel' : ''}>Planner</a>
+            <a href={href('legs')} className={screen === 'legs' ? 'sel' : ''}>Leg planner</a>
             <a href={href('parked')} className={screen === 'parked' ? 'sel' : ''}>Parked</a>
             <a href={href('atlas')} className={screen === 'atlas' ? 'sel' : ''}>Atlas</a>
             <a href={href('requests')} className={screen === 'requests' ? 'sel' : ''}>Requests</a>
@@ -250,7 +252,8 @@ export default function App() {
       </section>
       <p className="msg">{loadMsg}</p>
 
-      {screen === 'parked' ? <ParkedScreen route={route.slice(1)} parks={parked} operations={operations} opFilter={opFilter} setOpFilter={setOpFilter}
+      {screen === 'legs' ? <LegPlanner />
+      : screen === 'parked' ? <ParkedScreen route={route.slice(1)} parks={parked} operations={operations} opFilter={opFilter} setOpFilter={setOpFilter}
         opDescription={op => opDefs.get(op)?.description} onSaveOperation={saveParkOperation} onSaveDescription={saveOperationDescription} />
       : screen === 'atlas' ? <Atlas route={route.slice(1)} /> : screen === 'requests' ? <Requests route={route.slice(1)} voyages={voyages} onOpenVoyage={setSelected} /> : <>
       <section>
