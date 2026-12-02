@@ -22,6 +22,7 @@ import { Requests } from './ui/Requests';
 import { StreamView } from './ui/StreamView';
 import { ParkedScreen } from './ui/ParkingView';
 import { LegPlanner } from './ui/LegPlanner';
+import { Sandbox } from './ui/Sandbox';
 import { parkedMovers } from './data/stations';
 import { checkStream } from './planner/stream';
 import { GameCtx } from './ui/game';
@@ -82,7 +83,7 @@ const TIPS = {
 
 export default function App() {
   const route = useRoute();
-  const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : route[0] === 'parked' ? 'parked' : route[0] === 'planner' ? 'planner' : 'legs';
+  const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : route[0] === 'parked' ? 'parked' : route[0] === 'planner' ? 'planner' : route[0] === 'sandbox' ? 'sandbox' : 'legs';
   const [game, setGame] = useState<Game>(STARTER);
   const [loadMsg, setLoadMsg] = useState<string>('Starter scenario loaded.');
   const [realMode, setRealMode] = useState<RealMode>('today');
@@ -247,7 +248,8 @@ export default function App() {
 
       <p className="msg">{loadMsg}</p>
 
-      {screen === 'legs' ? <LegPlanner live={options.courseModel === 'live'} />
+      {screen === 'sandbox' ? <Sandbox />
+      : screen === 'legs' ? <LegPlanner live={options.courseModel === 'live'} />
       : screen === 'parked' ? <ParkedScreen route={route.slice(1)} parks={parked} operations={operations} opFilter={opFilter} setOpFilter={setOpFilter}
         opDescription={op => opDefs.get(op)?.description} onSaveOperation={saveParkOperation} onSaveDescription={saveOperationDescription} />
       : screen === 'atlas' ? <Atlas route={route.slice(1)} /> : screen === 'requests' ? <Requests route={route.slice(1)} voyages={voyages} onOpenVoyage={setSelected} /> : <>

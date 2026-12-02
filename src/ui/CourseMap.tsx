@@ -55,9 +55,6 @@ function crossingGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number) {
   // The middle of the arc, where its cost goes.
   return { d: `M${sx},${sy} Q${qx},${qy} ${ex},${ey}`, mid: { x: (a.x + b.x) / 4 + qx / 2, y: (a.y + b.y) / 4 + qy / 2 } };
 }
-function Crossing({ a, b, c, r0, r1 }: { a: Pt; b: Pt; c: Pt; r0: number; r1: number }) {
-  return <path className="cm-leg" d={crossingGeom(a, b, c, r0, r1).d} markerEnd="url(#cm-arrow)" />;
-}
 
 /**
  * The costs of a run of crossings, drawn last so no line covers them. A crossing there and straight back
@@ -73,14 +70,50 @@ function CostText({ x, y, text, anchor = 'middle' }: { x: number; y: number; tex
   </g>;
 }
 
-interface CostX { a: Pt; b: Pt; r0: number; r1: number; cost?: number; from: string; to: string }
+interface CostX { a: Pt; b: Pt; r0: number; r1: number; cost?: number; from: string; to: string;
+  /** A flyby: the line swings round this body instead of stopping at it. */
+  via?: Pt }
+
+/**
+ * A flyby: no arrowhead at the body, the line just curves round its far side and carries on. One
+ * smooth curve from the stop before to the stop after, passing just beyond the body.
+ */
+function flybyGeom(a: Pt, m: Pt, b: Pt, c: Pt, r0: number, r1: number) {
+  const ol = Math.hypot(m.x - c.x, m.y - c.y) || 1, out = { x: (m.x - c.x) / ol, y: (m.y - c.y) / ol };
+  const T = { x: m.x + out.x * 24, y: m.y + out.y * 24 };
+  const P = { x: (8 * T.x - a.x - b.x) / 6, y: (8 * T.y - a.y - b.y) / 6 };
+  let s = { x: -out.y, y: out.x }; if (s.x * (a.x - m.x) + s.y * (a.y - m.y) < 0) s = { x: -s.x, y: -s.y };
+  const p1 = { x: P.x + s.x * 24, y: P.y + s.y * 24 }, p2 = { x: P.x - s.x * 24, y: P.y - s.y * 24 };
+  const u = (from: Pt, to: Pt) => { const l = Math.hypot(to.x - from.x, to.y - from.y) || 1; return { x: (to.x - from.x) / l, y: (to.y - from.y) / l }; };
+  const ua = u(a, p1), ub = u(b, p2);
+  const s0 = { x: a.x + ua.x * r0, y: a.y + ua.y * r0 }, e0 = { x: b.x + ub.x * r1, y: b.y + ub.y * r1 };
+  return { d: `M${s0.x},${s0.y} C${p1.x},${p1.y} ${p2.x},${p2.y} ${e0.x},${e0.y}`, mid: { x: T.x + out.x * 8, y: T.y + out.y * 8 } };
+}
+
+/** A course's crossings with each flyby's two (in to the body, out from it) made one line round it. */
+function withFlybys(xs: CostX[], isFlyby: (visit: number) => boolean, at: (visit: number) => Pt): CostX[] {
+  const out: CostX[] = [];
+  for (let j = 0; j < xs.length; j++) {
+    const x = xs[j], y = xs[j + 1];
+    if (y && isFlyby(j + 1)) {
+      const sum = x.cost === undefined && y.cost === undefined ? undefined : (x.cost ?? 0) + (y.cost ?? 0);
+      out.push({ a: x.a, b: y.b, r0: x.r0, r1: y.r1, cost: sum, from: x.from, to: y.to, via: at(j + 1) });
+      j++;
+    } else out.push(x);
+  }
+  return out;
+}
+
+function Leg({ x, c }: { x: CostX; c: Pt }) {
+  return <path className="cm-leg" d={x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1).d : crossingGeom(x.a, x.b, c, x.r0, x.r1).d} markerEnd="url(#cm-arrow)" />;
+}
 function CostLabels({ xs, c, fmt }: { xs: CostX[]; c: Pt; fmt: (v: number) => string }) {
   const out: { x: number; y: number; text: string }[] = [];
   const place = (m: Pt, text: string) => { const ox = m.x - c.x, oy = m.y - c.y, ol = Math.hypot(ox, oy) || 1; out.push({ x: m.x + (ox / ol) * 10, y: m.y + (oy / ol) * 10 + 4, text }); };
   for (let k = 0; k < xs.length; k++) {
     const x = xs[k], y = xs[k + 1];
-    const m = crossingGeom(x.a, x.b, c, x.r0, x.r1).mid;
-    if (y && y.from === x.to && y.to === x.from) {
+    const m = x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1).mid : crossingGeom(x.a, x.b, c, x.r0, x.r1).mid;
+    if (y && !x.via && !y.via && y.from === x.to && y.to === x.from) {
       const m2 = crossingGeom(y.a, y.b, c, y.r0, y.r1).mid, mm = { x: (m.x + m2.x) / 2, y: (m.y + m2.y) / 2 };
       if (x.cost !== undefined || y.cost !== undefined) {
         const t1 = x.cost !== undefined ? fmt(x.cost) : '—', t2 = y.cost !== undefined ? fmt(y.cost) : '—';
@@ -117,7 +150,11 @@ function Visit({ p, step, name, sub, ghost, labelAbove, onClick }: { p: Pt; step
  */
 type CostShown = 'dv' | 'prop' | 'none';
 
-export function CourseMap({ world, course, costs, fuel }: { world: World; course: Id[]; costs?: LegCost[]; fuel?: boolean }) {
+/**
+ * flybys: the course's stops (by index) that are flybys, passed rather than stopped at. Nothing plans
+ * a flyby yet; the picture is ready for them.
+ */
+export function CourseMap({ world, course, costs, fuel, flybys }: { world: World; course: Id[]; costs?: LegCost[]; fuel?: boolean; flybys?: number[] }) {
   const [zoom, setZoom] = useState<number | undefined>();
   const [shownPick, setShown] = useState<CostShown>('dv');
   const o = courseOutline(world, course);
@@ -132,6 +169,8 @@ export function CourseMap({ world, course, costs, fuel }: { world: World; course
   const arriving = (i: number) => { const c = costs?.[i]; return c?.arrivalKms !== undefined ? costText(c.arrivalKms, c.arrivalPropT) : undefined; };
   const leaving = (i: number) => { const c = costs?.[i]; return c?.departureKms !== undefined ? costText(c.departureKms, c.departurePropT) : undefined; };
   // Where each outline visit starts in the course: leg k runs from course[k] to course[k + 1].
+  // A visit is a flyby when every stop in it is (stops from start, n of them).
+  const allFlyby = (start: number, n: number) => !!flybys?.length && Array.from({ length: n }, (_, j) => start + j).every(i => flybys.includes(i));
   const starts = o.visits.reduce<number[]>((a, _v, k) => [...a, k === 0 ? 0 : a[k - 1] + o.visits[k - 1].stops.length], []);
   const around = (id: Id) => id === 'sun' ? 'the Sun' : bodyName(world, id);
   const stopsText = (stops: Id[], skip?: Id) => {
@@ -172,16 +211,17 @@ export function CourseMap({ world, course, costs, fuel }: { world: World; course
     const { VH, cx, cy, g, pos } = G, c = { x: cx, y: cy };
     const above = (i: number) => (i > 0 && pos[i - 1].y > pos[i].y + 8) || (i === 0 && n > 1 && pos[1].y > pos[0].y + 8);
     const repeats = (b: Id) => o!.visits.filter(x => x.body === b).length;
-    const xs: CostX[] = o!.visits.slice(1).map((v, i) => ({ a: pos[i], b: pos[i + 1], r0: o!.visits[i].atCentre ? 20 : 15, r1: v.atCentre ? 22 : 17, cost: wholeLeg(starts[i + 1] - 1), from: o!.visits[i].body, to: v.body }));
+    const fly = (i: number) => i > 0 && i < n - 1 && allFlyby(starts[i], o!.visits[i].stops.length);
+    const xs: CostX[] = withFlybys(o!.visits.slice(1).map((v, i) => ({ a: pos[i], b: pos[i + 1], r0: o!.visits[i].atCentre ? 20 : 15, r1: v.atCentre ? 22 : 17, cost: wholeLeg(starts[i + 1] - 1), from: o!.visits[i].body, to: v.body })), fly, i => pos[i]);
     return <svg viewBox={`0 0 ${W} ${VH}`} role="img" aria-label={`The course around ${around(o!.centre)}: ${o!.visits.map(v => bodyName(world, v.body)).join(' to ')}`}>
       <Defs />
       {o!.rings.map(id => <ellipse key={id} className="cm-ring" cx={cx} cy={cy} rx={g.rx(id)} ry={g.ry(id)} />)}
       <circle className={o!.centre === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={o!.centre === 'sun' ? 18 : 16} />
       <text className="cm-centre-name" x={cx + 26} y={cy + 5}>{bodyName(world, o!.centre)}</text>
-      {xs.map((x, i) => <Crossing key={i} {...x} c={c} />)}
+      {xs.map((x, i) => <Leg key={i} x={x} c={c} />)}
       {o!.visits.map((v, i) => v.atCentre
         ? <text key={i} className="cm-sub click-text" x={cx - 26} y={cy + 5 + (i === 0 ? 0 : 14)} textAnchor="end" onClick={() => setZoom(i)}>{i + 1}. {stopsText(v.stops)}</text>
-        : <Visit key={i} p={pos[i]} step={i} name={v.ghost && repeats(v.body) >= 3 ? '' : bodyName(world, v.body)} sub={v.ghost && repeats(v.body) >= 3 ? '' : stopsText(v.stops, `${v.body}_orbit`)} ghost={v.ghost} labelAbove={above(i)} onClick={() => setZoom(i)} />)}
+        : <Visit key={i} p={pos[i]} step={i} name={v.ghost && repeats(v.body) >= 3 ? '' : bodyName(world, v.body)} sub={fly(i) ? 'flyby' : v.ghost && repeats(v.body) >= 3 ? '' : stopsText(v.stops, `${v.body}_orbit`)} ghost={v.ghost} labelAbove={above(i)} onClick={() => setZoom(i)} />)}
       <CostLabels xs={xs} c={c} fmt={fmt} />
     </svg>;
   }
@@ -303,9 +343,10 @@ export function CourseMap({ world, course, costs, fuel }: { world: World; course
       return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - (l.label.y > VH - 40 ? 20 : 10), textAnchor: l.anchor };
     };
     const inLine = fromLabel ? lineFor(0, 'in') : undefined, outLine = toLabel ? lineFor(n - 1, 'out') : undefined;
-    const xs: CostX[] = zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
+    const fly = (k: number) => k > 0 && k < n - 1 && !zm.visits[k].atCentre && allFlyby(zStarts[k], zm.visits[k].stops.length);
+    const xs: CostX[] = withFlybys(zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
       r0: gap(k, sa.stops[sa.stops.length - 1]), r1: gap(k + 1, s.stops[0]) + 2, cost: wholeLeg(zStarts[k + 1] - 1),
-      from: sa.stops[sa.stops.length - 1], to: s.stops[0] }; });
+      from: sa.stops[sa.stops.length - 1], to: s.stops[0] }; }), fly, k => pos[k]);
     // Only what is burned in this picture: stopping on the way in, starting on the way out.
     const inCost = fromLabel ? arriving(offset - 1) : undefined, outCost = toLabel ? leaving(offset + stops.length - 1) : undefined;
     const above = (k: number) => (k > 0 && pos[k - 1].y > pos[k].y + 8) || (k === 0 && n > 1 && pos[1].y > pos[0].y + 8);
@@ -324,13 +365,13 @@ export function CourseMap({ world, course, costs, fuel }: { world: World; course
         {inCost !== undefined && <CostText x={inLine.cost.x} y={inLine.cost.y} anchor={inLine.cost.anchor} text={fmt(inCost)} />}</>}
       {outLine && <><path className="cm-leg" d={outLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(outLine)}>{toLabel}</text>
         {outCost !== undefined && <CostText x={outLine.cost.x} y={outLine.cost.y} anchor={outLine.cost.anchor} text={fmt(outCost)} />}</>}
-      {xs.map((x, k) => <Crossing key={k} {...x} c={c} />)}
+      {xs.map((x, k) => <Leg key={k} x={x} c={c} />)}
       {zm.visits.map((s, k) => {
         if (s.atCentre || isBand(s.key)) return null;
         const lps = s.stops.filter(id => lNum(id));
         const rest = s.stops.filter(id => !lNum(id));
         return <g key={k}>
-          <Visit p={pos[k]} step={rest.length ? k : undefined} name={quiet(s) ? '' : s.label} sub={quiet(s) ? '' : stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
+          <Visit p={pos[k]} step={rest.length ? k : undefined} name={quiet(s) ? '' : s.label} sub={fly(k) ? 'flyby' : quiet(s) ? '' : stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
           {lps.map(id => { const q = stopPos(k, id), L = lNum(id); return <g key={id} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
             <title>{nodeName(world, id)}</title>
             <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />
