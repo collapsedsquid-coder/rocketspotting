@@ -6,7 +6,7 @@ import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
-import { cryoCapacity, heldStocks, ownCars, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
+import { cradled, cryoCapacity, heldStocks, ownCars, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -598,6 +598,15 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const leaveOn = (m: Id, size: CouplerSize) => parkedInWalk.set(m, [...(parkedInWalk.get(m) ?? []), size]);
   // Snapshot cars this walk has coupled into the train (named, or taken off a station's parking).
   const takenInWalk = new Set<Id>();
+  /** A snapshot cradle car's lander, if one rides in it: its class and fuel, as the walk carries them. */
+  const landerIn = (carId: Id, type: CarType): Car['carried'] => {
+    const cls = cradleOf(type);
+    const m = cradled(game, carId);
+    if (!cls || !m || m.class !== cls.id) return cls ? { cls, tanks: {} } : undefined;
+    const tanks: Record<Id, number> = {};
+    for (const md of cls.modes) if (md.propellant && md.tank_t && m.tanks[md.id]) tanks[md.propellant] = (tanks[md.propellant] ?? 0) + m.tanks[md.id];
+    return { cls, tanks };
+  };
   const isStation = (m: { class: Id }) => catalog.mover_classes.find(c => c.id === m.class)?.category === 'station';
   const sizeOfType = (t: Id): CouplerSize => catalog.car_types.find(x => x.id === t)?.coupler ?? 'standard';
   /** Whether a car of this size can be left on a mover parked here, as things stand in this walk (less
@@ -895,9 +904,11 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const contents: Record<Id, number> = {};
         for (const [k, q] of Object.entries(src.contents)) { const left = q - (pumped.get(src.id) && isFluid(k) ? pumped.get(src.id)! : 0); if (left > 1e-9) contents[k] = left; }
         takenInWalk.add(src.id);
-        stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents });
+        const carried = landerIn(src.id, type);
+        stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents, ...(carried ? { carried } : {}) });
         const held = Object.entries(contents).map(([k, q]) => fmtQty(catalog, k, q));
-        notes.push(`couple ${type.name ?? src.type} ${src.id} off ${hostId ?? node}${held.length ? `, holding ${held.join(', ')}` : ''}`);
+        const lander = cradled(game, src.id);
+        notes.push(`couple ${type.name ?? src.type} ${src.id} off ${hostId ?? node}${lander ? `, carrying ${carried?.cls.name ?? lander.class} ${lander.id}` : ''}${held.length ? `, holding ${held.join(', ')}` : ''}`);
         checkCars(label);
       } else if (o.op === 'swap') {
         // Our car for theirs, in one go: each goes on the coupler the other leaves free.
@@ -927,7 +938,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         takenInWalk.add(src.id);
         leaveOn(host.id, ours);
         const handle = o.as ?? car.handle;
-        stack.cars.splice(carIdx, 1, { type, ...(handle ? { handle } : {}), contents });
+        const carried = landerIn(src.id, type);
+        stack.cars.splice(carIdx, 1, { type, ...(handle ? { handle } : {}), contents, ...(carried ? { carried } : {}) });
         const show = (c: Record<Id, number>) => { const h = Object.entries(c).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q)); return h.length ? ` (${h.join(', ')})` : ' (empty)'; };
         notes.push(`swap ${car.type.name ?? car.type.id}${show(car.contents)} for ${type.name ?? src.type} ${src.id}${show(contents)} on ${host.id}`);
       } else if (o.op === 'couple' && o.car_type) {

@@ -138,7 +138,7 @@ function CarEntry({ c, catalog }: { c: CarType; catalog: Catalog }) {
     c.holds?.length ? `of ${c.holds.join(', ')}` : '',
     carried ? `carries a ${carried}` : '',
   ].filter(Boolean);
-  return <tr><td>{c.name ?? c.id}</td><td className="muted">{c.kind}</td><td>{bits.join(' · ')}</td></tr>;
+  return <tr><td>{c.name ?? c.id}</td><td className="muted">{c.kind}</td><td className="muted">{(c.coupler ?? 'standard').replace('_', '-')}</td><td>{bits.join(' · ')}</td></tr>;
 }
 
 export function HelpMenu({ catalog, world, snapshot }: { catalog: Catalog; world?: World; snapshot?: Snapshot }) {
@@ -179,7 +179,7 @@ export function HelpMenu({ catalog, world, snapshot }: { catalog: Catalog; world
               </div>;
             })}
             <h4 className="section">Cars</h4>
-            <table className="cars"><tbody>{catalog.car_types.map(c => <CarEntry key={c.id} c={c} catalog={catalog} />)}</tbody></table>
+            <table className="cars"><thead><tr><th>Car</th><th>Kind</th><th>Coupler</th><th /></tr></thead><tbody>{catalog.car_types.map(c => <CarEntry key={c.id} c={c} catalog={catalog} />)}</tbody></table>
           </>}
           {tab === 'encyclopedia' && section === 'facilities' && <>
             <p className="muted">Every kind of structure and equipment in the loaded catalog: what it does, and where the world has one. In space, they ride on stations, as cars or as the station's own equipment.</p>

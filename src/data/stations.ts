@@ -25,11 +25,12 @@ export function stationMovers(g: Game, node: Id) {
 /** The cars coupled to a mover in the snapshot. */
 export const carsOn = (g: Game, mover: Id) => g.snapshot.cars.filter(c => c.at?.mover === mover);
 
-/** A station's own cars, its store: those on couplers of its own size (a Birch's large ones). Cars on
- *  its other couplers (a Birch's standard ones) are ships' cars parked there, not part of its store. */
+/** A station's own cars, its store: those on couplers of its own size (a Birch's large ones), cradles
+ *  aside. Cars on its other couplers (a Birch's standard ones) are ships' cars parked there. */
 export const ownCars = (g: Game, station: { id: Id; class: Id }) => {
   const size = g.catalog.mover_classes.find(c => c.id === station.class)?.coupler ?? 'standard';
-  return carsOn(g, station.id).filter(c => (g.catalog.car_types.find(t => t.id === c.type)?.coupler ?? 'standard') === size);
+  // A cradle with a lander docked in it is never store, even on a station's own size: it is a parked lander.
+  return carsOn(g, station.id).filter(c => { const t = g.catalog.car_types.find(x => x.id === c.type); return (t?.coupler ?? 'standard') === size && t?.kind !== 'cradle'; });
 };
 
 /** Cars parked on a station: those on couplers other than its own size. */
@@ -135,4 +136,18 @@ export function storeRefusal(g: Game, node: Id, who: Owner, op: ParkOpKind, carg
   if (stations.some(m => parkAllows(g, m.id, who, op, cargo))) return null;
   const names = stations.map(m => `${m.id} (${ownerOf(m)}'s)`).join(', ');
   return `the station${stations.length > 1 ? 's' : ''} here, ${names}, ${stations.length > 1 ? "don't" : "doesn't"} allow ${who} to ${op}${cargo ? ` ${cargo}` : ''}`;
+}
+
+/** The mover riding in a cradle car, if any. */
+export const cradled = (g: Game, carId: Id) => g.snapshot.movers.find(m => m.at?.cradle === carId);
+
+/** Where a mover is: its node, or for a lander in a cradle, wherever the cradle's car is. */
+export function moverNode(g: Game, m: { at?: Record<string, unknown> }, seen = new Set<Id>()): Id | undefined {
+  if (typeof m.at?.node === 'string') return m.at.node;
+  const cradle = typeof m.at?.cradle === 'string' ? g.snapshot.cars.find(c => c.id === m.at!.cradle) : undefined;
+  if (!cradle || seen.has(cradle.id)) return undefined;
+  seen.add(cradle.id);
+  if (typeof cradle.at?.node === 'string') return cradle.at.node;
+  const host = typeof cradle.at?.mover === 'string' ? g.snapshot.movers.find(x => x.id === cradle.at.mover) : undefined;
+  return host ? moverNode(g, host, seen) : undefined;
 }

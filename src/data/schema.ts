@@ -534,6 +534,8 @@ export interface Snapshot extends FileHeader {
   // Movers and cars have an owner; only the owner can manipulate them (fly, couple, load). Cargo has no
   // owner, only possession: whoever holds it. Stations in space are movers, so they have owners;
   // structures and colonies have none for now.
+  // A mover's `at`: a node (parked there), a voyage or stream it is underway on, or a cradle car it
+  // rides in ({"cradle": car id}: a lander docked in its cradle, wherever that car is).
   movers: { id: Id; class: Id; owner: Owner; tanks: Record<Id, number>; at: Record<string, unknown>; hold?: Record<Id, number>; sail_condition?: number }[];
   cars: { id: Id; type: Id; owner: Owner; at: Record<string, unknown>; contents: Record<Id, number> }[];
   stocks: Record<Id, Stock>;

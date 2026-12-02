@@ -4,7 +4,7 @@ import { L0Model } from '../src/model/l0';
 import { validate } from '../src/data/validate';
 import { couple, voyage } from '../src/demo';
 import { starter } from './helpers';
-import { cryoCapacity, heldAt, stationCars, isInSpace, isParked, ownCars, parkedCars, stationAt, stationRoom } from '../src/data/stations';
+import { cradled, moverNode, cryoCapacity, heldAt, stationCars, isInSpace, isParked, ownCars, parkedCars, stationAt, stationRoom } from '../src/data/stations';
 import type { Game, Op, Voyage } from '../src/data/schema';
 import { couplersOf } from '../src/data/schema';
 
@@ -365,12 +365,41 @@ describe('swapping cars between single-coupler movers', () => {
 });
 
 describe('the Spruce in low lunar orbit', () => {
-  it('holds methalox in two tenders and a sleeper, with a Rockhopper and an Isopod parked beside it, fuelled', () => {
+  it('holds methalox in two tenders and a sleeper, and a Rockhopper and an Isopod docked in their cradles, fuelled', () => {
     const g = starter();
     expect(stationAt(g, 'llo')).toBe(true);
     expect(heldAt(g, 'llo')).toEqual({ methalox: 80 });
     expect(stationRoom(g, 'llo', heldAt(g, 'llo') as Record<string, number>, 'crew')).toBe(24);
-    const parked = g.snapshot.movers.filter(m => m.at.node === 'llo').map(m => `${m.id} ${m.class} ${JSON.stringify(m.tanks)}`);
-    expect(parked).toEqual(['llo_spruce_1 spruce {}', 'rkh_01 rockhopper {"chem":12}', 'iso_01 isopod {"chem":27}']);
+    // Five standard cars on a Spruce: four standard couplers and the standard-or-extra-small hybrid.
+    expect(g.snapshot.cars.filter(c => c.at.mover === 'llo_spruce_1').map(c => c.type)).toEqual(['tender_mx_40', 'tender_mx_40', 'crew_24', 'cradle_hopper', 'cradle_isopod']);
+    // The cradles are docked landers, not store.
+    expect(stationCarIds(g, 'llo')).toEqual(['car_0059', 'car_0060', 'car_0061']);
+    expect(cradled(g, 'car_0062')).toMatchObject({ id: 'rkh_01', class: 'rockhopper', tanks: { chem: 12 } });
+    expect(cradled(g, 'car_0063')).toMatchObject({ id: 'iso_01', class: 'isopod', tanks: { chem: 27 } });
+    expect(moverNode(g, cradled(g, 'car_0062')!)).toBe('llo');
+    expect(g.snapshot.movers.filter(m => m.at.node === 'llo').map(m => m.id)).toEqual(['llo_spruce_1']);
+  });
+
+  it('a lander in a cradle must be in a cradle that carries its class, one to a cradle', () => {
+    const g = starter();
+    g.snapshot.movers.push({ id: 'rkh_02', class: 'rockhopper', owner: 'player', tanks: {}, at: { cradle: 'car_0062' } });
+    expect(validate(g).map(i => i.message)).toContain('car_0062 already carries rkh_01');
+    g.snapshot.movers.pop();
+    g.snapshot.movers.find(m => m.id === 'iso_01')!.at = { cradle: 'car_0061' };
+    expect(validate(g).map(i => i.message)).toContain("car_0061 (24-berth sleeper) isn't a cradle that carries a Isopod");
+  });
+
+  it('taking a cradle off the Spruce brings its lander, fuelled, so it can shuttle at once', () => {
+    const g = starter();
+    const v = voyage({ id: 'take_hopper', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('coach_8', 'coach'), couple('tender_lh2_225', 'lh2'), { op: 'refuel', qty: 'fill' }] }, { type: 'local', edge: 'leo-llo', variant: 'direct' }, { type: 'stay', node: 'llo', duration_d: 3, ops: [
+        { op: 'couple', take: 'car_0062', off: 'llo_spruce_1', as: 'hopper' },
+        { op: 'shuttle', car: 'hopper', with_car: 'coach', cargo: 'crew', qty: 8, node: 'luna_surface', dir: 'back' }] }] },
+      legs: [{ edge: 'llo-leo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }] });
+    const r = check(g, v);
+    expect(r.hardwareProblems).toEqual([]);
+    const notes = r.stock.rows.find(x => x.label === 'stay llo')!.notes.join(' | ').replace(/\u00a0/g, ' ');
+    expect(notes).toContain('couple rockhopper cradle car_0062 off llo_spruce_1, carrying Rockhopper rkh_01');
+    expect(notes).toContain('Rockhopper: 8 crew up from luna_surface in 1 trip');
   });
 });

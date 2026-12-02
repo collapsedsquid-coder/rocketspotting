@@ -242,6 +242,18 @@ export function validate(g: Game): Issue[] {
     }
     if (on.length <= cls.max_cars && !canPlace(slots, sizes.filter(z => accepts(slots, z)))) err(`snapshot.movers[${m.id}]`, `its cars don't all fit a ${cls.name}'s couplers (${Object.entries(couplersOf(cls)).map(([k, n]) => `${n} ${slotName(k)}`).join(', ')})`);
   }
+  // A lander docked in a cradle: the car is a cradle that carries its class, and holds only it.
+  const inCradle = new Map<Id, Id>();
+  for (const m of s.movers) {
+    const c = (m.at as { cradle?: unknown }).cradle;
+    if (c === undefined) continue;
+    const car = s.cars.find(x => x.id === c);
+    const t = car ? cars.get(car.type) : undefined;
+    if (!car) err(`snapshot.movers[${m.id}].at`, `no cradle car "${String(c)}"`);
+    else if (!t?.carries?.includes(m.class)) err(`snapshot.movers[${m.id}].at`, `${car.id} (${t?.name ?? car.type}) isn't a cradle that carries a ${movers.get(m.class)?.name ?? m.class}`);
+    else if (inCradle.has(car.id)) err(`snapshot.movers[${m.id}].at`, `${car.id} already carries ${inCradle.get(car.id)}`);
+    else inCradle.set(car.id, m.id);
+  }
   // No car in abeyance: a car is coupled to a mover, or stands in the yard of a station on a surface.
   for (const car of s.cars) {
     const node = (car.at as { node?: Id }).node;
