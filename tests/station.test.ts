@@ -136,7 +136,7 @@ describe('stations in space are movers', () => {
       "a 200 t station propellant tank can't hold metals",
     ]));
     expect(errs.join()).not.toContain('car_0007');
-    for (let i = 0; i < 6; i++) g.snapshot.cars.push({ id: `extra_${i}`, type: 'station_hold_500', owner: 'player', at: { mover: 'l2_station_1' }, contents: {} });
+    for (let i = 0; i < 7; i++) g.snapshot.cars.push({ id: `extra_${i}`, type: 'station_hold_500', owner: 'player', at: { mover: 'l2_station_1' }, contents: {} });
     expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard)");
   });
 
@@ -416,5 +416,26 @@ describe('small landers', () => {
     const p = check(g, bare).hardwareProblems;
     expect(p.join()).toContain('the Rockhopper has small couplers, and no mover in the train has');
     expect(p.join()).not.toContain('rockhopper cradle');
+  });
+});
+
+describe('light station modules', () => {
+  it('the methalox plant, ice cracker and sail refit modules are standard cars, and still the station\'s own, not parked', () => {
+    const g = starter();
+    for (const id of ['station_methalox_module', 'station_cracker_module', 'station_refit_module']) expect(g.catalog.car_types.find(c => c.id === id)!.coupler ?? 'standard').toBe('standard');
+    expect(g.catalog.car_types.find(c => c.id === 'station_yard_module')!.coupler).toBe('large');
+    const leo = g.snapshot.movers.find(m => m.id === 'leo_station_1')!;
+    expect(ownCars(g, leo).map(c => c.type)).toContain('station_refit_module');
+    expect(parkedCars(g, leo).map(c => c.type)).not.toContain('station_refit_module');
+    // It takes one of LEO's twelve standard couplers: eight ships' cars and the module leave three.
+    const hw = (n: number) => check(g, voyage({ id: 'park_many', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: Array.from({ length: n }, (_, i) => couple('mail_10', `m${i}`)) }] },
+      legs: [{ edge: 'luna_l2-leo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: Array.from({ length: n }, (_, i) => ({ op: 'decouple' as const, car: `m${i}` })) }] }] })).hardwareProblems.join();
+    expect(hw(3)).not.toContain('parking coupler');
+    expect(hw(4)).toContain('no free standard parking coupler');
+    // A module can't be taken off like a parked car.
+    expect(check(g, voyage({ id: 'take_module', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'couple', take: 'car_0044' }] }] },
+      legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] })).hardwareProblems.join()).toContain("car_0044 is one of leo_station_1's own cars");
   });
 });

@@ -52,8 +52,8 @@ describe('Luna L2', () => {
     const [station] = stationMovers(g, 'luna_l2');
     expect(station.class).toBe('birch');
     expect(stationAt(g, 'luna_l2')).toBe(true);
-    // Its cars are large: no ship's couplers take them.
-    expect(stationCars(g, 'luna_l2').map(c => g.catalog.car_types.find(t => t.id === c.type)!.coupler)).toEqual(Array(7).fill('large'));
+    // Its cars are large, no ship's couplers take them, but for the methalox plant module, a light one on a standard coupler.
+    expect(stationCars(g, 'luna_l2').map(c => g.catalog.car_types.find(t => t.id === c.type)!.coupler ?? 'standard')).toEqual(['large', 'large', 'large', 'large', 'large', 'standard', 'large']);
     const fuels = ['lh2', 'hydrolox', 'methalox'];
     const fuel = (n: string) => fuels.reduce((a, k) => a + Number(heldAt(g, n)[k] ?? 0), 0);
     expect(fuel('luna_l2')).toBeGreaterThanOrEqual(2 * fuel('callisto_l2'));

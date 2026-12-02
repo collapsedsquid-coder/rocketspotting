@@ -25,12 +25,13 @@ export function stationMovers(g: Game, node: Id) {
 /** The cars coupled to a mover in the snapshot. */
 export const carsOn = (g: Game, mover: Id) => g.snapshot.cars.filter(c => c.at?.mover === mover);
 
-/** A station's own cars, its store: those on couplers of its own size (a Birch's large ones), cradles
- *  aside. Cars on its other couplers (a Birch's standard ones) are ships' cars parked there. */
+/** A station's own cars: its store, on couplers of its own size (a Birch's large ones), cradles aside,
+ *  and its modules on any coupler. Other cars on its couplers are ships' cars parked there. */
 export const ownCars = (g: Game, station: { id: Id; class: Id }) => {
   const size = g.catalog.mover_classes.find(c => c.id === station.class)?.coupler ?? 'standard';
-  // A cradle with a lander docked in it is never store, even on a station's own size: it is a parked lander.
-  return carsOn(g, station.id).filter(c => { const t = g.catalog.car_types.find(x => x.id === c.type); return (t?.coupler ?? 'standard') === size && t?.kind !== 'cradle'; });
+  // A cradle with a lander docked in it is never store, even on a station's own size: it is a parked
+  // lander. A module (a plant, a yard, a refit shop) is the station's own on any size of coupler.
+  return carsOn(g, station.id).filter(c => { const t = g.catalog.car_types.find(x => x.id === c.type); return t?.kind === 'module' || ((t?.coupler ?? 'standard') === size && t?.kind !== 'cradle'); });
 };
 
 /** Cars parked on a station: those on couplers other than its own size. */
