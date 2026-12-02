@@ -42,13 +42,13 @@ function Defs() {
 }
 
 /** A visited body on its ring: a numbered disc, its name and the stops made there. */
-function Visit({ p, step, name, sub, ghost, labelAbove, onClick }: { p: Pt; step: number; name: string; sub: string; ghost: boolean; labelAbove: boolean; onClick?: () => void }) {
+function Visit({ p, step, name, sub, ghost, labelAbove, onClick }: { p: Pt; step?: number; name: string; sub: string; ghost: boolean; labelAbove: boolean; onClick?: () => void }) {
   return <g className={'cm-visit' + (ghost ? ' ghost' : '') + (onClick ? ' click' : '')} onClick={onClick} tabIndex={onClick ? 0 : undefined}
     onKeyDown={e => { if (onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(); } }}>
     {onClick && <title>Zoom into {name}</title>}
     <rect x={p.x - 50} y={p.y - (labelAbove ? 50 : 18)} width={100} height={70} fill="transparent" />
     <circle className="cm-body" cx={p.x} cy={p.y} r={13} />
-    <text className="cm-step" x={p.x} y={p.y + 4} textAnchor="middle">{step + 1}</text>
+    {step !== undefined && <text className="cm-step" x={p.x} y={p.y + 4} textAnchor="middle">{step + 1}</text>}
     <text className="cm-label" x={p.x} y={labelAbove ? p.y - 36 : p.y + 31} textAnchor="middle">{name}{ghost ? ' (earlier)' : ''}</text>
     <text className="cm-sub" x={p.x} y={labelAbove ? p.y - 22 : p.y + 45} textAnchor="middle">{sub}</text>
   </g>;
@@ -74,10 +74,10 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
     </div>
     {z === undefined ? outer() : zoomed(z)}
     <p className="muted small">{z === undefined && o.centre !== 'sun'
-      ? <>Inside {bodyName(world, o.centre)}'s space, not to scale: its own orbits the course uses are bands, a place all the way round; moons are discs, and Lagrange points diamonds beside them.</>
+      ? <>Inside {bodyName(world, o.centre)}'s space, not to scale: its own orbits the course uses are bands, a place all the way round; moons are discs, and Lagrange points small halos beside them, as ships there circle them.</>
       : z === undefined
       ? <>The course around {around(o.centre)}, not to scale: each stop sits a little further along its orbit than the one before, so it reads left to right; a body visited again is drawn again further on, the earlier one faded.</>
-      : <>Inside {bodyName(world, o.visits[z].body)}'s space, not to scale: its own orbits are bands, moons discs, Lagrange points diamonds. The course comes in from outside along the orbit it's bound for, turned a few degrees so it runs just inside the orbit before meeting the body, and leaves the same way, turned inside the orbit just after.</>}</p>
+      : <>Inside {bodyName(world, o.visits[z].body)}'s space, not to scale: its own orbits are bands, moons discs, Lagrange points halos. The course comes in from outside along the orbit it's bound for, touching it from outside where it meets the body (it's moving faster than the orbit there), and leaves the same way.</>}</p>
   </div>;
 
   function outer() {
@@ -110,7 +110,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
    * The course inside one body's space (a zoomed visit, or a whole course inside a planet's system).
    * The body's own orbits the course uses are bands: an orbit is a place all the way round, so the
    * course meets it at a point but the point is nothing in itself. Moons are discs, with any
-   * Lagrange points the course uses as diamonds where they sit: L1 just inside the moon, L2 just
+   * Lagrange points the course uses as halos where they sit: L1 just inside the moon, L2 just
    * outside, L4 ahead and L5 behind along its orbit, L3 opposite (drawn far behind).
    */
   function systemView(body: Id, stops: Id[], fromLabel?: string, toLabel?: string) {
@@ -141,10 +141,13 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
     };
     const firstAt = (k: number) => stopPos(k, zm.visits[k].stops[0]);
     const lastAt = (k: number) => stopPos(k, zm.visits[k].stops[zm.visits[k].stops.length - 1]);
-    const gap = (k: number, stop: Id) => zm.visits[k].atCentre ? 26 : isBand(zm.visits[k].key) ? 3 : lNum(stop) ? 9 : 15;
+    const gap = (k: number, stop: Id) => zm.visits[k].atCentre ? 26 : isBand(zm.visits[k].key) ? 3 : lNum(stop) ? 11 : 15;
 
-    // In and out: straight lines along the orbit met, turned a few degrees (see the header).
-    const TURN = 18 * Math.PI / 180;
+    // In and out: straight lines along the orbit met, turned a few degrees so they stay outside it. The
+    // simple course meets an orbit where it is moving faster than the orbit (arriving from outside the
+    // system or leaving it), which makes that point the low point (periapsis) of its own path: it runs
+    // tangent there and stays outside the orbit before and after.
+    const TURN = 10 * Math.PI / 180;
     const toEdge = (p: Pt, d: Pt): Pt => {
       const m = 10, ts = [
         d.x > 0 ? (W - m - p.x) / d.x : d.x < 0 ? (m - p.x) / d.x : Infinity,
@@ -164,8 +167,9 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
         const T = { x: tx / tl, y: ty / tl };
         const out = { x: p.x - cx, y: p.y - cy };
         const plus = rot(T, TURN), minus = rot(T, -TURN);
-        const outward = plus.x * out.x + plus.y * out.y > 0 ? plus : minus, inward = outward === plus ? minus : plus;
-        d = dir === 'in' ? outward : inward;
+        const dot = (q: Pt) => q.x * out.x + q.y * out.y;
+        const outward = dot(plus) > dot(minus) ? plus : minus, inward = outward === plus ? minus : plus;
+        d = dir === 'in' ? inward : outward;
       }
       if (dir === 'in') {
         const from = toEdge(p, { x: -d.x, y: -d.y }), end = { x: p.x - d.x * r, y: p.y - d.y * r };
@@ -181,7 +185,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
           : !left && l.label.x < W - 120 ? { x: l.label.x + 8, y: l.label.y + 14, textAnchor: 'start' as const }
           : { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y + 22, textAnchor: l.anchor };
       }
-      return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - 10, textAnchor: l.anchor };
+      return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - (l.label.y > H - 40 ? 20 : 10), textAnchor: l.anchor };
     };
     const inLine = fromLabel ? lineFor(0, 'in') : undefined, outLine = toLabel ? lineFor(n - 1, 'out') : undefined;
     const above = (k: number) => (k > 0 && pos[k - 1].y > pos[k].y + 8) || (k === 0 && n > 1 && pos[1].y > pos[0].y + 8);
@@ -204,11 +208,17 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
         const lps = s.stops.filter(id => lNum(id));
         const rest = s.stops.filter(id => !lNum(id));
         return <g key={k}>
-          <Visit p={pos[k]} step={k} name={s.label} sub={stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
+          <Visit p={pos[k]} step={rest.length ? k : undefined} name={s.label} sub={stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
           {lps.map(id => { const q = stopPos(k, id), L = lNum(id); return <g key={id} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
             <title>{nodeName(world, id)}</title>
-            <rect x={q.x - 6} y={q.y - 6} width={12} height={12} transform={`rotate(45 ${q.x} ${q.y})`} />
-            <text className="cm-sub" x={q.x + (L === 1 ? -12 : 12)} y={q.y + 4} textAnchor={L === 1 ? 'end' : 'start'}>L{L}</text>
+            <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />
+            <circle className="cm-halo-dot" cx={q.x} cy={q.y} r={1.6} />
+            {(() => { // the name on the side away from the line leaving it to the edge (lines leave rightward)
+              const leaving = !!toLabel && k === n - 1 && id === s.stops[s.stops.length - 1], arriving = !!fromLabel && k === 0 && id === s.stops[0];
+              const left = leaving && !arriving;
+              return arriving && leaving ? <text className="cm-sub" x={q.x} y={q.y - 10} textAnchor="middle">L{L}</text>
+                : <text className="cm-sub" x={q.x + (left ? -16 : 16)} y={q.y + 4} textAnchor={left ? 'end' : 'start'}>L{L}</text>;
+            })()}
           </g>; })}
         </g>;
       })}

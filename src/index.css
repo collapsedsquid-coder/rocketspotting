@@ -342,3 +342,5 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .course-map svg .cm-band-name { fill: var(--accent); font-size: 12px; font-weight: 600; }
 .course-map .cm-lpoint rect { fill: var(--surface); stroke: var(--text-2); stroke-width: 1.8; }
 .course-map .cm-lpoint.ghost { opacity: .45; }
+.course-map .cm-halo { fill: none; stroke: var(--text-2); stroke-width: 1.8; }
+.course-map .cm-halo-dot { fill: var(--text-2); }
