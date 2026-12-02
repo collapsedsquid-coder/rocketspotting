@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Id, World } from '../data/schema';
 import { bodyName, nodeName } from '../atlas';
 import { courseOutline, visitZoom } from '../schematic';
+import type { LegCost } from '../planner/course';
+import { fmtMass } from '../format';
 
 // The course at a glance, from its outermost level: the centre (the Sun, or a planet for a course
 // inside its system), the rings of only the bodies the course visits, and a line for each crossing.
@@ -42,7 +44,7 @@ const fullCap = (n: number, ends = 0) => (360 * (n - 1)) / (n + ends);
 const fullSpread = (n: number, ends = 0) => Math.min(fullCap(n, ends), Math.max(FULL_MIN, FULL_STEP * (n - 1)));
 
 /** A crossing between two points: a gentle bow away from the centre, like a transfer arc. */
-function Crossing({ a, b, c, r0, r1 }: { a: Pt; b: Pt; c: Pt; r0: number; r1: number }) {
+function crossingGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number) {
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
   const dx = mx - c.x, dy = my - c.y, d = Math.hypot(dx, dy) || 1;
   const bow = Math.min(40, Math.hypot(b.x - a.x, b.y - a.y) * 0.18);
@@ -50,7 +52,45 @@ function Crossing({ a, b, c, r0, r1 }: { a: Pt; b: Pt; c: Pt; r0: number; r1: nu
   const t0 = Math.hypot(qx - a.x, qy - a.y) || 1, t1 = Math.hypot(b.x - qx, b.y - qy) || 1;
   const sx = a.x + ((qx - a.x) / t0) * r0, sy = a.y + ((qy - a.y) / t0) * r0;
   const ex = b.x - ((b.x - qx) / t1) * r1, ey = b.y - ((b.y - qy) / t1) * r1;
-  return <path className="cm-leg" d={`M${sx},${sy} Q${qx},${qy} ${ex},${ey}`} markerEnd="url(#cm-arrow)" />;
+  // The middle of the arc, where its cost goes.
+  return { d: `M${sx},${sy} Q${qx},${qy} ${ex},${ey}`, mid: { x: (a.x + b.x) / 4 + qx / 2, y: (a.y + b.y) / 4 + qy / 2 } };
+}
+function Crossing({ a, b, c, r0, r1 }: { a: Pt; b: Pt; c: Pt; r0: number; r1: number }) {
+  return <path className="cm-leg" d={crossingGeom(a, b, c, r0, r1).d} markerEnd="url(#cm-arrow)" />;
+}
+
+/**
+ * The costs of a run of crossings, drawn last so no line covers them. A crossing there and straight back
+ * (A to B to A) shares one label between its two arcs: "↔ 3.90" when both ways cost the same, "3.90 / 3.85"
+ * when not.
+ */
+/** A cost label on a patch of the background, so the lines under it don't strike through it. */
+function CostText({ x, y, text, anchor = 'middle' }: { x: number; y: number; text: string; anchor?: 'start' | 'middle' | 'end' }) {
+  const w = text.length * 6 + 6, left = anchor === 'middle' ? x - w / 2 : anchor === 'start' ? x - 3 : x - w + 3;
+  return <g className="cm-cost">
+    <rect x={left} y={y - 11} width={w} height={14} rx={3} />
+    <text x={x} y={y} textAnchor={anchor}>{text}</text>
+  </g>;
+}
+
+interface CostX { a: Pt; b: Pt; r0: number; r1: number; cost?: number; from: string; to: string }
+function CostLabels({ xs, c, fmt }: { xs: CostX[]; c: Pt; fmt: (v: number) => string }) {
+  const out: { x: number; y: number; text: string }[] = [];
+  const place = (m: Pt, text: string) => { const ox = m.x - c.x, oy = m.y - c.y, ol = Math.hypot(ox, oy) || 1; out.push({ x: m.x + (ox / ol) * 10, y: m.y + (oy / ol) * 10 + 4, text }); };
+  for (let k = 0; k < xs.length; k++) {
+    const x = xs[k], y = xs[k + 1];
+    const m = crossingGeom(x.a, x.b, c, x.r0, x.r1).mid;
+    if (y && y.from === x.to && y.to === x.from) {
+      const m2 = crossingGeom(y.a, y.b, c, y.r0, y.r1).mid, mm = { x: (m.x + m2.x) / 2, y: (m.y + m2.y) / 2 };
+      if (x.cost !== undefined || y.cost !== undefined) {
+        const t1 = x.cost !== undefined ? fmt(x.cost) : '—', t2 = y.cost !== undefined ? fmt(y.cost) : '—';
+        place(mm, t1 === t2 ? `↔ ${t1}` : `${t1} / ${t2}`);
+      }
+      k++; continue;
+    }
+    if (x.cost !== undefined) place(m, fmt(x.cost));
+  }
+  return <>{out.map((l, i) => <CostText key={i} {...l} />)}</>;
 }
 
 function Defs() {
@@ -70,10 +110,29 @@ function Visit({ p, step, name, sub, ghost, labelAbove, onClick }: { p: Pt; step
   </g>;
 }
 
-export function CourseMap({ world, course }: { world: World; course: Id[] }) {
+/**
+ * The lines can carry what they cost, Δv or propellant, counting only what is burned inside the picture:
+ * a crossing in it shows its whole leg; a line in from (or out to) somewhere outside it shows only the
+ * burn at this end, to stop (or start).
+ */
+type CostShown = 'dv' | 'prop' | 'none';
+
+export function CourseMap({ world, course, costs, fuel }: { world: World; course: Id[]; costs?: LegCost[]; fuel?: boolean }) {
   const [zoom, setZoom] = useState<number | undefined>();
+  const [shownPick, setShown] = useState<CostShown>('dv');
   const o = courseOutline(world, course);
   if (!o || o.visits.length === 0) return null;
+  const shown: CostShown = !costs ? 'none' : shownPick === 'prop' && !fuel ? 'dv' : shownPick;
+  // Δv in km/s (the unit is in the heading, to keep the labels short), or propellant in tonnes.
+  const costText = (dv: number | undefined, prop: number | undefined) =>
+    shown === 'dv' ? (dv !== undefined && Number.isFinite(dv) && dv > 0.005 ? dv : undefined)
+    : shown === 'prop' ? (prop !== undefined && prop > 0.0005 ? prop : undefined) : undefined;
+  const fmt = (v: number) => shown === 'dv' ? v.toFixed(2) : fmtMass(v);
+  const wholeLeg = (i: number) => { const c = costs?.[i]; return c ? costText(c.dvKms, c.propT) : undefined; };
+  const arriving = (i: number) => { const c = costs?.[i]; return c?.arrivalKms !== undefined ? costText(c.arrivalKms, c.arrivalPropT) : undefined; };
+  const leaving = (i: number) => { const c = costs?.[i]; return c?.departureKms !== undefined ? costText(c.departureKms, c.departurePropT) : undefined; };
+  // Where each outline visit starts in the course: leg k runs from course[k] to course[k + 1].
+  const starts = o.visits.reduce<number[]>((a, _v, k) => [...a, k === 0 ? 0 : a[k - 1] + o.visits[k - 1].stops.length], []);
   const around = (id: Id) => id === 'sun' ? 'the Sun' : bodyName(world, id);
   const stopsText = (stops: Id[], skip?: Id) => {
     const s = stops.filter(id => id !== skip);
@@ -87,6 +146,8 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
         <span className="muted"> › </span><strong>{bodyName(world, o.visits[z].body)}{o.visits[z].ghost ? ' (earlier)' : ''}</strong>
       </>}
       <span className="muted small"> · {z === undefined ? (o.centre === 'sun' ? 'click a body to zoom in' : `inside ${bodyName(world, o.centre)}'s space`) : 'what happens there'}</span>
+      {costs && <span className="cm-show small"> · lines show{([['dv', 'Δv (km/s)'], ...(fuel ? [['prop', 'propellant']] : []), ['none', 'nothing']] as [CostShown, string][]).map(([k, t]) =>
+        <button key={k} className={'link' + (shown === k ? ' sel' : '')} onClick={() => setShown(k)}>{t}</button>)}</span>}
     </div>
     {z === undefined ? outer() : zoomed(z)}
     <p className="muted small">{z === undefined && o.centre !== 'sun'
@@ -97,7 +158,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
   </div>;
 
   function outer() {
-    if (o!.centre !== 'sun') return systemView(o!.centre, course);
+    if (o!.centre !== 'sun') return systemView(o!.centre, course, 0);
     const n = o!.visits.length;
     // The near half when the course fits; the whole orbits, centred, when the names would collide.
     const geom = (full: boolean, spread: number) => {
@@ -111,15 +172,17 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
     const { VH, cx, cy, g, pos } = G, c = { x: cx, y: cy };
     const above = (i: number) => (i > 0 && pos[i - 1].y > pos[i].y + 8) || (i === 0 && n > 1 && pos[1].y > pos[0].y + 8);
     const repeats = (b: Id) => o!.visits.filter(x => x.body === b).length;
+    const xs: CostX[] = o!.visits.slice(1).map((v, i) => ({ a: pos[i], b: pos[i + 1], r0: o!.visits[i].atCentre ? 20 : 15, r1: v.atCentre ? 22 : 17, cost: wholeLeg(starts[i + 1] - 1), from: o!.visits[i].body, to: v.body }));
     return <svg viewBox={`0 0 ${W} ${VH}`} role="img" aria-label={`The course around ${around(o!.centre)}: ${o!.visits.map(v => bodyName(world, v.body)).join(' to ')}`}>
       <Defs />
       {o!.rings.map(id => <ellipse key={id} className="cm-ring" cx={cx} cy={cy} rx={g.rx(id)} ry={g.ry(id)} />)}
       <circle className={o!.centre === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={o!.centre === 'sun' ? 18 : 16} />
       <text className="cm-centre-name" x={cx + 26} y={cy + 5}>{bodyName(world, o!.centre)}</text>
-      {o!.visits.slice(1).map((v, i) => <Crossing key={i} a={pos[i]} b={pos[i + 1]} c={c} r0={o!.visits[i].atCentre ? 20 : 15} r1={v.atCentre ? 22 : 17} />)}
+      {xs.map((x, i) => <Crossing key={i} {...x} c={c} />)}
       {o!.visits.map((v, i) => v.atCentre
         ? <text key={i} className="cm-sub click-text" x={cx - 26} y={cy + 5 + (i === 0 ? 0 : 14)} textAnchor="end" onClick={() => setZoom(i)}>{i + 1}. {stopsText(v.stops)}</text>
         : <Visit key={i} p={pos[i]} step={i} name={v.ghost && repeats(v.body) >= 3 ? '' : bodyName(world, v.body)} sub={v.ghost && repeats(v.body) >= 3 ? '' : stopsText(v.stops, `${v.body}_orbit`)} ghost={v.ghost} labelAbove={above(i)} onClick={() => setZoom(i)} />)}
+      <CostLabels xs={xs} c={c} fmt={fmt} />
     </svg>;
   }
 
@@ -127,7 +190,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
     const v = o!.visits[i];
     const prev = i > 0 ? o!.visits[i - 1] : undefined, next = i < o!.visits.length - 1 ? o!.visits[i + 1] : undefined;
     const outName = (x: typeof prev) => x ? (x.body === o!.centre ? stopsText(x.stops) : bodyName(world, x.body)) : '';
-    return systemView(v.body, v.stops, prev && `from ${outName(prev)}`, next && `to ${outName(next)}`);
+    return systemView(v.body, v.stops, starts[i], prev && `from ${outName(prev)}`, next && `to ${outName(next)}`);
   }
 
   /**
@@ -137,8 +200,10 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
    * Lagrange points the course uses as halos where they sit: L1 just inside the moon, L2 just
    * outside, L4 ahead and L5 behind along its orbit, L3 opposite (drawn far behind).
    */
-  function systemView(body: Id, stops: Id[], fromLabel?: string, toLabel?: string) {
+  function systemView(body: Id, stops: Id[], offset: number, fromLabel?: string, toLabel?: string) {
     const zm = visitZoom(world, body, stops);
+    // Where each of these visits starts in the course.
+    const zStarts = zm.visits.reduce<number[]>((a, _v, k) => [...a, k === 0 ? offset : a[k - 1] + zm.visits[k - 1].stops.length], []);
     const isBand = (key: Id) => world.nodes.some(nd => nd.id === key && nd.kind !== 'lpoint');
     const ownKeys = zm.rings.filter(isBand), moonKeys = zm.rings.filter(k => !isBand(k));
     const n = zm.visits.length, ends = (fromLabel ? 1 : 0) + (toLabel ? 1 : 0);
@@ -217,12 +282,16 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
         const outward = dot(plus) > dot(minus) ? plus : minus, inward = outward === plus ? minus : plus;
         d = dir === 'in' ? inward : outward;
       }
+      // Its cost a little way out along it, to the side away from the middle of the picture.
+      const away = dir === 'in' ? { x: -d.x, y: -d.y } : d, at = { x: p.x + away.x * 80, y: p.y + away.y * 80 };
+      let nx = -away.y, ny = away.x; if (nx * (at.x - cx) + ny * (at.y - cy) < 0) { nx = -nx; ny = -ny; }
+      const cost = { x: at.x + nx * 12, y: at.y + ny * 12 + 4, anchor: (Math.abs(nx) < 0.3 ? 'middle' : nx > 0 ? 'start' : 'end') as 'start' | 'end' | 'middle' };
       if (dir === 'in') {
         const from = toEdge(p, { x: -d.x, y: -d.y }), end = { x: p.x - d.x * r, y: p.y - d.y * r };
-        return { d: `M${from.x},${from.y} L${end.x},${end.y}`, label: from, anchor: (from.x < W / 2 ? 'start' : 'end') as 'start' | 'end' };
+        return { d: `M${from.x},${from.y} L${end.x},${end.y}`, label: from, anchor: (from.x < W / 2 ? 'start' : 'end') as 'start' | 'end', cost };
       }
       const start = { x: p.x + d.x * r, y: p.y + d.y * r }, to = toEdge(p, d);
-      return { d: `M${start.x},${start.y} L${to.x},${to.y}`, label: to, anchor: (to.x < W / 2 ? 'start' : 'end') as 'start' | 'end' };
+      return { d: `M${start.x},${start.y} L${to.x},${to.y}`, label: to, anchor: (to.x < W / 2 ? 'start' : 'end') as 'start' | 'end', cost };
     };
     const labelAt = (l: { label: Pt; anchor: 'start' | 'end' }) => {
       if (l.label.y < 40) {
@@ -234,6 +303,11 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
       return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - (l.label.y > VH - 40 ? 20 : 10), textAnchor: l.anchor };
     };
     const inLine = fromLabel ? lineFor(0, 'in') : undefined, outLine = toLabel ? lineFor(n - 1, 'out') : undefined;
+    const xs: CostX[] = zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
+      r0: gap(k, sa.stops[sa.stops.length - 1]), r1: gap(k + 1, s.stops[0]) + 2, cost: wholeLeg(zStarts[k + 1] - 1),
+      from: sa.stops[sa.stops.length - 1], to: s.stops[0] }; });
+    // Only what is burned in this picture: stopping on the way in, starting on the way out.
+    const inCost = fromLabel ? arriving(offset - 1) : undefined, outCost = toLabel ? leaving(offset + stops.length - 1) : undefined;
     const above = (k: number) => (k > 0 && pos[k - 1].y > pos[k].y + 8) || (k === 0 && n > 1 && pos[1].y > pos[0].y + 8);
     const centreStops = zm.visits.filter(s => s.atCentre);
     const bands = new Set(zm.visits.filter(s => !s.atCentre && isBand(s.key)).map(s => s.key));
@@ -246,10 +320,11 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
       {[...bands].map(k => <text key={k} className="cm-band-name" x={cx} y={cy + g.ry(k) - 12} textAnchor="middle">{nodeName(world, k)}</text>)}
       <circle className={body === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={22} />
       <text className="cm-centre-name" x={cx + 30} y={cy + 5}>{bodyName(world, body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}</text>
-      {inLine && <><path className="cm-leg" d={inLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(inLine)}>{fromLabel}</text></>}
-      {outLine && <><path className="cm-leg" d={outLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(outLine)}>{toLabel}</text></>}
-      {zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return <Crossing key={k} a={lastAt(k)} b={firstAt(k + 1)} c={c}
-        r0={gap(k, sa.stops[sa.stops.length - 1])} r1={gap(k + 1, s.stops[0]) + 2} />; })}
+      {inLine && <><path className="cm-leg" d={inLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(inLine)}>{fromLabel}</text>
+        {inCost !== undefined && <CostText x={inLine.cost.x} y={inLine.cost.y} anchor={inLine.cost.anchor} text={fmt(inCost)} />}</>}
+      {outLine && <><path className="cm-leg" d={outLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(outLine)}>{toLabel}</text>
+        {outCost !== undefined && <CostText x={outLine.cost.x} y={outLine.cost.y} anchor={outLine.cost.anchor} text={fmt(outCost)} />}</>}
+      {xs.map((x, k) => <Crossing key={k} {...x} c={c} />)}
       {zm.visits.map((s, k) => {
         if (s.atCentre || isBand(s.key)) return null;
         const lps = s.stops.filter(id => lNum(id));
@@ -269,6 +344,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
           </g>; })}
         </g>;
       })}
+      <CostLabels xs={xs} c={c} fmt={fmt} />
     </svg>;
   }
 }

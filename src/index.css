@@ -328,6 +328,10 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .course-map .cm-step { font-size: 10px; font-weight: 700; fill: var(--text-2); }
 .course-map .cm-label { font-weight: 600; }
 .course-map svg .cm-sub { fill: var(--muted); font-size: 11px; }
+.course-map svg .cm-cost text { fill: var(--accent); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.course-map svg .cm-cost rect { fill: var(--surface); opacity: 0.92; }
+.course-map .cm-show button { margin-left: 6px; }
+.course-map .cm-show button.sel { font-weight: 600; text-decoration: none; }
 .course-map .ghost { opacity: .45; }
 .course-map .ghost .cm-body { stroke-dasharray: 3 3; }
 .course-map .cm-leg { fill: none; stroke: var(--accent); stroke-width: 2; }

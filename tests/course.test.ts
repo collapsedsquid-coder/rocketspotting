@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
 import { sortMovers } from '../src/data/schema';
-import { MOVER_GROUPS, tripPhases, carsThatFit, consistStats, cycleEstimate, fixFuel, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
+import { MOVER_GROUPS, legCosts, tripPhases, carsThatFit, consistStats, cycleEstimate, fixFuel, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
 
 describe('leg planner sums', () => {
   const g = starter();
@@ -101,6 +101,13 @@ describe('leg planner sums', () => {
     // Live: the same shape.
     const lp = tripPhases(g.catalog, g.world, ['leo', 'mars_orbit'], 0, livePlanner(g.world, m, g.catalog, undefined), undefined);
     expect(lp.map(p => p.kind)).toEqual(['stay', 'departure', 'transit', 'arrival']);
+    // Each leg's cost, for the course map: the whole leg, and the burns at each end where it splits.
+    expect(ph.map(p => p.leg)).toEqual([0, 1, 1, 1, 1]);
+    const lc = legCosts(ph, 2);
+    expect(lc[0].dvKms).toBeCloseTo(ph[0].dvKms); expect(lc[0].departureKms).toBeUndefined();
+    expect(lc[1].dvKms).toBeCloseTo(ph[2].dvKms + ph[3].dvKms + ph[4].dvKms);
+    expect([lc[1].departureKms, lc[1].arrivalKms]).toEqual([ph[2].dvKms, ph[4].dvKms]);
+    expect(legCosts(pc, 2)[1].arrivalPropT).toBe(pc[4].propT);
   });
   it('groups movers for the picker', () => {
     const groupOf = (id: string) => moverGroup(g.catalog.mover_classes.find(x => x.id === id)!);

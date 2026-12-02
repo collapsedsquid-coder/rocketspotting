@@ -307,6 +307,29 @@ export interface TripPhase {
   /** With a consist: propellant burned, mass after, propellant left (negative: short). */
   propT?: number; massT?: number; propLeftT?: number;
   short?: boolean; note?: string;
+  /** Which leg of the course it belongs to: 0 for the first stop to the second. */
+  leg?: number;
+}
+
+/** One leg's cost, whole and, where it splits, the burns at each end (Δv in km/s, propellant in t). */
+export interface LegCost {
+  dvKms: number; propT?: number;
+  /** Interplanetary, high thrust: the burn leaving and the burn arriving. Undefined for a leg that doesn't split. */
+  departureKms?: number; arrivalKms?: number; departurePropT?: number; arrivalPropT?: number;
+}
+
+/** Each leg's cost from its phases, in course order. */
+export function legCosts(phases: TripPhase[], legs: number): LegCost[] {
+  const out: LegCost[] = Array.from({ length: legs }, () => ({ dvKms: 0 }));
+  for (const p of phases) {
+    if (p.leg === undefined || !out[p.leg]) continue;
+    const c = out[p.leg];
+    c.dvKms += p.dvKms;
+    if (p.propT !== undefined) c.propT = (c.propT ?? 0) + p.propT;
+    if (p.kind === 'departure') { c.departureKms = p.dvKms; c.departurePropT = p.propT; }
+    if (p.kind === 'arrival') { c.arrivalKms = p.dvKms; c.arrivalPropT = p.propT; }
+  }
+  return out;
 }
 
 /**
@@ -323,9 +346,10 @@ export function tripPhases(cat: Catalog, w: World, course: Id[], now: Day, plan:
   let mass = st.fullT, prop = st.propT, total = 0, t = now;
   const name = (id: Id) => w.nodes.find(n => n.id === id)?.name ?? id;
   const out: TripPhase[] = [];
+  let leg = 0;
   const push = (kind: PhaseKind, label: string, dur: number, dv: number, note?: string) => {
     total += dv;
-    const ph: TripPhase = { kind, label, startDay: t, durationD: dur, dvKms: dv, totalDvKms: total, note };
+    const ph: TripPhase = { kind, label, startDay: t, durationD: dur, dvKms: dv, totalDvKms: total, note, leg };
     if (fuel && dv > 0) {
       const burn = mass * (1 - Math.exp(-dv / ve));
       prop -= burn; mass -= burn;
@@ -337,8 +361,9 @@ export function tripPhases(cat: Catalog, w: World, course: Id[], now: Day, plan:
   };
   for (let i = 1; i < course.length; i++) {
     const a = course[i - 1], b = course[i];
+    leg = i - 1;
     const l = plan(a, b, t);
-    if (!l.variant || !isFinite(l.dvKms)) { out.push({ kind: 'local', label: `${name(a)} → ${name(b)}`, startDay: t, durationD: 0, dvKms: NaN, totalDvKms: NaN, short: true, note: 'no way to fly this leg' }); break; }
+    if (!l.variant || !isFinite(l.dvKms)) { out.push({ kind: 'local', label: `${name(a)} → ${name(b)}`, startDay: t, durationD: 0, dvKms: NaN, totalDvKms: NaN, short: true, note: 'no way to fly this leg', leg }); break; }
     const depart = l.nextOptimum ?? t;
     if (depart > t + 0.05) push('stay', `stay at ${name(a)}`, depart - t, 0, `waiting ${Math.round(depart - t)} d for the window`);
     const trip = isFinite(l.tripDays) ? l.tripDays : 0;
