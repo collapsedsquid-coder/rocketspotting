@@ -553,13 +553,13 @@ describe('the Coracle and the Chert', () => {
 describe('built-in holds', () => {
   const oreRun = (qty: number, extra: Op[] = []): Voyage => voyage({
     id: 'coracle_ore', movers: ['coracle'], repeatable: true,
-    setup: { phases: [{ type: 'stay', node: 'psyche_orbit', duration_d: 2, ops: [{ op: 'refuel' }, { op: 'load', car: 'hold', cargo: 'ore', qty }, ...extra] }] },
+    setup: { phases: [{ type: 'stay', node: 'psyche_orbit', duration_d: 2, ops: [{ op: 'refuel' }, { op: 'load', car: 'hold', cargo: 'm_ore', qty }, ...extra] }] },
     legs: [
       { edge: 'psyche_orbit-leo', variant: 'sail' },
       { edge: 'leo-psyche_orbit', variant: 'sail', phases: [
-        { type: 'stay', node: 'leo', duration_d: 2, ops: [{ op: 'unload', car: 'hold', cargo: 'ore', qty: 'all' }, { op: 'refuel' }] },
+        { type: 'stay', node: 'leo', duration_d: 2, ops: [{ op: 'unload', car: 'hold', cargo: 'm_ore', qty: 'all' }, { op: 'refuel' }] },
         { type: 'transfer' },
-        { type: 'stay', node: 'psyche_orbit', duration_d: 2, ops: [{ op: 'refuel' }, { op: 'load', car: 'hold', cargo: 'ore', qty }] },
+        { type: 'stay', node: 'psyche_orbit', duration_d: 2, ops: [{ op: 'refuel' }, { op: 'load', car: 'hold', cargo: 'm_ore', qty }] },
       ] },
     ],
   });
@@ -572,10 +572,10 @@ describe('built-in holds', () => {
     const out = rows.find(x => x.kind === 'transit')!;
     expect(out.massAfter).toBeCloseTo(45.5, 0); // 5 t of Coracle, 40 t of ore, its argon
     expect(out.consist).toEqual([]);
-    expect(out.massParts.find(p => p.label === 'ore')!.t).toBeCloseTo(40, 6);
+    expect(out.massParts.find(p => p.label === 'm_ore')!.t).toBeCloseTo(40, 6);
     expect(out.massCats.cargo).toBeCloseTo(40, 6);
     const leo = rows.find(x => x.kind === 'stay' && x.node === 'leo')!;
-    expect(leo.notes.join()).toMatch(/unload 40.t ore/);
+    expect(leo.notes.join()).toMatch(/unload 40.t m_ore/);
   });
 
   it('a later run starts with the hold as the last run left it, and the loop repeats', () => {
@@ -583,13 +583,13 @@ describe('built-in holds', () => {
     const later = walk(g, new L0Model(g.world), oreRun(40), 'hardware', 'later');
     expect(later.startFrom).toBe('previous run');
     // A run ends as the train gets home, before the closing stay reloads the hold.
-    expect(later.end?.holds).toEqual([{ ore: 0 }]);
+    expect(later.end?.holds).toEqual([{ m_ore: 0 }]);
     expect(later.rows.find(x => x.kind === 'transit')!.massAfter).toBeCloseTo(45, 0);
   });
 
   it('too much for the hold, a cargo it can\'t take, or decoupling it, are refused', () => {
     const g = starter();
-    expect(check(g, oreRun(50)).hardwareProblems.join()).toMatch(/50.t ore doesn't fit the Coracle hold \(room for 40.t ore\)/);
+    expect(check(g, oreRun(50)).hardwareProblems.join()).toMatch(/50.t m_ore doesn't fit the Coracle hold \(room for 40.t m_ore\)/);
     expect(check(g, oreRun(10, [{ op: 'load', car: 'hold', cargo: 'food', qty: 1 }])).hardwareProblems.join()).toContain("the Coracle hold can't hold food");
     expect(check(g, oreRun(10, [{ op: 'decouple', car: 'hold' }])).hardwareProblems.join()).toContain("the Coracle hold is built in: it can't be decoupled");
     const lib = { ...oreRun(10), movers: ['liburna'] };
@@ -727,8 +727,8 @@ describe('Ryugu by Chert', () => {
     id: 'ryugu_carbon', movers,
     setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [...cars.map(([t, a]) => couple(t, a)), { op: 'refuel' }] }] },
     legs: [
-      { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: carbon ? [{ op: 'load', car: 'bulk', cargo: 'carbon', qty: carbon }] : [] }] },
-      { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: carbon ? [{ op: 'unload', car: 'bulk', cargo: 'carbon', qty: 'all' }] : [] }] },
+      { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: carbon ? [{ op: 'load', car: 'bulk', cargo: 'c_ore', qty: carbon }] : [] }] },
+      { edge: 'ryugu_orbit-luna_l2', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: carbon ? [{ op: 'unload', car: 'bulk', cargo: 'c_ore', qty: 'all' }] : [] }] },
     ],
   });
 
@@ -738,7 +738,7 @@ describe('Ryugu by Chert', () => {
     expect(check(g, run(['chert'], [['bulk_100', 'bulk']], 10)).status).toBe('blocked');
   });
 
-  it('a pair, one with a bulk car and one with an argon tender, brings 75 t of carbon home, slowly', () => {
+  it('a pair, one with a bulk car and one with an argon tender, brings 75 t of carbonaceous ore home, slowly', () => {
     const g = starter();
     const r = check(g, run(['chert', 'chert'], [['bulk_100', 'bulk'], ['tender_ar_20', 'ar']], 75));
     expect(r.hardwareProblems).toEqual([]);
@@ -756,7 +756,7 @@ describe('Project Phlogiston: two Cherts fetch carbon from Ryugu', () => {
     const r = check(g, phlogistonRyuguCarbon());
     expect(r.hardwareProblems).toEqual([]);
     expect(r.status).toBe('ok');
-    expect(r.hardware.rows.find(x => x.label === 'arrive luna_l2' && !x.setup)!.massParts.some(p => p.label === 'carbon' && p.contents?.carbon === 75)).toBe(true);
+    expect(r.hardware.rows.find(x => x.label === 'arrive luna_l2' && !x.setup)!.massParts.some(p => p.label === 'c_ore' && p.contents?.c_ore === 75)).toBe(true);
   });
 });
 

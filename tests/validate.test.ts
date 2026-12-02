@@ -85,13 +85,15 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     expect(g.world.structures.find(s => s.id === 'luna_methanator_1')).toMatchObject({ type: 'hydromethanator', node: 'luna_surface' });
     expect(f.note).toMatch(/no native carbon/);
   });
-  it('a mining rig digs carbon on a carbonaceous body; Ryugu has a Chert and rig there, and carbon stocked', () => {
+  it('a mining rig digs the ore its asteroid is made of; Ryugu has a Chert and rig there, and carbonaceous ore stocked', () => {
     const g = starter();
-    expect(g.catalog.facility_types.find(t => t.id === 'mining_rig')!.outputs_by_tag).toEqual({ carbonaceous: { carbon: 1.5 } });
+    const rig = g.catalog.facility_types.find(t => t.id === 'mining_rig')!;
+    expect(rig.outputs).toEqual({ m_ore: 1.5 });
+    expect(rig.outputs_by_tag).toEqual({ carbonaceous: { c_ore: 1.5 }, stony: { regolith: 1.5 } });
     const pro = g.snapshot.movers.find(m => m.id === 'cht_02')!;
     expect(pro.at).toEqual({ node: 'ryugu_orbit' });
     expect(g.snapshot.cars.find(c => 'mover' in c.at && c.at.mover === 'cht_02')!.type).toBe('prospecting_rig');
-    expect(g.snapshot.stocks.ryugu_orbit.carbon).toBe(80);
+    expect(g.snapshot.stocks.ryugu_orbit.c_ore).toBe(80);
     expect(g.snapshot.stocks.luna_surface).toMatchObject({ carbon: 40, methane: 20 });
   });
   it('a facility naming an unknown cargo, even under outputs_by_tag, is an error', () => {
@@ -99,6 +101,19 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     g.catalog.facility_types.find(t => t.id === 'mining_rig')!.outputs_by_tag = { carbonaceous: { soot: 1 } };
     const errors = validate(g).filter(i => i.level === 'error');
     expect(errors.some(e => e.where.includes('outputs_by_tag.carbonaceous') && e.message.includes('soot'))).toBe(true);
+  });
+  it('the chewer turns carbonaceous ore into carbon (about 4%), water, sulfur, metals and clay, mass for mass', () => {
+    const g = starter();
+    const f = g.catalog.facility_types.find(t => t.id === 'chewer')!;
+    const sum = (m: Record<string, number>) => Object.values(m).reduce((a, b) => a + b, 0);
+    expect(f.inputs).toEqual({ c_ore: 10, lh2: 0.09 });
+    expect(f.outputs!.carbon / f.inputs!.c_ore).toBeCloseTo(0.04, 6);
+    expect(sum(f.outputs!)).toBeCloseTo(sum(f.inputs!), 1);
+    expect(g.world.structures.some(s => s.type === 'chewer' && s.node === 'luna_surface')).toBe(true);
+    // Every ore goes in an ore pod.
+    const pod = g.catalog.car_types.find(c => c.id === 'ore_pod_40')!;
+    expect(pod.holds).toEqual(['ore']);
+    expect(g.catalog.class_groups.ore).toEqual(['m_ore', 'c_ore', 'regolith']);
   });
 });
 

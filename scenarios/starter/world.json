@@ -114,6 +114,7 @@
     {"id": "geo_sps_station_1", "type": "sps_station", "node": "geo", "note": "Rebis Station One: 48 satellites joined so far, about 120 MW of electricity in sunlight, about 60 MW reaching the grid. Still growing: see the station's request for more satellites."},
     {"id": "luna_driver_1", "type": "mass_driver", "node": "luna_surface", "serves": "luna_surface-llo", "heading": "farside"},
     {"id": "luna_smelter_1", "type": "smelter", "node": "luna_surface"},
+    {"id": "luna_chewer_1", "type": "chewer", "node": "luna_surface", "note": "Chews the carbonaceous ore from Ryugu into carbon, water, sulfur, metals and clay."},
     {"id": "luna_ice_1", "type": "ice_mine", "node": "luna_surface"},
     {"id": "luna_cracker_1", "type": "ice_cracker", "node": "luna_surface"},
     {"id": "luna_methanator_1", "type": "hydromethanator", "node": "luna_surface", "note": "Makes methalox from shipped-in carbon and lunar water."},
