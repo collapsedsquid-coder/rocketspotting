@@ -23,7 +23,8 @@ describe('coupler sizes', () => {
     expect(['plumbatae', 'microtender_hx_850', 'trd_pod'].map(size)).toEqual(['extra_small', 'extra_small', 'extra_small']);
     expect(['liburna', 'bulk_100'].map(size)).toEqual(['standard', 'standard']);
     expect(check(g, hop(['liburna'], 'bulk_100')).hardwareProblems.join()).not.toContain('couplers');
-    expect(check(g, hop(['liburna'], 'trd_pod')).hardwareProblems.join()).toContain('the radiation detector pod has extra-small couplers, and no mover in the train has');
+    expect(check(g, hop(['liburna'], 'trd_pod')).hardwareProblems.join()).not.toContain('couplers'); // a Liburna has four extra-small couplers
+    expect(check(g, hop(['chert'], 'trd_pod')).hardwareProblems.join()).toContain('the radiation detector pod has extra-small couplers, and no mover in the train has');
     expect(check(g, hop(['plumbatae'], 'bulk_100')).hardwareProblems.join()).toContain('the 100 t bulk has standard couplers, and no mover in the train has');
   });
 
@@ -126,18 +127,18 @@ describe('stations in space are movers', () => {
     const g = starter();
     const car = (id: string) => g.snapshot.cars.find(c => c.id === id)!;
     car('car_0007').at = { mover: 'l2_station_1' }; // a standard bulk car parked on a Birch's standard couplers: fine
-    g.snapshot.cars.push({ id: 'pod', type: 'trd_pod', owner: 'player', at: { mover: 'l2_station_1' }, contents: {} }); // a probe module: no couplers for it
+    g.snapshot.cars.push({ id: 'pod', type: 'trd_pod', owner: 'player', at: { mover: 'cht_01' }, contents: {} }); // a probe module on a Chert: no couplers for it
     car('car_0045').contents = { lh2: 600 }; // more than the tank holds
     car('car_0047').contents.metals = 5; // metals in a propellant tank
     const errs = validate(g).filter(i => i.level === 'error').map(i => i.message);
     expect(errs).toEqual(expect.arrayContaining([
-      "a extra-small car can't be coupled to l2_station_1, which has no couplers that take extra-small cars",
+      "a extra-small car can't be coupled to cht_01, which has no couplers that take extra-small cars",
       '600 t in a 500 t station cryo tank that holds 500 t',
       "a 200 t station propellant tank can't hold metals",
     ]));
     expect(errs.join()).not.toContain('car_0007');
     for (let i = 0; i < 7; i++) g.snapshot.cars.push({ id: `extra_${i}`, type: 'station_hold_500', owner: 'player', at: { mover: 'l2_station_1' }, contents: {} });
-    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard, 6 small)");
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard, 6 small, 12 extra-small)");
   });
 
   it('a station\'s cryogenic store is pooled across its cryo tanks, and a node with only a catcher stores nothing', () => {
@@ -214,9 +215,9 @@ describe('the planner at stations (phase 3)', () => {
   it('a Birch has large couplers for its own cars and standard ones for parking; each car takes a coupler of its size', () => {
     const g = starter();
     const birch = g.catalog.mover_classes.find(m => m.id === 'birch')!;
-    expect(couplersOf(birch)).toEqual({ large: 12, standard: 12, small: 6 });
-    expect(birch.max_cars).toBe(30);
-    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'liburna')!)).toEqual({ standard: 4, small: 1 });
+    expect(couplersOf(birch)).toEqual({ large: 12, standard: 12, small: 6, extra_small: 12 });
+    expect(birch.max_cars).toBe(42);
+    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'liburna')!)).toEqual({ standard: 4, small: 1, extra_small: 4 });
     // Five 60 t tenders on a four-coupler Liburna: the fifth has no free coupler.
     const five = Array.from({ length: 5 }, (_, i) => couple('tender_lh2_60', `t${i}`));
     expect(check(g, at('leo', five)).hardwareProblems.join()).toContain('no free standard coupler for the 60 t LH2 tender: the movers have 4 that take it');
@@ -230,7 +231,7 @@ describe('the Spruce, a bootstrap station', () => {
     const g = starter();
     const spruce = g.catalog.mover_classes.find(m => m.id === 'spruce')!;
     expect(spruce).toMatchObject({ category: 'station', coupler: 'standard', equipment: ['cargo_shunter'] });
-    expect(couplersOf(spruce)).toEqual({ standard: 4, large: 1, 'standard|extra_small': 1, small: 2 });
+    expect(couplersOf(spruce)).toEqual({ standard: 4, large: 1, 'standard|extra_small': 1, small: 2, extra_small: 6 });
     // The bootstrap yard builds the first Birch.
     expect(g.catalog.mover_classes.find(m => m.id === 'birch')!.build?.at).toBe('bootstrap_shipyard');
     const yard = g.catalog.car_types.find(c => c.id === 'bootstrap_yard_module')!;
@@ -239,7 +240,7 @@ describe('the Spruce, a bootstrap station', () => {
     const lift = g.catalog.facility_types.find(f => f.id === 'heavy_lift')!.payload_t!;
     expect(spruce.dry_t).toBeLessThanOrEqual(lift);
     expect(yard.dry_t).toBeLessThanOrEqual(lift);
-    // One at LEO: its yard, four standard cars as its store, a large section on the large coupler and a probe on the hybrid.
+    // One at LEO: its yard, four standard cars as its store, a large section on the large coupler and a probe module on an extra-small one.
     g.snapshot.movers.push({ id: 'spruce_1', class: 'spruce', owner: 'player', tanks: {}, at: { node: 'leo' } });
     const put = (id: string, type: string, contents: Record<string, number> = {}) => g.snapshot.cars.push({ id, type, owner: 'player', at: { mover: 'spruce_1' }, contents });
     put('yard_1', 'bootstrap_yard_module'); put('t1', 'cryo_tank_40', { lh2: 40 }); put('t2', 'tender_mx_40', { methalox: 40 }); put('b1', 'bulk_100', { metals: 50 });
@@ -249,11 +250,13 @@ describe('the Spruce, a bootstrap station', () => {
     // Its store is its standard cars: the large section and the probe module aren't part of it.
     expect(stationCarIds(g, 'leo')).toEqual(expect.arrayContaining(['yard_1', 't1', 't2', 'b1']));
     expect(stationCarIds(g, 'leo')).not.toContain('big');
-    // A fifth standard car fits on the hybrid coupler, but not while the probe module is on it.
+    // The probe module takes one of its six extra-small couplers, so a fifth standard car fits on the hybrid; a sixth doesn't.
     g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'big');
     put('b2', 'bulk_100');
-    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Spruce's couplers (4 standard, 1 large, 1 standard-or-extra-small, 2 small)");
-    g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'probe');
+    expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
+    put('b3', 'bulk_100');
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Spruce's couplers (4 standard, 1 large, 1 standard-or-extra-small, 2 small, 6 extra-small)");
+    g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'b3');
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
   });
 

@@ -121,7 +121,7 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     const ref = g.catalog.facility_types.find(t => t.id === 'methane_refinery')!;
     expect(ref.outputs).toEqual({});
     expect(ref.outputs_by_tag!.carbonaceous.methane).toBeCloseTo(0.48, 6);
-    expect(g.catalog.mover_classes.find(m => m.id === 'blue_dragon')).toMatchObject({ category: 'slug', dry_t: 9, max_cars: 2 });
+    expect(g.catalog.mover_classes.find(m => m.id === 'blue_dragon')).toMatchObject({ category: 'slug', dry_t: 9, max_cars: 4 });
     expect(g.snapshot.stocks.luna_surface).toMatchObject({ carbon: 40, methane: 20 });
   });
   it('a facility naming an unknown cargo, even under outputs_by_tag, is an error', () => {

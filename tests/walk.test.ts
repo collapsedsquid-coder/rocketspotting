@@ -719,8 +719,8 @@ describe('the Pelican: a VASIMR tug for the Isopod', () => {
     const hop = voyage({ id: 'reposition', movers: ['pelican'], setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'refuel' }] }] },
       legs: [{ edge: 'leo-llo', variant: 'spiral' }, { edge: 'llo-leo', variant: 'spiral', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }] });
     expect(check(g, hop).hardwareProblems).toEqual([]);
-    expect(g.catalog.mover_classes.find(m => m.id === 'pelican')!.max_cars).toBe(3);
-    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'pelican')!)).toEqual({ standard: 2, 'small|standard|large': 1 });
+    expect(g.catalog.mover_classes.find(m => m.id === 'pelican')!.max_cars).toBe(5);
+    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'pelican')!)).toEqual({ standard: 2, 'small|standard|large': 1, extra_small: 2 });
   });
 });
 
@@ -843,7 +843,7 @@ describe('the limax, a slug', () => {
     ops.reverse(); // the rig first: no limax there yet
     expect(check(g, v).hardwareProblems.join()).toContain("decouple to 'slug': no mover called that was left here earlier in this stay");
     const hc = g.catalog.mover_classes.find(m => m.id === 'limax')!;
-    expect([hc.max_cars, hc.modes[0].tags]).toEqual([3, ['correction']]);
+    expect([hc.max_cars, hc.modes[0].tags]).toEqual([5, ['correction']]);
   });
 });
 
