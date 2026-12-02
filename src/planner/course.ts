@@ -6,6 +6,7 @@ import type { Catalog, Day, Id, Mode, MoverClass, World } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
 import { canPlace, slotsOf } from '../data/couplers';
 import { holdsCargo } from './walk';
+import { liveLeg } from '../model/live';
 
 const G0 = 9.80665;
 
@@ -138,6 +139,9 @@ export interface LegPlan {
   /** The edge's window: how often it opens, and the next best departure. Undefined: always open. */
   windowPeriodD?: number; nextOptimum?: Day;
   options: number; // ways of flying the leg at all (the others are "creative")
+  /** Where the numbers come from: the stored edge, or worked out live from the orbits. */
+  source: 'stored' | 'live';
+  method?: string; notes?: string[];
 }
 
 const dvOf = (t: { departureKms: number; transitKms: number; arrivalKms: number }) => t.departureKms + t.transitKms + t.arrivalKms;
@@ -151,7 +155,7 @@ const dvOf = (t: { departureKms: number; transitKms: number; arrivalKms: number 
  */
 export function legPlan(w: World, model: PhysicsModel, from: Id, to: Id, now: Day, mover?: MoverClass): LegPlan {
   const e = w.edges.find(x => x.from === from && x.to === to);
-  const none: LegPlan = { from, to, dvKms: NaN, aerocaptureKms: 0, tripDays: NaN, thrust: 'high', options: 0 };
+  const none: LegPlan = { from, to, dvKms: NaN, aerocaptureKms: 0, tripDays: NaN, thrust: 'high', options: 0, source: 'stored' };
   if (!e) return none;
   const main = mover ? primaryOf(mover) : undefined;
   const flyable = e.variants.filter(v => !v.engineless && !v.flyby);
@@ -164,7 +168,7 @@ export function legPlan(w: World, model: PhysicsModel, from: Id, to: Id, now: Da
   const t = model.transfer(e.id, v.id, now);
   const win = v.window === null ? undefined : v.window ?? e.window;
   return { from, to, edge: e.id, variant: v.id, dvKms: dvOf(t), aerocaptureKms: t.aerocaptureKms, tripDays: t.tripDays, thrust: t.thrust,
-    windowPeriodD: win?.period_d, nextOptimum: win ? t.departDay : undefined, options: flyable.length };
+    windowPeriodD: win?.period_d, nextOptimum: win ? t.departDay : undefined, options: flyable.length, source: 'stored' };
 }
 
 export interface CycleEstimate {
@@ -175,25 +179,52 @@ export interface CycleEstimate {
   dvKms: number; // Δv for one loop, each leg at its best
 }
 
+export type PlanLeg = (from: Id, to: Id, day: Day) => LegPlan;
+
+/** The stored edges, as a PlanLeg. */
+export const storedPlanner = (w: World, model: PhysicsModel, mover?: MoverClass): PlanLeg => (a, b, day) => legPlan(w, model, a, b, day, mover);
+
+/**
+ * Worked out live from the orbits (patched conics: level 2 between planets, level 1 within a system),
+ * falling back to the stored edge where a place isn't modelled. A low-thrust main drive spirals.
+ */
+export function livePlanner(w: World, model: PhysicsModel, cat: Catalog, c: Consist | undefined): PlanLeg {
+  const st = consistStats(cat, c);
+  const main = st.mode;
+  const drive = { low: !!main && isLowThrust(main), thrustKn: main?.thrust_kn, ispS: main?.isp_s, massT: st.fullT || undefined };
+  return (from, to, day) => {
+    const got = liveLeg(w, from, to, day, drive);
+    const r = 'unsupported' in got || isFinite(got.dvKms) ? got : { unsupported: 'an orbit whose shape level 1 can\'t use' };
+    if ('unsupported' in r) {
+      const s = legPlan(w, model, from, to, day, st.mover);
+      return { ...s, notes: [`stored: ${r.unsupported}`] };
+    }
+    return { from, to, edge: w.edges.find(e => e.from === from && e.to === to)?.id, variant: drive.low ? 'spiral' : 'hohmann',
+      dvKms: r.dvKms, aerocaptureKms: 0, tripDays: r.tripDays >= 10 ? Math.round(r.tripDays) : Math.round(r.tripDays * 10) / 10, thrust: drive.low ? 'low' : 'high',
+      windowPeriodD: r.departDay !== undefined && r.periodD ? Math.round(r.periodD) : undefined, nextOptimum: r.departDay !== undefined ? Math.round(r.departDay) : undefined, options: 1, source: 'live', method: r.method, notes: r.notes };
+  };
+}
+
 /** How long one loop takes and how often it can be flown, waiting for each leg's window. Stays take no time. */
-export function cycleEstimate(w: World, model: PhysicsModel, course: Id[], now: Day, mover?: MoverClass): CycleEstimate | undefined {
+export function cycleEstimate(course: Id[], now: Day, plan: PlanLeg): CycleEstimate | undefined {
   if (course.length < 2) return undefined;
   const closed = course[course.length - 1] === course[0];
   const loop = closed ? course : [...course, ...course.slice(0, -1).reverse()];
   const legs = loop.slice(1).map((to, i) => [loop[i], to] as const);
-  const plans = legs.map(([a, b]) => legPlan(w, model, a, b, now, mover));
-  if (plans.some(p => !p.variant)) return { loop, closed, firstRunD: NaN, periodD: NaN, dvKms: NaN };
+  const first = legs.map(([a, b]) => plan(a, b, now));
+  if (first.some(p => !p.variant || !isFinite(p.dvKms) || !isFinite(p.tripDays))) return { loop, closed, firstRunD: NaN, periodD: NaN, dvKms: NaN };
   const starts: Day[] = [];
   let t = now, firstEnd = now;
   for (let run = 0; run < 4; run++) {
-    for (const [k, p] of plans.entries()) {
-      const tc = model.transfer(p.edge!, p.variant!, t);
-      if (k === 0) starts.push(tc.departDay);
-      t = tc.departDay + tc.tripDays;
+    for (const [k, [a, b]] of legs.entries()) {
+      const p = plan(a, b, t);
+      const depart = p.nextOptimum ?? t;
+      if (k === 0) starts.push(depart);
+      t = depart + p.tripDays;
     }
     if (run === 0) firstEnd = t;
   }
   // Settled: the average gap between the later starts (the first may catch a window early).
   const periodD = (starts[3] - starts[1]) / 2;
-  return { loop, closed, firstRunD: firstEnd - now, periodD, dvKms: plans.reduce((a, p) => a + p.dvKms, 0) };
+  return { loop, closed, firstRunD: firstEnd - now, periodD, dvKms: first.reduce((a, p) => a + p.dvKms, 0) };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
-import { carsThatFit, consistStats, cycleEstimate, legPlan, moverGroup } from '../src/planner/course';
+import { carsThatFit, consistStats, cycleEstimate, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
 
 describe('leg planner sums', () => {
   const g = starter();
@@ -48,12 +48,28 @@ describe('leg planner sums', () => {
     if (ion) expect(legPlan(g.world, m, 'leo', 'geo', 0, ion).variant).toBe('spiral');
     expect(legPlan(g.world, m, 'leo', 'geo', 0).variant).toBe('hohmann');
   });
+  it('works legs out live from the orbits, anywhere to anywhere it can, else falls back to the stored edge', () => {
+    const live = livePlanner(g.world, m, g.catalog, undefined);
+    const ip = live('leo', 'callisto_l2', 0);
+    expect(ip.source).toBe('live');
+    expect(ip.dvKms).toBeGreaterThan(10); expect(ip.dvKms).toBeLessThan(12.5); // stored: 11.25
+    expect(ip.windowPeriodD).toBeCloseTo(399, -1);
+    expect(ip.nextOptimum).toBeGreaterThan(200);
+    // No stored edge, but the orbits give an answer.
+    expect(live('llo', 'callisto_l2', 0).source).toBe('live');
+    expect(live('leo', 'luna_surface', 0).dvKms).toBeGreaterThan(5);
+    // Three-body and atmospheric legs fall back to the stored edge.
+    expect(live('luna_l2', 'llo', 0).source).toBe('stored');
+    expect(live('earth_surface', 'leo', 0)).toMatchObject({ source: 'stored', dvKms: 9.4 });
+    const c = cycleEstimate(['leo', 'callisto_l2'], 0, live)!;
+    expect(c.periodD).toBeGreaterThan(2000);
+  });
   it('costs each leg and estimates a cycle', () => {
     const l = legPlan(g.world, m, 'leo', 'llo', 0);
     expect(l.variant).toBeDefined();
     expect(l.dvKms).toBeGreaterThan(0);
     expect(legPlan(g.world, m, 'llo', 'callisto_l2', 0).variant).toBeUndefined();
-    const c = cycleEstimate(g.world, m, ['leo', 'llo'], 0)!;
+    const c = cycleEstimate(['leo', 'llo'], 0, storedPlanner(g.world, m))!;
     expect(c.closed).toBe(false);
     expect(c.loop).toEqual(['leo', 'llo', 'leo']);
     expect(c.periodD).toBeGreaterThan(0);

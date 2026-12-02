@@ -308,3 +308,5 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .consist-picker tr.fuel select, .consist-picker tr.fuel input, .consist-picker tr.fuel .locked { border-color: var(--good); color: var(--good); font-weight: 600; }
 .consist-picker .fuel-note, .consist-sums .fuel-text { color: var(--good); }
 .consist-picker .fuel-note { font-size: 12px; }
+.live-tag { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.small { font-size: 12px; }

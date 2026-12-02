@@ -5,7 +5,7 @@ import { nextStops, SYSTEM, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { consistStats, cycleEstimate, legPlan, type Consist } from '../planner/course';
+import { consistStats, cycleEstimate, livePlanner, storedPlanner, type Consist } from '../planner/course';
 import { L0Model } from '../model/l0';
 import { calendarDate, days, fromToday } from './time';
 import { fmtMass } from '../format';
@@ -14,7 +14,7 @@ import { fmtMass } from '../format';
 // left, where the course is now (read-only); on the right, where you click through to the next stop
 // and confirm it. Not hooked up to voyages yet.
 
-export function LegPlanner() {
+export function LegPlanner({ live = false }: { live?: boolean }) {
   const g = useGame();
   const w = g.world;
   const [course, setCourse] = useState<Id[]>([]);
@@ -25,8 +25,9 @@ export function LegPlanner() {
   const model = useMemo(() => new L0Model(w), [w]);
   const now = g.snapshot.now_d;
   const cs = consistStats(g.catalog, consist);
-  const legs = course.slice(1).map((to, i) => legPlan(w, model, course[i], to, now, cs.mover));
-  const cycle = cycleEstimate(w, model, course, now, cs.mover);
+  const plan = useMemo(() => (live ? livePlanner(w, model, g.catalog, consist) : storedPlanner(w, model, cs.mover)), [live, w, model, g.catalog, consist, cs.mover]);
+  const legs = useMemo(() => course.slice(1).map((to, i) => plan(course[i], to, now)), [course, plan, now]);
+  const cycle = useMemo(() => cycleEstimate(course, now, plan), [course, now, plan]);
   const last = course[course.length - 1];
   const reach = nextStops(w, last);
   const name = (id: Id) => nodeName(w, id);
@@ -76,20 +77,24 @@ export function LegPlanner() {
         <tbody>{legs.map((l, i) => <tr key={i}>
           <td>{name(l.from)} → {name(l.to)}</td>
           {l.variant ? <>
-            <td>{l.variant}{l.thrust === 'low' ? <span className="muted"> · low thrust</span> : null}{l.options > 1 ? <span className="muted"> · {l.options - 1} other way{l.options > 2 ? 's' : ''}</span> : null}</td>
+            {l.source === 'live'
+              ? <td title={[l.method, ...(l.notes ?? [])].filter(Boolean).join('\n')}><span className="live-tag">live</span> <span className="muted">{l.method}</span>{l.notes?.length ? <div className="muted small">{l.notes.join('; ')}</div> : null}</td>
+              : <td>{l.variant}{l.thrust === 'low' ? <span className="muted"> · low thrust</span> : null}{l.options > 1 ? <span className="muted"> · {l.options - 1} other way{l.options > 2 ? 's' : ''}</span> : null}
+                {live && <div className="muted small">stored edge{l.notes?.length ? ` (${l.notes[0].replace(/^stored: /, '')})` : ''}</div>}</td>}
             <td>{km(l.dvKms)}{l.aerocaptureKms > 0 ? <span className="muted"> ({km(l.aerocaptureKms)} by aerocapture)</span> : null}</td>
-            <td>{days(l.tripDays)}</td>
+            <td>{Number.isFinite(l.tripDays) ? days(l.tripDays) : '—'}</td>
             <td>{l.windowPeriodD ? <>every {days(l.windowPeriodD)} · next best {when(l.nextOptimum!)}</> : <span className="muted">always open</span>}</td>
-          </> : <td colSpan={4} className="warn">{l.edge ? 'no way to fly it under power' : 'no direct leg'}</td>}
+          </> : <td colSpan={4} className="warn">{l.edge ? 'no way to fly it under power' : live ? `not modelled${l.notes?.length ? `: ${l.notes[0].replace(/^stored: /, '')}` : ''}, and no stored leg` : 'no direct leg'}</td>}
         </tr>)}</tbody>
       </table>}
       {legs.length > 0 && (legs.every(l => l.variant)
-        ? <p><strong>Course:</strong> Δv {km(totalDv)}{enough(totalDv)} · {days(totalD)} in transit</p>
+        ? <p><strong>Course:</strong> Δv {km(totalDv)}{enough(totalDv)} · {Number.isFinite(totalD) ? `${days(totalD)} in transit` : 'time needs a consist'}</p>
         : <p><strong>Course:</strong> <span className="warn">can't be costed until every leg can be flown</span></p>)}
       {cycle && <p><strong>Full cycle</strong> <span className="muted">({cycle.closed ? 'the loop as drawn' : 'out and back the same way'})</span>: {Number.isFinite(cycle.periodD)
         ? <>Δv {km(cycle.dvKms)} a loop{enough(cycle.dvKms)} · first loop done {days(cycle.firstRunD)} from now · then <strong className="key-stat">every {days(cycle.periodD)}</strong></>
         : <span className="warn">{legs.every(l => l.variant) ? 'no way back the same way' : 'not until every leg can be flown'}</span>}</p>}
-      <p className="muted small">Each leg the plain way on the main drive (Hohmann at its best window; low-thrust drives spiral), full Δv with no aerocapture or assists taken off; no refuelling, and stays take no time.{consist ? '' : ' No consist chosen: any drive.'}{cs.cargoT > 0 ? ` Carrying ${fmtMass(cs.cargoT)}.` : ''}</p>
+      {live ? <p className="muted small">Worked out live from the orbits with patched conics: Lambert transfers on real planetary orbits between planets (level 2), circular-orbit Hohmann, landings and spirals within a system (level 1); the stored edge where a place isn't modelled. Windows inside a planet's system aren't modelled; no refuelling, and stays take no time.{consist ? '' : ' No consist chosen: a high-thrust drive.'}</p>
+      : <p className="muted small">Each leg the plain way on the main drive (Hohmann at its best window; low-thrust drives spiral), full Δv with no aerocapture or assists taken off; no refuelling, and stays take no time.{consist ? '' : ' No consist chosen: any drive.'}{cs.cargoT > 0 ? ` Carrying ${fmtMass(cs.cargoT)}.` : ''}</p>}
     </div>;
   }
 
@@ -107,7 +112,7 @@ export function LegPlanner() {
           : <div className="schematic read-only empty"><p className="muted">The course starts wherever you confirm first.</p></div>}
       </div>
       <div className="pane current">
-        <h3>Current {pick && <span className="muted">· {name(pick)}{last && pick !== last && !direct(last, pick) ? <span className="warn"> · no direct leg from {name(last)}</span> : null}</span>}</h3>
+        <h3>Current {pick && <span className="muted">· {name(pick)}{last && pick !== last && !direct(last, pick) ? <span className={live ? 'muted' : 'warn'}> · {live ? 'no stored leg: worked out live' : `no direct leg from ${name(last)}`}</span> : null}</span>}</h3>
         <Schematic world={w} view={view} here={last} selected={pick} reachable={reach} onView={setView} onPick={id => setPick(id === pick ? undefined : id)} />
         {last && <p className="reach-list"><span className="muted">One leg from {name(last)}: </span>{reach.size === 0 ? <span className="muted">nowhere</span>
           : [...reach].map(id => <button key={id} className={'chip-btn' + (id === pick ? ' sel' : '')} onClick={() => { setView(viewOf(w, id)); setPick(id); }}>{name(id)}</button>)}</p>}

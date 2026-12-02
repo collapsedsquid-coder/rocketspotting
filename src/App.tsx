@@ -247,7 +247,7 @@ export default function App() {
 
       <p className="msg">{loadMsg}</p>
 
-      {screen === 'legs' ? <LegPlanner />
+      {screen === 'legs' ? <LegPlanner live={options.courseModel === 'live'} />
       : screen === 'parked' ? <ParkedScreen route={route.slice(1)} parks={parked} operations={operations} opFilter={opFilter} setOpFilter={setOpFilter}
         opDescription={op => opDefs.get(op)?.description} onSaveOperation={saveParkOperation} onSaveDescription={saveOperationDescription} />
       : screen === 'atlas' ? <Atlas route={route.slice(1)} /> : screen === 'requests' ? <Requests route={route.slice(1)} voyages={voyages} onOpenVoyage={setSelected} /> : <>

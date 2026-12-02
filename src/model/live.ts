@@ -1,0 +1,106 @@
+// Live course sums from the orbits: any stop to any stop, worked out with patched conics instead of
+// read off the stored edges. Level 2 (real planetary orbits and a Lambert solver) finds the
+// interplanetary windows and their Δv; level 1 (circular orbits) does the burns at each end and the
+// legs inside a planet's system. Where neither models a place (three-body routes to L-points from
+// orbits, entries through an atmosphere, orbits whose shape isn't in the data), the stored edge
+// stands in, and says so.
+
+import type { Day, Edge, Id, Variant, World } from '../data/schema';
+import { estimate, hohmann, lowThrustDays, orbitRadiusKm, PHYS, planetOfNode, synodic, vCirc, PARKING_ALT_KM } from './l1';
+import { julianDay, planetState, transfer } from './l2';
+
+export interface LiveLeg {
+  dvKms: number; tripDays: number;
+  /** Days between windows, and the next best departure on or after the day asked; undefined: always open. */
+  periodD?: number; departDay?: Day;
+  method: string; notes: string[];
+}
+
+const DAY = 1;
+const synthetic = (from: Id, to: Id, kind: Edge['kind'], v: Variant): Edge => ({ id: `${from}-${to}`, from, to, kind, variants: [v] });
+const bodyPeriod = (w: World, id: Id) => (w.bodies.find(b => b.id === id)?.position as { period_d?: number } | undefined)?.period_d;
+
+// ---------- interplanetary windows (level 2), cached per world and pair ----------
+
+interface Win { departDay: Day; tofD: number; dv: number }
+const cache = new WeakMap<World, Map<string, { until: Day; wins: Win[] }>>();
+
+function winsFor(w: World, from: Id, to: Id, hohD: number, syn: number, need: Day, start: Day): Win[] {
+  let byWorld = cache.get(w);
+  if (!byWorld) cache.set(w, (byWorld = new Map()));
+  const key = `${from}>${to}`;
+  let c = byWorld.get(key);
+  if (!c) byWorld.set(key, (c = { until: start, wins: [] }));
+  const epochJd = julianDay(w.epoch ?? '2000-01-01');
+  const e = synthetic(from, to, 'interplanetary', { id: 'hohmann', time_d: hohD });
+  const v = e.variants[0];
+  const cost = (day: number, tof: number) => { const t = transfer(w, e, v, epochJd, day, tof); return t && t.arr !== null ? t : null; };
+  // Extend the search a few synodic periods at a time until it covers the day needed.
+  while (c.until < need + syn) {
+    const s0 = c.until, s1 = c.until + 3 * syn, step = Math.max(DAY, syn / 60);
+    const grid: { d: number; c: number }[] = [];
+    for (let d = s0 - step; d <= s1 + step; d += step) { const t = cost(d, hohD); grid.push({ d, c: t ? t.cost : Infinity }); }
+    for (let k = 1; k < grid.length - 1; k++) {
+      if (!(grid[k].c <= grid[k - 1].c && grid[k].c < grid[k + 1].c) || !isFinite(grid[k].c)) continue;
+      let best: Win | null = null;
+      for (let d = grid[k].d - step; d <= grid[k].d + step; d += step / 8) for (const f of [0.9, 0.95, 1, 1.05, 1.1]) {
+        const t = cost(d, hohD * f);
+        if (t && (!best || t.cost < best.dv)) best = { departDay: d, tofD: t.tofD, dv: t.cost };
+      }
+      if (best && best.departDay >= s0 && best.departDay < s1 && c.wins.every(x => Math.abs(x.departDay - best!.departDay) > syn / 2)) c.wins.push(best);
+    }
+    c.wins.sort((a, b) => a.departDay - b.departDay);
+    c.until = s1;
+  }
+  return c.wins;
+}
+
+// ---------- one leg ----------
+
+export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: boolean; thrustKn?: number; ispS?: number; massT?: number }): LiveLeg | { unsupported: string } {
+  const pa = planetOfNode(w, from), pb = planetOfNode(w, to);
+  if (!pa || !pb) return { unsupported: 'a place with no planet' };
+  const nodeOf = (id: Id) => w.nodes.find(n => n.id === id)!;
+  const bodyOf = (id: Id) => w.bodies.find(b => b.id === nodeOf(id).body)!;
+  // Down to or up from a surface under an atmosphere: drag and losses aren't modelled.
+  for (const id of [from, to]) if (nodeOf(id).kind === 'surface' && bodyOf(id).atmosphere) return { unsupported: `${nodeOf(id).name ?? id} is under an atmosphere: not modelled` };
+  if (nodeOf(from).kind === 'atmosphere' || nodeOf(to).kind === 'atmosphere') return { unsupported: 'in an atmosphere: not modelled' };
+
+  if (pa.id !== pb.id) {
+    const r1 = orbitRadiusKm(pa), r2 = orbitRadiusKm(pb);
+    const p1 = bodyPeriod(w, pa.id), p2 = bodyPeriod(w, pb.id);
+    if (!r1 || !r2 || !p1 || !p2) return { unsupported: 'a planet without an orbit in the data' };
+    const syn = synodic(p1, p2);
+    const h = hohmann(PHYS.sun.mu, r1, r2);
+    if (drive.low) {
+      // A slow spiral all the way (Edelbaum): out of the first planet's well from the parking orbit,
+      // across between the planets' orbits, and down into the second's. No window to wait for.
+      const well = (id: Id) => {
+        const n = nodeOf(id), b = bodyOf(id), P = planetOfNode(w, id)!;
+        const park = PARKING_ALT_KM[id] !== undefined && PHYS[b.id] ? vCirc(PHYS[b.id].mu, PHYS[b.id].radius_km + PARKING_ALT_KM[id]) : n.kind === 'lpoint' ? 0 : NaN;
+        const moon = b.id !== P.id && PHYS[P.id] ? vCirc(PHYS[P.id].mu, orbitRadiusKm(b)!) : 0;
+        return park + moon;
+      };
+      const dv = Math.abs(vCirc(PHYS.sun.mu, r1) - vCirc(PHYS.sun.mu, r2)) + well(from) + well(to);
+      if (!isFinite(dv)) return { unsupported: 'a spiral from a place of a kind not modelled' };
+      const days = drive.thrustKn && drive.ispS && drive.massT ? lowThrustDays(dv, drive.thrustKn, drive.ispS, drive.massT) : NaN;
+      return { dvKms: dv, tripDays: days, method: 'low-thrust spiral (Edelbaum), level 1', notes: isFinite(days) ? [] : ['time needs a consist: thrust and mass'] };
+    }
+    if (planetState(pa.id, 2451545) && planetState(pb.id, 2451545)) {
+      const wins = winsFor(w, from, to, h.time_d, syn, day, day);
+      const next = wins.find(x => x.departDay >= day);
+      if (next) return { dvKms: next.dv, tripDays: next.tofD, periodD: syn, departDay: next.departDay, method: 'Lambert on real orbits, level 2', notes: [] };
+    }
+    const est = estimate(w, synthetic(from, to, 'interplanetary', { id: 'hohmann', time_d: 1e9 }), { id: 'hohmann', time_d: 1e9 });
+    if (est.unsupported || est.dv_kms === undefined) return { unsupported: est.unsupported ?? 'not modelled' };
+    return { dvKms: est.dv_kms, tripDays: est.time_d ?? h.time_d, periodD: syn, method: 'Hohmann on circular orbits, level 1 (no window dates: no orbital elements)', notes: est.notes };
+  }
+
+  // Within one planet's system: level 1's Hohmann, landing or spiral. Windows inside a system aren't modelled.
+  const est = estimate(w, synthetic(from, to, 'local', { id: drive.low ? 'spiral' : 'direct', time_d: 0, ...(drive.low ? { thrust: 'low' as const } : {}) }),
+    { id: drive.low ? 'spiral' : 'direct', time_d: 0, ...(drive.low ? { thrust: 'low' as const } : {}) });
+  if (est.unsupported || est.dv_kms === undefined) return { unsupported: est.unsupported ?? 'not modelled' };
+  let days = est.time_d ?? 0; // a landing or ascent: hours
+  if (drive.low) days = drive.thrustKn && drive.ispS && drive.massT ? lowThrustDays(est.dv_kms, drive.thrustKn, drive.ispS, drive.massT) : NaN;
+  return { dvKms: est.dv_kms, tripDays: days, method: `${est.method}, level 1`, notes: est.notes };
+}
