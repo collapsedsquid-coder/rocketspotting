@@ -496,7 +496,13 @@ export const PARK_OP_KINDS: ParkOpKind[] = ['load', 'unload', 'pump', 'refuel', 
 export interface Park {
   id: Id;
   mover: Id; // the parked mover, by its id in the snapshot
-  allows?: { owner: Owner; ops: ParkOpKind[]; cargo?: Id[] }[]; // no cargo list: any cargo
+  // Its standing orders, for its owner's trains: what cargo it makes available, which of its cars may
+  // be taken, and what cargo it takes in. Left out, each is everything (a city-builder's default
+  // stockpile: anything it holds is on offer, anything its cars can hold is welcome); an empty list is
+  // nothing.
+  offers?: { cargo?: Id[]; cars?: Id[] };
+  accepts?: { cargo?: Id[] };
+  allows?: { owner: Owner; ops: ParkOpKind[]; cargo?: Id[] }[]; // other owners; no cargo list: any cargo
   notes?: string;
 }
 

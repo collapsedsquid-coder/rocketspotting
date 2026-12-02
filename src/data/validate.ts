@@ -175,6 +175,8 @@ export function validate(g: Game): Issue[] {
     // Loading, unloading and refuelling from a mover's store needs a shunter: a station.
     const storeOps = (pk.allows ?? []).flatMap(a => a.ops ?? []).filter(o => o === 'load' || o === 'unload' || o === 'refuel');
     if (cls && storeOps.length && !shunts(cls)) warn(`${where}.allows`, `${pk.mover} has no cargo shunter, so it has no store to ${[...new Set(storeOps)].join(' or ')} from`);
+    for (const c of [...(pk.offers?.cargo ?? []), ...(pk.accepts?.cargo ?? [])]) if (!cargo.has(c)) err(`${where}`, `unknown cargo "${c}" in its orders`);
+    for (const c of pk.offers?.cars ?? []) if (!s.cars.some(x => x.id === c && (x.at as { mover?: Id }).mover === pk.mover)) err(`${where}.offers.cars`, `${c} isn't a car on ${pk.mover}`);
     for (const a of pk.allows ?? []) {
       if (typeof a.owner !== 'string' || !a.owner) err(`${where}.allows`, 'each entry names an owner');
       for (const o of a.ops ?? []) if (!PARK_OP_KINDS.includes(o)) err(`${where}.allows`, `unknown order "${o}" (known: ${PARK_OP_KINDS.join(', ')})`);

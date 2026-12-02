@@ -4,7 +4,7 @@ import { L0Model } from '../src/model/l0';
 import { validate } from '../src/data/validate';
 import { couple, voyage } from '../src/demo';
 import { starter } from './helpers';
-import { cradled, moverNode, cryoCapacity, heldAt, stationCars, isInSpace, isParked, ownCars, parkedCars, stationAt, stationRoom } from '../src/data/stations';
+import { cradled, moverNode, cryoCapacity, heldAt, stationCars, isInSpace, isParked, ownCars, parkedCars, stationAt, stationRoom, parkedMovers, parkSummary } from '../src/data/stations';
 import type { Game, Op, Voyage } from '../src/data/schema';
 import { couplersOf } from '../src/data/schema';
 
@@ -179,8 +179,12 @@ describe('the planner at stations (phase 3)', () => {
     const unload = voyage({ id: 'unload_test', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [couple('bulk_100', 'b'), { op: 'load', car: 'b', cargo: 'metals', qty: 60 }] }] },
       legs: [{ edge: 'luna_l2-leo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'unload', car: 'b', cargo: 'metals', qty: 'all' }] }] }] });
+    // By default the player's bulk cars parked on the LEO station take the overflow.
+    expect(check(g, unload).lossWarnings).toEqual([]);
+    // With the station's parked cars refusing metals (its park accepts nothing for them), 10 t is lost.
+    g.plans.parks!.find(p => p.mover === 'leo_station_1')!.accepts = { cargo: [] };
     const msgs = check(g, unload).lossWarnings.join().replace(/\u00a0/g, ' ');
-    expect(msgs).toContain("10 t metals can't be stored at leo (no room left in the station's cars that take it)");
+    expect(msgs).toContain("10 t metals can't be stored at leo (no room left in the station's cars, or your parked cars here, that take it)");
   });
 
   it('someone else may use a station\'s store only as far as its park allows', () => {
@@ -437,5 +441,70 @@ describe('light station modules', () => {
     expect(check(g, voyage({ id: 'take_module', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'couple', take: 'car_0044' }] }] },
       legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] })).hardwareProblems.join()).toContain("car_0044 is one of leo_station_1's own cars");
+  });
+});
+
+describe('parked consists and their orders', () => {
+  it('by default an owner\'s parked consists offer everything they hold and take anything their cars can hold', () => {
+    const g = starter();
+    // LEO for the player: the station's 500 t of LH2, and the 690 t in the parked Liburnas' tenders.
+    expect((heldAt(g, 'leo', 'player') as Record<string, number>).lh2).toBe(500 + 450 + 240);
+    expect((heldAt(g, 'leo') as Record<string, number>).lh2).toBe(500); // the station alone
+    // Ixion Lines sees its own parked tender, not the player's.
+    expect((heldAt(g, 'leo', 'Ixion Lines') as Record<string, number>).lh2).toBe(500 + 225);
+    // Room for LH2: the station's 1,000 t of cryo tanks less 505, and lib_02's two empty 40 t cryo tanks.
+    expect(stationRoom(g, 'leo', heldAt(g, 'leo', 'player') as Record<string, number>, 'lh2', 'player')).toBe(495 + 80);
+  });
+
+  it('the parking list shows each parked mover with what it offers and has room for', () => {
+    const g = starter();
+    const list = parkedMovers(g);
+    expect(list.some(p => p.mover === 'lib_01' && p.node === 'leo')).toBe(true);
+    const leo = list.find(p => p.station && p.node === 'leo')!;
+    expect(leo.offering.lh2).toBe(500);
+    expect(leo.accepting.cryogenic).toBe(495); // 1,000 t of cryo tanks, 505 t in them
+    const lib1 = list.find(p => p.mover === 'lib_01')!;
+    expect(lib1.offering.lh2).toBe(450);
+    expect(lib1.offeredCars.length).toBeGreaterThan(0);
+    g.plans.parks!.push({ id: 'lib_01_park', mover: 'lib_01', offers: { cargo: [], cars: [] }, accepts: { cargo: ['lh2'] } });
+    const kept = parkSummary(g, 'lib_01')!;
+    expect(kept.offering).toEqual({});
+    expect(kept.offeredCars).toEqual([]);
+    expect(kept.keptCars.length).toBe(lib1.offeredCars.length);
+    expect(Object.keys(kept.accepting).every(k => k === 'lh2')).toBe(true);
+  });
+
+  it('a park can offer less, keep cars back, or accept less', () => {
+    const g = starter();
+    g.plans.parks!.push({ id: 'lib_01_park', mover: 'lib_01', offers: { cargo: [], cars: [] } });
+    expect((heldAt(g, 'leo', 'player') as Record<string, number>).lh2).toBe(500 + 240);
+    const take = voyage({ id: 'take_kept', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'couple', take: 'car_0005' }] }] },
+      legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] });
+    expect(check(g, take).hardwareProblems.join()).toContain("couple: lib_01's park doesn't offer car_0005");
+    g.plans.parks!.push({ id: 'lib_02_park', mover: 'lib_02', accepts: { cargo: ['methane'] } });
+    expect(stationRoom(g, 'leo', heldAt(g, 'leo', 'player') as Record<string, number>, 'lh2', 'player')).toBe(495);
+    expect(stationRoom(g, 'leo', heldAt(g, 'leo', 'player') as Record<string, number>, 'methane', 'player')).toBe(495 + 80);
+    // Orders name real cargo, and cars on that mover.
+    g.plans.parks!.push({ id: 'bad', mover: 'lib_03', offers: { cargo: ['unobtainium'], cars: ['car_0005'] } });
+    expect(validate(g).filter(i => i.where.startsWith('plans.parks[bad]')).map(i => i.message)).toEqual(['unknown cargo "unobtainium" in its orders', "car_0005 isn't a car on lib_03"]);
+  });
+
+  it('away from a station, fluids a parked consist offers can be loaded (by hose), and nothing is counted twice', () => {
+    const g = starter();
+    const run = (ops: Op[]) => check(g, voyage({ id: 'ryugu_load', movers: ['montgolfiere'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 1, ops }] },
+      legs: [{ edge: 'ryugu_orbit-luna_l2', variant: 'sail', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] }));
+    // The Blue Dragon's 40 t of methane, offered by default: a load works like a pump.
+    const r = run([{ op: 'load', car: 'hold', cargo: 'methane', qty: 40 }]);
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.cargoNotes).toEqual([]);
+    // Pump 30 t by name, then load: only 10 t is left to load.
+    const both = run([{ op: 'pump', source: 'bdr_01', car: 'hold', cargo: 'methane', qty: 30 }, { op: 'load', car: 'hold', cargo: 'methane', qty: 10 }]);
+    expect(both.cargoNotes).toEqual([]);
+    const twice = run([{ op: 'pump', source: 'bdr_01', car: 'hold', cargo: 'methane', qty: 30 }, { op: 'load', car: 'hold', cargo: 'methane', qty: 'fill' }]);
+    expect(twice.stock.rows[0].notes.join().replace(/ /g, ' ')).toContain('load 10 t');
+    // Solids still need a station: carbonaceous ore takes a scoop, not a load into a hold.
+    expect(run([{ op: 'load', car: 'hold', cargo: 'water', qty: 1 }]).hardwareProblems.join()).toContain("ryugu_orbit isn't a station");
   });
 });

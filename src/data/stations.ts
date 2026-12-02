@@ -53,21 +53,51 @@ export function stationAt(g: Game, node: Id): boolean {
   return unlimitedAt(g.world, node) || stationMovers(g, node).length > 0 || storeStructures(g, node).length > 0;
 }
 
-/** What a node holds: its stock plus the contents of its stations' cars. */
-export function heldAt(g: Game, node: Id): Stock {
+/** A mover's park, if it has one. */
+export const parkOf = (g: Game, mover: Id) => g.plans.parks?.find(p => p.mover === mover);
+const listed = (list: Id[] | undefined, id: Id) => list === undefined || list.includes(id);
+/** Whether a parked mover offers a cargo, or a car, to its owner's trains (default: everything). */
+export const offersCargo = (g: Game, mover: Id, cargo: Id) => listed(parkOf(g, mover)?.offers?.cargo, cargo);
+export const offersCar = (g: Game, mover: Id, car: Id) => listed(parkOf(g, mover)?.offers?.cars, car);
+/** Whether a parked mover takes in a cargo from its owner's trains (default: anything its cars hold). */
+export const acceptsCargo = (g: Game, mover: Id, cargo: Id) => listed(parkOf(g, mover)?.accepts?.cargo, cargo);
+
+/** A car in a place's store: a station's own car, or a car of one of the owner's parked consists there. */
+export interface StoreCar { car: Game['snapshot']['cars'][number]; host: Id; station: boolean }
+
+/**
+ * The cars that make up a place's store for an owner's trains: every station's own cars (whose use by
+ * others is a matter for its park's allows), and, for that owner, the cars of their parked consists
+ * there: the cars on their parked ships, and their cars parked on stations' couplers.
+ */
+export function storeCars(g: Game, node: Id, who?: Owner): StoreCar[] {
+  const out: StoreCar[] = stationMovers(g, node).flatMap(m => ownCars(g, m).map(car => ({ car, host: m.id, station: true })));
+  if (who === undefined) return out;
+  const isSt = (m: { class: Id }) => g.catalog.mover_classes.find(c => c.id === m.class)?.category === 'station';
+  for (const m of g.snapshot.movers) {
+    if (m.at?.node !== node || !isParked(m)) continue;
+    const cars = isSt(m) ? parkedCars(g, m) : ownerOf(m) === who ? carsOn(g, m.id) : [];
+    for (const car of cars) if (ownerOf(car) === who) out.push({ car, host: m.id, station: false });
+  }
+  return out;
+}
+
+/** What a place holds: its stock plus its stations' cars and, for an owner, what their parked consists there offer. */
+export function heldAt(g: Game, node: Id, who?: Owner): Stock {
   const out: Stock = { ...(g.snapshot.stocks[node] ?? {}) };
-  for (const car of stationCars(g, node)) for (const [k, q] of Object.entries(car.contents)) {
+  for (const { car, host, station } of storeCars(g, node, who)) for (const [k, q] of Object.entries(car.contents)) {
+    if (!station && !offersCargo(g, host, k)) continue;
     const have = out[k];
     if (typeof have === 'number' || have === undefined) out[k] = (have ?? 0) + q;
   }
   return out;
 }
 
-/** Every node's holdings (see heldAt). */
-export function heldStocks(g: Game): Record<Id, Stock> {
+/** Every place's holdings (see heldAt). */
+export function heldStocks(g: Game, who?: Owner): Record<Id, Stock> {
   const nodes = new Set([...Object.keys(g.snapshot.stocks), ...g.snapshot.movers.filter(m => typeof m.at?.node === 'string').map(m => m.at.node as Id)]);
   const out: Record<Id, Stock> = {};
-  for (const n of nodes) { const h = heldAt(g, n); if (Object.keys(h).length || g.snapshot.stocks[n]) out[n] = h; }
+  for (const n of nodes) { const h = heldAt(g, n, who); if (Object.keys(h).length || g.snapshot.stocks[n]) out[n] = h; }
   return out;
 }
 
@@ -100,22 +130,31 @@ function holds(g: Game, t: CarType, cargo: Id): boolean {
  * held is spread over the cars that can take it (the most particular cargo first), and the room is
  * what is left in the cars that take this one. People take berths, not tonnes.
  */
-export function stationRoom(g: Game, node: Id, held: Record<Id, number>, cargo: Id): number {
-  const cars = stationCars(g, node).map(c => g.catalog.car_types.find(t => t.id === c.type)).filter((t): t is CarType => !!t);
+export function stationRoom(g: Game, node: Id, held: Record<Id, number>, cargo: Id, who?: Owner): number {
+  const store = storeCars(g, node, who);
+  const types = store.map(s => g.catalog.car_types.find(t => t.id === s.car.type));
   const crew = (id: Id) => g.catalog.cargo_types.find(c => c.id === id)?.class === 'crew';
+  // Room counts only in cars that take this cargo: a station's own, or a parked car whose park accepts it.
+  const counts = (i: number) => !!types[i] && (store[i].station || acceptsCargo(g, store[i].host, cargo)) && holds(g, types[i]!, cargo);
+  // What a parked consist keeps back (doesn't offer) isn't in the pool, but it still fills its car.
+  const kept = (i: number, f: (k: Id) => boolean) => store[i].station ? 0 : Object.entries(store[i].car.contents)
+    .filter(([k]) => f(k) && !offersCargo(g, store[i].host, k)).reduce((a, [, q]) => a + q, 0);
   if (crew(cargo)) {
     const people = Object.entries(held).filter(([k]) => crew(k)).reduce((a, [, q]) => a + (Number.isFinite(q) ? q : 0), 0);
-    return Math.max(0, cars.reduce((a, t) => a + (t.capacity_persons ?? 0), 0) - people);
+    const berths = types.reduce((a, t, i) => a + (counts(i) ? (t?.capacity_persons ?? 0) - kept(i, crew) : 0), 0);
+    return Math.max(0, berths - people);
   }
-  const free = cars.map(t => t.capacity_t ?? 0);
+  const free = types.map((t, i) => Math.max(0, (t?.capacity_t ?? 0) - kept(i, k => !crew(k))));
   const items = Object.entries(held).filter(([k, q]) => q > 1e-9 && Number.isFinite(q) && !crew(k))
-    .map(([k, q]) => ({ k, q, fits: cars.map((t, i) => (holds(g, t, k) ? i : -1)).filter(i => i >= 0) }))
+    .map(([k, q]) => ({ k, q, fits: types.map((t, i) => (t && holds(g, t, k) ? i : -1)).filter(i => i >= 0) }))
     .sort((a, b) => a.fits.length - b.fits.length);
   for (const it of items) {
     let left = it.q;
-    for (const i of it.fits) { const q = Math.min(left, free[i]); free[i] -= q; left -= q; if (left <= 1e-9) break; }
+    // First where it actually is (the cars holding it today), then wherever there's room.
+    for (const i of it.fits) { const q = Math.min(left, free[i], store[i].car.contents[it.k] ?? 0); free[i] -= q; left -= q; }
+    for (const i of it.fits) { if (left <= 1e-9) break; const q = Math.min(left, free[i]); free[i] -= q; left -= q; }
   }
-  return cars.reduce((a, t, i) => a + (holds(g, t, cargo) ? free[i] : 0), 0);
+  return types.reduce((a, _, i) => a + (counts(i) ? free[i] : 0), 0);
 }
 
 /** What a park lets an owner do with a parked mover: its owner anything, others what it allows. */
@@ -152,3 +191,44 @@ export function moverNode(g: Game, m: { at?: Record<string, unknown> }, seen = n
   const host = typeof cradle.at?.mover === 'string' ? g.snapshot.movers.find(x => x.id === cradle.at.mover) : undefined;
   return host ? moverNode(g, host, seen) : undefined;
 }
+
+/** What a parked mover offers and has room for, as its park says (all it holds, and room in all its cars, by default). */
+export interface ParkSummary {
+  mover: Id; node: Id; station: boolean;
+  offering: Record<Id, number>; offeredCars: Id[]; keptCars: Id[];
+  /** Free room by what the cars hold ("cryogenic", "bulk/parcel/special", or one cargo when the park lists what it accepts). */
+  accepting: Record<string, number>; berths: number; acceptsOnly?: Id[];
+  allows: string[];
+}
+
+export function parkSummary(g: Game, mover: Id): ParkSummary | undefined {
+  const m = g.snapshot.movers.find(x => x.id === mover);
+  if (!m || !isParked(m)) return undefined;
+  const station = g.catalog.mover_classes.find(c => c.id === m.class)?.category === 'station';
+  const own = station ? ownCars(g, m) : [];
+  const cars = station ? [...own, ...parkedCars(g, m)] : carsOn(g, m.id);
+  const pk = parkOf(g, mover);
+  const crew = (id: Id) => g.catalog.cargo_types.find(c => c.id === id)?.class === 'crew';
+  const out: ParkSummary = { mover, node: m.at.node as Id, station, offering: {}, offeredCars: [], keptCars: [], accepting: {}, berths: 0,
+    acceptsOnly: pk?.accepts?.cargo, allows: (pk?.allows ?? []).map(a => `${a.owner}: ${a.ops.join(', ')}${a.cargo ? ` (${a.cargo.join(', ')})` : ''}`) };
+  for (const car of cars) {
+    const isOwn = own.includes(car);
+    for (const [k, q] of Object.entries(car.contents)) if (q > 1e-9 && (isOwn || offersCargo(g, mover, k))) out.offering[k] = (out.offering[k] ?? 0) + q;
+    if (!isOwn) (offersCar(g, mover, car.id) ? out.offeredCars : out.keptCars).push(car.id);
+    const t = g.catalog.car_types.find(x => x.id === car.type);
+    if (!t) continue;
+    const people = Object.entries(car.contents).filter(([k]) => crew(k)).reduce((a, [, q]) => a + q, 0);
+    if ((t.capacity_persons ?? 0) > 0 && (isOwn || acceptsCargo(g, mover, 'crew'))) out.berths += Math.max(0, t.capacity_persons! - people);
+    const free = Math.max(0, (t.capacity_t ?? 0) - Object.entries(car.contents).filter(([k]) => !crew(k)).reduce((a, [, q]) => a + q, 0));
+    if (free <= 1e-9 || !t.holds?.length) continue;
+    if (!isOwn && pk?.accepts?.cargo) {
+      for (const k of pk.accepts.cargo) if (!crew(k) && holds(g, t, k)) out.accepting[k] = (out.accepting[k] ?? 0) + free;
+    } else out.accepting[t.holds.join('/')] = (out.accepting[t.holds.join('/')] ?? 0) + free;
+  }
+  return out;
+}
+
+/** Every parked mover, stations first, by node. */
+export const parkedMovers = (g: Game) => g.snapshot.movers.filter(isParked)
+  .map(m => parkSummary(g, m.id)!)
+  .sort((a, b) => a.node.localeCompare(b.node) || Number(b.station) - Number(a.station) || a.mover.localeCompare(b.mover));

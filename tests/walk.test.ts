@@ -12,7 +12,7 @@ import type { Game, Op, Voyage } from '../src/data/schema';
 
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
 const shortBy = (msgs: string[]) => Number(msgs.find(p => p.includes('short by'))!.match(/short by ([\d.]+)/)![1]);
-const DEUT_VENUS = 326.6, TUG_REFUEL = 'refuel 500 t of 510 t', TUG_CALLISTO_REFUEL = 'refuel 120\u00a0t of 473.1\u00a0t'; // LEO's 500 t of LH2 is the limit
+const DEUT_VENUS = 326.6, TUG_REFUEL = 'refuel 510 t', TUG_CALLISTO_REFUEL = 'refuel 120\u00a0t of 470.3\u00a0t'; // LEO's station holds 500 t of LH2, and the player's Liburnas parked there offer 690 t more in their tenders
 
 describe('milestone 2: the L0 walk', () => {
   it('worked example with one tender is blocked: it would have to bring about 7.1 t more LH2, even with full stock', () => {
@@ -397,6 +397,8 @@ describe('cycle rates', () => {
 describe('where a scrub shows', () => {
   it('the burn that runs short cannot complete; the stay before it is where the train waits for fuel', () => {
     const g = starter();
+    // The Liburnas parked at LEO keep their tenders' LH2 to themselves: their parks offer no cargo.
+    for (const m of ['lib_01', 'lib_03']) g.plans.parks!.push({ id: `${m}_park`, mover: m, offers: { cargo: [] } });
     const r = checkPlan(g, new L0Model(g.world), iceHauler());
     const rows = r.stock.rows;
     const burn = rows.map(x => x.label).lastIndexOf('leo → luna_l2'); // the run home, not the setup's

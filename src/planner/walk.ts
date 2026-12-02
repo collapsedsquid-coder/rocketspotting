@@ -6,7 +6,7 @@ import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
-import { cradled, cryoCapacity, heldStocks, ownCars, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
+import { cradled, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -298,9 +298,9 @@ class Stack {
 
 type StockMap = Record<Id, Record<Id, number>>; // Infinity = unlimited
 
-function stockCopy(g: Game): StockMap {
+function stockCopy(g: Game, who: Id): StockMap {
   const out: StockMap = {};
-  for (const [node, st] of Object.entries(heldStocks(g))) {
+  for (const [node, st] of Object.entries(heldStocks(g, who))) {
     out[node] = {};
     for (const [k, v] of Object.entries(st)) out[node][k] = typeof v === 'number' ? v : Infinity;
   }
@@ -460,7 +460,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const crewAboard = () => [...stack.cars, ...stack.holds].reduce((a, c) => a + Object.entries(c.contents).filter(([k]) => isCrew(catalog, k)).reduce((b, [, q]) => b + q, 0), 0);
   if (start) stack.tanks.forEach((t, i) => { t.amount = start.tanks[i] ?? 0; if (start.tankPropellants?.[i]) t.propellant = start.tankPropellants[i]; });
   if (start?.holds) stack.holds.forEach((h, i) => { h.contents = { ...(start.holds![i] ?? {}) }; });
-  const stocks = stockCopy(game);
+  const stocks = stockCopy(game, ownerOf(voyage));
   const startLeft = stack.propLeft();
   for (const k of Object.keys(startLeft)) startLeft[k] = r3(startLeft[k]);
   const initial: TrainState = { day: voyage.assumed?.day ?? game.snapshot.now_d, mass: r3(stack.mass()), massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), propLeft: startLeft };
@@ -565,13 +565,18 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     stocks[node] ??= {};
     const st = stocks[node];
     const station = stationAt(node);
-    const movers_ = stationMovers(game, node).length > 0;
+    const surface = storeStructures(game, node).length > 0 || unlimitedAt(world, node);
+    const cars_ = storeCars(game, node, ownerOf(voyage));
+    const movers_ = !surface && cars_.length > 0;
     // Scoopable cargo (ore) can be left loose anywhere: it survives the middle of nowhere, and a scoop picks it up again.
     let room = station || scoopable(cargo) ? Infinity : 0;
     const cryo = (catalog.class_groups?.cryogenic ?? []).includes(cargo);
-    // A station mover's store is its cars, pooled by kind: room is what its cars that take this cargo have left.
-    if (movers_) room = Math.max(stationRoom(game, node, st, cargo), scoopable(cargo) ? Infinity : 0);
-    else if (cryo && station) {
+    // In space the store is cars, pooled by kind: the stations' own and the owner's parked consists'.
+    // Room is what those that take this cargo have left. Away from a station only fluids move (by hose).
+    if (movers_) {
+      room = station || isFluid(cargo) ? stationRoom(game, node, st, cargo, ownerOf(voyage)) : 0;
+      if (scoopable(cargo)) room = Infinity;
+    } else if (cryo && station) {
       const cap = cryoCapacity(game, node);
       const used = (catalog.class_groups?.cryogenic ?? []).reduce((a, k) => a + (st[k] ?? 0), 0);
       room = Number.isFinite(used) ? Math.max(0, cap - used) : Infinity;
@@ -579,7 +584,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const kept = Math.min(q, room);
     st[cargo] = (st[cargo] ?? 0) + kept;
     if (kept < q - 1e-9 && walkMode === 'stock') {
-      problems.push({ kind: 'loss', message: `${label}: risk of cargo loss: ${fmtQty(catalog, cargo, q - kept)} can't be stored at ${node} (${movers_ ? 'no room left in the station\'s cars that take it' : station ? 'cryogenic storage full' : 'no station there'}) and would be lost` });
+      problems.push({ kind: 'loss', message: `${label}: risk of cargo loss: ${fmtQty(catalog, cargo, q - kept)} can't be stored at ${node} (${movers_ ? (station ? 'no room left in the station\'s cars, or your parked cars here, that take it' : 'no room left in your parked cars here that take it') : station ? 'cryogenic storage full' : 'no station there'}) and would be lost` });
     }
     return kept;
   };
@@ -606,6 +611,19 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const tanks: Record<Id, number> = {};
     for (const md of cls.modes) if (md.propellant && md.tank_t && m.tanks[md.id]) tanks[md.propellant] = (tanks[md.propellant] ?? 0) + m.tanks[md.id];
     return { cls, tanks };
+  };
+  /** A snapshot car's contents leave the place's pool when a train takes the car or pumps from it,
+   *  if the pool counted them (a station's own car, or one of the owner's parked cars offering them). */
+  const outOfPool = (node: Id, carId: Id, only?: { cargo: Id; q: number }) => {
+    if (walkMode !== 'stock') return;
+    const sc = storeCars(game, node, ownerOf(voyage)).find(x => x.car.id === carId);
+    if (!sc) return;
+    const st = (stocks[node] ??= {});
+    for (const [k, q] of Object.entries(sc.car.contents)) {
+      if (only && k !== only.cargo) continue;
+      if (!sc.station && !offersCargo(game, sc.host, k)) continue;
+      if (Number.isFinite(st[k] ?? 0)) st[k] = Math.max(0, (st[k] ?? 0) - (only ? only.q : q));
+    }
   };
   const isStation = (m: { class: Id }) => catalog.mover_classes.find(c => c.id === m.class)?.category === 'station';
   const sizeOfType = (t: Id): CouplerSize => catalog.car_types.find(x => x.id === t)?.coupler ?? 'standard';
@@ -770,7 +788,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (why) { hw(`${label}: ${o.op}: ${why}`); continue; }
       }
       // Away from a station there is nothing to load from but loose scoopable cargo (ore), which takes a scoop.
-      if (o.op === 'load' && o.cargo && car && !stationAt(node)) {
+      if (o.op === 'load' && o.cargo && car && !stationAt(node) && !(isFluid(o.cargo) && (stock[o.cargo] ?? 0) > 0)) {
         if (!scoopable(o.cargo)) { hw(`${label}: ${node} isn't a station, so there is nothing to load ${nm(o.cargo)} from${isFluid(o.cargo) ? '; pump it from another train\'s car instead' : ''}`); continue; }
         if (!car.type.scoop) { hw(`${label}: away from a station, loose ${nm(o.cargo)} can only be picked up by a scoop, not ${hold ? what : `${what} (${car.type.name ?? car.type.id})`}`); continue; }
       }
@@ -894,6 +912,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (ownerOf(src) !== who && !(host && ownerOf(host) === ownerOf(src) && parkAllows(game, host.id, who, 'couple'))) {
           hw(`${label}: couple: ${src.id} belongs to ${ownerOf(src)}${host && ownerOf(host) === ownerOf(src) ? `, and ${host.id}'s park doesn't allow ${who} to couple` : ''}`); continue;
         }
+        if (host && ownerOf(src) === who && !offersCar(game, host.id, src.id)) { hw(`${label}: couple: ${host.id}'s park doesn't offer ${src.id}`); continue; }
         const type = carType(src.type);
         if (o.car_type && o.car_type !== src.type) hw(`${label}: couple: ${src.id} is a ${type.name ?? src.type}, not a ${o.car_type}`);
         if (o.as && stack.cars.some(c => c.handle === o.as)) hw(`${label}: two cars called '${o.as}' in the train`);
@@ -905,6 +924,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const contents: Record<Id, number> = {};
         for (const [k, q] of Object.entries(src.contents)) { const left = q - (pumped.get(src.id) && isFluid(k) ? pumped.get(src.id)! : 0); if (left > 1e-9) contents[k] = left; }
         takenInWalk.add(src.id);
+        outOfPool(node, src.id);
         const carried = landerIn(src.id, type);
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents, ...(carried ? { carried } : {}) });
         const held = Object.entries(contents).map(([k, q]) => fmtQty(catalog, k, q));
@@ -928,6 +948,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const who = ownerOf(voyage);
         if (ownerOf(src) !== who && !(ownerOf(host) === ownerOf(src) && parkAllows(game, host.id, who, 'couple'))) { hw(`${label}: swap: ${src.id} belongs to ${ownerOf(src)}, and ${host.id}'s park doesn't allow ${who} to couple`); continue; }
         if (ownerOf(host) !== who && !parkAllows(game, host.id, who, 'decouple')) { hw(`${label}: swap: ${host.id} belongs to ${ownerOf(host)}, and its park doesn't allow ${who} to leave cars`); continue; }
+        if (ownerOf(src) === who && !offersCar(game, host.id, src.id)) { hw(`${label}: swap: ${host.id}'s park doesn't offer ${src.id}`); continue; }
         const type = carType(src.type);
         const ours = (car.type.coupler ?? 'standard') as CouplerSize;
         const theirs = (type.coupler ?? 'standard') as CouplerSize;
@@ -937,6 +958,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const contents: Record<Id, number> = {};
         for (const [k, q] of Object.entries(src.contents)) { const left = q - (pumped.get(src.id) && isFluid(k) ? pumped.get(src.id)! : 0); if (left > 1e-9) contents[k] = left; }
         takenInWalk.add(src.id);
+        outOfPool(node, src.id);
         leaveOn(host.id, ours);
         const handle = o.as ?? car.handle;
         const carried = landerIn(src.id, type);
@@ -956,8 +978,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents: {}, ...(cls ? { carried: { cls, tanks: {} } } : {}) });
         // At a station, a car of this type parked there by the voyage's owner is the one taken, which frees its coupler.
         const fromPark = stationMovers(game, node).flatMap(m => parkedCars(game, m).map(c => ({ m, c })))
-          .find(({ c }) => c.type === type.id && ownerOf(c) === ownerOf(voyage) && !takenInWalk.has(c.id));
-        if (fromPark) takenInWalk.add(fromPark.c.id);
+          .find(({ m, c }) => c.type === type.id && ownerOf(c) === ownerOf(voyage) && !takenInWalk.has(c.id) && offersCar(game, m.id, c.id));
+        if (fromPark) { takenInWalk.add(fromPark.c.id); outOfPool(node, fromPark.c.id); }
         notes.push(`couple ${type.name ?? o.car_type}${o.freight ? ' (as freight)' : ''}${fromPark ? ` (${fromPark.c.id}, off ${fromPark.m.id})` : ''}`);
         checkCars(label);
       } else if (o.op === 'decouple' && car) {
@@ -1050,6 +1072,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const q = Math.min(want, room, avail);
         if (q < Math.min(want, room) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(q)} in ${src.id} to pump today; leaves with ${fq(q)}` });
         pumped.set(src.id, (pumped.get(src.id) ?? 0) + q);
+        outOfPool(node, src.id, { cargo: o.cargo, q });
         car.contents[o.cargo] = (car.contents[o.cargo] ?? 0) + q;
         notes.push(`pump ${fq(q)} from ${src.id}`);
       } else {
