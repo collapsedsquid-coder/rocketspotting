@@ -28,11 +28,20 @@ export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
   iapetus: { mu: 120.5, radius_km: 734.5 },
   europa: { mu: 3202.7, radius_km: 1560.8 },
   callisto: { mu: 7179.3, radius_km: 2410.3 },
+  io: { mu: 5959.9, radius_km: 1821.6 },
+  ganymede: { mu: 9887.8, radius_km: 2634.1 },
+  mimas: { mu: 2.503, radius_km: 198.2 },
+  enceladus: { mu: 7.211, radius_km: 252.1 },
+  tethys: { mu: 41.21, radius_km: 531.1 },
+  dione: { mu: 73.11, radius_km: 561.4 },
+  rhea: { mu: 153.94, radius_km: 763.8 },
+  titan: { mu: 8978.1, radius_km: 2574.7 },
 };
 
 /** Assumed altitudes (km) of the parking orbits that orbit nodes stand for. */
 export const PARKING_ALT_KM: Record<Id, number> = {
-  leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, callisto_orbit: 100, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
+  leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, callisto_orbit: 100,
+  io_orbit: 100, ganymede_orbit: 100, mimas_orbit: 20, enceladus_orbit: 20, tethys_orbit: 50, dione_orbit: 50, rhea_orbit: 50, titan_orbit: 1500, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
 };
 
 // ---------- the formulas ----------

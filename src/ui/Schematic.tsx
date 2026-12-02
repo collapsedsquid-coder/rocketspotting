@@ -35,8 +35,8 @@ function marks(p: SchematicProps, v: SchematicView) {
 }
 
 /** A clickable body or group: a circle with its name, and its marks. */
-function Disc({ x, y, r, label, label2, sub, m, onClick, asteroid }: {
-  x: number; y: number; r: number; label: string; label2?: string; sub?: string; m: ReturnType<typeof marks>; onClick?: () => void; asteroid?: boolean;
+function Disc({ x, y, r, label, label2, sub, m, onClick, asteroid, above }: {
+  x: number; y: number; r: number; label: string; label2?: string; sub?: string; above?: boolean; m: ReturnType<typeof marks>; onClick?: () => void; asteroid?: boolean;
 }) {
   const cls = ['disc', onClick ? 'click' : '', m.here ? 'here' : '', m.selected ? 'selected' : ''].join(' ');
   return <g className={cls} onClick={onClick} tabIndex={onClick ? 0 : undefined} onKeyDown={e => { if (onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(); } }}>
@@ -44,8 +44,8 @@ function Disc({ x, y, r, label, label2, sub, m, onClick, asteroid }: {
     {asteroid
       ? <>{[[-0.5, -0.2, 0.45], [0.35, -0.4, 0.35], [0.1, 0.45, 0.4]].map(([dx, dy, s], i) => <circle key={i} className="body" cx={x + dx * r} cy={y + dy * r} r={r * s} />)}</>
       : <circle className="body" cx={x} cy={y} r={r} />}
-    {m.here && <text className="tag" x={x} y={y - r - 8} textAnchor="middle">here</text>}
-    <text className="label" x={x} y={y + r + 16} textAnchor="middle">{label}</text>
+    {m.here && <text className="tag" x={x} y={above ? y + r + 14 : y - r - 8} textAnchor="middle">here</text>}
+    <text className="label" x={x} y={above ? y - r - 8 : y + r + 16} textAnchor="middle">{label}</text>
     {label2 && <text className="label" x={x} y={y + r + 31} textAnchor="middle">{label2}</text>}
     {sub && <text className="sub" x={x} y={y + r + (label2 ? 45 : 30)} textAnchor="middle">{sub}</text>}
     {m.reach > 0 && <g className="badge"><circle cx={x + r * 0.8} cy={y - r * 0.8} r={9} /><text x={x + r * 0.8} y={y - r * 0.8 + 4} textAnchor="middle">{m.reach}</text></g>}
@@ -80,13 +80,17 @@ function GroupView(p: SchematicProps & { group: Id }) {
   const rest = g.bodies.filter(b => b.id !== primary?.id);
   const y = H / 2 - 10;
   const open = (body: Id) => p.onView && (() => p.onView!({ level: 'body', body }));
-  const x0 = primary ? 200 : 70, x1 = W - 50, step = rest.length > 1 ? (x1 - x0) / (rest.length - 1) : 0;
+  // Many moons: a smaller planet, smaller moons, and names alternately above and below so they don't collide.
+  const crowded = rest.length > 4;
+  const pr = crowded ? 38 : 52, px = crowded ? 60 : 90;
+  const x0 = primary ? (crowded ? 135 : 200) : 70, x1 = W - (crowded ? 30 : 50), step = rest.length > 1 ? (x1 - x0) / (rest.length - 1) : 0;
+  const mr = primary ? Math.min(20, step * 0.32) : 16;
   return <>
     {primary && <>
-      <line className="axis" x1={90} y1={y} x2={W} y2={y} />
-      <Disc x={90} y={y} r={52} label={bodyName(p.world, primary.id)} m={marks(p, { level: 'body', body: primary.id })} onClick={open(primary.id)} />
+      <line className="axis" x1={px} y1={y} x2={W} y2={y} />
+      <Disc x={px} y={y} r={pr} label={bodyName(p.world, primary.id)} m={marks(p, { level: 'body', body: primary.id })} onClick={open(primary.id)} />
     </>}
-    {rest.map((b, i) => <Disc key={b.id} x={rest.length > 1 ? x0 + i * step : (x0 + x1) / 2} y={y} r={primary ? 20 : 16} asteroid={b.kind === 'asteroid'}
+    {rest.map((b, i) => <Disc key={b.id} x={rest.length > 1 ? x0 + i * step : (x0 + x1) / 2} y={y} r={mr} asteroid={b.kind === 'asteroid'} above={crowded && i % 2 === 1}
       label={bodyName(p.world, b.id)} m={marks(p, { level: 'body', body: b.id })} onClick={open(b.id)} />)}
   </>;
 }

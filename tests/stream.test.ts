@@ -47,7 +47,7 @@ describe('the Luna mass driver throwing metals to L2', () => {
 describe('mass drivers only on tidally locked bodies', () => {
   it('needs a heading, and a body that always shows its planet the same face', () => {
     const g = starter();
-    expect(g.world.bodies.filter(b => b.tidally_locked).map(b => b.id).sort()).toEqual(['callisto', 'europa', 'iapetus', 'luna']);
+    expect(g.world.bodies.filter(b => b.tidally_locked).map(b => b.id).sort()).toEqual(['callisto', 'dione', 'enceladus', 'europa', 'ganymede', 'iapetus', 'io', 'luna', 'mimas', 'rhea', 'tethys', 'titan']);
     g.world.structures.push({ id: 'earth_driver_1', type: 'mass_driver', node: 'earth_surface', heading: 'prograde' });
     g.world.structures.push({ id: 'luna_driver_2', type: 'mass_driver', node: 'luna_surface' });
     const e = validate(g).filter(i => i.level === 'error').map(i => i.message).join(' | ');
