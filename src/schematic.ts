@@ -91,3 +91,42 @@ export function courseOutline(w: World, course: Id[]): CourseOutline | undefined
   const rings = [...new Set(visits.filter(v => !v.atCentre).map(v => v.body))].sort((a, b) => dist(a) - dist(b));
   return { centre, visits, rings };
 }
+
+// ---------- one visit, zoomed in ----------
+
+export interface ZoomStop {
+  key: Id; // a moon, or one of the centre's own places (an orbit of it)
+  label: string; stops: Id[];
+  atCentre: boolean; // on the centre itself (its surface)
+  ghost: boolean; step: number;
+}
+export interface VisitZoom { centre: Id; visits: ZoomStop[]; rings: Id[] }
+
+/**
+ * Inside one visit of a course outline: the visit's body at the centre, its own orbits as inner rings,
+ * its moons the course touches as outer rings, and the stops as visits along them in order, the same
+ * timeline as the outline. Stops at one moon in a row are one visit (Low Callisto orbit, Callisto L2).
+ */
+export function visitZoom(w: World, centre: Id, stops: Id[]): VisitZoom {
+  const visits: ZoomStop[] = [];
+  const nodeOf = (id: Id) => w.nodes.find(n => n.id === id);
+  for (const stop of stops) {
+    const n = nodeOf(stop);
+    if (!n) continue;
+    const chain = chainOf(w, n.body);
+    const k = chain.indexOf(centre);
+    const own = n.body === centre;
+    const key = own ? (n.kind === 'surface' || n.kind === 'atmosphere' ? centre : stop) : k > 0 ? chain[k - 1] : n.body;
+    const label = own ? (key === centre ? n.name ?? stop : n.name ?? stop) : w.bodies.find(b => b.id === key)?.name ?? key;
+    const last = visits[visits.length - 1];
+    if (last && last.key === key) last.stops.push(stop);
+    else visits.push({ key, label, stops: [stop], atCentre: key === centre, ghost: false, step: visits.length });
+  }
+  for (const v of visits) v.ghost = !v.atCentre && visits.some(x => x.key === v.key && x.step > v.step);
+  const ownOrder = (id: Id) => w.nodes.findIndex(n => n.id === id);
+  const dist = (id: Id) => { const p = w.bodies.find(b => b.id === id)?.position as { orbit_km?: number } | undefined; return p?.orbit_km ?? 0; };
+  const keys = [...new Set(visits.filter(v => !v.atCentre).map(v => v.key))];
+  const own = keys.filter(k => w.nodes.some(n => n.id === k)).sort((a, b) => ownOrder(a) - ownOrder(b));
+  const moons = keys.filter(k => !own.includes(k)).sort((a, b) => dist(a) - dist(b));
+  return { centre, visits, rings: [...own, ...moons] };
+}

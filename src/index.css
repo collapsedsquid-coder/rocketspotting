@@ -332,3 +332,9 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .course-map .ghost .cm-body { stroke-dasharray: 3 3; }
 .course-map .cm-leg { fill: none; stroke: var(--accent); stroke-width: 2; }
 .course-map .cm-arrowhead { fill: var(--accent); }
+.course-map .cm-crumbs { font-size: 13px; margin-bottom: 4px; }
+.course-map .cm-visit.click { cursor: pointer; }
+.course-map .cm-visit.click:hover .cm-body, .course-map .cm-visit.click:focus .cm-body { stroke: var(--accent); stroke-width: 2.5; }
+.course-map .cm-visit:focus { outline: none; }
+.course-map .click-text { cursor: pointer; }
+.course-map .cm-ring.own { stroke-dasharray: 1 4; }

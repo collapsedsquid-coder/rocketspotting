@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { starter } from './helpers';
-import { courseOutline, groupView, nextStops, nodesIn, trail, viewOf } from '../src/schematic';
+import { courseOutline, visitZoom, groupView, nextStops, nodesIn, trail, viewOf } from '../src/schematic';
 
 describe('the schematic map', () => {
   const w = starter().world;
@@ -28,5 +28,14 @@ describe('the schematic map', () => {
     const d = courseOutline(w, ['leo', 'llo'])!;
     expect(d.centre).toBe('earth');
     expect(d.visits.map(v => v.atCentre)).toEqual([true, false]);
+  });
+  it('zooms into a visit: the centre\'s own orbits as inner rings, its moons outside, stops at a moon as one visit', () => {
+    const z = visitZoom(w, 'earth', ['leo', 'llo', 'luna_l2', 'geo']);
+    expect(z.visits.map(v => [v.key, v.stops.length])).toEqual([['leo', 1], ['luna', 2], ['geo', 1]]);
+    expect(z.rings).toEqual(['leo', 'geo', 'luna']);
+    const j = visitZoom(w, 'jupiter', ['callisto_orbit', 'europa_orbit', 'callisto_l2']);
+    expect(j.visits.map(v => [v.key, v.ghost])).toEqual([['callisto', true], ['europa', false], ['callisto', false]]);
+    expect(j.rings).toEqual(['europa', 'callisto']);
+    expect(visitZoom(w, 'luna', ['luna_surface']).visits[0].atCentre).toBe(true);
   });
 });
