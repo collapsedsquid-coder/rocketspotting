@@ -8,22 +8,19 @@ import { starter } from './helpers';
 const sp = (s: string) => s.replace(/ /g, ' ');
 
 describe('crew rotation to Europa with a rockhopper', () => {
-  it('the Liburna can\'t land its train on Luna or lift it off (T/W under 0.8), and on fuel it flies; Callisto L2 lacks the LH2 for both visits today', () => {
+  it('the Liburna waits in low lunar orbit while the Rockhopper brings the crew up and takes them home, fuelled from the Spruce there; Callisto L2 lacks the LH2 for both visits today', () => {
     const g = starter();
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     const r = checkPlan(g, new L0Model(g.world), europaCrewRotation());
-    // One Liburna (250 kN) against about 195 t on the Luna surface: thrust-to-weight 0.79, under 1.2.
-    // On fuel it flies, later runs too, now that the Liburna is 3 t lighter (they were 770 kg short).
-    const p = r.hardwareProblems.map(sp);
-    expect(p.filter(x => x.includes('thrust-to-weight')).map(x => x.replace(/: thrust-to-weight ([\d.]+).*/, ' $1'))).toEqual([
-      "llo-luna_surface burn: can't land on Luna 0.80",
-      "luna_surface-llo burn: can't lift off from Luna 0.79",
-      "llo-luna_surface burn: can't land on Luna 0.79",
-      "later runs: luna_surface-llo burn: can't lift off from Luna 0.79",
-    ]);
-    expect(p.filter(x => !x.includes('thrust-to-weight'))).toEqual([]);
-    expect(r.status).toBe('blocked');
+    // It used to land the whole train on Luna: one Liburna against about 195 t on the surface, T/W 0.8.
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.hardware.rows.some(x => x.label.includes('luna_surface') && x.kind !== 'stay')).toBe(false);
+    expect(r.status).toBe('confirm');
     expect(r.fuelWarnings.some(w => w.includes('callisto_l2'))).toBe(true);
+    const llo = r.hardware.rows.filter(x => x.label === 'stay llo').map(x => sp(x.notes.join('; ')));
+    expect(llo[0]).toContain('24 crew up from luna_surface in 3 trips');
+    expect(llo[1]).toContain('24 crew down to luna_surface in 3 trips');
+    expect(llo[1]).toContain('24 crew up from luna_surface in 3 trips');
   });
 
   it('ferries 24 crew down and back in three trips each, fuelled from the methalox tender', () => {
@@ -43,8 +40,8 @@ describe('crew rotation to Europa with a rockhopper', () => {
   it('loads crew by berth, not by tonne', () => {
     const g = starter();
     const r = walk(g, new L0Model(g.world), europaCrewRotation(), 'stock');
-    expect(sp(r.rows.find(x => x.prep)!.notes.join())).toContain('load 24 crew');
-    expect(sp(r.rows.at(-1)!.notes.join())).toContain('unload 24 crew'); // the closing stay: the crew home from Europa
+    expect(sp(r.rows.find(x => x.prep)!.notes.join())).toContain('24 crew up from luna_surface in 3 trips'); // eight a trip: the Rockhopper's seats
+    expect(sp(r.rows.at(-1)!.notes.join())).toContain('24 crew down to luna_surface in 3 trips'); // the closing stay: the crew home from Europa
   });
 });
 
@@ -61,7 +58,7 @@ describe('crew rates on a rotation', () => {
     expect(e.perCycle).toBe(24);
     expect(Math.round(e.tourD)).toBe(170); // down at the start of the Europa orbit stay, up at its end
     expect(e.posts).toBeCloseTo(24 * 170 / r.later!.hardware.totals.days, 6);
-    expect(c.stretches.map(Math.round)).toEqual([1286, 1041]); // out (a long wait at LEO for the window), back
-    expect(Math.round(c.underwayD)).toBe(2327);
+    expect(c.stretches.map(Math.round)).toEqual([1277, 1040]); // out (a long wait at LEO for the window), back
+    expect(Math.round(c.underwayD)).toBe(2317);
   });
 });

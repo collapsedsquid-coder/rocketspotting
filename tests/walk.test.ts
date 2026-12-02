@@ -397,18 +397,40 @@ describe('cycle rates', () => {
 describe('where a scrub shows', () => {
   it('the burn that runs short cannot complete; the stay before it is where the train waits for fuel', () => {
     const g = starter();
-    const r = checkPlan(g, new L0Model(g.world), europaCrewRotation());
+    const r = checkPlan(g, new L0Model(g.world), iceHauler());
     const rows = r.stock.rows;
-    const burn = rows.map(x => x.label).lastIndexOf('llo → luna_surface'); // the landing home, not the setup's
+    const burn = rows.map(x => x.label).lastIndexOf('leo → luna_l2'); // the run home, not the setup's
     expect(rows[burn].scrub).toBe(true);
     expect(rows[burn].notes).toContain('cannot complete: insufficient propellant');
-    // No stay at LLO: it waits at LEO, the last stay before the burn, two phases back.
+    // It waits at LEO, the last stay before the burn.
     const hold = rows.slice(0, burn).map(x => x.kind).lastIndexOf('stay');
     expect(rows[hold].label).toBe('stay leo');
-    expect(burn - hold).toBe(2);
     expect(rows[hold].waits).toBe(true);
     expect(rows[hold].notes).toContain('scrub: waits here for fuel');
-    expect(r.fuelWarnings.some(w => w.startsWith('leg 8 (llo-luna_surface) will scrub at leo:'))).toBe(true);
+    expect(r.fuelWarnings.some(w => w.startsWith('leg 5 (leo-luna_l2) will scrub at leo:'))).toBe(true);
+  });
+
+  it('a phase that can\'t happen at all is marked in the today\'s-stock walk too, not only in the full-stock one', () => {
+    const g = starter();
+    // A Liburna can't take a loaded train down to the Moon's surface: T/W under 1.2.
+    const v = voyage({ id: 'liburna_landing', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('tender_lh2_225', 'lh2'), { op: 'refuel', qty: 'fill' }] }] },
+      legs: [{ edge: 'leo-llo', variant: 'direct' }, { edge: 'llo-luna_surface', variant: 'landing', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1, ops: [] }] }] });
+    const r = checkPlan(g, new L0Model(g.world), v);
+    expect(r.hardwareProblems.join()).toContain("can't land on Luna");
+    for (const w of [r.hardware, r.stock]) {
+      const land = w.rows.find(x => x.label.includes('llo → luna_surface'))!;
+      expect(land.short).toBe(true);
+      expect(land.notes.join()).toMatch(/can't fly: T\/W 0\.\d+ on the ground/);
+    }
+    // A stay's refused order marks that stay, in both walks.
+    const bad = iceHauler();
+    (bad.setup.phases[0] as { ops: Op[] }).ops.push({ op: 'couple', take: 'car_9999' });
+    const rb = checkPlan(g, new L0Model(g.world), bad);
+    for (const w of [rb.hardware, rb.stock]) {
+      expect(w.rows[0].short).toBe(true);
+      expect(w.rows[0].notes[0]).toBe("can't: couple: no car car_9999");
+    }
   });
 });
 

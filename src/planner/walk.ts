@@ -418,7 +418,13 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const problems: Problem[] = [];
   const hyps = new Set<string>();
   const rows: Row[] = [];
-  const hw = (message: string) => problems.push({ kind: 'hardware', message });
+  // A hardware problem also marks the phase it belongs to (the next row pushed), so the walk never
+  // reads as if that phase could happen. Burns that can't fly mark themselves (cantFly) instead.
+  const pendingHw: string[] = [];
+  const hw = (message: string, mark = true) => {
+    problems.push({ kind: 'hardware', message });
+    if (mark) pendingHw.push(`can't: ${message.replace(/^[^:]*: /, '')}`);
+  };
   const advisories: string[] = [];
   const advise = (message: string) => { if (!advisories.includes(message)) advisories.push(message); };
   const nm = (id: Id | undefined) => (id ? cargoLabel(catalog, id) : id);
@@ -511,8 +517,10 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const left = stack.propLeft();
     for (const k of Object.keys(left)) left[k] = r3(left[k]);
     if (pendingShort) { notes = [pendingShort, ...notes]; }
-    rows.push({ ...(pendingShort ? { short: true } : {}), ...(inSetup ? { setup: true } : {}), ...(inPrep ? { prep: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub, crew: crewAboard() });
+    if (pendingHw.length) { notes = [...pendingHw, ...notes]; }
+    rows.push({ ...(pendingShort || pendingHw.length ? { short: true } : {}), ...(inSetup ? { setup: true } : {}), ...(inPrep ? { prep: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub, crew: crewAboard() });
     pendingShort = null;
+    pendingHw.length = 0;
   };
 
   // In a stock walk a shortfall means the leg scrubs and waits for fuel; the walk then carries
@@ -522,7 +530,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     let scrub = false;
     if (b.short > 1e-6) {
       if (mode === 'hardware') {
-        hw(`${label}: short by ${fmtMass(b.short)} of ${nm(b.propellant)} even with full tanks and tenders (needs ${fmtMass(b.used + b.short)})`);
+        hw(`${label}: short by ${fmtMass(b.short)} of ${nm(b.propellant)} even with full tanks and tenders (needs ${fmtMass(b.used + b.short)})`, false);
         // Marked on the phase itself, so the walk never reads as if it flew.
         cantFly(`can't fly: short by ${fmtMass(b.short)} of ${nm(b.propellant)}`);
       }
@@ -1155,7 +1163,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (mode === 'hardware' && entry <= 0) {
           const thrust = modeObj?.thrust_kn ? modeObj.thrust_kn * movers.filter(m => m.modes.some(md => md.id === modeId)).length : undefined;
           const t = twrShort(edge.to, stack.mass(), thrust, 'land') ?? twrShort(edge.from, before, thrust, 'lift off');
-          if (t) { hw(`${edge.id} burn: ${t.msg}`); cantFly(`can't fly: T/W ${t.twr.toFixed(2)} on the ground, needs ${minTwr}`); }
+          if (t) { hw(`${edge.id} burn: ${t.msg}`, false); cantFly(`can't fly: T/W ${t.twr.toFixed(2)} on the ground, needs ${minTwr}`); }
         }
         // A low-thrust spiral takes at least Δv × mass ÷ thrust (average mass over the burn).
         let trip = cost.tripDays;
@@ -1345,6 +1353,16 @@ export function checkPlan(game: Game, model: PhysicsModel, voyage: Voyage): Plan
   const lh = laterRuns(game, model, voyage, 'hardware');
   const ls = laterRuns(game, model, voyage, 'stock');
   const later = lh && ls ? { hardware: lh, stock: ls } : undefined;
+  // What can't happen at all can't happen with today's stock either: mark it there too.
+  const carry = (from: WalkResult, to: WalkResult) => from.rows.forEach((r, i) => {
+    const t = to.rows[i];
+    if (!r.short || !t || t.label !== r.label || t.kind !== r.kind) return;
+    t.short = true;
+    const marks = r.notes.filter(n => n.startsWith("can't"));
+    t.notes = [...marks.filter(m => !t.notes.includes(m)), ...t.notes];
+  });
+  carry(hardware, stock);
+  if (later) carry(later.hardware, later.stock);
   if (voyage.repeatable && !later && structure.length === 0) structure.push('a repeatable voyage has to come home with the cars it left with');
   const firstMsgs = new Set(hardware.problems.map(p => p.message));
   const laterHw = (later?.hardware.problems ?? []).filter(p => !firstMsgs.has(p.message)).map(p => `later runs: ${p.message}`);

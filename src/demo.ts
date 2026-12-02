@@ -212,10 +212,10 @@ export const tugDelivery = (): Voyage => voyage({
 export const europaCrewRotation = (): Voyage => voyage({
   id: 'europa_crew_rotation',
   operation: 'Operation Laelaps',
-  notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by rockhopper in three trips, back up at the end of the season, home to Luna. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet. Blocked for now because one Liburna can\'t land the train on Luna or lift it off; on fuel it closes.',
+  notes: 'A crew rotation from Luna to the Europa surface: 24 people out by way of Callisto L2, down to the surface by Rockhopper in three trips, back up at the end of the season, home to Luna. The Liburna never lands: it waits in low lunar orbit, by the Spruce there, while the Rockhopper it carries in a cradle brings the crew up from the Moon and later takes them home, fuelled from the Spruce\'s methalox tenders: a full tank, and more in the train\'s methalox tender for the top-ups before each trip. Three round trips to the surface take about 28 t each way the crew goes, more than twice the Rockhopper\'s 12 t tank, so the first run\'s visits take about 100 t: more than the Spruce\'s two tenders hold today, which is a fuel warning, not a block. At Europa the Rockhopper fuels from the train\'s own methalox tender, filled at Callisto L2. Tests crew as cargo, a mover carried in a cradle, the shuttle order and a hopper fuelled from a cargo tender. The faster variant does not close with one Liburna, and Callisto L2 does not stock enough LH2 for both visits yet.',
   repeatable: true,
   movers: ['liburna'],
-  // First run only: made up at LEO, fuelled there, down to Luna on locals, where the first crew boards.
+  // First run only: made up at LEO, fuelled there, up to low lunar orbit, where the Rockhopper brings the first crew up.
   setup: { phases: [
     { type: 'stay', node: 'leo', duration_d: 5, ops: [
       couple('tender_lh2_225', 'lh2'),
@@ -225,11 +225,13 @@ export const europaCrewRotation = (): Voyage => voyage({
       { op: 'refuel' },
     ] },
     { type: 'local', edge: 'leo-llo', variant: 'direct' },
-    { type: 'local', edge: 'llo-luna_surface', variant: 'landing' },
-    { type: 'stay', node: 'luna_surface', duration_d: 3, ops: [{ op: 'load', car: 'sleeper', cargo: 'crew', qty: 24 }] },
+    { type: 'stay', node: 'llo', duration_d: 3, ops: [
+      { op: 'load', car: 'hopper', cargo: 'methalox', qty: 'fill' },
+      { op: 'load', car: 'mx', cargo: 'methalox', qty: 22 },
+      { op: 'shuttle', car: 'hopper', with_car: 'sleeper', cargo: 'crew', qty: 24, node: 'luna_surface', dir: 'back' },
+    ] },
   ] },
   legs: [
-    { edge: 'luna_surface-llo', variant: 'ascent' },
     { edge: 'llo-leo', variant: 'direct' },
     { edge: 'leo-callisto_l2', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
     { edge: 'callisto_l2-europa_orbit', variant: 'transfer', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [
@@ -242,11 +244,18 @@ export const europaCrewRotation = (): Voyage => voyage({
       { op: 'shuttle', car: 'hopper', with_car: 'sleeper', cargo: 'crew', qty: 24, node: 'europa_surface', dir: 'back' },
     ] }] },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 3, ops: [{ op: 'refuel' }] }] },
-    { edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
-    { edge: 'llo-luna_surface', variant: 'landing', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 3, ops: [
-      { op: 'unload', car: 'sleeper', cargo: 'crew', qty: 'all' },
-      { op: 'load', car: 'sleeper', cargo: 'crew', qty: 24 },
-    ] }] },
+    { edge: 'leo-llo', variant: 'direct', phases: [
+      { type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] },
+      { type: 'transfer' },
+      { type: 'stay', node: 'llo', duration_d: 3, ops: [
+        { op: 'load', car: 'hopper', cargo: 'methalox', qty: 'fill', at: 'start' },
+        { op: 'load', car: 'mx', cargo: 'methalox', qty: 22, at: 'start' },
+        { op: 'shuttle', car: 'hopper', with_car: 'sleeper', cargo: 'crew', qty: 'all', node: 'luna_surface', dir: 'out' },
+        { op: 'load', car: 'hopper', cargo: 'methalox', qty: 'fill' },
+        { op: 'load', car: 'mx', cargo: 'methalox', qty: 22 }, // enough for the trips, and little left to carry to Jupiter
+        { op: 'shuttle', car: 'hopper', with_car: 'sleeper', cargo: 'crew', qty: 24, node: 'luna_surface', dir: 'back' },
+      ] },
+    ] },
   ],
 });
 

@@ -25,7 +25,7 @@ export function Timeline({ rows, selected, onSelect }: { rows: Row[]; selected?:
   const prepAt = segs.findIndex(s => s.r.prep);
   const endAt = segs.findIndex(s => s.r.closing || s.r.kind === 'escape');
   const name = (s: string) => s.replace(/\b[a-z0-9_]+\b/g, id => (g.world.nodes.some(n => n.id === id) ? nodeName(g.world, id) : id));
-  const title = (r: Row, k: Kind) => `${WORDS[k]}${r.prep ? ' (prep)' : ''}: ${name(r.label.replace(/^setup /, ''))}${r.durationD ? ` · ${days(r.durationD)}` : ''}${r.waits ? ' · scrub: waits here for fuel' : ''}${r.scrub ? ' · cannot complete: insufficient propellant' : ''}${r.short ? ' · can\'t fly: runs out of fuel even with full tanks' : ''}`;
+  const title = (r: Row, k: Kind) => `${WORDS[k]}${r.prep ? ' (prep)' : ''}: ${name(r.label.replace(/^setup /, ''))}${r.durationD ? ` · ${days(r.durationD)}` : ''}${r.waits ? ' · scrub: waits here for fuel' : ''}${r.scrub ? ' · cannot complete: insufficient propellant' : ''}${r.short ? ` · ${r.notes.filter(n => n.startsWith("can't")).join('; ') || "can't happen as planned"}` : ''}`;
   const used = new Set(segs.map(s => s.kind));
   return <div className="timeline">
     <div className="tl-track" role="list" aria-label="Voyage timeline">

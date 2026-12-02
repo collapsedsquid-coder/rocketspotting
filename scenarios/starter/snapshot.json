@@ -27,7 +27,10 @@
     {"id": "leo_station_1", "class": "birch", "owner": "player", "tanks": {}, "at": {"node": "leo"}},
     {"id": "l2_station_1", "class": "birch", "owner": "player", "tanks": {}, "at": {"node": "luna_l2"}},
     {"id": "callisto_station_1", "class": "birch", "owner": "player", "tanks": {}, "at": {"node": "callisto_l2"}},
-    {"id": "rebis_station_one", "class": "solar_power_station", "owner": "player", "tanks": {}, "at": {"node": "geo"}}
+    {"id": "rebis_station_one", "class": "solar_power_station", "owner": "player", "tanks": {}, "at": {"node": "geo"}},
+    {"id": "llo_spruce_1", "class": "spruce", "owner": "player", "tanks": {}, "at": {"node": "llo"}},
+    {"id": "rkh_01", "class": "rockhopper", "owner": "player", "tanks": {"chem": 12}, "hold": {}, "at": {"node": "llo"}},
+    {"id": "iso_01", "class": "isopod", "owner": "player", "tanks": {"chem": 27}, "hold": {}, "at": {"node": "llo"}}
   ],
   "cars": [
     {"id": "car_0001", "type": "tender_lh2_60", "owner": "player", "at": {"mover": "lib_03"}, "contents": {"lh2": 60}},
@@ -68,6 +71,9 @@
     {"id": "car_0049", "type": "station_yard_module", "owner": "player", "at": {"mover": "l2_station_1"}, "contents": {}},
     {"id": "car_0050", "type": "station_methalox_module", "owner": "player", "at": {"mover": "l2_station_1"}, "contents": {}},
     {"id": "car_0058", "type": "station_habitat_24", "owner": "player", "at": {"mover": "l2_station_1"}, "contents": {}},
+    {"id": "car_0059", "type": "tender_mx_40", "owner": "player", "at": {"mover": "llo_spruce_1"}, "contents": {"methalox": 40}},
+    {"id": "car_0060", "type": "tender_mx_40", "owner": "player", "at": {"mover": "llo_spruce_1"}, "contents": {"methalox": 40}},
+    {"id": "car_0061", "type": "crew_24", "owner": "player", "at": {"mover": "llo_spruce_1"}, "contents": {}},
     {"id": "car_0051", "type": "station_cryo_500", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {"lh2": 120}},
     {"id": "car_0052", "type": "station_cryo_500", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {"hydrolox": 80}},
     {"id": "car_0053", "type": "station_tank_200", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {"methalox": 60}},

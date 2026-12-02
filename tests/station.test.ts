@@ -84,7 +84,7 @@ describe('stations in space are movers', () => {
     expect(heldAt(g, 'leo')).toMatchObject({ lh2: 500, hydrolox: 5, methalox: 80, xenon: 40, argon: 60, sail_film: 3, electronics: 10 });
     expect(heldAt(g, 'callisto_l2')).toMatchObject({ water: 340, crew: 6, food: 12.5 });
     // LEO lets Ixion Lines, which bases its Liburna there, use its store; the others allow nobody else anything.
-    expect(g.plans.parks!.map(s => [s.mover, s.allows!.map(a => a.owner)])).toEqual([['leo_station_1', ['Ixion Lines']], ['l2_station_1', []], ['callisto_station_1', []]]);
+    expect(g.plans.parks!.map(s => [s.mover, s.allows!.map(a => a.owner)])).toEqual([['leo_station_1', ['Ixion Lines']], ['l2_station_1', []], ['llo_spruce_1', []], ['callisto_station_1', []]]);
     // The station core is gone.
     expect(g.catalog.cargo_types.some(c => c.id === 'station_core')).toBe(false);
     expect(g.catalog.facility_types.some(f => f.id === 'orbital_depot_small')).toBe(false);
@@ -361,5 +361,16 @@ describe('swapping cars between single-coupler movers', () => {
     expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'pod_full' }])).join()).toContain("swap: pod_full belongs to Ixion Lines, and cht_01's park doesn't allow player to couple");
     g.plans.parks!.push({ id: 'ixion_chert', mover: 'cht_01', allows: [{ owner: 'player', ops: ['couple', 'decouple'] }] });
     expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'pod_full' }]))).toEqual([]);
+  });
+});
+
+describe('the Spruce in low lunar orbit', () => {
+  it('holds methalox in two tenders and a sleeper, with a Rockhopper and an Isopod parked beside it, fuelled', () => {
+    const g = starter();
+    expect(stationAt(g, 'llo')).toBe(true);
+    expect(heldAt(g, 'llo')).toEqual({ methalox: 80 });
+    expect(stationRoom(g, 'llo', heldAt(g, 'llo') as Record<string, number>, 'crew')).toBe(24);
+    const parked = g.snapshot.movers.filter(m => m.at.node === 'llo').map(m => `${m.id} ${m.class} ${JSON.stringify(m.tanks)}`);
+    expect(parked).toEqual(['llo_spruce_1 spruce {}', 'rkh_01 rockhopper {"chem":12}', 'iso_01 isopod {"chem":27}']);
   });
 });

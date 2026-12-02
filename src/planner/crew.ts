@@ -8,7 +8,8 @@ import type { WalkResult } from './walk';
  * average over the cycle (people delivered per cycle × tour ÷ cycle length, Little's law), found by
  * following the headcount at each place through the cycle. A tour can span cycles: picked up before
  * the next lot is put down. People put down and never picked up settle there; people picked up and
- * never put down are brought back. At home (where the cycle starts) people only come and go.
+ * never put down are brought back. At home (where the cycle starts, and wherever crew come and go
+ * during that first stay) people only come and go.
  *
  * Underway is the time any crew is aboard, not multiplied by heads: a stay counts if someone stays
  * aboard through it. Stretches are the continuous spells aboard (out, back).
@@ -20,14 +21,18 @@ export function crewRates(w: WalkResult): CrewRates | null {
   const d = w.totals.days;
   if (!(d > 0) || !w.crewEvents.length) return null;
   const start = w.rows[0]?.day ?? 0;
-  const homeNode = w.rows[0]?.kind === 'stay' ? w.rows[0].node : undefined;
+  // Home: where the cycle starts, and anywhere crew come and go during that first stay (the surface
+  // below, when a lander shuttles them up and down while the train waits in orbit).
+  const homes = new Set<Id>();
+  if (w.rows[0]?.kind === 'stay' && w.rows[0].node) homes.add(w.rows[0].node);
+  for (const e of w.crewEvents) if (e.row === 0) homes.add(e.node);
   const at = (row: number, end: boolean) => {
     const r = w.rows[Math.min(row, w.rows.length - 1)];
     return Math.min(d, Math.max(0, r.day - start + (end ? r.durationD : 0)));
   };
   const byNode = new Map<Id, { t: number; q: number }[]>();
   for (const e of w.crewEvents) {
-    if (e.node === homeNode) continue;
+    if (homes.has(e.node)) continue;
     const l = byNode.get(e.node) ?? [];
     l.push({ t: at(e.row, e.end), q: e.q });
     byNode.set(e.node, l);
