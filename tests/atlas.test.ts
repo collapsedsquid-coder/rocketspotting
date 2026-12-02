@@ -22,7 +22,7 @@ describe('the Atlas', () => {
     expect(c.structures).toEqual([]);
     expect(c.movers.map(m => m.class)).toEqual(['birch']);
     expect(c.stock.find(l => l.cargo === 'lh2')?.qty).toBe(120);
-    expect(c.cars.map(x => x.type)).toEqual(['tender_mx_40']); // idle cars only: a station's are coupled
+    expect(c.cars).toEqual([]); // no car stands on its own in space: the idle methalox tender is parked on the station
     // The Kestrels work the Earth system: one at LEO, one at the Luna L2 station.
     expect(nodeContents(g, 'leo')!.movers.map(m => m.class)).toContain('kestrel');
     expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel', 'pelican', 'chert', 'montgolfiere', 'birch']);

@@ -58,10 +58,13 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['iapetus_orbit-leo arrival: short by 2.5 t of LH2 even with full tanks and tenders (needs 22.5 t)']);
   });
 
-  it('without the dumps the Venus route is blocked: Iapetus orbit is no station, so there is no deuterium there to load', () => {
+  it('without the dumps the Venus route is blocked: Iapetus orbit is no station, so there is no deuterium there to load, nor anywhere to leave a car at Venus', () => {
     const g = starter();
     const r = check(g, deuteriumRun('venus'));
-    expect(r.hardwareProblems).toEqual(["stay iapetus_orbit: iapetus_orbit isn't a station, so there is nothing to load deuterium from; pump it from another train's car instead"]);
+    expect(r.hardwareProblems).toEqual([
+      "stay iapetus_orbit: iapetus_orbit isn't a station, so there is nothing to load deuterium from; pump it from another train's car instead",
+      'stay venus_orbit: decouple: there is no station at venus_orbit, and a car can\'t be left on its own; keep it on the train, or hand it to a mover left here ("to")',
+    ]);
     expect(r.status).toBe('blocked');
   });
 
@@ -226,20 +229,24 @@ describe('milestone 2: the L0 walk', () => {
     expect(heron.stock.rows[0].massAfter).toBeLessThan(kestrel.stock.rows[0].massAfter - 60);
   });
 
-  it('a car left at a station is emptied into its stock; one left anywhere else stays parked, still holding its cargo', () => {
+  it('a car left at a station is parked on its coupler and emptied into its store; one can\'t be left on its own anywhere else', () => {
     const g = starter();
     const kestrel = checkPlan(g, new L0Model(g.world), tugDelivery());
     const callisto = kestrel.stock.rows.find(x => x.label === 'stay callisto_l2')!;
-    expect(callisto.notes.map(n => n.replace(/\u00a0/g, ' ')).join()).toContain('leave 40 t methalox tender (40 t methalox put in store)');
+    expect(callisto.notes.map(n => n.replace(/\u00a0/g, ' ')).join()).toContain('leave 40 t methalox tender on callisto_station_1 (40 t methalox put in store)');
     expect(kestrel.lossWarnings).toEqual([]);
-    // Leave the full methalox tender somewhere with no station: it stays parked there, still full.
+    // Leave the full methalox tender somewhere with no station: no car is left on its own (no abeyance).
     const v = tugDelivery();
     v.legs[2].phases![0] = { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 2 }, { op: 'refuel' }] }; // the Kestrel is car 2 by now
     (v.legs[0].phases ??= []).push({ type: 'stay', node: 'jupiter_capture', duration_d: 1, ops: [{ op: 'decouple', car: 2 }] });
     const parked = checkPlan(g, new L0Model(g.world), v);
     const capture = parked.stock.rows.find(x => x.label === 'stay jupiter_capture')!;
-    expect(capture.notes.map(n => n.replace(/\u00a0/g, ' ')).join()).toContain('leave 40 t methalox tender parked, holding 40 t methalox');
-    expect(parked.lossWarnings).toEqual([]);
+    expect(capture.notes.join()).not.toContain('leave 40 t methalox');
+    expect(parked.hardwareProblems.join()).toContain("stay jupiter_capture: decouple: there is no station at jupiter_capture, and a car can't be left on its own");
+    // At a station, the parking couplers must have room: fill the Callisto station's.
+    const full = structuredClone(g);
+    for (let i = 0; i < 11; i++) full.snapshot.cars.push({ id: `p${i}`, type: 'bulk_100', owner: 'player', at: { mover: 'callisto_station_1' }, contents: {} });
+    expect(checkPlan(full, new L0Model(full.world), tugDelivery()).hardwareProblems.join()).toContain('no free standard parking coupler on the station here to leave the 40 t methalox tender on');
     // Unloading there is another matter: only scoopable cargo can be left loose away from a station.
     const dumped = tugDelivery();
     (dumped.legs[0].phases ??= []).push({ type: 'stay', node: 'jupiter_capture', duration_d: 1, ops: [{ op: 'unload', car: 'mx', cargo: 'methalox', qty: 'all' }] });

@@ -1,7 +1,7 @@
 import type { CouplerSize, Game, Id } from './schema';
 import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf } from './schema';
 import { structureProblems } from './voyage';
-import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt } from './stations';
+import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt, storeStructures } from './stations';
 
 // Checks that every reference in a game resolves, plus a few structural rules
 // from the rulebook. Errors make a game unusable; warnings are worth a look.
@@ -234,6 +234,11 @@ export function validate(g: Game): Issue[] {
     }
     for (const [size, n] of bySize) if (has[size] && n > has[size]!) err(`snapshot.movers[${m.id}]`, `${n} ${size.replace('_', '-')} cars coupled, but a ${cls.name} has ${has[size]} ${size.replace('_', '-')} couplers`);
   }
+  // No car in abeyance: a car is coupled to a mover, or stands in the yard of a station on a surface.
+  for (const car of s.cars) {
+    const node = (car.at as { node?: Id }).node;
+    if (typeof node === 'string' && !storeStructures(g, node).length) err(`snapshot.cars[${car.id}].at`, `a car can't be left on its own at ${node}: couple it to a mover (a station's parking couplers, or a ship's)`);
+  }
   // What a car holds fits it: cargo it can hold, within its tonnes and berths.
   for (const car of s.cars) {
     const t = cars.get(car.type);
@@ -256,7 +261,7 @@ export function validate(g: Game): Issue[] {
     for (const k of Object.keys(stock)) if (!cargo.has(k)) err(`snapshot.stocks[${node}]`, `unknown cargo "${k}"`);
     // Only a station stores cargo; elsewhere only scoopable cargo (ore) can lie loose.
     const station = stationAt(g, node);
-    if (isInSpace(w, node) && Object.values(stock).some(q => q)) warn(`snapshot.stocks[${node}]`, `${node} is in space, where a store is a station's cars: this stock belongs in them`);
+    if (isInSpace(w, node) && Object.values(stock).some(q => q) && !w.structures.some(x => x.node === node && x.hypothetical)) err(`snapshot.stocks[${node}]`, `${node} is in space, where a store is a station's cars: this stock belongs in them`);
     const loose = Object.entries(stock).filter(([k, q]) => q && !g.catalog.cargo_types.find(c => c.id === k)?.tags?.includes('scoopable')).map(([k]) => k);
     if (!station && loose.length) warn(`snapshot.stocks[${node}]`, `${node} isn't a station, so nothing but scoopable cargo can be stored there (${loose.join(', ')})`);
   }

@@ -39,10 +39,11 @@ export const CARGO_TAGS: Record<string, string> = {
  * standard couplers; probes and their modules use extra-small ones; stations use large ones, for big
  * cars. Nothing stops a ship having large couplers, but large cars don't suit today's ship sizes.
  */
-export type CouplerSize = 'extra_small' | 'standard' | 'large';
+export type CouplerSize = 'extra_small' | 'standard' | 'medium' | 'large';
 export const COUPLER_SIZES: Record<CouplerSize, string> = {
   extra_small: 'probes and the modules and microtenders they carry',
   standard: 'nearly every ship and car',
+  medium: 'bootstrap stations and their modules: the biggest pieces a heavy-lift rocket can put up from Earth',
   large: 'stations and the oversized cars they hold',
 };
 

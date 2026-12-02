@@ -25,8 +25,21 @@ export function stationMovers(g: Game, node: Id) {
 /** The cars coupled to a mover in the snapshot. */
 export const carsOn = (g: Game, mover: Id) => g.snapshot.cars.filter(c => c.at?.mover === mover);
 
-/** The cars of every station at a node. */
-export const stationCars = (g: Game, node: Id) => stationMovers(g, node).flatMap(m => carsOn(g, m.id));
+/** A station's own cars, its store: those on couplers of its own size (a Birch's large ones). Cars on
+ *  its other couplers (a Birch's standard ones) are ships' cars parked there, not part of its store. */
+export const ownCars = (g: Game, station: { id: Id; class: Id }) => {
+  const size = g.catalog.mover_classes.find(c => c.id === station.class)?.coupler ?? 'standard';
+  return carsOn(g, station.id).filter(c => (g.catalog.car_types.find(t => t.id === c.type)?.coupler ?? 'standard') === size);
+};
+
+/** Cars parked on a station: those on couplers other than its own size. */
+export const parkedCars = (g: Game, station: { id: Id; class: Id }) => {
+  const own = new Set(ownCars(g, station).map(c => c.id));
+  return carsOn(g, station.id).filter(c => !own.has(c.id));
+};
+
+/** The store cars of every station at a node. */
+export const stationCars = (g: Game, node: Id) => stationMovers(g, node).flatMap(m => ownCars(g, m));
 
 /** Structures that make a node a station: any on a surface or in an atmosphere; in space, only a
  *  hypothetical one (a what-if depot), and never an assist or beam, which store nothing. */
