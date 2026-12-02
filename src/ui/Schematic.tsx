@@ -80,18 +80,28 @@ function GroupView(p: SchematicProps & { group: Id }) {
   const rest = g.bodies.filter(b => b.id !== primary?.id);
   const y = H / 2 - 10;
   const open = (body: Id) => p.onView && (() => p.onView!({ level: 'body', body }));
-  // Many moons: a smaller planet, smaller moons, and names alternately above and below so they don't collide.
-  const crowded = rest.length > 4;
+  // Many moons: a smaller planet and moons in several rows, outward left to right and then down.
+  const PER_ROW = 4;
+  const rows = primary ? Math.max(1, Math.ceil(rest.length / PER_ROW)) : 1;
+  const perRow = Math.ceil(rest.length / rows);
+  const crowded = rows > 1 || rest.length > 4;
   const pr = crowded ? 38 : 52, px = crowded ? 60 : 90;
-  const x0 = primary ? (crowded ? 135 : 200) : 70, x1 = W - (crowded ? 30 : 50), step = rest.length > 1 ? (x1 - x0) / (rest.length - 1) : 0;
-  const mr = primary ? Math.min(20, step * 0.32) : 16;
+  const x0 = primary ? (crowded ? 145 : 200) : 70, x1 = W - (crowded ? 40 : 50);
+  const n = primary ? perRow : rest.length;
+  const step = n > 1 ? (x1 - x0) / (n - 1) : 0;
+  const mr = primary ? Math.min(20, step * 0.3) : 16;
+  const rowH = Math.min(84, (H - 60) / rows);
+  const rowY = (k: number) => y + (k - (rows - 1) / 2) * rowH;
   return <>
     {primary && <>
-      <line className="axis" x1={px} y1={y} x2={W} y2={y} />
+      {Array.from({ length: rows }, (_, k) => <line key={k} className="axis" x1={px} y1={rowY(k)} x2={W} y2={rowY(k)} />)}
       <Disc x={px} y={y} r={pr} label={bodyName(p.world, primary.id)} m={marks(p, { level: 'body', body: primary.id })} onClick={open(primary.id)} />
     </>}
-    {rest.map((b, i) => <Disc key={b.id} x={rest.length > 1 ? x0 + i * step : (x0 + x1) / 2} y={y} r={mr} asteroid={b.kind === 'asteroid'} above={crowded && i % 2 === 1}
-      label={bodyName(p.world, b.id)} m={marks(p, { level: 'body', body: b.id })} onClick={open(b.id)} />)}
+    {rest.map((b, i) => {
+      const row = primary ? Math.floor(i / perRow) : 0, col = primary ? i % perRow : i;
+      return <Disc key={b.id} x={n > 1 ? x0 + col * step : (x0 + x1) / 2} y={rowY(row)} r={b.tags?.includes('minor') ? mr * 0.7 : mr} asteroid={b.kind === 'asteroid'}
+        label={bodyName(p.world, b.id)} m={marks(p, { level: 'body', body: b.id })} onClick={open(b.id)} />;
+    })}
   </>;
 }
 

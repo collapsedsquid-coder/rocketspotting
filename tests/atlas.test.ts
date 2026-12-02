@@ -8,7 +8,7 @@ describe('the Atlas', () => {
     const g = starter();
     const list = groups(g.world);
     expect(list.map(x => x.name)).toEqual(['Venus system', 'Earth system', 'Near-Earth asteroids', 'Main belt', 'Jupiter system', 'Saturn system']);
-    expect(list.find(x => x.id === 'jupiter')!.bodies.map(b => b.id)).toEqual(['jupiter', 'io', 'europa', 'ganymede', 'callisto']); // the planet, then moons outward
+    expect(list.find(x => x.id === 'jupiter')!.bodies.map(b => b.id)).toEqual(['jupiter', 'thebe', 'io', 'europa', 'ganymede', 'callisto', 'himalia', 'elara']); // the planet, then moons outward
   });
 
   it('splits a body\'s places into surface and space, and lists what is at a place', () => {

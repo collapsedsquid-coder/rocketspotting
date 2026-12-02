@@ -36,12 +36,20 @@ export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
   dione: { mu: 73.11, radius_km: 561.4 },
   rhea: { mu: 153.94, radius_km: 763.8 },
   titan: { mu: 8978.1, radius_km: 2574.7 },
+  thebe: { mu: 0.0287, radius_km: 49.3 },
+  himalia: { mu: 0.28, radius_km: 69.8 },
+  elara: { mu: 0.058, radius_km: 43 },
+  janus: { mu: 0.1263, radius_km: 89.5 },
+  epimetheus: { mu: 0.0351, radius_km: 58.1 },
+  hyperion: { mu: 0.3727, radius_km: 135 },
+  phoebe: { mu: 0.5532, radius_km: 106.5 },
 };
 
 /** Assumed altitudes (km) of the parking orbits that orbit nodes stand for. */
 export const PARKING_ALT_KM: Record<Id, number> = {
   leo: 400, llo: 100, venus_orbit: 300, europa_orbit: 100, callisto_orbit: 100,
-  io_orbit: 100, ganymede_orbit: 100, mimas_orbit: 20, enceladus_orbit: 20, tethys_orbit: 50, dione_orbit: 50, rhea_orbit: 50, titan_orbit: 1500, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
+  io_orbit: 100, ganymede_orbit: 100, mimas_orbit: 20, enceladus_orbit: 20, tethys_orbit: 50, dione_orbit: 50, rhea_orbit: 50, titan_orbit: 1500,
+  thebe_orbit: 10, himalia_orbit: 20, elara_orbit: 10, janus_orbit: 20, epimetheus_orbit: 10, hyperion_orbit: 20, phoebe_orbit: 20, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
 };
 
 // ---------- the formulas ----------
