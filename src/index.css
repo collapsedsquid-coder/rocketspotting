@@ -283,3 +283,20 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .schematic .inset .place .label { font-size: 12px; }
 .schematic .dir { fill: none; stroke: var(--muted); stroke-width: 1.2; }
 .schematic .dir-head { fill: var(--muted); }
+.leg-planner .lp-head { display: flex; align-items: center; gap: 16px; }
+.leg-planner .lp-head h2 { margin: 18px 0 8px; }
+.consist-picker { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 10px 14px; margin: 0 0 12px; }
+.consist-picker .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.consist-picker .row .close { margin-left: auto; }
+.consist-picker table { margin-top: 8px; }
+.consist-picker td, .consist-picker th { padding: 3px 10px 3px 0; text-align: left; }
+.consist-picker input[type=number] { width: 70px; font: inherit; padding: 2px 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); }
+.consist-picker input.over { border-color: var(--bad); color: var(--bad); }
+.consist-sums { margin: 8px 0 0; }
+.leg-planner .lp-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-top: 14px; }
+.leg-planner .lp-summary { flex: 1; min-width: 0; }
+.leg-planner .lp-summary p { margin: 4px 0; }
+.leg-planner .lp-summary .small { font-size: 12px; }
+.leg-planner .lp-legs td, .leg-planner .lp-legs th { padding: 3px 12px 3px 0; text-align: left; font-size: 13px; }
+.leg-planner .lp-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.leg-planner .lp-controls .buttons { display: flex; gap: 12px; }

@@ -116,9 +116,9 @@ function BodyView(p: SchematicProps & { body: Id }) {
       </g>;
     })}
     {ground.map((n, i) => {
-      const a = (-90 - 40 * i) * Math.PI / 180;
+      const a = (90 + 40 * i) * Math.PI / 180; // the surface at the bottom, clear of the orbits' labels
       const rr = n.kind === 'atmosphere' ? r - 8 : r;
-      return <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} x={cx + rr * Math.cos(a)} y={cy + rr * Math.sin(a)} onClick={pick(n.id)} labelLeft square />;
+      return <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} x={cx + rr * Math.cos(a)} y={cy + rr * Math.sin(a)} onClick={pick(n.id)} labelBelow square />;
     })}
     {lpoints.length > 0 && <LagrangeInset {...p} body={p.body} lpoints={lpoints} pick={pick} />}
     {ns.length === 0 && <text className="sub" x={cx} y={cy + r + 24} textAnchor="middle">no places here</text>}

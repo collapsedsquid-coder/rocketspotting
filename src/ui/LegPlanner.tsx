@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Id } from '../data/schema';
 import { nodeName } from '../atlas';
 import { nextStops, SYSTEM, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
+import { ConsistPicker } from './ConsistPicker';
+import { consistStats, cycleEstimate, legPlan, type Consist } from '../planner/course';
+import { L0Model } from '../model/l0';
+import { calendarDate, days, fromToday } from './time';
+import { fmtMass } from '../format';
 
 // The leg planner: lay a course stop by stop on the schematic map. Two panes side by side: on the
 // left, where the course is now (read-only); on the right, where you click through to the next stop
@@ -15,6 +20,13 @@ export function LegPlanner() {
   const [course, setCourse] = useState<Id[]>([]);
   const [view, setView] = useState<SchematicView>(SYSTEM);
   const [pick, setPick] = useState<Id | undefined>();
+  const [consist, setConsist] = useState<Consist | undefined>();
+  const [picking, setPicking] = useState(false);
+  const model = useMemo(() => new L0Model(w), [w]);
+  const now = g.snapshot.now_d;
+  const cs = consistStats(g.catalog, consist);
+  const legs = course.slice(1).map((to, i) => legPlan(w, model, course[i], to, now, cs.mover));
+  const cycle = cycleEstimate(w, model, course, now, cs.mover);
   const last = course[course.length - 1];
   const reach = nextStops(w, last);
   const name = (id: Id) => nodeName(w, id);
@@ -46,8 +58,47 @@ export function LegPlanner() {
     return () => window.removeEventListener('keydown', on);
   });
 
+  const epoch = w.epoch;
+  const when = (d: number) => `${fromToday(d, now)} (${calendarDate(d, epoch)})`;
+  const km = (x: number) => Number.isFinite(x) ? `${x.toFixed(2)} km/s` : '—';
+  const totalDv = legs.reduce((a, l) => a + l.dvKms, 0);
+  const totalD = legs.reduce((a, l) => a + l.tripDays, 0);
+  const enough = (need: number) => !consist || !Number.isFinite(need) ? null : cs.dvKms >= need
+    ? <span className="good"> · enough ({km(cs.dvKms - need)} spare)</span> : <span className="bad"> · short by {km(need - cs.dvKms)}</span>;
+  function courseSummary() {
+    if (course.length === 0) return <div className="lp-summary muted">Confirm a first stop, then the next: each leg's cost appears here.</div>;
+    return <div className="lp-summary">
+      <p className="course">{course.map((id, i) => <span key={i}>
+        {i > 0 && <span className={legs[i - 1].variant ? 'muted' : 'warn'}>{legs[i - 1].variant ? ' → ' : ' ⇢ '}</span>}
+        <span className="chip">{name(id)}</span></span>)}</p>
+      {legs.length > 0 && <table className="lp-legs">
+        <thead><tr><th>Leg</th><th>Way</th><th>Δv</th><th>Trip</th><th>Window</th></tr></thead>
+        <tbody>{legs.map((l, i) => <tr key={i}>
+          <td>{name(l.from)} → {name(l.to)}</td>
+          {l.variant ? <>
+            <td>{l.variant}{l.thrust === 'low' ? <span className="muted"> · low thrust</span> : null}{l.options > 1 ? <span className="muted"> · cheapest of {l.options}</span> : null}</td>
+            <td>{km(l.dvKms)}{l.aerocaptureKms > 0 ? <span className="muted"> ({km(l.aerocaptureKms)} by aerocapture)</span> : null}</td>
+            <td>{days(l.tripDays)}</td>
+            <td>{l.windowPeriodD ? <>every {days(l.windowPeriodD)} · next best {when(l.nextOptimum!)}</> : <span className="muted">always open</span>}</td>
+          </> : <td colSpan={4} className="warn">{l.edge ? 'no way this consist can fly' : 'no direct leg'}</td>}
+        </tr>)}</tbody>
+      </table>}
+      {legs.length > 0 && (legs.every(l => l.variant)
+        ? <p><strong>Course:</strong> Δv {km(totalDv)}{enough(totalDv)} · {days(totalD)} in transit</p>
+        : <p><strong>Course:</strong> <span className="warn">can't be costed until every leg can be flown</span></p>)}
+      {cycle && <p><strong>Full cycle</strong> <span className="muted">({cycle.closed ? 'the loop as drawn' : 'out and back the same way'})</span>: {Number.isFinite(cycle.periodD)
+        ? <>Δv {km(cycle.dvKms)} a loop{enough(cycle.dvKms)} · first loop done {days(cycle.firstRunD)} from now · then <strong className="key-stat">every {days(cycle.periodD)}</strong></>
+        : <span className="warn">{legs.every(l => l.variant) ? 'no way back the same way' : 'not until every leg can be flown'}</span>}</p>}
+      <p className="muted small">Each leg at its cheapest way and best window; no refuelling, and stays take no time.{consist ? '' : ' No consist chosen: any drive.'}{cs.cargoT > 0 ? ` Carrying ${fmtMass(cs.cargoT)}.` : ''}</p>
+    </div>;
+  }
+
   return <section className="leg-planner">
-    <h2>Leg planner</h2>
+    <div className="lp-head">
+      <h2>Leg planner</h2>
+      <button onClick={() => setPicking(!picking)} aria-expanded={picking}>{consist && cs.mover ? <>Consist: <strong>{cs.mover.name}</strong>{consist.cars.length ? ` + ${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : ''} · Δv {cs.dvKms.toFixed(2)} km/s</> : 'Select consist'}</button>
+    </div>
+    {picking && <ConsistPicker catalog={g.catalog} value={consist} onChange={setConsist} onClose={() => setPicking(false)} />}
     <p className="order-title"><strong>{title}</strong></p>
     <div className="panes">
       <div className="pane">
@@ -62,16 +113,16 @@ export function LegPlanner() {
           : [...reach].map(id => <button key={id} className={'chip-btn' + (id === pick ? ' sel' : '')} onClick={() => { setView(viewOf(w, id)); setPick(id); }}>{name(id)}</button>)}</p>}
       </div>
     </div>
-    <div className="bar actions">
-      <span className="muted legend"><span className="key here" /> here <span className="key reach" /> one leg away <span className="key sel" /> picked</span>
-      <span className="buttons">
-        <button onClick={reset} disabled={!course.length && !pick && view.level === 'system'}>Reset</button>
-        <button onClick={back} disabled={!course.length}>Back</button>
-        <button onClick={confirm} disabled={!pick || pick === last} className="primary" title="Confirm (F)">Confirm <kbd>F</kbd></button>
-      </span>
+    <div className="lp-foot">
+      {courseSummary()}
+      <div className="lp-controls">
+        <span className="muted legend"><span className="key here" /> here <span className="key reach" /> one leg away <span className="key sel" /> picked</span>
+        <span className="buttons">
+          <button onClick={reset} disabled={!course.length && !pick && view.level === 'system'}>Reset</button>
+          <button onClick={back} disabled={!course.length}>Back</button>
+          <button onClick={confirm} disabled={!pick || pick === last} className="primary" title="Confirm (F)">Confirm <kbd>F</kbd></button>
+        </span>
+      </div>
     </div>
-    <p className="course">{course.length === 0 ? <span className="muted">No stops yet.</span> : course.map((id, i) => <span key={i}>
-      {i > 0 && <span className={direct(course[i - 1], id) ? 'muted' : 'warn'} title={direct(course[i - 1], id) ? '' : 'no direct leg'}>{direct(course[i - 1], id) ? ' → ' : ' ⇢ '}</span>}
-      <span className="chip">{name(id)}</span></span>)}</p>
   </section>;
 }

@@ -67,7 +67,7 @@ export function Requests({ route, voyages, onOpenVoyage }: { route: string[]; vo
     <h3>Voyages delivering to it</h3>
     {by.length === 0 ? <p className="muted">None yet. A voyage delivers with a deliver order naming this request at {nodeName(g.world, r.node)}.</p> :
       <ul className="atlas-list">{by.map(({ v, i, ops }) => <li key={v.id}>
-        <a href={href()} onClick={() => onOpenVoyage(i)} className="atlas-name">{v.id}</a>
+        <a href={href('planner')} onClick={() => onOpenVoyage(i)} className="atlas-name">{v.id}</a>
         <span className="muted"> · {v.status ?? 'draft'}{v.operation ? ` · ${v.operation}` : ''} · delivers {ops.map(o => (o.cargo ? (typeof o.qty === 'number' ? qty(g, o.cargo, o.qty) : `all its ${cargoName(g, o.cargo)}`) : 'its cargo')).join(', ')}</span>
       </li>)}</ul>}
   </>;

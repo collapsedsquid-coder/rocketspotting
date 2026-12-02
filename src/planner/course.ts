@@ -1,0 +1,122 @@
+// The leg planner's sums: what a consist can do (Δv in hand on full tanks) and what a course of stops
+// costs (Δv per leg at its best window, the windows, the time, and how often it could be flown).
+// Estimates for planning, not a walk: no refuelling, no stays, no corrections beyond the model's.
+
+import type { Catalog, Day, Id, Mode, MoverClass, World } from '../data/schema';
+import type { PhysicsModel } from '../model/model';
+import { canPlace, slotsOf } from '../data/couplers';
+import { holdsCargo } from './walk';
+
+const G0 = 9.80665;
+
+export interface ConsistCar { type: Id; cargo?: Id; qty: number }
+export interface Consist { mover: Id; cars: ConsistCar[] }
+
+const LOW_THRUST = ['ion', 'plasma', 'electrothermal', 'sail'];
+export const isLowThrust = (m: Mode) => LOW_THRUST.includes(m.kind);
+const primaryOf = (c: MoverClass) => c.modes.find(m => m.primary) ?? c.modes[0];
+
+export interface ConsistStats {
+  mover?: MoverClass; mode?: Mode;
+  dryT: number; cargoT: number; propT: number; fullT: number;
+  dvKms: number; accelG: number;
+  problems: string[];
+}
+
+/** A consist's masses and Δv on full tanks in its primary mode. Tenders of that mode's propellant add to its tank. */
+export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats {
+  const out: ConsistStats = { dryT: 0, cargoT: 0, propT: 0, fullT: 0, dvKms: 0, accelG: 0, problems: [] };
+  const mover = c && cat.mover_classes.find(m => m.id === c.mover);
+  if (!c || !mover) return out;
+  const mode = primaryOf(mover);
+  Object.assign(out, { mover, mode });
+  out.dryT = mover.dry_t;
+  out.propT = mode?.tank_t ?? 0;
+  for (const car of c.cars) {
+    const t = cat.car_types.find(x => x.id === car.type);
+    if (!t) { out.problems.push(`unknown car ${car.type}`); continue; }
+    out.dryT += t.dry_t;
+    if (!car.cargo || car.qty <= 0) continue;
+    const crew = cat.cargo_types.find(x => x.id === car.cargo)?.class === 'crew';
+    const cap = crew ? t.capacity_persons ?? 0 : t.capacity_t ?? 0;
+    if (!holdsCargo(t, car.cargo, cat)) out.problems.push(`a ${t.name ?? t.id} can't hold ${car.cargo}`);
+    else if (car.qty > cap + 1e-9) out.problems.push(`${car.qty} ${crew ? 'people' : 't'} of ${car.cargo} overfills a ${t.name ?? t.id} (holds ${cap})`);
+    if (crew) out.cargoT += car.qty * 0.1; // a person with kit, about 100 kg
+    else if (mode?.propellant && car.cargo === mode.propellant && t.kind === 'tender') out.propT += car.qty;
+    else out.cargoT += car.qty;
+  }
+  const sizes = c.cars.map(car => cat.car_types.find(x => x.id === car.type)?.coupler ?? 'standard');
+  if (c.cars.length > mover.max_cars || !canPlace(slotsOf(mover), sizes)) out.problems.push(`its cars don't fit a ${mover.name}'s couplers`);
+  out.fullT = out.dryT + out.cargoT + out.propT;
+  const empty = out.dryT + out.cargoT;
+  if (mode?.isp_s && empty > 0) out.dvKms = mode.isp_s * G0 * Math.log(out.fullT / empty) / 1000;
+  if (mode?.thrust_kn && out.fullT > 0) out.accelG = mode.thrust_kn / (out.fullT * G0);
+  return out;
+}
+
+/** The car types that would still fit on a consist's couplers. */
+export function carsThatFit(cat: Catalog, c: Consist): Id[] {
+  const mover = cat.mover_classes.find(m => m.id === c.mover);
+  if (!mover || c.cars.length >= mover.max_cars) return [];
+  const sizes = c.cars.map(car => cat.car_types.find(x => x.id === car.type)?.coupler ?? 'standard');
+  return cat.car_types.filter(t => canPlace(slotsOf(mover), [...sizes, t.coupler ?? 'standard'])).map(t => t.id);
+}
+
+export interface LegPlan {
+  from: Id; to: Id; edge?: Id; variant?: Id;
+  dvKms: number; aerocaptureKms: number; tripDays: number; thrust: 'high' | 'low';
+  /** The edge's window: how often it opens, and the next best departure. Undefined: always open. */
+  windowPeriodD?: number; nextOptimum?: Day;
+  options: number; // variants this consist could fly
+}
+
+const dvOf = (t: { departureKms: number; transitKms: number; arrivalKms: number }) => t.departureKms + t.transitKms + t.arrivalKms;
+
+/** The cheapest way from one stop to the next that the consist's drives can fly (any, without a consist). */
+export function legPlan(w: World, model: PhysicsModel, from: Id, to: Id, now: Day, mover?: MoverClass): LegPlan {
+  const e = w.edges.find(x => x.from === from && x.to === to);
+  const none: LegPlan = { from, to, dvKms: NaN, aerocaptureKms: 0, tripDays: NaN, thrust: 'high', options: 0 };
+  if (!e) return none;
+  const low = mover ? mover.modes.some(isLowThrust) : true, high = mover ? mover.modes.some(m => !isLowThrust(m)) : true;
+  const ok = e.variants.filter(v => !v.engineless && !v.flyby && (v.thrust === 'low' ? low : high));
+  let best: LegPlan | undefined;
+  for (const v of ok) {
+    const t = model.transfer(e.id, v.id, now);
+    const win = v.window === null ? undefined : v.window ?? e.window;
+    const plan: LegPlan = { from, to, edge: e.id, variant: v.id, dvKms: dvOf(t), aerocaptureKms: t.aerocaptureKms, tripDays: t.tripDays, thrust: t.thrust,
+      windowPeriodD: win?.period_d, nextOptimum: win ? t.departDay : undefined, options: ok.length };
+    if (!best || plan.dvKms < best.dvKms) best = plan;
+  }
+  return best ?? { ...none, edge: e.id };
+}
+
+export interface CycleEstimate {
+  /** The loop flown: the course itself if it ends where it began, otherwise out and back the same way. */
+  loop: Id[]; closed: boolean;
+  firstRunD: number; // from now to the end of the first loop, waiting for windows
+  periodD: number; // between starts once it settles into its windows
+  dvKms: number; // Δv for one loop, each leg at its best
+}
+
+/** How long one loop takes and how often it can be flown, waiting for each leg's window. Stays take no time. */
+export function cycleEstimate(w: World, model: PhysicsModel, course: Id[], now: Day, mover?: MoverClass): CycleEstimate | undefined {
+  if (course.length < 2) return undefined;
+  const closed = course[course.length - 1] === course[0];
+  const loop = closed ? course : [...course, ...course.slice(0, -1).reverse()];
+  const legs = loop.slice(1).map((to, i) => [loop[i], to] as const);
+  const plans = legs.map(([a, b]) => legPlan(w, model, a, b, now, mover));
+  if (plans.some(p => !p.variant)) return { loop, closed, firstRunD: NaN, periodD: NaN, dvKms: NaN };
+  const starts: Day[] = [];
+  let t = now, firstEnd = now;
+  for (let run = 0; run < 4; run++) {
+    for (const [k, p] of plans.entries()) {
+      const tc = model.transfer(p.edge!, p.variant!, t);
+      if (k === 0) starts.push(tc.departDay);
+      t = tc.departDay + tc.tripDays;
+    }
+    if (run === 0) firstEnd = t;
+  }
+  // Settled: the average gap between the later starts (the first may catch a window early).
+  const periodD = (starts[3] - starts[1]) / 2;
+  return { loop, closed, firstRunD: firstEnd - now, periodD, dvKms: plans.reduce((a, p) => a + p.dvKms, 0) };
+}

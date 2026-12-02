@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 
 // Hash routes, so any screen can link to any other and the back button works:
-//   #/              the planner
+//   #/              the leg planner (also #/legs)
+//   #/planner       the voyage planner
 //   #/atlas         the Atlas: groups
 //   #/atlas/group/<id>, #/atlas/body/<id>, #/atlas/node/<id>
-//   #/legs          the leg planner
 //   #/parked        parked movers; #/parked/<mover> one of them
 //   #/requests      the requests; #/requests/<id> one of them
 
