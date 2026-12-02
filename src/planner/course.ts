@@ -67,27 +67,34 @@ export interface LegPlan {
   dvKms: number; aerocaptureKms: number; tripDays: number; thrust: 'high' | 'low';
   /** The edge's window: how often it opens, and the next best departure. Undefined: always open. */
   windowPeriodD?: number; nextOptimum?: Day;
-  options: number; // variants this consist could fly
+  options: number; // ways of flying the leg at all (the others are "creative")
 }
 
 const dvOf = (t: { departureKms: number; transitKms: number; arrivalKms: number }) => t.departureKms + t.transitKms + t.arrivalKms;
 
-/** The cheapest way from one stop to the next that the consist's drives can fly (any, without a consist). */
+/**
+ * The plain way from one stop to the next on the consist's main drive: the "uncreative" Δv. A
+ * high-thrust main drive flies the Hohmann transfer at its window (or the edge's plain burn: direct,
+ * transfer, landing), never a fast, sail, low-thrust or flyby variant. A low-thrust main drive spirals
+ * (its low-thrust variant), and a sail sails, falling back to the plain way where there's no such
+ * variant. Engineless variants are never flown. Without a consist: a high-thrust drive.
+ */
 export function legPlan(w: World, model: PhysicsModel, from: Id, to: Id, now: Day, mover?: MoverClass): LegPlan {
   const e = w.edges.find(x => x.from === from && x.to === to);
   const none: LegPlan = { from, to, dvKms: NaN, aerocaptureKms: 0, tripDays: NaN, thrust: 'high', options: 0 };
   if (!e) return none;
-  const low = mover ? mover.modes.some(isLowThrust) : true, high = mover ? mover.modes.some(m => !isLowThrust(m)) : true;
-  const ok = e.variants.filter(v => !v.engineless && !v.flyby && (v.thrust === 'low' ? low : high));
-  let best: LegPlan | undefined;
-  for (const v of ok) {
-    const t = model.transfer(e.id, v.id, now);
-    const win = v.window === null ? undefined : v.window ?? e.window;
-    const plan: LegPlan = { from, to, edge: e.id, variant: v.id, dvKms: dvOf(t), aerocaptureKms: t.aerocaptureKms, tripDays: t.tripDays, thrust: t.thrust,
-      windowPeriodD: win?.period_d, nextOptimum: win ? t.departDay : undefined, options: ok.length };
-    if (!best || plan.dvKms < best.dvKms) best = plan;
-  }
-  return best ?? { ...none, edge: e.id };
+  const main = mover ? primaryOf(mover) : undefined;
+  const flyable = e.variants.filter(v => !v.engineless && !v.flyby);
+  const plain = flyable.filter(v => v.thrust !== 'low' && v.id !== 'sail' && v.id !== 'fast');
+  const pickPlain = plain.find(v => v.id === 'hohmann') ?? plain[0];
+  const v = main?.kind === 'sail' ? flyable.find(x => x.id === 'sail') ?? flyable.find(x => x.thrust === 'low') ?? pickPlain
+    : main && isLowThrust(main) ? flyable.find(x => x.thrust === 'low') ?? pickPlain
+    : pickPlain;
+  if (!v) return { ...none, edge: e.id };
+  const t = model.transfer(e.id, v.id, now);
+  const win = v.window === null ? undefined : v.window ?? e.window;
+  return { from, to, edge: e.id, variant: v.id, dvKms: dvOf(t), aerocaptureKms: t.aerocaptureKms, tripDays: t.tripDays, thrust: t.thrust,
+    windowPeriodD: win?.period_d, nextOptimum: win ? t.departDay : undefined, options: flyable.length };
 }
 
 export interface CycleEstimate {

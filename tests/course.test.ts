@@ -16,7 +16,14 @@ describe('leg planner sums', () => {
     expect(consistStats(g.catalog, { ...c, cars: [{ type: 'bulk_100', cargo: 'metals', qty: 150 }] }).problems.join()).toContain('overfills');
     expect(carsThatFit(g.catalog, c)).toContain('tender_lh2_60');
   });
-  it('costs each leg at its cheapest way and estimates a cycle', () => {
+  it('takes the plain Hohmann way on a high-thrust main drive, the spiral on a low-thrust one', () => {
+    expect(legPlan(g.world, m, 'leo', 'callisto_l2', 0).variant).toBe('hohmann');
+    expect(legPlan(g.world, m, 'luna_l2', 'ryugu_orbit', 0).variant).toBe('hohmann');
+    const ion = g.catalog.mover_classes.find(c => { const p = c.modes.find(x => x.primary) ?? c.modes[0]; return p && ['ion', 'plasma', 'electrothermal'].includes(p.kind); });
+    if (ion) expect(legPlan(g.world, m, 'leo', 'geo', 0, ion).variant).toBe('spiral');
+    expect(legPlan(g.world, m, 'leo', 'geo', 0).variant).toBe('hohmann');
+  });
+  it('costs each leg and estimates a cycle', () => {
     const l = legPlan(g.world, m, 'leo', 'llo', 0);
     expect(l.variant).toBeDefined();
     expect(l.dvKms).toBeGreaterThan(0);

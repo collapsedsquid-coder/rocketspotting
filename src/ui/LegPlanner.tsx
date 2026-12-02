@@ -76,11 +76,11 @@ export function LegPlanner() {
         <tbody>{legs.map((l, i) => <tr key={i}>
           <td>{name(l.from)} → {name(l.to)}</td>
           {l.variant ? <>
-            <td>{l.variant}{l.thrust === 'low' ? <span className="muted"> · low thrust</span> : null}{l.options > 1 ? <span className="muted"> · cheapest of {l.options}</span> : null}</td>
+            <td>{l.variant}{l.thrust === 'low' ? <span className="muted"> · low thrust</span> : null}{l.options > 1 ? <span className="muted"> · {l.options - 1} other way{l.options > 2 ? 's' : ''}</span> : null}</td>
             <td>{km(l.dvKms)}{l.aerocaptureKms > 0 ? <span className="muted"> ({km(l.aerocaptureKms)} by aerocapture)</span> : null}</td>
             <td>{days(l.tripDays)}</td>
             <td>{l.windowPeriodD ? <>every {days(l.windowPeriodD)} · next best {when(l.nextOptimum!)}</> : <span className="muted">always open</span>}</td>
-          </> : <td colSpan={4} className="warn">{l.edge ? 'no way this consist can fly' : 'no direct leg'}</td>}
+          </> : <td colSpan={4} className="warn">{l.edge ? 'no way to fly it under power' : 'no direct leg'}</td>}
         </tr>)}</tbody>
       </table>}
       {legs.length > 0 && (legs.every(l => l.variant)
@@ -89,7 +89,7 @@ export function LegPlanner() {
       {cycle && <p><strong>Full cycle</strong> <span className="muted">({cycle.closed ? 'the loop as drawn' : 'out and back the same way'})</span>: {Number.isFinite(cycle.periodD)
         ? <>Δv {km(cycle.dvKms)} a loop{enough(cycle.dvKms)} · first loop done {days(cycle.firstRunD)} from now · then <strong className="key-stat">every {days(cycle.periodD)}</strong></>
         : <span className="warn">{legs.every(l => l.variant) ? 'no way back the same way' : 'not until every leg can be flown'}</span>}</p>}
-      <p className="muted small">Each leg at its cheapest way and best window; no refuelling, and stays take no time.{consist ? '' : ' No consist chosen: any drive.'}{cs.cargoT > 0 ? ` Carrying ${fmtMass(cs.cargoT)}.` : ''}</p>
+      <p className="muted small">Each leg the plain way on the main drive (Hohmann at its best window; low-thrust drives spiral), full Δv with no aerocapture or assists taken off; no refuelling, and stays take no time.{consist ? '' : ' No consist chosen: any drive.'}{cs.cargoT > 0 ? ` Carrying ${fmtMass(cs.cargoT)}.` : ''}</p>
     </div>;
   }
 
