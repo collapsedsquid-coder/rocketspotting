@@ -1,6 +1,6 @@
 import type { Catalog } from '../data/schema';
 import { fmtMass } from '../format';
-import { carsThatFit, consistStats, cradleCraft, MOVER_GROUPS, moverGroup, type Consist } from '../planner/course';
+import { carsThatFit, consistStats, cradleCraft, isMainFuel, MOVER_GROUPS, moverGroup, ownFill, ownSpaces, type Consist, type ConsistFill } from '../planner/course';
 import { holdsCargo } from '../planner/walk';
 
 // Assemble a consist for the leg planner: a mover, cars that fit its couplers, and cargo in them.
@@ -17,6 +17,7 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
   const st = consistStats(catalog, c);
   const carName = (id: string) => catalog.car_types.find(t => t.id === id)?.name ?? id;
   const fits = c ? carsThatFit(catalog, c) : [];
+  const own = st.mover ? ownSpaces(catalog, st.mover) : [];
   const set = (cars: Consist['cars']) => c && onChange({ ...c, cars });
   const isCrew = (id?: string) => catalog.cargo_types.find(x => x.id === id)?.class === 'crew';
   const capOf = (type: string, cargo?: string) => { const t = catalog.car_types.find(x => x.id === type); return isCrew(cargo) ? t?.capacity_persons ?? 0 : t?.capacity_t ?? 0; };
@@ -37,8 +38,31 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
     </div>
     {c && <>
       <table className="consist-cars">
-        <thead><tr><th>Car</th><th>Cargo</th><th>Load</th><th /></tr></thead>
+        <thead><tr><th>Space</th><th>Cargo</th><th>Load</th><th /></tr></thead>
         <tbody>
+          <tr className="section"><td colSpan={4}>The {st.mover!.name} itself</td></tr>
+          {own.length === 0 && <tr><td colSpan={4} className="muted">No tanks or hold of its own.</td></tr>}
+          {own.map(sp => {
+            const f = ownFill(c, sp);
+            const fuel = sp.tank && f.cargo === st.mode?.propellant;
+            const crew = isCrew(f.cargo);
+            const cap = crew ? sp.capPersons ?? 0 : sp.capT;
+            const upd = (patch: Partial<ConsistFill>) => {
+              const next = { ...f, ...patch };
+              onChange(sp.tank ? { ...c, tanks: { ...c.tanks, [sp.tank]: next } } : { ...c, hold: next });
+            };
+            const name = (id: string) => catalog.cargo_types.find(k => k.id === id)?.abbr ?? id;
+            return <tr key={sp.key} className={fuel ? 'fuel' : ''}>
+              <td>{sp.label}{sp.main ? <span className="muted"> · main drive</span> : null}</td>
+              <td>{sp.choices.length > 1 || sp.hold ? <select value={f.cargo ?? ''} onChange={e => upd({ cargo: e.target.value || undefined, qty: e.target.value ? Math.min(f.qty || cap, cap) : 0 })}>
+                {sp.hold && <option value="">empty</option>}
+                {sp.choices.map(k => <option key={k} value={k}>{name(k)}</option>)}
+              </select> : <span className="locked">{f.cargo ? name(f.cargo) : '—'}</span>}</td>
+              <td>{f.cargo ? <><input type="number" min={0} max={cap} step="any" value={f.qty} className={f.qty > cap ? 'over' : ''} onChange={e => upd({ qty: Math.max(0, Number(e.target.value) || 0) })} /> <span className="muted">/ {cap} {crew ? 'people' : 't'}</span> <button className="link" onClick={() => upd({ qty: cap })}>fill</button></> : null}</td>
+              <td>{fuel ? <span className="fuel-note">fuel for the main drive</span> : null}</td>
+            </tr>;
+          })}
+          <tr className="section"><td colSpan={4}>Cars</td></tr>
           {c.cars.map((car, i) => {
             const t = catalog.car_types.find(x => x.id === car.type);
             const crafts = cradleCraft(catalog, car.type);
@@ -47,14 +71,15 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
             const cap = crafts.length ? craft?.tankT ?? 0 : capOf(car.type, car.cargo);
             const capOfPick = (id: string) => crafts.length ? crafts.find(x => x.id === id)?.tankT ?? 0 : capOf(car.type, id);
             const upd = (patch: Partial<typeof car>) => set(c.cars.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-            return <tr key={i}>
+            const fuel = isMainFuel(catalog, st.mover, car);
+            return <tr key={i} className={fuel ? 'fuel' : ''}>
               <td>{carName(car.type)} <span className="muted">· {t?.coupler ?? 'standard'}</span></td>
               <td>{cargoes.length ? <select value={car.cargo ?? ''} onChange={e => upd({ cargo: e.target.value || undefined, qty: e.target.value ? Math.min(car.qty || capOfPick(e.target.value), capOfPick(e.target.value)) : 0 })}>
                 <option value="">empty</option>
                 {cargoes.map(k => <option key={k.id} value={k.id}>{k.abbr ?? k.id}</option>)}
               </select> : <span className="muted">—</span>}</td>
               <td>{car.cargo ? <><input type="number" min={0} max={cap} step="any" value={car.qty} className={car.qty > cap ? 'over' : ''} onChange={e => upd({ qty: Math.max(0, Number(e.target.value) || 0) })} /> <span className="muted">/ {cap} {craft ? `t ${craft.propellant ?? 'fuel'} in its tank` : isCrew(car.cargo) ? 'people' : 't'}</span> <button className="link" onClick={() => upd({ qty: cap })}>fill</button></> : null}</td>
-              <td><button className="link" onClick={() => set(c.cars.filter((_, j) => j !== i))} title="Take this car off">remove</button></td>
+              <td>{fuel ? <span className="fuel-note">fuel for the main drive · </span> : null}<button className="link" onClick={() => set(c.cars.filter((_, j) => j !== i))} title="Take this car off">remove</button></td>
             </tr>;
           })}
           <tr><td colSpan={4}>{fits.length ? <select value="" onChange={e => e.target.value && set([...c.cars, { type: e.target.value, qty: 0 }])}>
@@ -64,7 +89,7 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
         </tbody>
       </table>
       <p className="consist-sums">
-        <span>Dry {fmtMass(st.dryT)}</span> · <span>cargo {fmtMass(st.cargoT)}</span> · <span>propellant {fmtMass(st.propT)}</span> · <strong>{fmtMass(st.fullT)} full</strong>
+        <span>Dry {fmtMass(st.dryT)}</span> · <span>cargo {fmtMass(st.cargoT)}</span> · <span className="fuel-text">main-drive fuel {fmtMass(st.propT)}</span> · <strong>{fmtMass(st.fullT)} full</strong>
         {' · '}<strong className="key-stat">Δv {st.dvKms.toFixed(2)} km/s</strong> in hand{st.accelG > 0 && <span className="muted"> · {st.accelG >= 0.01 ? `${st.accelG.toFixed(2)} g` : `${(st.accelG * 1000).toFixed(2)} mg`} on full tanks</span>}
       </p>
       {st.problems.length > 0 && <ul className="issues">{st.problems.map((p, i) => <li key={i} className="error">{p}</li>)}</ul>}

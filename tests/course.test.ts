@@ -24,6 +24,18 @@ describe('leg planner sums', () => {
     expect(consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'cradle_hopper', cargo: 'rockhopper', qty: 20 }] }).problems.join()).toContain('overfills');
     expect(consistStats(g.catalog, { mover: 'kestrel', cars: [{ type: 'cradle_hopper', cargo: 'isopod', qty: 1 }] }).problems.join()).toContain("can't carry");
   });
+  it('the mover\'s own tanks and hold count like cars: full tanks by default, the main drive\'s propellant as fuel', () => {
+    const empty = consistStats(g.catalog, { mover: 'liburna', tanks: { ntr: { cargo: 'lh2', qty: 0 } }, cars: [] });
+    expect(empty.propT).toBe(0);
+    expect(consistStats(g.catalog, { mover: 'liburna', cars: [] }).propT).toBe(60);
+    const hop = consistStats(g.catalog, { mover: 'rockhopper', hold: { cargo: 'crew', qty: 8 }, cars: [] });
+    expect(hop.cargoT).toBeCloseTo(0.8);
+    expect(consistStats(g.catalog, { mover: 'rockhopper', hold: { cargo: 'crew', qty: 9 }, cars: [] }).problems.join()).toContain('overfills the hold');
+    // The Galea's MPD tank holds argon: carried, not the main drive's fuel.
+    const galea = consistStats(g.catalog, { mover: 'galea', cars: [] });
+    expect(galea.propT).toBe(60);
+    expect(galea.cargoT).toBe(5);
+  });
   it('groups movers for the picker', () => {
     const groupOf = (id: string) => moverGroup(g.catalog.mover_classes.find(x => x.id === id)!);
     expect([groupOf('liburna'), groupOf('kestrel'), groupOf('isopod'), groupOf('coracle'), groupOf('limax'), groupOf('birch'), groupOf('chert')])

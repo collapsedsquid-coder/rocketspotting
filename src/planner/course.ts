@@ -10,7 +10,38 @@ import { holdsCargo } from './walk';
 const G0 = 9.80665;
 
 export interface ConsistCar { type: Id; cargo?: Id; qty: number }
-export interface Consist { mover: Id; cars: ConsistCar[] }
+/** What fills one of the mover's own spaces: a drive's tank (by mode id) or its hold. */
+export interface ConsistFill { cargo?: Id; qty: number }
+export interface Consist {
+  mover: Id;
+  tanks?: Record<Id, ConsistFill>; // by mode id; a tank left out is full of its own propellant
+  hold?: ConsistFill;
+  cars: ConsistCar[];
+}
+
+/** A mover's own spaces, for the picker's top section: each drive's tank, then its hold. */
+export interface OwnSpace { key: string; label: string; capT: number; capPersons?: number; choices: Id[]; main: boolean; tank?: Id; hold?: boolean }
+export function ownSpaces(cat: Catalog, mover: MoverClass): OwnSpace[] {
+  const main = primaryOf(mover);
+  const out: OwnSpace[] = mover.modes.filter(m => (m.tank_t ?? 0) > 0).map(m => ({
+    key: `tank:${m.id}`, tank: m.id, label: `${m.id} tank`, capT: m.tank_t!, main: m === main,
+    choices: m.tank_propellants ?? (m.propellant ? [m.propellant] : []),
+  }));
+  if (mover.hold) out.push({ key: 'hold', hold: true, label: 'hold', capT: mover.hold.capacity_t ?? 0, capPersons: mover.hold.capacity_persons, main: false,
+    choices: cat.cargo_types.filter(k => holdsCargo({ id: 'hold', kind: 'hold', dry_t: 0, ...mover.hold }, k.id, cat)).map(k => k.id) });
+  return out;
+}
+/** What fills a mover's own space now: as set, or for a tank, full of its first propellant. */
+export function ownFill(c: Consist, sp: OwnSpace): ConsistFill {
+  if (sp.tank) return c.tanks?.[sp.tank] ?? { cargo: sp.choices[0], qty: sp.capT };
+  return c.hold ?? { qty: 0 };
+}
+/** Whether a car's cargo is fuel for the main drive (a tender of its propellant). */
+export function isMainFuel(cat: Catalog, mover: MoverClass | undefined, car: ConsistCar): boolean {
+  const main = mover && primaryOf(mover);
+  const t = cat.car_types.find(x => x.id === car.type);
+  return !!main?.propellant && car.cargo === main.propellant && t?.kind === 'tender';
+}
 
 const LOW_THRUST = ['ion', 'plasma', 'electrothermal', 'sail'];
 export const isLowThrust = (m: Mode) => LOW_THRUST.includes(m.kind);
@@ -31,7 +62,18 @@ export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats
   const mode = primaryOf(mover);
   Object.assign(out, { mover, mode });
   out.dryT = mover.dry_t;
-  out.propT = mode?.tank_t ?? 0;
+  const personT = 0.1; // a person with kit, about 100 kg
+  for (const sp of ownSpaces(cat, mover)) {
+    const f = ownFill(c, sp);
+    if (!f.cargo || f.qty <= 0) continue;
+    const crew = cat.cargo_types.find(x => x.id === f.cargo)?.class === 'crew';
+    const cap = crew ? sp.capPersons ?? 0 : sp.capT;
+    if (!sp.choices.includes(f.cargo)) out.problems.push(`the ${sp.label} can't take ${f.cargo}`);
+    else if (f.qty > cap + 1e-9) out.problems.push(`${f.qty} ${crew ? 'people' : 't'} of ${f.cargo} overfills the ${sp.label} (holds ${cap})`);
+    if (crew) out.cargoT += f.qty * personT;
+    else if (sp.tank && f.cargo === mode?.propellant) out.propT += f.qty; // any tank of the main drive's propellant feeds it
+    else out.cargoT += f.qty; // another drive's propellant, or the hold's cargo: carried, not burned
+  }
   for (const car of c.cars) {
     const t = cat.car_types.find(x => x.id === car.type);
     if (!t) { out.problems.push(`unknown car ${car.type}`); continue; }
@@ -51,8 +93,8 @@ export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats
     const cap = crew ? t.capacity_persons ?? 0 : t.capacity_t ?? 0;
     if (!holdsCargo(t, car.cargo, cat)) out.problems.push(`a ${t.name ?? t.id} can't hold ${car.cargo}`);
     else if (car.qty > cap + 1e-9) out.problems.push(`${car.qty} ${crew ? 'people' : 't'} of ${car.cargo} overfills a ${t.name ?? t.id} (holds ${cap})`);
-    if (crew) out.cargoT += car.qty * 0.1; // a person with kit, about 100 kg
-    else if (mode?.propellant && car.cargo === mode.propellant && t.kind === 'tender') out.propT += car.qty;
+    if (crew) out.cargoT += car.qty * personT;
+    else if (isMainFuel(cat, mover, car)) out.propT += car.qty;
     else out.cargoT += car.qty;
   }
   const sizes = c.cars.map(car => cat.car_types.find(x => x.id === car.type)?.coupler ?? 'standard');
