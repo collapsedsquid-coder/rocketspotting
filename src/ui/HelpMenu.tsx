@@ -10,6 +10,7 @@ import { fmtMass } from '../format';
 const GLOSSARY: [string, string][] = [
   ['Mover', 'The rocket that flies a voyage: the locomotive of the train. It has one or more drives (thruster modes), its own tanks, and a limit on how many cars it can pull. Several movers can push one train together.'],
   ['Car', 'Anything a mover pulls: tenders, freight, sleepers, cradles, enablers and modules. Cars can be coupled and left behind at stays.'],
+  ['Coupler', 'The docking collar that joins a car to a mover rigidly enough that it won\'t twist off under thrust. Sizes: extra-small (probes and their modules), small (bare landers), standard (nearly everything) and large (stations\' cars). A car\'s size is how it is built to be held, not its mass: a light module can need a wide collar. A few couplers are hybrids that take either of two sizes, which is tricky to build and so rare.'],
   ['Consist', 'The train as assembled: its movers and the cars behind them, in order. It can change at each stay.'],
   ['Propelled stock', 'Every kind of mover and car there is, the space version of a railway\'s rolling stock. Listed in the Encyclopedia.'],
   ['Tender', 'A car holding propellant. It feeds the movers if they can burn what it holds; otherwise it is carried as cargo.'],
