@@ -338,3 +338,7 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .course-map .cm-visit:focus { outline: none; }
 .course-map .click-text { cursor: pointer; }
 .course-map .cm-ring.own { stroke-dasharray: 1 4; }
+.course-map .cm-band { fill: none; stroke: var(--accent); stroke-opacity: .28; stroke-width: 9; }
+.course-map svg .cm-band-name { fill: var(--accent); font-size: 12px; font-weight: 600; }
+.course-map .cm-lpoint rect { fill: var(--surface); stroke: var(--text-2); stroke-width: 1.8; }
+.course-map .cm-lpoint.ghost { opacity: .45; }
