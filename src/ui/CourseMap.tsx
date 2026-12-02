@@ -331,8 +331,20 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       // L3, on the far side of the planet from its body: drawn alone where the visit is, no body with it.
       return only(k, 3) ? p : along1(-40);
     };
-    const firstAt = (k: number) => stopPos(k, zm.visits[k].stops[0]);
-    const lastAt = (k: number) => stopPos(k, zm.visits[k].stops[zm.visits[k].stops.length - 1]);
+    // A stay in one of the body's own orbits (a band) is a short stretch of it, not a point: the course
+    // arrives a little behind the visit's place and leaves a little ahead, the dwell between. It keeps a
+    // line coming in from crossing the next one going out.
+    const stepDeg = n > 1 ? Math.abs(ang[0] - ang[n - 1]) * 180 / Math.PI / (n - 1) : 0;
+    const DWELL = Math.min(4, stepDeg * 0.3);
+    // An L-point's name on the line from the planet through it: beyond it (away: 1), or short of it (-1, L1's).
+    const lpLabel = (q: Pt, away: 1 | -1) => {
+      const ox = (q.x - cx) / g.rx(zm.rings[zm.rings.length - 1] ?? body), oy = (q.y - cy) / g.ry(zm.rings[zm.rings.length - 1] ?? body);
+      const l = Math.hypot(ox, oy) || 1, dx = (ox / l) * away, dy = (oy / l) * away;
+      return { x: q.x + dx * 18, y: q.y + dy * 16 + 4 + (dy > 0.3 ? 4 : 0), textAnchor: (dx > 0.35 ? 'start' : dx < -0.35 ? 'end' : 'middle') as 'start' | 'end' | 'middle' };
+    };
+    const dwell = (k: number) => !zm.visits[k].atCentre && isBand(zm.visits[k].key) ? DWELL : 0;
+    const firstAt = (k: number) => dwell(k) ? along(k, -dwell(k)) : stopPos(k, zm.visits[k].stops[0]);
+    const lastAt = (k: number) => dwell(k) ? along(k, dwell(k)) : stopPos(k, zm.visits[k].stops[zm.visits[k].stops.length - 1]);
     const gap = (k: number, stop: Id) => zm.visits[k].atCentre ? 26 : isBand(zm.visits[k].key) ? 3 : lNum(stop) ? 11 : 15;
 
     // In and out: straight lines along the orbit met, turned a few degrees so they stay outside it. The
@@ -355,7 +367,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       let d: Pt;
       if (s.atCentre) d = dir === 'in' ? { x: 0.8, y: -0.6 } : { x: 0.8, y: 0.6 };
       else {
-        const a = ang[k], tx = g.rx(s.key) * Math.sin(a), ty = -g.ry(s.key) * Math.cos(a), tl = Math.hypot(tx, ty) || 1;
+        const a = ang[k] + (dir === 'in' ? 1 : -1) * dwell(k) * Math.PI / 180, tx = g.rx(s.key) * Math.sin(a), ty = -g.ry(s.key) * Math.cos(a), tl = Math.hypot(tx, ty) || 1;
         const T = { x: tx / tl, y: ty / tl };
         const out = { x: p.x - cx, y: p.y - cy };
         const plus = rot(T, TURN), minus = rot(T, -TURN);
@@ -414,11 +426,11 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
         const lps = s.stops.filter(id => lNum(id));
         const rest = s.stops.filter(id => !lNum(id));
         // L3 alone: just the point, named for its body, which is on the far side of the planet.
-        if (lps.length && lps.every(id => lNum(id) === 3)) { const q = pos[k], below = q.y >= cy; return <g key={k} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
+        if (lps.length && lps.every(id => lNum(id) === 3)) { const q = pos[k]; return <g key={k} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
           <title>{nodeName(world, lps[0])}</title>
           <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />
           <circle className="cm-halo-dot" cx={q.x} cy={q.y} r={1.6} />
-          <text className="cm-sub" x={q.x} y={below ? q.y + 22 : q.y - 14} textAnchor="middle">{quiet(s) ? 'L3' : `${s.label} L3`}</text>
+          <text className="cm-sub" {...lpLabel(q, 1)}>{quiet(s) ? 'L3' : `${s.label} L3`}</text>
         </g>; }
         return <g key={k}>
           <Visit p={bodyAt(k)} step={rest.length ? k : undefined} name={quiet(s) ? '' : s.label} sub={fly(k) ? 'flyby' : quiet(s) ? '' : stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
@@ -426,11 +438,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
             <title>{nodeName(world, id)}</title>
             <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />
             <circle className="cm-halo-dot" cx={q.x} cy={q.y} r={1.6} />
-            {(() => { // the name outside the orbit, where the lines don't go; L1's inside, towards the planet
-              const ox = q.x - cx, oy = q.y - cy, ol = Math.hypot(ox, oy) || 1, d = L === 1 ? -1 : 1;
-              const tx = q.x + (ox / ol) * 22 * d, ty = q.y + (oy / ol) * 17 * d;
-              return <text className="cm-sub" x={tx} y={ty + 4} textAnchor={Math.abs(ox / ol) < 0.45 ? 'middle' : (ox * d > 0 ? 'start' : 'end')}>L{L}</text>;
-            })()}
+            <text className="cm-sub" {...lpLabel(q, L === 1 ? -1 : 1)}>L{L}</text>
           </g>; })}
         </g>;
       })}
