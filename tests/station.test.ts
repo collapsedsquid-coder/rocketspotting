@@ -4,7 +4,7 @@ import { L0Model } from '../src/model/l0';
 import { validate } from '../src/data/validate';
 import { couple, voyage } from '../src/demo';
 import { starter } from './helpers';
-import { cryoCapacity, heldAt, isInSpace, isParked, ownCars, parkedCars, stationAt, stationRoom } from '../src/data/stations';
+import { cryoCapacity, heldAt, stationCars, isInSpace, isParked, ownCars, parkedCars, stationAt, stationRoom } from '../src/data/stations';
 import type { Game, Op, Voyage } from '../src/data/schema';
 import { couplersOf } from '../src/data/schema';
 
@@ -218,12 +218,16 @@ describe('the planner at stations (phase 3)', () => {
   });
 });
 
+const stationCarIds = (g: Game, node: string) => stationCars(g, node).map(c => c.id);
+
 describe('the Spruce, a bootstrap station', () => {
-  it('has medium couplers only, and a medium bootstrap shipyard module fits it; both go up from Earth in one heavy lift', () => {
+  it('has five medium couplers and one large, and a medium bootstrap shipyard module fits it; both go up from Earth in one heavy lift', () => {
     const g = starter();
     const spruce = g.catalog.mover_classes.find(m => m.id === 'spruce')!;
     expect(spruce).toMatchObject({ category: 'station', coupler: 'medium', equipment: ['cargo_shunter'] });
-    expect(couplersOf(spruce)).toEqual({ medium: 6 });
+    expect(couplersOf(spruce)).toEqual({ medium: 5, large: 1 });
+    // The bootstrap yard builds the first Birch.
+    expect(g.catalog.mover_classes.find(m => m.id === 'birch')!.build?.at).toBe('bootstrap_shipyard');
     const yard = g.catalog.car_types.find(c => c.id === 'bootstrap_yard_module')!;
     expect(yard.coupler).toBe('medium');
     expect(g.catalog.facility_types.find(f => f.id === yard.equipment![0])!.kind).toBe('shipyard');
@@ -235,8 +239,26 @@ describe('the Spruce, a bootstrap station', () => {
     g.snapshot.cars.push({ id: 'yard_1', type: 'bootstrap_yard_module', owner: 'player', at: { mover: 'spruce_1' }, contents: {} });
     g.plans.parks!.push({ id: 'spruce_park', mover: 'spruce_1' });
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
+    // One large car fits, on its one large coupler: not part of its store, which is its medium modules.
     g.snapshot.cars.push({ id: 'tank_x', type: 'station_cryo_500', owner: 'player', at: { mover: 'spruce_1' }, contents: {} });
-    expect(validate(g).map(i => i.message)).toContain("a large car can't be coupled to spruce_1, which has no large couplers");
+    expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
+    expect(stationCarIds(g, 'leo')).not.toContain('tank_x');
+    g.snapshot.cars.push({ id: 'tank_y', type: 'station_cryo_500', owner: 'player', at: { mover: 'spruce_1' }, contents: {} });
+    expect(validate(g).map(i => i.message)).toContain('2 large cars coupled, but a Spruce has 1 large couplers');
+    // A standard car still doesn't fit.
+    g.snapshot.cars.push({ id: 'bulk_x', type: 'bulk_100', owner: 'player', at: { mover: 'spruce_1' }, contents: {} });
+    expect(validate(g).map(i => i.message)).toContain("a standard car can't be coupled to spruce_1, which has no standard couplers");
+  });
+
+  it('a Pelican hauls a large car on its large coupler', () => {
+    const g = starter();
+    const v = voyage({ id: 'haul_large', movers: ['pelican'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [couple('station_cryo_500', 'tank'), couple('tender_ar_20', 'ar'), { op: 'refuel' }] }] },
+      legs: [{ edge: 'luna_l2-leo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }] });
+    expect(check(g, v).hardwareProblems.filter(p => /coupler/.test(p))).toEqual([]);
+    // A Liburna has no large coupler.
+    const lib = { ...v, movers: ['liburna'] };
+    expect(check(g, lib).hardwareProblems.join()).toContain('the 500 t station cryo tank has large couplers, and no mover in the train has');
   });
 });
 

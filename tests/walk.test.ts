@@ -1,5 +1,6 @@
 import { stationCars } from '../src/data/stations';
 import { describe, expect, it } from 'vitest';
+import { couplersOf } from '../src/data/schema';
 import { validate } from '../src/data/validate';
 import { checkPlan, walk } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
@@ -679,10 +680,11 @@ describe('the Pelican: a VASIMR tug for the Isopod', () => {
     expect(r.hardware.rows.find(x => x.kind === 'stay' && x.node === 'llo')!.notes.join()).toMatch(/Isopod: 20.t metals down to luna_surface/);
   });
 
-  it('trades thrust for Isp at the same power: the thrust setting needs a second tender, the cruise setting is slow', () => {
+  it('trades thrust for Isp at the same power: the thrust setting would need a second tender, which no longer fits; the cruise setting is slow', () => {
     const g = starter();
     expect(check(g, run('vasimr_thrust')).hardwareProblems.join()).toMatch(/short by .* of Ar/);
-    expect(check(g, run('vasimr_thrust', 2)).hardwareProblems).toEqual([]);
+    // Two standard couplers since the third became a large one: the cradle and one tender.
+    expect(check(g, run('vasimr_thrust', 2)).hardwareProblems.join()).toContain('no free standard coupler for the 20 t argon tender: the movers have 2');
     const cruise = check(g, run('vasimr_cruise'));
     expect(cruise.hardwareProblems).toEqual([]);
     expect(cruise.hardware.rows.find(x => x.kind === 'local')!.notes.join()).toContain('spiral time set by thrust');
@@ -694,6 +696,7 @@ describe('the Pelican: a VASIMR tug for the Isopod', () => {
       legs: [{ edge: 'leo-llo', variant: 'spiral' }, { edge: 'llo-leo', variant: 'spiral', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }] });
     expect(check(g, hop).hardwareProblems).toEqual([]);
     expect(g.catalog.mover_classes.find(m => m.id === 'pelican')!.max_cars).toBe(3);
+    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'pelican')!)).toEqual({ standard: 2, large: 1 });
   });
 });
 
