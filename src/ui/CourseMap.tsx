@@ -72,7 +72,30 @@ function CostText({ x, y, text, anchor = 'middle' }: { x: number; y: number; tex
 
 interface CostX { a: Pt; b: Pt; r0: number; r1: number; cost?: number; from: string; to: string;
   /** A flyby: the line swings round this body instead of stopping at it. */
-  via?: Pt }
+  via?: Pt;
+  /** One end (a or b) is a Lagrange point beyond the body m (L2): the line doglegs round the body to it. */
+  around?: { m: Pt; at: 'a' | 'b' } }
+
+/**
+ * To or from a point beyond a body (its L2): the line runs past the body's side and hooks round behind
+ * it to the point, rather than straight through the body. It passes on the side it comes from, so a trip
+ * there and back goes round one side and comes back round the other.
+ */
+function doglegGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number, m: Pt, at: 'a' | 'b') {
+  const ol = Math.hypot(m.x - c.x, m.y - c.y) || 1, out = { x: (m.x - c.x) / ol, y: (m.y - c.y) / ol };
+  const far = at === 'b' ? a : b;
+  let s = { x: -out.y, y: out.x }; if (s.x * (far.x - m.x) + s.y * (far.y - m.y) < 0) s = { x: -s.x, y: -s.y };
+  const pass = { x: m.x + s.x * 34 - out.x * 4, y: m.y + s.y * 34 - out.y * 4 };
+  const lp = at === 'b' ? b : a, hook = { x: lp.x + s.x * 26 + out.x * 6, y: lp.y + s.y * 26 + out.y * 6 };
+  const c1 = at === 'b' ? pass : hook, c2 = at === 'b' ? hook : pass;
+  const u = (from: Pt, to: Pt) => { const l = Math.hypot(to.x - from.x, to.y - from.y) || 1; return { x: (to.x - from.x) / l, y: (to.y - from.y) / l }; };
+  const ua = u(a, c1), ub = u(b, c2);
+  const s0 = { x: a.x + ua.x * r0, y: a.y + ua.y * r0 }, e0 = { x: b.x + ub.x * r1, y: b.y + ub.y * r1 };
+  const mid = { x: (s0.x + 3 * c1.x + 3 * c2.x + e0.x) / 8, y: (s0.y + 3 * c1.y + 3 * c2.y + e0.y) / 8 };
+  return { d: `M${s0.x},${s0.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${e0.x},${e0.y}`, mid };
+}
+const legGeom = (x: CostX, c: Pt) => x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1)
+  : x.around ? doglegGeom(x.a, x.b, c, x.r0, x.r1, x.around.m, x.around.at) : crossingGeom(x.a, x.b, c, x.r0, x.r1);
 
 /**
  * A flyby: no arrowhead at the body, the line just curves round its far side and carries on. One
@@ -105,16 +128,16 @@ function withFlybys(xs: CostX[], isFlyby: (visit: number) => boolean, at: (visit
 }
 
 function Leg({ x, c }: { x: CostX; c: Pt }) {
-  return <path className="cm-leg" d={x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1).d : crossingGeom(x.a, x.b, c, x.r0, x.r1).d} markerEnd="url(#cm-arrow)" />;
+  return <path className="cm-leg" d={legGeom(x, c).d} markerEnd="url(#cm-arrow)" />;
 }
 function CostLabels({ xs, c, fmt }: { xs: CostX[]; c: Pt; fmt: (v: number) => string }) {
   const out: { x: number; y: number; text: string }[] = [];
   const place = (m: Pt, text: string) => { const ox = m.x - c.x, oy = m.y - c.y, ol = Math.hypot(ox, oy) || 1; out.push({ x: m.x + (ox / ol) * 10, y: m.y + (oy / ol) * 10 + 4, text }); };
   for (let k = 0; k < xs.length; k++) {
     const x = xs[k], y = xs[k + 1];
-    const m = x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1).mid : crossingGeom(x.a, x.b, c, x.r0, x.r1).mid;
-    if (y && !x.via && !y.via && y.from === x.to && y.to === x.from) {
-      const m2 = crossingGeom(y.a, y.b, c, y.r0, y.r1).mid, mm = { x: (m.x + m2.x) / 2, y: (m.y + m2.y) / 2 };
+    const m = legGeom(x, c).mid;
+    if (y && !x.via && !y.via && !x.around && !y.around && y.from === x.to && y.to === x.from) {
+      const m2 = legGeom(y, c).mid, mm = { x: (m.x + m2.x) / 2, y: (m.y + m2.y) / 2 };
       if (x.cost !== undefined || y.cost !== undefined) {
         const t1 = x.cost !== undefined ? fmt(x.cost) : '—', t2 = y.cost !== undefined ? fmt(y.cost) : '—';
         place(mm, t1 === t2 ? `↔ ${t1}` : `${t1} / ${t2}`);
@@ -279,16 +302,24 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const c = { x: cx, y: cy };
     // Where on its visit a stop is: the moon itself, or one of its Lagrange points beside it.
     const lNum = (id: Id) => { const nd = world.nodes.find(x => x.id === id); return nd?.kind === 'lpoint' ? Number(/L([1-5])\b/.exec(nd.name ?? '')?.[1] ?? /l([1-5])$/.exec(id)?.[1] ?? 0) : 0; };
+    // A point on visit k's orbit, deg further along it (ahead) from the visit's place.
+    const along = (k: number, deg: number): Pt => { const a = ang[k] - deg * Math.PI / 180, key = zm.visits[k].key; return { x: cx + g.rx(key) * Math.cos(a), y: cy + g.ry(key) * Math.sin(a) }; };
+    // A visit only to its body's L4 or L5 has the point in the visit's place, and the body beside it:
+    // behind L4, ahead of L5 (so a trip to L4 and then L5 doesn't put the two points on top of each other).
+    const only = (k: number, L: number) => zm.visits[k].stops.every(id => lNum(id) === L);
+    const bodyAt = (k: number): Pt => only(k, 4) ? along(k, -14) : only(k, 5) ? along(k, 14) : pos[k];
     const stopPos = (k: number, stop: Id): Pt => {
       const s = zm.visits[k], L = lNum(stop);
       if (!L || s.atCentre) return pos[k];
       const p = pos[k], out = { x: p.x - cx, y: p.y - cy }, ol = Math.hypot(out.x, out.y) || 1;
-      const along = (deg: number) => { const a = ang[k] - deg * Math.PI / 180; return { x: cx + g.rx(s.key) * Math.cos(a), y: cy + g.ry(s.key) * Math.sin(a) }; };
+      if ((L === 4 || L === 5) && only(k, L)) return p;
+      const along1 = (deg: number) => along(k, deg);
       if (L === 1) return { x: p.x - (out.x / ol) * 30, y: p.y - (out.y / ol) * 30 };
       if (L === 2) return { x: p.x + (out.x / ol) * 30, y: p.y + (out.y / ol) * 30 };
-      if (L === 4) return along(14);
-      if (L === 5) return along(-14);
-      return along(-40);
+      if (L === 4) return along1(14);
+      if (L === 5) return along1(-14);
+      // L3, on the far side of the planet from its body: drawn alone where the visit is, no body with it.
+      return only(k, 3) ? p : along1(-40);
     };
     const firstAt = (k: number) => stopPos(k, zm.visits[k].stops[0]);
     const lastAt = (k: number) => stopPos(k, zm.visits[k].stops[zm.visits[k].stops.length - 1]);
@@ -346,7 +377,8 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const fly = (k: number) => k > 0 && k < n - 1 && !zm.visits[k].atCentre && allFlyby(zStarts[k], zm.visits[k].stops.length);
     const xs: CostX[] = withFlybys(zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
       r0: gap(k, sa.stops[sa.stops.length - 1]), r1: gap(k + 1, s.stops[0]) + 2, cost: wholeLeg(zStarts[k + 1] - 1),
-      from: sa.stops[sa.stops.length - 1], to: s.stops[0] }; }), fly, k => pos[k]);
+      from: sa.stops[sa.stops.length - 1], to: s.stops[0],
+      around: !s.atCentre && lNum(s.stops[0]) === 2 ? { m: pos[k + 1], at: 'b' as const } : !sa.atCentre && lNum(sa.stops[sa.stops.length - 1]) === 2 ? { m: pos[k], at: 'a' as const } : undefined }; }), fly, k => pos[k]);
     // Only what is burned in this picture: stopping on the way in, starting on the way out.
     const inCost = fromLabel ? arriving(offset - 1) : undefined, outCost = toLabel ? leaving(offset + stops.length - 1) : undefined;
     const above = (k: number) => (k > 0 && pos[k - 1].y > pos[k].y + 8) || (k === 0 && n > 1 && pos[1].y > pos[0].y + 8);
@@ -370,8 +402,15 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
         if (s.atCentre || isBand(s.key)) return null;
         const lps = s.stops.filter(id => lNum(id));
         const rest = s.stops.filter(id => !lNum(id));
+        // L3 alone: just the point, named for its body, which is on the far side of the planet.
+        if (lps.length && lps.every(id => lNum(id) === 3)) { const q = pos[k], below = q.y >= cy; return <g key={k} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
+          <title>{nodeName(world, lps[0])}</title>
+          <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />
+          <circle className="cm-halo-dot" cx={q.x} cy={q.y} r={1.6} />
+          <text className="cm-sub" x={q.x} y={below ? q.y + 22 : q.y - 14} textAnchor="middle">{quiet(s) ? 'L3' : `${s.label} L3`}</text>
+        </g>; }
         return <g key={k}>
-          <Visit p={pos[k]} step={rest.length ? k : undefined} name={quiet(s) ? '' : s.label} sub={fly(k) ? 'flyby' : quiet(s) ? '' : stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
+          <Visit p={bodyAt(k)} step={rest.length ? k : undefined} name={quiet(s) ? '' : s.label} sub={fly(k) ? 'flyby' : quiet(s) ? '' : stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
           {lps.map(id => { const q = stopPos(k, id), L = lNum(id); return <g key={id} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
             <title>{nodeName(world, id)}</title>
             <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />

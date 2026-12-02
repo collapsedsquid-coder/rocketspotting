@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { Id } from '../data/schema';
+import type { Id, World } from '../data/schema';
 import { useGame } from './game';
 import { L0Model } from '../model/l0';
 import { legCosts, livePlanner, tripPhases } from '../planner/course';
@@ -13,11 +13,13 @@ import { CourseMap } from './CourseMap';
  */
 export function Sandbox() {
   const g = useGame();
-  const w = g.world;
+  // The starter has no Luna L3: add one here, just for the picture.
+  const w: World = useMemo(() => g.world.nodes.some(n => n.id === 'luna_l3') ? g.world
+    : { ...g.world, nodes: [...g.world.nodes, { id: 'luna_l3', name: 'Luna L3', body: 'luna', kind: 'lpoint' } as World['nodes'][number]] }, [g.world]);
   const { course, flybys } = useMemo(() => {
     const course: Id[] = ['callisto_orbit', 'leo'];
     const flybys: number[] = [];
-    const moon = ['llo', 'fly', 'luna_l2', 'llo', 'fly', 'llo', 'luna_l2', 'fly'];
+    const moon = ['llo', 'luna_l1', 'fly', 'luna_l2', 'luna_l4', 'luna_l5', 'luna_l3', 'llo', 'fly'];
     for (const m of moon) {
       if (m === 'fly') flybys.push(course.length);
       course.push(m === 'fly' ? 'llo' : m, 'leo');
@@ -26,14 +28,16 @@ export function Sandbox() {
     return { course, flybys };
   }, []);
   const costs = useMemo(() => {
-    const phases = tripPhases(g.catalog, w, course, g.snapshot.now_d, livePlanner(w, new L0Model(w), g.catalog, undefined), undefined);
-    const c = legCosts(phases, course.length - 1);
+    // Each leg costed on its own (a leg nothing can plan just costs nothing); flybys and L3 cost nothing.
+    const plan = livePlanner(g.world, new L0Model(g.world), g.catalog, undefined);
+    const c = course.slice(1).map((to, i) => legCosts(tripPhases(g.catalog, g.world, [course[i], to], g.snapshot.now_d, plan, undefined), 1)[0]);
     for (const i of flybys) { c[i - 1] = { dvKms: 0 }; c[i] = { dvKms: 0 }; }
+    course.forEach((id, i) => { if (id === 'luna_l3') { c[i - 1] = { dvKms: 0 }; c[i] = { dvKms: 0 }; } });
     return c;
   }, [g.catalog, w, course, flybys, g.snapshot.now_d]);
   return <section className="sandbox">
-    <h2>Sandbox: flybys on the course map</h2>
-    <p className="muted">A made-up course: Low Callisto orbit, then LEO and the Moon back and forth (stops {flybys.map(i => i + 1).join(', ')} are flybys of the Moon, with no cost), then Iapetus orbit. Nothing plans a flyby yet.</p>
+    <h2>Sandbox: flybys and Lagrange points on the course map</h2>
+    <p className="muted">A made-up course: Low Callisto orbit, then LEO and the Moon back and forth (stops {flybys.map(i => i + 1).join(', ')} are flybys of the Moon; one trip to each of its Lagrange points, L3 made up for the picture; flybys and L3 cost nothing), then Iapetus orbit. Nothing plans a flyby yet.</p>
     <CourseMap world={w} course={course} costs={costs} flybys={flybys} />
   </section>;
 }
