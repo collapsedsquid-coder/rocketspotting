@@ -23,7 +23,7 @@ describe('the Atlas', () => {
     expect(c.movers).toEqual([]);
     // The Kestrels work the Earth system: one at LEO, one at the Luna L2 station.
     expect(nodeContents(g, 'leo')!.movers.map(m => m.class)).toContain('kestrel');
-    expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel', 'pelican', 'chert']);
+    expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel', 'pelican', 'chert', 'montgolfiere']);
   });
 });
 

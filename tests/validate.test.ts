@@ -76,14 +76,29 @@ describe('snapshot ids', () => {
 });
 
 describe('Project Phlogiston: carbon for the Moon', () => {
-  it('the hydromethanator balances: carbon and water in, methalox and spare LH2 out, ton for ton', () => {
+  it('the methalox plants balance: methane and water in, methalox and spare LH2 out, ton for ton, on the Moon and at L2', () => {
     const g = starter();
-    const f = g.catalog.facility_types.find(t => t.id === 'hydromethanator')!;
+    expect(g.catalog.facility_types.some(t => t.id === 'hydromethanator')).toBe(false);
+    const f = g.catalog.facility_types.find(t => t.id === 'methalox_plant')!;
     const sum = (o: Record<string, number> = {}) => Object.values(o).reduce((a, b) => a + b, 0);
     expect(sum(f.inputs)).toBeCloseTo(sum(f.outputs), 6);
-    expect(Object.keys(f.inputs!).sort()).toEqual(['carbon', 'water']);
-    expect(g.world.structures.find(s => s.id === 'luna_methanator_1')).toMatchObject({ type: 'hydromethanator', node: 'luna_surface' });
-    expect(f.note).toMatch(/no native carbon/);
+    expect(Object.keys(f.inputs!).sort()).toEqual(['methane', 'water']);
+    expect(f.outputs!.methalox / f.inputs!.methane).toBeCloseTo(4.6, 6); // methalox at 3.6 t of oxygen to each tonne of methane
+    expect(g.world.structures.filter(s => s.type === 'methalox_plant').map(s => s.node).sort()).toEqual(['luna_l2', 'luna_surface']);
+  });
+  it('a Montgolfière hauls 40 t of methane from Ryugu to L2 by sail, about a year round trip, on no propellant but argon for corrections', async () => {
+    const { montgolfiereMethaneRun } = await import('../src/demo');
+    const { checkPlan } = await import('../src/planner/walk');
+    const { L0Model } = await import('../src/model/l0');
+    const g = starter();
+    const m = g.catalog.mover_classes.find(x => x.id === 'montgolfiere')!;
+    expect(m).toMatchObject({ category: 'utility', dry_t: 7, max_cars: 0, hold: { capacity_t: 40, holds: ['methane'] } });
+    const r = checkPlan(g, new L0Model(g.world), montgolfiereMethaneRun());
+    expect(r.status).toBe('ok');
+    const transits = r.hardware.rows.filter(x => x.kind === 'transit');
+    expect(transits.map(x => x.durationD)).toEqual([300, 420]);
+    expect(Object.keys(r.hardware.totals.propUsedBy)).toEqual(['argon']);
+    expect(g.snapshot.movers.find(x => x.id === 'mgf_01')!.at).toEqual({ node: 'luna_l2' });
   });
   it('a mining rig digs the ore its asteroid is made of; Ryugu has a Blue Dragon refining methane, and ore and methane stocked', () => {
     const g = starter();
@@ -171,7 +186,7 @@ describe('mover categories', () => {
     const by = (cat: string) => g.catalog.mover_classes.filter(m => m.category === cat).map(m => m.id).sort();
     expect(g.catalog.mover_classes.every(m => m.category && m.category in MOVER_CATEGORIES)).toBe(true);
     expect(by('long-haul')).toEqual(['galea', 'liburna']);
-    expect(by('utility')).toEqual(['chert', 'coracle', 'skiff']);
+    expect(by('utility')).toEqual(['chert', 'coracle', 'montgolfiere', 'skiff']);
     expect(by('slug')).toEqual(['arion', 'blue_dragon', 'limax']);
   });
   it('a missing or unknown category is a warning', () => {
