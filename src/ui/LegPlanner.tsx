@@ -5,7 +5,7 @@ import { nextStops, SYSTEM, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { consistStats, cycleEstimate, livePlanner, storedPlanner, type Consist } from '../planner/course';
+import { consistStats, cycleEstimate, fixFuel, livePlanner, storedPlanner, type Consist } from '../planner/course';
 import { L0Model } from '../model/l0';
 import { calendarDate, days, fromToday } from './time';
 import { fmtMass } from '../format';
@@ -13,6 +13,9 @@ import { fmtMass } from '../format';
 // The leg planner: lay a course stop by stop on the schematic map. Two panes side by side: on the
 // left, where the course is now (read-only); on the right, where you click through to the next stop
 // and confirm it. Not hooked up to voyages yet.
+
+/** Places the live mode offers as quick picks: anywhere goes there, so these are just the usual stops. */
+const COMMON = ['leo', 'llo', 'psyche_orbit', 'callisto_l2'];
 
 export function LegPlanner({ live = false }: { live?: boolean }) {
   const g = useGame();
@@ -22,12 +25,13 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
   const [pick, setPick] = useState<Id | undefined>();
   const [consist, setConsist] = useState<Consist | undefined>();
   const [picking, setPicking] = useState(false);
+  const [fixMsg, setFixMsg] = useState('');
   const model = useMemo(() => new L0Model(w), [w]);
   const now = g.snapshot.now_d;
   const cs = consistStats(g.catalog, consist);
   const plan = useMemo(() => (live ? livePlanner(w, model, g.catalog, consist) : storedPlanner(w, model, cs.mover)), [live, w, model, g.catalog, consist, cs.mover]);
   const legs = useMemo(() => course.slice(1).map((to, i) => plan(course[i], to, now)), [course, plan, now]);
-  const cycle = useMemo(() => cycleEstimate(course, now, plan), [course, now, plan]);
+  const cycle = useMemo(() => cycleEstimate(course, now, plan, live ? 'direct' : 'retrace'), [course, now, plan, live]);
   const last = course[course.length - 1];
   const reach = nextStops(w, last);
   const name = (id: Id) => nodeName(w, id);
@@ -64,8 +68,18 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
   const km = (x: number) => Number.isFinite(x) ? `${x.toFixed(2)} km/s` : '—';
   const totalDv = legs.reduce((a, l) => a + l.dvKms, 0);
   const totalD = legs.reduce((a, l) => a + l.tripDays, 0);
-  const enough = (need: number) => !consist || !Number.isFinite(need) ? null : cs.dvKms >= need
-    ? <span className="good"> · enough ({km(cs.dvKms - need)} spare)</span> : <span className="bad"> · short by {km(need - cs.dvKms)}</span>;
+  // The fix: fuel up (or trim the fuel) to just this Δv. See fixFuel for the order it goes in.
+  const fix = (need: number) => {
+    if (!consist) return;
+    const next = fixFuel(g.catalog, consist, need);
+    setConsist(next);
+    const after = consistStats(g.catalog, next).dvKms;
+    setFixMsg(after + 1e-6 >= need ? `Fuelled to ${km(after)}.` : `Still short by ${km(need - after)}: no free coupler left for another tender.`);
+  };
+  const enough = (need: number) => !consist || !Number.isFinite(need) ? null : <>
+    {cs.dvKms >= need ? <span className="good"> · enough ({km(cs.dvKms - need)} spare)</span> : <span className="bad"> · short by {km(need - cs.dvKms)}</span>}
+    {' '}<button className="fix-btn" onClick={() => fix(need)} title={cs.dvKms >= need ? 'Empty fuel down to just enough: tenders first, last one first, then the mover' : 'Fill the mover, then its tenders, then add tenders on free couplers'}>{cs.dvKms >= need ? 'trim fuel' : 'fuel up'}</button>
+  </>;
   function courseSummary() {
     if (course.length === 0) return <div className="lp-summary muted">Confirm a first stop, then the next: each leg's cost appears here.</div>;
     return <div className="lp-summary">
@@ -90,7 +104,8 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
       {legs.length > 0 && (legs.every(l => l.variant)
         ? <p><strong>Course:</strong> Δv {km(totalDv)}{enough(totalDv)} · {Number.isFinite(totalD) ? `${days(totalD)} in transit` : 'time needs a consist'}</p>
         : <p><strong>Course:</strong> <span className="warn">can't be costed until every leg can be flown</span></p>)}
-      {cycle && <p><strong>Full cycle</strong> <span className="muted">({cycle.closed ? 'the loop as drawn' : 'out and back the same way'})</span>: {Number.isFinite(cycle.periodD)
+      {fixMsg && <p className="muted small">{fixMsg}</p>}
+      {cycle && <p><strong>Full cycle</strong> <span className="muted">({cycle.closed ? 'the loop as drawn' : live ? `then straight back to ${name(course[0])}` : 'out and back the same way'})</span>: {Number.isFinite(cycle.periodD)
         ? <>Δv {km(cycle.dvKms)} a loop{enough(cycle.dvKms)} · first loop done {days(cycle.firstRunD)} from now · then <strong className="key-stat">every {days(cycle.periodD)}</strong></>
         : <span className="warn">{legs.every(l => l.variant) ? 'no way back the same way' : 'not until every leg can be flown'}</span>}</p>}
       {live ? <p className="muted small">Worked out live from the orbits with patched conics: Lambert transfers on real planetary orbits between planets (level 2), circular-orbit Hohmann, landings and spirals within a system (level 1); the stored edge where a place isn't modelled. Windows inside a planet's system aren't modelled; no refuelling, and stays take no time.{consist ? '' : ' No consist chosen: a high-thrust drive.'}</p>
@@ -114,7 +129,8 @@ export function LegPlanner({ live = false }: { live?: boolean }) {
       <div className="pane current">
         <h3>Current {pick && <span className="muted">· {name(pick)}{last && pick !== last && !direct(last, pick) ? <span className={live ? 'muted' : 'warn'}> · {live ? 'no stored leg: worked out live' : `no direct leg from ${name(last)}`}</span> : null}</span>}</h3>
         <Schematic world={w} view={view} here={last} selected={pick} reachable={reach} onView={setView} onPick={id => setPick(id === pick ? undefined : id)} />
-        {last && <p className="reach-list"><span className="muted">One leg from {name(last)}: </span>{reach.size === 0 ? <span className="muted">nowhere</span>
+        {live ? <p className="reach-list"><span className="muted">Common destinations: </span>{COMMON.filter(id => w.nodes.some(n => n.id === id)).map(id => <button key={id} className={'chip-btn' + (id === pick ? ' sel' : '')} onClick={() => { setView(viewOf(w, id)); setPick(id); }}>{name(id)}</button>)}</p>
+        : last && <p className="reach-list"><span className="muted">One leg from {name(last)}: </span>{reach.size === 0 ? <span className="muted">nowhere</span>
           : [...reach].map(id => <button key={id} className={'chip-btn' + (id === pick ? ' sel' : '')} onClick={() => { setView(viewOf(w, id)); setPick(id); }}>{name(id)}</button>)}</p>}
       </div>
     </div>

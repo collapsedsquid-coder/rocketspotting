@@ -172,7 +172,7 @@ export function legPlan(w: World, model: PhysicsModel, from: Id, to: Id, now: Da
 }
 
 export interface CycleEstimate {
-  /** The loop flown: the course itself if it ends where it began, otherwise out and back the same way. */
+  /** The loop flown: the course itself if it ends where it began, otherwise out and back the same way, or straight back to the start. */
   loop: Id[]; closed: boolean;
   firstRunD: number; // from now to the end of the first loop, waiting for windows
   periodD: number; // between starts once it settles into its windows
@@ -206,10 +206,10 @@ export function livePlanner(w: World, model: PhysicsModel, cat: Catalog, c: Cons
 }
 
 /** How long one loop takes and how often it can be flown, waiting for each leg's window. Stays take no time. */
-export function cycleEstimate(course: Id[], now: Day, plan: PlanLeg): CycleEstimate | undefined {
+export function cycleEstimate(course: Id[], now: Day, plan: PlanLeg, back: 'retrace' | 'direct' = 'retrace'): CycleEstimate | undefined {
   if (course.length < 2) return undefined;
   const closed = course[course.length - 1] === course[0];
-  const loop = closed ? course : [...course, ...course.slice(0, -1).reverse()];
+  const loop = closed ? course : back === 'direct' ? [...course, course[0]] : [...course, ...course.slice(0, -1).reverse()];
   const legs = loop.slice(1).map((to, i) => [loop[i], to] as const);
   const first = legs.map(([a, b]) => plan(a, b, now));
   if (first.some(p => !p.variant || !isFinite(p.dvKms) || !isFinite(p.tripDays))) return { loop, closed, firstRunD: NaN, periodD: NaN, dvKms: NaN };
@@ -227,4 +227,63 @@ export function cycleEstimate(course: Id[], now: Day, plan: PlanLeg): CycleEstim
   // Settled: the average gap between the later starts (the first may catch a window early).
   const periodD = (starts[3] - starts[1]) / 2;
   return { loop, closed, firstRunD: firstEnd - now, periodD, dvKms: first.reduce((a, p) => a + p.dvKms, 0) };
+}
+
+/**
+ * Fuel a consist to just reach `needKms` on its main drive, last in, first out.
+ * Short: fill the mover's own main tank; then fill its existing tenders of the main propellant, in
+ * order, just enough; then add tenders on free couplers, each the smallest that carries what's still
+ * missing (the biggest if none does), until it's enough or no coupler is free. Other cars are never
+ * replaced, so it may still fall short.
+ * Spare: the reverse: empty the tenders, last first, then the mover's tank, until the spare is gone.
+ */
+export function fixFuel(cat: Catalog, c: Consist, needKms: number): Consist {
+  const mover = cat.mover_classes.find(m => m.id === c.mover);
+  const main = mover && primaryOf(mover);
+  if (!mover || !main?.propellant || !main.isp_s) return c;
+  const P = main.propellant, k = Math.exp((needKms * 1.0001) / (main.isp_s * G0 / 1000)) - 1;
+  // Propellant still missing (negative: spare) for the consist as it stands.
+  const missing = (x: Consist) => { const s = consistStats(cat, x); return (s.fullT - s.propT) * k - s.propT; };
+  const isTender = (type: Id) => { const t = cat.car_types.find(x => x.id === type); return !!t && t.kind === 'tender' && holdsCargo(t, P, cat); };
+  const capOf = (type: Id) => cat.car_types.find(x => x.id === type)?.capacity_t ?? 0;
+  // Loads in tenths of a tonne: rounded up when filling, so it's never just short, and down when emptying.
+  const up = (q: number) => Math.ceil(q * 10 - 1e-6) / 10, down = (q: number) => Math.floor(q * 10 + 1e-6) / 10;
+  let out: Consist = { ...c, tanks: { ...c.tanks }, cars: c.cars.map(x => ({ ...x })) };
+  const tanks = ownSpaces(cat, mover).filter(sp => sp.main && sp.tank);
+  if (missing(out) > 1e-9) {
+    for (const sp of tanks) out.tanks![sp.tank!] = { cargo: P, qty: sp.capT };
+    for (const car of out.cars) {
+      const m = missing(out);
+      if (m <= 1e-9) break;
+      if (!isTender(car.type) || (car.cargo && car.cargo !== P)) continue;
+      const have = car.cargo === P ? car.qty : 0;
+      car.cargo = P; car.qty = Math.min(capOf(car.type), up(have + m));
+    }
+    for (;;) {
+      const m = missing(out);
+      if (m <= 1e-9) break;
+      const fits = carsThatFit(cat, out).filter(isTender);
+      if (!fits.length) break;
+      // Each candidate's own dry mass adds to what's missing.
+      const opts = fits.map(id => { const t = cat.car_types.find(x => x.id === id)!; return { id, cap: capOf(id), want: m + t.dry_t * k }; });
+      const big = opts.filter(o => o.cap >= o.want).sort((a, b) => a.cap - b.cap)[0] ?? opts.sort((a, b) => b.cap - a.cap)[0];
+      out = { ...out, cars: [...out.cars, { type: big.id, cargo: P, qty: Math.min(big.cap, up(big.want)) }] };
+    }
+    return out;
+  }
+  let spare = -missing(out);
+  for (const car of [...out.cars].reverse()) {
+    if (spare <= 1e-9) break;
+    if (!isTender(car.type) || car.cargo !== P) continue;
+    const q = Math.min(car.qty, down(spare));
+    car.qty = Math.round((car.qty - q) * 10) / 10; spare -= q;
+  }
+  for (const sp of tanks) {
+    if (spare <= 1e-9) break;
+    const f = ownFill(out, sp);
+    if (f.cargo !== P) continue;
+    const q = Math.min(f.qty, down(spare));
+    out.tanks![sp.tank!] = { cargo: P, qty: Math.round((f.qty - q) * 10) / 10 }; spare -= q;
+  }
+  return out;
 }

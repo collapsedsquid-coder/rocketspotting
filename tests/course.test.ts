@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
-import { carsThatFit, consistStats, cycleEstimate, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
+import { carsThatFit, consistStats, cycleEstimate, fixFuel, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
 
 describe('leg planner sums', () => {
   const g = starter();
@@ -35,6 +35,42 @@ describe('leg planner sums', () => {
     const galea = consistStats(g.catalog, { mover: 'galea', cars: [] });
     expect(galea.propT).toBe(60);
     expect(galea.cargoT).toBe(5);
+  });
+  it('fuels up last in, first out: the mover, then its tenders, then new tenders on free couplers', () => {
+    const base = { mover: 'liburna', tanks: { ntr: { cargo: 'lh2', qty: 10 } }, cars: [{ type: 'bulk_100', cargo: 'metals', qty: 100 }, { type: 'tender_lh2_60', qty: 0 }] };
+    const dv = (c: Parameters<typeof consistStats>[1]) => consistStats(g.catalog, c).dvKms;
+    // A little short: the mover fills first, then the existing tender just enough.
+    const a = fixFuel(g.catalog, base, 4);
+    expect(a.tanks!.ntr.qty).toBe(60);
+    expect(a.cars.length).toBe(2);
+    expect(a.cars[1].qty).toBeGreaterThan(0); expect(a.cars[1].qty).toBeLessThan(60);
+    expect(dv(a)).toBeCloseTo(4, 1);
+    // Far short: a new tender goes on a free coupler, the smallest that carries enough, and the bulk car stays.
+    const b = fixFuel(g.catalog, base, 9);
+    expect(b.cars.length).toBe(3);
+    expect(b.cars[2].type).toBe('tender_lh2_225');
+    expect(b.cars[0]).toEqual(base.cars[0]);
+    expect(b.cars.slice(2).every(x => g.catalog.car_types.find(t => t.id === x.type)!.kind === 'tender')).toBe(true);
+    expect(dv(b)).toBeCloseTo(9, 1);
+    // Impossible: it fills everything it can and stops short.
+    const c = fixFuel(g.catalog, base, 30);
+    expect(c.cars.length).toBe(4);
+    expect(dv(c)).toBeLessThan(30);
+    // Spare: tenders empty first, the last one first, then the mover.
+    const full = { mover: 'liburna', cars: [{ type: 'tender_lh2_60', cargo: 'lh2', qty: 60 }, { type: 'tender_lh2_60', cargo: 'lh2', qty: 60 }] };
+    const d = fixFuel(g.catalog, full, 3);
+    expect(d.cars[0].qty === 60 || d.cars[1].qty === 0).toBe(true); // the last tender empties first
+    expect(d.tanks?.ntr === undefined || d.cars.every(x => x.qty === 0)).toBe(true); // the mover last
+    expect(dv(d)).toBeCloseTo(3, 1);
+    const e = fixFuel(g.catalog, full, 0.5);
+    expect(e.cars.map(x => x.qty)).toEqual([0, 0]);
+    expect(e.tanks!.ntr.qty).toBeLessThan(60);
+    expect(dv(e)).toBeCloseTo(0.5, 1);
+  });
+  it('the live loop goes straight back to the start', () => {
+    const live = livePlanner(g.world, m, g.catalog, undefined);
+    expect(cycleEstimate(['leo', 'llo', 'callisto_l2'], 0, live, 'direct')!.loop).toEqual(['leo', 'llo', 'callisto_l2', 'leo']);
+    expect(cycleEstimate(['leo', 'llo', 'callisto_l2'], 0, live)!.loop).toEqual(['leo', 'llo', 'callisto_l2', 'llo', 'leo']);
   });
   it('groups movers for the picker', () => {
     const groupOf = (id: string) => moverGroup(g.catalog.mover_classes.find(x => x.id === id)!);
