@@ -33,9 +33,13 @@ const FULL_H = 470;
  * closer, spaced evenly round the whole orbit.
  */
 const FULL_STEP = 15, FULL_MIN = 150;
-/** The most a course of n visits may spread: the whole orbit, less one step so the ends don't meet. */
-const fullCap = (n: number) => (360 * (n - 1)) / n;
-const fullSpread = (n: number) => Math.min(fullCap(n), Math.max(FULL_MIN, FULL_STEP * (n - 1)));
+/**
+ * The most a course of n visits may spread: the whole orbit, less one step so the ends don't meet, and
+ * a step more for each way in or out of the picture (arriving from, or leaving for, outside), so those
+ * lines have a gap of their own to pass through.
+ */
+const fullCap = (n: number, ends = 0) => (360 * (n - 1)) / (n + ends);
+const fullSpread = (n: number, ends = 0) => Math.min(fullCap(n, ends), Math.max(FULL_MIN, FULL_STEP * (n - 1)));
 
 /** A crossing between two points: a gentle bow away from the centre, like a transfer arc. */
 function Crossing({ a, b, c, r0, r1 }: { a: Pt; b: Pt; c: Pt; r0: number; r1: number }) {
@@ -137,7 +141,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
     const zm = visitZoom(world, body, stops);
     const isBand = (key: Id) => world.nodes.some(nd => nd.id === key && nd.kind !== 'lpoint');
     const ownKeys = zm.rings.filter(isBand), moonKeys = zm.rings.filter(k => !isBand(k));
-    const n = zm.visits.length;
+    const n = zm.visits.length, ends = (fromLabel ? 1 : 0) + (toLabel ? 1 : 0);
     // The near half of the orbits when the course fits there; the whole orbits, centred, when the names
     // would collide (a busy course, such as many trips back and forth).
     const geom = (full: boolean, spread: number) => {
@@ -154,7 +158,16 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
     };
     let G = geom(false, Math.min(80, 28 * (n - 1)));
     // Going further round: a set step per visit, squeezing only once that would go all the way round.
-    if (G.gap < MIN_GAP) for (let spread = fullSpread(n); ; spread += 10) { G = geom(true, Math.min(spread, fullCap(n))); if (G.gap >= MIN_GAP || spread >= fullCap(n)) break; }
+    if (G.gap < MIN_GAP) {
+      // The lines in and out run tangent to the orbit they meet, so they cross the outermost orbit some
+      // way along from where they touch: leave a gap that wide (and a little more) for them to pass through
+      // without cutting across the visits.
+      const g0 = geom(true, 0).g, outerRy = Math.max(...zm.rings.map(g0.ry));
+      const reach = (k: number) => zm.visits[k].atCentre ? 0 : Math.acos(Math.min(1, g0.ry(zm.visits[k].key) / outerRy)) * 180 / Math.PI + 20;
+      const room = Math.max(fromLabel ? reach(0) : 0, toLabel ? reach(n - 1) : 0);
+      const cap = Math.min(fullCap(n, ends), 360 - room);
+      for (let spread = Math.min(cap, fullSpread(n, ends)); ; spread += 10) { G = geom(true, Math.min(spread, cap)); if (G.gap >= MIN_GAP || spread >= cap) break; }
+    }
     const { VH, cx, cy, g, ang, pos } = G;
     // A body visited three times or more is named once, at its last visit; the earlier ones just numbered.
     const quiet = (s: typeof zm.visits[number]) => s.ghost && zm.visits.filter(x => x.key === s.key).length >= 3;
@@ -229,7 +242,8 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
       {zm.rings.map(k => bands.has(k)
         ? <ellipse key={k} className="cm-band" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />
         : <ellipse key={k} className="cm-ring" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />)}
-      {[...bands].map(k => <text key={k} className="cm-band-name" x={cx + g.rx(k) + 10} y={cy + 4}>{nodeName(world, k)}</text>)}
+      {/* Named just inside the band, below the body: the course's lines only meet it from outside. */}
+      {[...bands].map(k => <text key={k} className="cm-band-name" x={cx} y={cy + g.ry(k) - 12} textAnchor="middle">{nodeName(world, k)}</text>)}
       <circle className={body === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={22} />
       <text className="cm-centre-name" x={cx + 30} y={cy + 5}>{bodyName(world, body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}</text>
       {inLine && <><path className="cm-leg" d={inLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(inLine)}>{fromLabel}</text></>}
