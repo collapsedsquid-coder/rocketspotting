@@ -75,7 +75,7 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
     {z === undefined ? outer() : zoomed(z)}
     <p className="muted small">{z === undefined
       ? <>The course around {around(o.centre)}, not to scale: each stop sits a little further along its orbit than the one before, so it reads left to right; a body visited again is drawn again further on, the earlier one faded.</>
-      : <>Inside {bodyName(world, o.visits[z].body)}'s space, not to scale: the course comes in from outside, dipping just inside the orbit it's bound for and rising to meet it, and leaves the same way in reverse.</>}</p>
+      : <>Inside {bodyName(world, o.visits[z].body)}'s space, not to scale: the course comes in from outside along the orbit it's bound for, turned a few degrees so it runs just inside the orbit before meeting the body, and leaves the same way, turned inside the orbit just after.</>}</p>
   </div>;
 
   function outer() {
@@ -106,33 +106,54 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
     const pos = zm.visits.map((s, k) => s.atCentre ? c : { x: cx + g.rx(s.key) * Math.cos(ang[k]), y: cy + g.ry(s.key) * Math.sin(ang[k]) });
     const prev = i > 0 ? o!.visits[i - 1] : undefined, next = i < o!.visits.length - 1 ? o!.visits[i + 1] : undefined;
     const outName = (x: typeof prev) => x ? (x.body === o!.centre ? stopsText(x.stops) : bodyName(world, x.body)) : '';
-    // Coming in from outside: aimed along the target orbit (prograde), bent a few degrees inward, so it
-    // passes just inside the orbit and rises to meet the body. Leaving: the mirror image.
-    const tangentPath = (k: number, dir: 'in' | 'out') => {
-      const p = pos[k], s = zm.visits[k];
-      const edge: Pt = dir === 'in' ? { x: 16, y: H - 24 } : { x: W - 16, y: H - 24 };
-      if (s.atCentre) {
-        const d = Math.hypot(edge.x - p.x, edge.y - p.y) || 1, r = 26;
-        const near = { x: p.x + ((edge.x - p.x) / d) * r, y: p.y + ((edge.y - p.y) / d) * r };
-        const q = { x: (edge.x + near.x) / 2, y: Math.max(edge.y, near.y) - 20 };
-        return dir === 'in' ? `M${edge.x},${edge.y} Q${q.x},${q.y} ${near.x},${near.y}` : `M${near.x},${near.y} Q${q.x},${q.y} ${edge.x},${edge.y}`;
+    // Coming in from outside: a straight line along the target orbit's direction of travel, turned a
+    // few degrees outward, so just before reaching the body it runs inside the orbit. Leaving: along
+    // the orbit turned a few degrees inward, so just after leaving it runs inside the orbit. Each line
+    // runs to the edge of the picture.
+    const TURN = 18 * Math.PI / 180;
+    const toEdge = (p: Pt, d: Pt): Pt => {
+      const m = 10, ts = [
+        d.x > 0 ? (W - m - p.x) / d.x : d.x < 0 ? (m - p.x) / d.x : Infinity,
+        d.y > 0 ? (H - m - p.y) / d.y : d.y < 0 ? (m + 14 - p.y) / d.y : Infinity,
+      ];
+      const t = Math.min(...ts.filter(x => x > 0));
+      return { x: p.x + d.x * t, y: p.y + d.y * t };
+    };
+    const rot = (v: Pt, a: number): Pt => ({ x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) });
+    const lineFor = (k: number, dir: 'in' | 'out'): { d: string; label: Pt; anchor: 'start' | 'end' } => {
+      const p = pos[k], s = zm.visits[k], r = s.atCentre ? 26 : 16;
+      let d: Pt; // direction of travel
+      if (s.atCentre) d = dir === 'in' ? { x: 0.8, y: -0.6 } : { x: 0.8, y: 0.6 };
+      else {
+        const a = ang[k], tx = g.rx(s.key) * Math.sin(a), ty = -g.ry(s.key) * Math.cos(a), tl = Math.hypot(tx, ty) || 1;
+        const T = { x: tx / tl, y: ty / tl }; // prograde along the orbit
+        const out = { x: p.x - cx, y: p.y - cy }; // outward from the centre
+        // Turn T toward outward (arriving) or inward (leaving): pick the rotation sign that does.
+        const sgn = (v: Pt) => Math.sign(v.x * out.x + v.y * out.y) || 1;
+        const plus = rot(T, TURN), minus = rot(T, -TURN);
+        const outwardTurn = sgn(plus) > 0 ? plus : minus, inwardTurn = outwardTurn === plus ? minus : plus;
+        d = dir === 'in' ? outwardTurn : inwardTurn;
       }
-      const a = ang[k], rx = g.rx(s.key), ry = g.ry(s.key);
-      const tx = rx * Math.sin(a), ty = -ry * Math.cos(a), tl = Math.hypot(tx, ty) || 1; // prograde tangent
-      const T = { x: tx / tl, y: ty / tl };
-      const nx = cx - p.x, ny = cy - p.y, nl = Math.hypot(nx, ny) || 1; // inward
-      const N = { x: nx / nl, y: ny / nl };
-      const L = 110, dip = 34, r = 16;
       if (dir === 'in') {
-        const c2 = { x: p.x - T.x * L + N.x * dip, y: p.y - T.y * L + N.y * dip };
-        const c1 = { x: edge.x + 120, y: edge.y - 10 };
-        const end = { x: p.x - T.x * r * 0.9 + N.x * r * 0.4, y: p.y - T.y * r * 0.9 + N.y * r * 0.4 };
-        return `M${edge.x},${edge.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${end.x},${end.y}`;
+        const from = toEdge(p, { x: -d.x, y: -d.y });
+        const end = { x: p.x - d.x * r, y: p.y - d.y * r };
+        return { d: `M${from.x},${from.y} L${end.x},${end.y}`, label: from, anchor: from.x < W / 2 ? 'start' : 'end' };
       }
-      const c1 = { x: p.x + T.x * L + N.x * dip, y: p.y + T.y * L + N.y * dip };
-      const c2 = { x: edge.x - 120, y: edge.y - 10 };
-      const start = { x: p.x + T.x * r * 0.9 + N.x * r * 0.4, y: p.y + T.y * r * 0.9 + N.y * r * 0.4 };
-      return `M${start.x},${start.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${edge.x},${edge.y}`;
+      const start = { x: p.x + d.x * r, y: p.y + d.y * r };
+      const to = toEdge(p, d);
+      return { d: `M${start.x},${start.y} L${to.x},${to.y}`, label: to, anchor: to.x < W / 2 ? 'start' : 'end' };
+    };
+    const inLine = prev ? lineFor(0, 'in') : undefined, outLine = next ? lineFor(n - 1, 'out') : undefined;
+    // A line's label sits beside its end at the edge, off the line: above it, or where the line meets the
+    // top, to the side away from the picture.
+    const labelAt = (l: { label: Pt; anchor: 'start' | 'end' }) => {
+      if (l.label.y < 40) {
+        const left = l.label.x < W / 2;
+        return left && l.label.x > 120 ? { x: l.label.x - 8, y: l.label.y + 14, textAnchor: 'end' as const }
+          : !left && l.label.x < W - 120 ? { x: l.label.x + 8, y: l.label.y + 14, textAnchor: 'start' as const }
+          : { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y + 22, textAnchor: l.anchor };
+      }
+      return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - 10, textAnchor: l.anchor };
     };
     const above = (k: number) => (k > 0 && pos[k - 1].y > pos[k].y + 8) || (k === 0 && n > 1 && pos[1].y > pos[0].y + 8);
     const centreStops = zm.visits.filter(s => s.atCentre);
@@ -141,8 +162,8 @@ export function CourseMap({ world, course }: { world: World; course: Id[] }) {
       {zm.rings.map(k => <ellipse key={k} className={'cm-ring' + (world.nodes.some(nd => nd.id === k) ? ' own' : '')} cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />)}
       <circle className={v.body === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={22} />
       <text className="cm-centre-name" x={cx + 30} y={cy + 5}>{bodyName(world, v.body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}</text>
-      {prev && <><path className="cm-leg" d={tangentPath(0, 'in')} markerEnd="url(#cm-arrow)" /><text className="cm-sub" x={16} y={H - 8}>from {outName(prev)}</text></>}
-      {next && <><path className="cm-leg" d={tangentPath(n - 1, 'out')} markerEnd="url(#cm-arrow)" /><text className="cm-sub" x={W - 16} y={H - 8} textAnchor="end">to {outName(next)}</text></>}
+      {inLine && <><path className="cm-leg" d={inLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(inLine)}>from {outName(prev)}</text></>}
+      {outLine && <><path className="cm-leg" d={outLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(outLine)}>to {outName(next)}</text></>}
       {zm.visits.slice(1).map((s, k) => <Crossing key={k} a={pos[k]} b={pos[k + 1]} c={c} r0={zm.visits[k].atCentre ? 26 : 15} r1={s.atCentre ? 28 : 17} />)}
       {zm.visits.map((s, k) => s.atCentre ? null
         : <Visit key={k} p={pos[k]} step={k} name={s.label} sub={world.nodes.some(nd => nd.id === s.key) ? '' : stopsText(s.stops)} ghost={s.ghost} labelAbove={above(k)} />)}
