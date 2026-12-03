@@ -1,4 +1,4 @@
-import type { CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
+import type { ArrivalPlan, CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import { carTypeOf, craftType, ownerOf } from '../data/schema';
 import { accepts, canPlace, couplerWord, slotsOf } from '../data/couplers';
 import type { CouplerSize, ParkOpKind } from '../data/schema';
@@ -1194,8 +1194,55 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     if (arrival > 1e-9) hw(`${label}: nothing catches a thrown train at ${edge.to}: its ${r1(arrival)} km/s arrival needs a catcher, and thrown trains can't use one yet`);
   };
 
+  /**
+   * Flies an arrival in pieces (ArrivalPlan): burns on an impulsive drive, spirals on a traction drive
+   * (taking Δv × mass ÷ thrust ÷ duty), an aerocapture on an aeroshell rated for it, coasts and tours for
+   * their days. A piece the train has no drive for (or no shell) is a hardware problem; with no movers
+   * (a pseudovoyage) it is costed as Δv alone.
+   */
+  const flyArrival = (plan: ArrivalPlan, edgeId: Id, legNo: number, legMode: Id) => {
+    const all = movers.flatMap(m => m.modes), low = (m: { kind: string }) => LOW_THRUST_KINDS.includes(m.kind);
+    const traction = (m: { kind: string }) => low(m) && m.kind !== 'sail';
+    for (const p of plan.pieces) {
+      const label = `leg ${legNo} (${edgeId}), ${plan.name}: ${p.label}`;
+      if (p.thrust === 'none') {
+        const notes: string[] = [];
+        if (p.kind === 'aerocapture') {
+          const fit = stack.aeroshellFor(p.entry_kms, stack.mass());
+          if (!fit.ok) hw(`${label}: ${fit.why ?? `needs an aeroshell rated for ${r1(p.entry_kms ?? 0)} km/s`}`);
+          notes.push(`aerocapture, entering at ${r1(p.entry_kms ?? 0)} km/s${p.peak_g ? `; peak deceleration about ${r1(p.peak_g)} g` : ''}`);
+        }
+        push(p.days ? 'transit' : 'arrival', p.label, p.days ?? 0, 0, p.ext_kms ?? 0, 0, notes);
+        day += p.days ?? 0;
+        continue;
+      }
+      let m: (typeof all)[number] | undefined;
+      if (p.thrust === 'high') {
+        const lm = all.find(x => x.id === (p.mode ?? legMode));
+        m = lm && !low(lm) ? lm : all.find(x => !low(x));
+        if (!m && movers.length) hw(`${label}: needs an impulsive (high-thrust) drive`);
+      } else {
+        m = (p.mode ? all.find(x => x.id === p.mode) : undefined) ?? all.find(x => traction(x) && x.tags?.includes('traction')) ?? all.find(traction);
+        if (!m && movers.length) hw(`${label}: needs a traction drive`);
+      }
+      const before = stack.mass();
+      const b = doBurn(p.label, legNo, edgeId, p.dv_kms, m?.id ?? legMode);
+      let dur = p.days ?? 0;
+      const notes: string[] = [];
+      if (p.thrust === 'low' && m?.thrust_kn) {
+        const thrustN = m.thrust_kn * 1000 * movers.filter(x => x.modes.some(md => md.id === m!.id)).length;
+        const avgKg = ((before + stack.mass()) / 2) * 1000, duty = p.duty ?? 1;
+        dur = Math.max(dur, Math.ceil((p.dv_kms * 1000 * avgKg) / thrustN / 86400 / duty));
+        notes.push(`spiral on ${m.id}: thrusting ${Math.round(duty * 100)}% of the time`);
+      } else if (m) notes.push(`on ${m.id}`);
+      if (b.scrub) notes.push('cannot complete: insufficient propellant');
+      push(dur > 0 ? 'transit' : 'arrival', p.label, dur, p.dv_kms, 0, b, notes, undefined, b.scrub);
+      day += dur;
+    }
+  };
+
   /** Flies one edge: waits for its window, then the burns. legNo 0 is the setup. */
-  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day; launch_assist?: Id; launch_mode?: Id }, legNo: number, waitWhy = 'for the window', costAt?: (d: Day) => TransferCost) => {
+  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day; launch_assist?: Id; launch_mode?: Id; arrival?: ArrivalPlan }, legNo: number, waitWhy = 'for the window', costAt?: (d: Day) => TransferCost) => {
       const modeId = leg.mode ?? primary!;
       const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
       const variant = edge.variants.find(x => x.id === leg.variant);
@@ -1288,6 +1335,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           scrubAt = edge.to;
           return;
         }
+        // An arrival the route optimizer chose: its pieces, in place of the capture burn.
+        if (leg.arrival) { flyArrival(leg.arrival, edge.id, legNo, modeId); scrubAt = edge.to; return; }
         // Aerocapture, with a shell rated for the pass: fast enough, and big enough for what it shields.
         let aero = 0;
         if (cost.aerocaptureKms > 0 && stack.hasAeroshell()) {

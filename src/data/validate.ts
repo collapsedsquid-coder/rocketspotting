@@ -213,6 +213,18 @@ export function validate(g: Game): Issue[] {
       else if (!cars.has(o.car_type) && !movers.has(o.car_type)) err(`plans.voyages[${v.id}]`, `couple at ${st.node}: unknown car type or mover class "${o.car_type}"`);
     }
     v.legs.forEach((leg, i) => {
+      // An arrival in pieces (the route optimizer's): each a known kind, on a known kind of drive, Δv not negative.
+      if (leg.arrival) {
+        if (leg.via) err(`plans.voyages[${v.id}].legs[${i}].arrival`, 'a leg has a flyby route or an arrival in pieces, not both');
+        leg.arrival.pieces.forEach((p, k) => {
+          const at = `plans.voyages[${v.id}].legs[${i}].arrival.pieces[${k}]`;
+          if (!['capture', 'tour', 'aerocapture', 'spiral', 'burn', 'coast'].includes(p.kind)) err(at, `unknown kind "${p.kind}"`);
+          if (!['high', 'low', 'none'].includes(p.thrust)) err(at, `thrust must be high, low or none, not "${p.thrust}"`);
+          if (!(p.dv_kms >= 0)) err(`${at}.dv_kms`, 'must be zero or more');
+          if (p.kind === 'aerocapture' && !(p.entry_kms! > 0)) err(`${at}.entry_kms`, 'an aerocapture needs its entry speed');
+          if (p.duty !== undefined && !(p.duty > 0 && p.duty <= 1)) err(`${at}.duty`, 'must be over 0 and at most 1');
+        });
+      }
       if (!leg.edge) {
         // A live leg: it names its two ends, and no variant (there is no stored edge to have one).
         for (const end of ['from', 'to'] as const) {

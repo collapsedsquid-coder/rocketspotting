@@ -2,7 +2,7 @@
 // costs (Δv per leg at its best window, the windows, the time, and how often it could be flown).
 // Estimates for planning, not a walk: no refuelling, no stays, no corrections beyond the model's.
 
-import type { Catalog, Day, Id, Leg, Mode, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
+import type { ArrivalPlan, Catalog, Day, Id, Leg, Mode, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
@@ -344,7 +344,11 @@ export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
  * is a stay of no time (the walk adds waits for windows). With no consist it is a pseudovoyage: no
  * movers, a course kept to try consists on.
  */
-export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, FlybyRoute> = {}): Voyage {
+/** What the route optimizer put in place of a leg: a flyby route, or an arrival in pieces. */
+export type LegRoute = FlybyRoute | { arrival: ArrivalPlan };
+export const isArrival = (r: LegRoute | undefined): r is { arrival: ArrivalPlan } => !!r && 'arrival' in r;
+
+export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}): Voyage {
   const ops: Op[] = [];
   if (consist) {
     consist.cars.forEach((car, i) => {
@@ -366,6 +370,8 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     const stay: StayPhase = { type: 'stay', node: to, duration_d: 0 };
     // A leg the route optimizer replaced with flybys: its planets and dates.
     const r = routes[i];
+    // An arrival in pieces: the leg as planned, arriving its own way.
+    if (isArrival(r)) return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, arrival: r.arrival, phases: [stay] } : { from, to, arrival: r.arrival, phases: [stay] };
     if (r) return { from, to, via: r.via, ...(r.moonOut ? { moon_out: r.moonOut } : {}), ...(r.moonIn ? { moon_in: r.moonIn } : {}), depart_d: Math.round(r.departDay * 10) / 10, tofs_d: r.tofs.map(t => Math.round(t * 10) / 10), phases: [stay] };
     return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, phases: [stay] } : { from, to, phases: [stay] };
   });

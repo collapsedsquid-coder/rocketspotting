@@ -473,8 +473,35 @@ export interface Leg {
   // On an engineless variant: the assist that throws the whole train (a mass driver), and its mode.
   launch_assist?: Id;
   launch_mode?: Id;
+  // How the leg arrives, in place of the plain capture burn, as the Planner's route optimizer chose it:
+  // pieces flown in order, each on its own kind of drive (see ArrivalPlan).
+  arrival?: ArrivalPlan;
   phases?: LegPhase[];
 }
+
+/**
+ * One piece of an arrival. thrust: 'high' is a burn on an impulsive drive (the leg's mode, unless it
+ * names one), 'low' a spiral on a traction drive (the first the movers have, unless it names one),
+ * 'none' nothing of the ship's own: an aerocapture (ext_kms of speed shed by the atmosphere, entering at
+ * entry_kms, which the aeroshell must be rated for; peak_g the deceleration) or a coast. days: a fixed time
+ * (a tour, a coast); a spiral also takes Δv × mass ÷ thrust ÷ duty, duty being the fraction of the time
+ * a spiral from a stretched orbit spends thrusting.
+ */
+export interface ArrivalPiece {
+  kind: 'capture' | 'tour' | 'aerocapture' | 'spiral' | 'burn' | 'coast';
+  label: string;
+  dv_kms: number;
+  thrust: 'high' | 'low' | 'none';
+  mode?: Id;
+  ext_kms?: number;
+  days?: number;
+  duty?: number;
+  entry_kms?: number;
+  peak_g?: number;
+}
+
+/** An arrival made of pieces: which option it was, its name, the arrival speed it was worked out for. */
+export interface ArrivalPlan { option: string; name: string; vinf_kms: number; pieces: ArrivalPiece[] }
 
 /** Who owns a mover, car or voyage: "player" for the player's own, any other name for someone else's. */
 export type Owner = string;
