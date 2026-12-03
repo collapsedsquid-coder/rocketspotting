@@ -1321,7 +1321,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     // A live leg (no stored edge) can't be flown here yet: the walk flies stored edges only.
     if (!anyLeg.edge) {
       // Shown as a row with nothing flown, so the table still reads stop to stop; its stays still run.
-      hw(`leg ${li + 1}: ${anyLeg.from} → ${anyLeg.to} is worked out live, with no stored edge; the voyage planner flies stored edges only, so far`, false);
+      hw(`leg ${li + 1}: ${anyLeg.from} → ${anyLeg.to} is worked out live, with no stored edge; voyages fly stored edges only, so far`, false);
       push('local', `${anyLeg.from} → ${anyLeg.to}`, 0, 0, 0, 0, ['worked out live: not flown here yet']);
       for (const ph of anyLeg.phases ?? []) if (ph.type === 'stay') runStay(ph, `stay ${ph.node}`);
       return;

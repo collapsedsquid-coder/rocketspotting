@@ -83,7 +83,7 @@ const TIPS = {
 
 export default function App() {
   const route = useRoute();
-  const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : route[0] === 'parked' ? 'parked' : route[0] === 'planner' ? 'planner' : route[0] === 'sandbox' ? 'sandbox' : 'legs';
+  const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : route[0] === 'parked' ? 'parked' : route[0] === 'voyages' ? 'planner' : route[0] === 'sandbox' ? 'sandbox' : 'legs';
   const [game, setGame] = useState<Game>(STARTER);
   const [loadMsg, setLoadMsg] = useState<string>('Starter scenario loaded.');
   const [realMode, setRealMode] = useState<RealMode>('today');
@@ -232,8 +232,9 @@ export default function App() {
           <h1>Rocketspotting</h1>
           <p className="sub">Milestones 1–2: data layer and level-0 voyage walk</p>
           <nav className="tabs">
-            <a href={href()} className={screen === 'legs' ? 'sel' : ''}>Leg planner</a>
-            <a href={href('planner')} className={screen === 'planner' ? 'sel' : ''}>Planner</a>
+            {/* In the code the planner is still 'legs' (LegPlanner) and the voyages screen 'planner'. */}
+            <a href={href()} className={screen === 'legs' ? 'sel' : ''}>Planner</a>
+            <a href={href('voyages')} className={screen === 'planner' ? 'sel' : ''}>Voyages</a>
             <a href={href('parked')} className={screen === 'parked' ? 'sel' : ''}>Parked</a>
             <a href={href('atlas')} className={screen === 'atlas' ? 'sel' : ''}>Atlas</a>
             <a href={href('requests')} className={screen === 'requests' ? 'sel' : ''}>Requests</a>
@@ -251,7 +252,7 @@ export default function App() {
       {screen === 'sandbox' ? <Sandbox />
       : screen === 'legs' ? <LegPlanner onSaveVoyage={v => {
         setGame({ ...game, plans: { ...game.plans, voyages: [...game.plans.voyages, v] } });
-        setLoadMsg(`Saved ${v.id} as a ${v.movers.length ? 'draft voyage' : 'pseudovoyage (no consist)'}: open it in the Planner.`);
+        setLoadMsg(`Saved ${v.id} as a ${v.movers.length ? 'draft voyage' : 'pseudovoyage (no consist)'}: open it in Voyages.`);
       }} />
       : screen === 'parked' ? <ParkedScreen route={route.slice(1)} parks={parked} operations={operations} opFilter={opFilter} setOpFilter={setOpFilter}
         opDescription={op => opDefs.get(op)?.description} onSaveOperation={saveParkOperation} onSaveDescription={saveOperationDescription} />

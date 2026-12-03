@@ -425,7 +425,7 @@ export function courseToVoyage(w: World, course: Id[], plan: PlanLeg, now: Day, 
   });
   return {
     id, status: 'draft', movers: consist ? [consist.mover] : [],
-    notes: `From the leg planner: ${course.map(name).join(' → ')}.${consist ? '' : ' No consist: a pseudovoyage.'}`,
+    notes: `From the planner: ${course.map(name).join(' → ')}.${consist ? '' : ' No consist: a pseudovoyage.'}`,
     setup: { phases: [{ type: 'stay', node: course[0], duration_d: 1, ops }] },
     legs,
   };
