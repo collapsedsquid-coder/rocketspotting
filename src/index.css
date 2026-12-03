@@ -388,3 +388,8 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .lp-leg-head .lp-leg-title { margin: 0; }
 .lp-options { margin: 4px 0 8px; }
 .lp-opts td:last-child { width: 1%; white-space: nowrap; }
+
+/* Route optimizer: legs settle in order; the ones still waiting their turn are dimmed, and the picked leg's options open under its row. */
+.lp-route tr.lp-waiting td:not(.lp-step) { opacity: 0.6; }
+.lp-route td.lp-step { white-space: nowrap; }
+.lp-route tr.lp-panel-row > td { background: var(--surface-2); padding: 10px 12px 14px; }

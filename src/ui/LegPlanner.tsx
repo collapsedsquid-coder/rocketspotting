@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Id, Voyage } from '../data/schema';
 import { nodeName } from '../atlas';
 import { SYSTEM, viewOf, type SchematicView } from '../schematic';
@@ -86,12 +86,17 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   const [optSel, setOptSel] = useState<number | undefined>();
   // Legs whose arrival options are shown (Optimize pressed), by leg index.
   const [arrivalsShown, setArrivalsShown] = useState<Record<number, boolean>>({});
+  // Legs are optimized in order, since each leg's dates follow from the ones before: the first `done`
+  // legs are settled (optimized, or kept as they were), leg `done` is next, the rest wait their turn.
+  // Changing a settled leg resets every leg after it, to be optimized or kept again.
+  const [done, setDone] = useState(0);
   const fits = (i: number, x: { from: Id; to: Id }) => course[i] === x.from && course[i + 1] === x.to;
   useEffect(() => {
     setLegSel(undefined); setOptSel(undefined);
     setRoutes(r => Object.fromEntries(Object.entries(r).filter(([i, x]) => fits(+i, x))));
     setSearches(r => Object.fromEntries(Object.entries(r).filter(([i, x]) => fits(+i, x))));
     setArrivalsShown({});
+    setDone(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [course]);
   useEffect(() => setOptSel(undefined), [legSel]);
@@ -214,6 +219,17 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     return st ? st.day + st.durationD - (st.waitD ?? 0) : now;
   }
 
+  /** Settles leg i as it is now, or with a route in its place (undefined: as the Planner first had it), and resets every leg after it. */
+  function commit(i: number, route: Routed | undefined | 'keep') {
+    const after = (x: Record<number, unknown>) => Object.fromEntries(Object.entries(x).filter(([k]) => +k <= i));
+    setRoutes(rs => { const n = after(rs) as Record<number, Routed>; if (route === undefined) delete n[i]; else if (route !== 'keep') n[i] = route; return n; });
+    setSearches(s => after(s) as Record<number, Search>);
+    setArrivalsShown(a => after(a) as Record<number, boolean>);
+    setDone(i + 1);
+    setOptSel(undefined);
+    setLegSel(undefined);
+  }
+
   function optimize(i: number) {
     if (!walked) return;
     const from = course[i], to = course[i + 1], id = ++searchId.current;
@@ -239,6 +255,13 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     worker.current.postMessage(req);
   }
 
+  /** Whether leg i runs between planets (the optimizer has something to offer), not inside one planet's system. */
+  function legBetween(i: number) {
+    const planetOf = (id: Id): string | undefined => { let b = w.bodies.find(x => x.id === w.nodes.find(n => n.id === id)?.body); while (b && b.parent && b.parent !== 'sun') b = w.bodies.find(x => x.id === b!.parent); return b?.id; };
+    const a = planetOf(course[i]), b = planetOf(course[i + 1]);
+    return !!a && !!b && a !== b;
+  }
+
   function routeView() {
     if (!walked) return null;
     const r = walked.result, rows = r.rows, fuel = !!consist;
@@ -257,11 +280,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       const ends = [r.moonOut && `${planetName(r.moonOut)} leaving`, r.moonIn && `${planetName(r.moonIn)} arriving`].filter(Boolean).join(' and ');
       return [r.via.length ? `by way of ${r.via.map(planetName).join(', ')}` : 'direct', ends && `past ${ends}`].filter(Boolean).join('; ');
     };
-    const between = sel && w.nodes.find(n => n.id === sel.from) && (() => {
-      const pa = w.bodies.find(b => b.id === w.nodes.find(n => n.id === sel.from)?.body), pb = w.bodies.find(b => b.id === w.nodes.find(n => n.id === sel.to)?.body);
-      const planetOf = (b?: typeof pa): string | undefined => !b ? undefined : b.parent === 'sun' ? b.id : planetOf(w.bodies.find(x => x.id === b.parent));
-      return planetOf(pa) !== planetOf(pb);
-    })();
+    const between = legSel !== undefined && legBetween(legSel);
     const why = !between ? 'Optimizing is for legs between planets, for now' : undefined;
     // The options, best first; compared with the leg as it stands in the table.
     const options = search ? [...search.found].sort((x, y) => x.dvKms - y.dvKms) : [];
@@ -298,10 +317,14 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         <button className="primary" onClick={() => setStage('phases')} title="Break the voyage into phases">Next: phases →</button>
       </div>
       <table className="lp-route">
-        <thead><tr><th>#</th><th>Leg</th><th>Way</th><th>Departs</th><th>Trip</th><th>Δv</th>{fuel && <th>Propellant</th>}<th title={`The leg over its next ${N_WINDOWS} windows: the median Δv, and the range`}>Over {N_WINDOWS} windows</th></tr></thead>
-        <tbody>{legRows.map((l, i) => <tr key={i} className={[i === legSel ? 'selected' : '', l.short ? 'runs-short' : ''].join(' ')} onClick={() => setLegSel(i === legSel ? undefined : i)} tabIndex={0}
+        <thead><tr><th>#</th><th title="Legs are optimized in order: each one's dates follow from the ones before">Step</th><th>Leg</th><th>Way</th><th>Departs</th><th>Trip</th><th>Δv</th>{fuel && <th>Propellant</th>}<th title={`The leg over its next ${N_WINDOWS} windows: the median Δv, and the range`}>Over {N_WINDOWS} windows</th></tr></thead>
+        <tbody>{legRows.map((l, i) => <Fragment key={i}><tr className={[i === legSel ? 'selected' : '', l.short ? 'runs-short' : '', i > done ? 'lp-waiting' : ''].join(' ')} onClick={() => setLegSel(i === legSel ? undefined : i)} tabIndex={0}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLegSel(i === legSel ? undefined : i); } }}>
           <td>{i + 1}</td>
+          <td className="lp-step" onClick={e => e.stopPropagation()}>{i < done
+            ? <><span className="good" title={l.route ? 'Optimized' : 'Kept as it was'}>✓ {l.route ? 'optimized' : 'kept'}</span> <button className="link" onClick={() => { setLegSel(i); }} title="Change this leg (resets the legs after it)">change</button></>
+            : i === done ? <button className="primary" onClick={() => { setLegSel(i); if (legBetween(i)) optimize(i); }} title={legBetween(i) ? 'Optimize this leg next, or keep it as it is' : 'Inside one planet\'s system: nothing to optimize, keep it as it is'}>{legBetween(i) ? 'Optimize' : 'Next'}</button>
+            : <button disabled title={`Optimize or keep leg ${done + 1} first: each leg's dates follow from the ones before`}>Optimize</button>}</td>
           <td>{name(l.from)}{flybyOf(l.route) ? passesOf(flybyOf(l.route)!).map((p, k) => <span key={k} className="flyby-text"> → {planetName(p)}</span>) : null} → {name(l.to)}</td>
           <td>{l.route && isArrival(l.route) ? <span title={l.route.arrival.pieces.map(p => `${p.label}: ${p.dv_kms.toFixed(2)} km/s${p.thrust === 'low' ? ' (traction)' : p.thrust === 'none' ? (p.ext_kms ? ` (${p.ext_kms.toFixed(2)} km/s by the air)` : '') : ''}`).join('\n')}><span className="live-tag">arrival</span> <span className="muted">{l.route.arrival.name}</span></span>
             : flybyOf(l.route) ? <span><span className="live-tag">flybys</span> <span className="muted">{routeWords(flybyOf(l.route)!)}</span></span>
@@ -316,15 +339,15 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
             ? <span title={`Δv over the next ${st.n} windows${l.route ? ', with the best moon pass at each end on each' : ''}:\n${st.dvs.map((d, k) => `${calendarDate(st.departs[k], epoch)}: ${d.toFixed(2)} km/s`).join('\n')}`}>
               median {st.median.toFixed(2)} <span className="muted small">({st.min.toFixed(2)}–{st.max.toFixed(2)})</span></span>
             : <span className="muted">{l.plan.kind === 'local' ? 'no windows' : '—'}</span>; })()}</td>
-        </tr>)}</tbody>
-      </table>
-      <p className="lp-totals"><strong>Voyage:</strong> Δv {km(r.totals.dvOwn + r.totals.dvExt)}{fuel ? <> · propellant {fmtMass(r.totals.propUsed)}</> : null} · <strong className="key-stat">{days(end - t0)}</strong> from setting out to the last arrival</p>
-      {sel && legSel !== undefined ? <>
+        </tr>
+        {i === legSel && sel && <tr className="lp-panel-row"><td colSpan={fuel ? 10 : 9}>
         <div className="lp-leg-head">
           <h3 className="lp-leg-title">Leg {legSel + 1}: {name(sel.from)}{flybyOf(sel.route) ? passesOf(flybyOf(sel.route)!).map(p => ` → ${planetName(p)}`).join('') : ''} → {name(sel.to)}</h3>
-          <button className="primary" onClick={() => optimize(legSel)} disabled={!!why || (search && !search.done)} title={why ?? 'Show the ways to arrive (moon tours, spirals, aerocaptures) and search for moon flybys at either end'}>{search && !search.done ? 'Optimizing…' : search ? 'Optimize again' : 'Optimize'}</button>
-          {sel.route && <button onClick={() => setRoutes(rs => { const n = { ...rs }; delete n[legSel]; return n; })} title="Back to the leg as the Planner first had it">Back to direct</button>}
+          {legSel <= done && <button onClick={() => optimize(legSel)} disabled={!!why || (search && !search.done)} title={why ?? 'Show the ways to arrive (moon tours, spirals, aerocaptures) and search for moon flybys at either end'}>{search && !search.done ? 'Optimizing…' : search ? 'Optimize again' : 'Optimize'}</button>}
+          {legSel === done && <button className="primary" onClick={() => commit(legSel, 'keep')} title="Keep this leg as it stands and go on to the next">Keep as is</button>}
+          {legSel < done && sel.route && <button onClick={() => commit(legSel, undefined)} title="Back to the leg as the Planner first had it (resets the legs after it)">Back to direct</button>}
           {why && <span className="muted small">{why}.</span>}
+          {legSel < done && done > legSel + 1 && <span className="warn small">Changing this leg resets {done > legSel + 2 ? `legs ${legSel + 2}–${done}: they'll` : `leg ${legSel + 2}: it'll`} need optimizing or keeping again.</span>}
         </div>
         {search && <div className="lp-options">
           <p className="muted small">{cs.mode && isLowThrust(cs.mode) ? 'No moon flybys on a low-thrust main drive' : search.done ? 'Searched for moon flybys' : 'Searching for moon flybys…'}, leaving from {when(readyDay(rows, legSel))} on; compared with the leg as it stands.{search.done && !better.length && !(cs.mode && isLowThrust(cs.mode)) ? ' No flyby beat it.' : ''}</p>
@@ -339,7 +362,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
                 <td>{days(o.arriveDay - o.departDay)}</td>
                 <td>{o.dvKms.toFixed(2)}</td>
                 <td><span className="good">{sign(dDv)} km/s</span> · {Number.isFinite(dT) ? <span className={dT > 0 ? 'warn' : 'good'}>{dT > 0 ? `${days(dT)} later` : `${days(-dT)} sooner`}</span> : ''}</td>
-                <td>{k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); setRoutes(rs => ({ ...rs, [legSel]: { ...o, from: sel.from, to: sel.to } })); setOptSel(undefined); }} title="Put this route in the table in place of the leg">Replace</button>}</td>
+                <td>{k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); commit(legSel, { ...o, from: sel.from, to: sel.to }); }} title="Put this route in the table in place of the leg">Replace</button>}</td>
               </tr>;
             })}</tbody>
           </table>}
@@ -359,15 +382,18 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
                   <td>{o.impulsiveKms.toFixed(2)}{o.tractionKms ? <> + <span className="spiral-text">{o.tractionKms.toFixed(2)}</span></> : null}</td>
                   {fuel && <td>{bad ? '—' : fmtMass(a.prop)}</td>}
                   <td><span className={dDv < 0 ? 'good' : 'warn'}>{sign(dDv)} km/s</span>{Number.isFinite(dT) ? <> · {Math.abs(dT) < 0.5 ? <span className="muted">same day</span> : <span className={dT > 0 ? 'warn' : 'good'}>{dT > 0 ? `${days(dT)} later` : `${days(-dT)} sooner`}</span>}</> : ''}</td>
-                  <td>{k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); setRoutes(rs => ({ ...rs, [legSel]: { arrival: o, from: sel.from, to: sel.to } })); setOptSel(undefined); }} title={bad ? 'Put this arrival in the table anyway: the voyage will show what the consist lacks' : 'Put this arrival in the table in place of the leg\'s'}>Replace</button>}</td>
+                  <td>{k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); commit(legSel, { arrival: o, from: sel.from, to: sel.to }); }} title={bad ? 'Put this arrival in the table anyway: the voyage will show what the consist lacks' : 'Put this arrival in the table in place of the leg\'s'}>Replace</button>}</td>
                 </tr>;
               })}</tbody>
             </table>
           </>}
         </div>}
         {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} aero={shown.aero} tours={shown.tours} spirals={shown.spirals} costs={shown.costs} fuel={fuel && !opt && !arrOpt} title={opt ? routeWords(opt).replace(/^./, c => c.toUpperCase()) : arrOpt ? arrOpt.o.name : 'This leg'} />}
-      </> : <p className="muted">Pick a leg to see it on the map, and to optimize it.</p>}
-      <p className="muted small">Each leg as the voyage would fly it: the simplest course on the main drive, leaving at its next window, or the flyby route put in its place. Optimize shows the picked leg's ways to arrive that the surrogate models cover (moon tours, spirals on a traction drive, aerocaptures, the lunar fall), each with what it needs, and searches it for moon flybys at either end (a big moon passed on the way out or in, lowering the burn there): regular, since moons go round in days. Planetary flybys are switched off, being irregular and long. A route found is tied to its dates: if an earlier leg changes and the train is late for it, optimize the leg again.</p>
+        </td></tr>}</Fragment>)}</tbody>
+      </table>
+      <p className="lp-totals"><strong>Voyage:</strong> Δv {km(r.totals.dvOwn + r.totals.dvExt)}{fuel ? <> · propellant {fmtMass(r.totals.propUsed)}</> : null} · <strong className="key-stat">{days(end - t0)}</strong> from setting out to the last arrival</p>
+      {legSel === undefined && <p className="muted">{done < course.length - 1 ? `Next: leg ${done + 1}. Optimize it, or keep it as it is.` : 'Every leg is settled: on to the phases, or change a leg (the legs after it reset).'} Click a leg to see it on the map.</p>}
+      <p className="muted small">Legs are settled in order, each optimized or kept as it is, since each one's dates follow from the ones before; changing a settled leg resets the legs after it. Each leg as the voyage would fly it: the simplest course on the main drive, leaving at its next window, or the flyby route put in its place. Optimize shows the picked leg's ways to arrive that the surrogate models cover (moon tours, spirals on a traction drive, aerocaptures, the lunar fall), each with what it needs, and searches it for moon flybys at either end (a big moon passed on the way out or in, lowering the burn there): regular, since moons go round in days. Planetary flybys are switched off, being irregular and long. A flyby route is tied to its dates, which is why a change resets the legs after it.</p>
     </>;
   }
 
