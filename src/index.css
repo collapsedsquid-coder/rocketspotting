@@ -346,6 +346,7 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .course-map .cm-pager { margin: 4px 0; }
 .course-map .cm-pager button:disabled { opacity: .4; cursor: default; }
 .course-map .cm-dwell { fill: none; stroke: var(--good); stroke-width: 4; stroke-linecap: round; }
+.course-map .cm-dwell.seam { stroke: var(--warn); stroke-width: 5; }
 .course-map svg .cm-band-name { fill: var(--accent); font-size: 12px; font-weight: 600; }
 .course-map .cm-lpoint rect { fill: var(--surface); stroke: var(--text-2); stroke-width: 1.8; }
 .course-map .cm-lpoint.ghost { opacity: .45; }

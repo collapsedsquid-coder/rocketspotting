@@ -557,7 +557,10 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       {zm.visits.map((s, k) => {
         if (!dwell(k) || !vis(k)) return null;
         const p0 = firstAt(k), p1 = lastAt(k);
-        return <path key={'dw' + k} className="cm-dwell" d={`M${p0.x},${p0.y} A${g.rx(s.key)},${g.ry(s.key)} 0 0 0 ${p1.x},${p1.y}`} />;
+        // Where a page picks up from the one before, or hands on to the next (not arriving from or leaving
+        // for outside): amber, to catch the eye.
+        const seam = (k === pageFrom && pageFrom > 0) || (k === pageTo && pageTo < n - 1);
+        return <path key={'dw' + k} className={'cm-dwell' + (seam ? ' seam' : '')} d={`M${p0.x},${p0.y} A${g.rx(s.key)},${g.ry(s.key)} 0 0 0 ${p1.x},${p1.y}`} />;
       })}
       {[...bands].map(k => <text key={k} className="cm-band-name" x={cx} y={cy + g.ry(k) - 12} textAnchor="middle">{nodeName(world, k)}</text>)}
       <circle className={body === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={22} />
