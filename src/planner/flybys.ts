@@ -110,6 +110,12 @@ function endWithMoons(w: World, node: Id, leaving: boolean, skip?: Id): { burn: 
   return { burn: v => pick(v).c, moon: v => pick(v).m, with: (v, m) => (moons.includes(m) ? withMoon(v, m) : plain(v)) };
 }
 
+/** The burns at a leg's two ends with the best moon pass at each (or none), from the excess speeds there. */
+export function moonEnds(w: World, from: Id, to: Id) {
+  const out = endWithMoons(w, from, true), inn = endWithMoons(w, to, false, moonOfNode(w, to));
+  return { out: (v: number) => ({ dv: out.burn(v), moon: out.moon(v) }), in: (v: number) => ({ dv: inn.burn(v), moon: inn.moon(v) }) };
+}
+
 /** One end's burn with a given moon pass (or none), for costing a found route again. */
 function endFixed(w: World, node: Id, leaving: boolean, moon: Id | undefined, skip?: Id): (vinf: number) => number {
   if (!moon) return v => burnForExcess(w, node, v).dv ?? Infinity;

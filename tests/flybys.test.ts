@@ -47,3 +47,15 @@ describe('route optimizer: flybys', () => {
     expect(validate(g).filter(i => i.level === 'error' && i.where.includes('fbm'))).toEqual([]);
   });
 });
+
+describe('a leg over its next windows', () => {
+  it('gives the median and range of 20 windows, and with moon passes each window takes the best pass', async () => {
+    const { windowStats } = await import('../src/planner/windows');
+    const g = starter();
+    const plain = windowStats(g.world, 'leo', 'callisto_orbit', 0, 20)!, moons = windowStats(g.world, 'leo', 'callisto_orbit', 0, 20, true)!;
+    expect(plain.n).toBe(20);
+    expect(plain.min).toBeLessThanOrEqual(plain.median); expect(plain.median).toBeLessThanOrEqual(plain.max);
+    expect(moons.median).toBeLessThan(plain.median); // a Ganymede pass on arrival, every window
+    expect(windowStats(g.world, 'leo', 'llo', 0)).toBeNull(); // inside a planet's system: no windows
+  });
+});

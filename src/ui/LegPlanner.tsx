@@ -16,6 +16,7 @@ import { Timeline } from './Timeline';
 import { fmtMass } from '../format';
 import { isLowThrust, type LegCost } from '../planner/course';
 import type { FlybyRoute } from '../planner/flybys';
+import { windowStats, type WindowStats } from '../planner/windows';
 import type { FlybyReply, FlybyRequest } from '../planner/flybyWorker';
 import type { Row } from '../planner/walk';
 
@@ -109,6 +110,17 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     requestAnimationFrame(() => document.querySelector(`[data-rows~="${row}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   };
   const walked = useMemo(() => (stage !== 'course' && course.length >= 2 ? walkCourse(g, model, course, plan, consist, flags, 'planner-course', routes) : undefined), [stage, g, model, course, plan, consist, flags, routes]);
+  // Each leg over its next 20 windows, from when the train is free to leave (route optimizer step).
+  const N_WINDOWS = 20;
+  const windowsByLeg = useMemo(() => {
+    if (stage !== 'route' || !walked || (cs.mode && isLowThrust(cs.mode))) return [] as (WindowStats | null)[]; // a slow spiral has no windows
+    return course.slice(1).map((to, i) => {
+      const r = routes[i];
+      if (r && r.via.length) return null; // a planetary flyby route (sandbox only): tied to its window
+      return windowStats(w, course[i], to, readyDay(walked.result.rows, i), N_WINDOWS, !!r);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, walked, routes]);
   const last = course[course.length - 1];
   const name = (id: Id) => nodeName(w, id);
   const order = course.length + 1;
@@ -246,7 +258,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         <button className="primary" onClick={() => setStage('phases')} title="Break the voyage into phases">Next: phases →</button>
       </div>
       <table className="lp-route">
-        <thead><tr><th>#</th><th>Leg</th><th>Way</th><th>Departs</th><th>Trip</th><th>Δv</th>{fuel && <th>Propellant</th>}</tr></thead>
+        <thead><tr><th>#</th><th>Leg</th><th>Way</th><th>Departs</th><th>Trip</th><th>Δv</th>{fuel && <th>Propellant</th>}<th title={`The leg over its next ${N_WINDOWS} windows: the median Δv, and the range`}>Over {N_WINDOWS} windows</th></tr></thead>
         <tbody>{legRows.map((l, i) => <tr key={i} className={[i === legSel ? 'selected' : '', l.short ? 'runs-short' : ''].join(' ')} onClick={() => setLegSel(i === legSel ? undefined : i)} tabIndex={0}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLegSel(i === legSel ? undefined : i); } }}>
           <td>{i + 1}</td>
@@ -259,6 +271,10 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           <td>{l.depart !== undefined ? days(l.trip) : '—'}</td>
           <td>{l.cost.dvKms.toFixed(2)}{!l.route && l.cost.departureKms !== undefined && l.cost.arrivalKms !== undefined ? <span className="muted small"> ({l.cost.departureKms.toFixed(2)} + {l.cost.arrivalKms.toFixed(2)})</span> : null}</td>
           {fuel && <td>{l.cost.propT !== undefined ? fmtMass(l.cost.propT) : ''}{l.short ? <span className="bad"> · runs short</span> : null}</td>}
+          <td>{(() => { const st = windowsByLeg[i]; return st
+            ? <span title={`Δv over the next ${st.n} windows${l.route ? ', with the best moon pass at each end on each' : ''}:\n${st.dvs.map((d, k) => `${calendarDate(st.departs[k], epoch)}: ${d.toFixed(2)} km/s`).join('\n')}`}>
+              median {st.median.toFixed(2)} <span className="muted small">({st.min.toFixed(2)}–{st.max.toFixed(2)})</span></span>
+            : <span className="muted">{l.plan.kind === 'local' ? 'no windows' : '—'}</span>; })()}</td>
         </tr>)}</tbody>
       </table>
       <p className="lp-totals"><strong>Voyage:</strong> Δv {km(r.totals.dvOwn + r.totals.dvExt)}{fuel ? <> · propellant {fmtMass(r.totals.propUsed)}</> : null} · <strong className="key-stat">{days(end - t0)}</strong> from setting out to the last arrival</p>
