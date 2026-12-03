@@ -5,6 +5,7 @@
 import type { Game, Id, Voyage } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
 import { courseToVoyage, type Consist, type PlanLeg } from './course';
+import type { FlybyRoute } from './flybys';
 import { walk, type WalkMode, type WalkResult } from './walk';
 
 /**
@@ -26,7 +27,7 @@ export const PLANNER_DEFAULTS: WalkFlags = { mode: 'hardware' };
 export interface CourseWalk { voyage: Voyage; result: WalkResult }
 
 /** A course, with its consist (or none: a pseudovoyage), walked as the draft voyage it would be sent to Voyages as. */
-export function walkCourse(game: Game, model: PhysicsModel, course: Id[], plan: PlanLeg, consist: Consist | undefined, flags: WalkFlags = PLANNER_DEFAULTS, id: Id = 'planner-course'): CourseWalk {
-  const voyage = courseToVoyage(game.catalog, game.world, course, plan, game.snapshot.now_d, consist, id);
+export function walkCourse(game: Game, model: PhysicsModel, course: Id[], plan: PlanLeg, consist: Consist | undefined, flags: WalkFlags = PLANNER_DEFAULTS, id: Id = 'planner-course', routes: Record<number, FlybyRoute> = {}): CourseWalk {
+  const voyage = courseToVoyage(game.catalog, game.world, course, plan, game.snapshot.now_d, consist, id, routes);
   return { voyage, result: walk(game, model, voyage, flags.mode) };
 }

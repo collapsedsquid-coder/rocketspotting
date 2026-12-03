@@ -92,6 +92,9 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
       bits.push(<PhaseType key="t">Departure</PhaseType>, <strong key="h"><NodeLink id={r.label.replace(/^leave /, '')} /></strong>, ' · Δv ', <Dv key="d" own={r.dvOwn} ext={r.dvExt} />);
     } else if (r.kind === 'arrival') {
       bits.push(<PhaseType key="t">Arrival</PhaseType>, <strong key="h"><NodeLink id={r.label.replace(/^arrive /, '')} /></strong>, ' · Δv ', <Dv key="a" own={r.dvOwn} ext={r.dvExt} />);
+    } else if (r.flyby) {
+      bits.push(<PhaseType key="t">Flyby</PhaseType>, <strong key="h">{r.label.replace(/^flyby /, '')}</strong>, <span key="f" className="flyby-text"> · passes {r.flyby.passKm.toLocaleString('en-US')} km up</span>);
+      if (r.dvOwn) bits.push(' · Δv ', <Dv key="d" own={r.dvOwn} ext={0} />, ' at closest approach');
     } else {
       bits.push(<PhaseType key="t">Transit</PhaseType>, <strong key="h"><Linkify text={r.label} /></strong>, r.variant && r.variant !== 'hohmann' ? ` (${r.variant})` : '', ` · ${days(r.durationD)}`);
       if (r.dvOwn || spent(r)) bits.push(' · corrections: Δv ', <Dv key="c" own={r.dvOwn} ext={0} />);

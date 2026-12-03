@@ -453,6 +453,11 @@ export interface Leg {
   mode?: Id; // thruster mode; defaults to the movers' primary mode
   correction_mode?: Id; // drive for transit corrections; default: the most accurate drive with enough propellant
   depart_d?: Day; // requested departure; otherwise as soon as possible
+  // On a live leg (from/to): the planets flown past on the way, in order, and the days each part of the
+  // trip takes (one more than the flybys), as the Planner's route optimizer found them. The route is
+  // tied to its dates: depart_d is when it leaves.
+  via?: Id[];
+  tofs_d?: number[];
   // On a leg into an orbit trains pass through: the pods a stream threw onto it are met and coupled on
   // the way, full. The stream must be timed to meet this voyage. `as` names the first pod (then as2, as3).
   pickup?: { stream: Id; as?: string };

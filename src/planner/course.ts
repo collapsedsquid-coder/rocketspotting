@@ -7,6 +7,7 @@ import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
 import { holdsCargo, type Row } from './walk';
+import type { FlybyRoute } from './flybys';
 import { liveLeg } from '../model/live';
 
 const G0 = 9.80665;
@@ -343,7 +344,7 @@ export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
  * is a stay of no time (the walk adds waits for windows). With no consist it is a pseudovoyage: no
  * movers, a course kept to try consists on.
  */
-export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id): Voyage {
+export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, FlybyRoute> = {}): Voyage {
   const ops: Op[] = [];
   if (consist) {
     consist.cars.forEach((car, i) => {
@@ -363,6 +364,9 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
   const legs: Leg[] = course.slice(1).map((to, i) => {
     const from = course[i], l = plan(from, to, now);
     const stay: StayPhase = { type: 'stay', node: to, duration_d: 0 };
+    // A leg the route optimizer replaced with flybys: its planets and dates.
+    const r = routes[i];
+    if (r) return { from, to, via: r.via, depart_d: Math.round(r.departDay * 10) / 10, tofs_d: r.tofs.map(t => Math.round(t * 10) / 10), phases: [stay] };
     return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, phases: [stay] } : { from, to, phases: [stay] };
   });
   return {

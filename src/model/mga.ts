@@ -43,16 +43,25 @@ export function lambertAll(r1: V3, r2: V3, dt: number, maxRevs = 0, mu = MU_SUN)
   const y = (z: number) => r1n + r2n + (A * (z * S(z) - 1)) / Math.sqrt(C(z));
   const tof = (z: number) => { const yz = y(z); return yz < 0 ? NaN : ((yz / C(z)) ** 1.5 * S(z) + A * Math.sqrt(yz)) / Math.sqrt(mu); };
   const solve = (lo: number, hi: number, rising: boolean) => {
-    for (let k = 0; k < 100; k++) {
-      const mid = (lo + hi) / 2, tooLong = tof(mid) > dt;
-      // Rising: too long means z is too big. Falling: too long means z is too small.
-      if (rising ? tooLong : !tooLong) hi = mid; else lo = mid;
-      if (hi - lo < 1e-11 * Math.max(1, Math.abs(hi))) break;
+    // Regula falsi, Illinois variant, on tof(z) − dt (one-signed at each end of the bracket): far
+    // fewer steps than bisection, and it never leaves the bracket.
+    const g = (z: number) => { const t = tof(z); return Number.isNaN(t) ? (rising ? -dt : dt) : t - dt; };
+    let a = lo, b = hi, fa = g(a), fb = g(b), side = 0;
+    if (!isFinite(fa)) fa = rising ? -dt : dt;
+    if (!isFinite(fb)) fb = rising ? dt : -dt;
+    let z = (a + b) / 2;
+    for (let k = 0; k < 80; k++) {
+      z = (a * fb - b * fa) / (fb - fa);
+      if (!isFinite(z) || z <= Math.min(a, b) || z >= Math.max(a, b)) z = (a + b) / 2;
+      const fz = g(z);
+      if (Math.abs(fz) < 1e-6 * dt || Math.abs(b - a) < 1e-12 * Math.max(1, Math.abs(z))) break;
+      if (Math.sign(fz) === Math.sign(fb)) { b = z; fb = fz; if (side === -1) fa /= 2; side = -1; }
+      else { a = z; fa = fz; if (side === 1) fb /= 2; side = 1; }
     }
-    const z = (lo + hi) / 2, yz = y(z);
+    const yz = y(z);
     if (yz <= 0 || !isFinite(yz)) return null;
-    const f = 1 - yz / r1n, g = A * Math.sqrt(yz / mu), gdot = 1 - yz / r2n;
-    return { v1: mul(sub(r2, mul(r1, f)), 1 / g), v2: mul(sub(mul(r2, gdot), r1), 1 / g) };
+    const f = 1 - yz / r1n, gg = A * Math.sqrt(yz / mu), gdot = 1 - yz / r2n;
+    return { v1: mul(sub(r2, mul(r1, f)), 1 / gg), v2: mul(sub(mul(r2, gdot), r1), 1 / gg) };
   };
   const out: Arc[] = [];
   // No whole revolution: time rises with z on (zLow, 4π²); zLow is where y turns positive.
@@ -64,7 +73,7 @@ export function lambertAll(r1: V3, r2: V3, dt: number, maxRevs = 0, mu = MU_SUN)
     const a = (2 * Math.PI * N) ** 2 + 1e-6, b = (2 * Math.PI * (N + 1)) ** 2 - 1e-6;
     let p = a, q = b;
     const g = (Math.sqrt(5) - 1) / 2;
-    for (let k = 0; k < 80; k++) {
+    for (let k = 0; k < 45; k++) {
       const c = q - g * (q - p), d = p + g * (q - p);
       const tc = tof(c), td = tof(d);
       if ((Number.isNaN(tc) ? Infinity : tc) < (Number.isNaN(td) ? Infinity : td)) q = d; else p = c;
@@ -106,9 +115,10 @@ export interface Body { id: Id; mu: number; radius: number; rpMin: number }
 export const planet = (id: Id, minAltKm: number): Body => ({ id, mu: PHYS[id].mu, radius: PHYS[id].radius_km, rpMin: PHYS[id].radius_km + minAltKm });
 
 /** How the trip starts and ends: v∞ itself (a launch's excess speed, as the benchmarks count it), or a burn from or into an orbit. */
-export type End = { kind: 'vinf' } | { kind: 'orbit'; rp: number; e: number } | { kind: 'none' };
+export type End = { kind: 'vinf' } | { kind: 'orbit'; rp: number; e: number } | { kind: 'none' } | { kind: 'burn'; burn: (vinf: number) => number };
 const endBurn = (end: End, vinf: number, mu: number) => {
   if (end.kind === 'none') return 0;
+  if (end.kind === 'burn') return end.burn(vinf);
   if (end.kind === 'vinf') return vinf;
   // From or into an orbit of periapsis rp and eccentricity e: the burn at periapsis.
   return Math.sqrt(vinf * vinf + (2 * mu) / end.rp) - Math.sqrt((mu * (1 + end.e)) / end.rp);

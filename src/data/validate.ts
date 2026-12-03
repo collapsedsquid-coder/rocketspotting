@@ -218,7 +218,14 @@ export function validate(g: Game): Issue[] {
           else if (!nodes.has(id)) err(`plans.voyages[${v.id}].legs[${i}].${end}`, `unknown node "${id}"`);
         }
         if (leg.variant) err(`plans.voyages[${v.id}].legs[${i}].variant`, 'a leg with no edge has no variant');
+        if (leg.via) {
+          // Flybys: planets, with a time for each part of the trip, and the day the route leaves.
+          for (const b of leg.via) if (!g.world.bodies.some(x => x.id === b && x.parent === 'sun')) err(`plans.voyages[${v.id}].legs[${i}].via`, `"${b}" isn't a planet`);
+          if (leg.tofs_d?.length !== leg.via.length + 1) err(`plans.voyages[${v.id}].legs[${i}].tofs_d`, `a leg with ${leg.via.length} flyb${leg.via.length === 1 ? 'y' : 'ies'} needs ${leg.via.length + 1} trip times`);
+          if (leg.depart_d === undefined) err(`plans.voyages[${v.id}].legs[${i}].depart_d`, 'a route with flybys needs its departure day');
+        }
       } else {
+        if (leg.via) err(`plans.voyages[${v.id}].legs[${i}].via`, 'flybys go on a leg worked out live (from and to), not on a stored edge');
         const e = edges.get(leg.edge);
         if (!e) err(`plans.voyages[${v.id}].legs[${i}].edge`, `unknown edge "${leg.edge}"`);
         else if (!e.variants.some(x => x.id === leg.variant)) err(`plans.voyages[${v.id}].legs[${i}].variant`, `edge ${e.id} has no variant "${leg.variant}"`);

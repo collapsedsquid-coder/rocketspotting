@@ -7,6 +7,8 @@ import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
 import { liveTransfer } from '../model/live';
+import { PHYS } from '../model/l1';
+import { routeCost } from './flybys';
 import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
@@ -60,6 +62,7 @@ export interface Row {
   waits?: boolean; // in a stock walk: the stay where a scrubbed leg sits, waiting for fuel
   short?: boolean; // in a hardware walk: this burn runs out even with full tanks and tenders, so the plan can't fly
   variant?: Id; // the edge variant flown (local and transit rows); 'live' for a leg worked out live
+  flyby?: { body: Id; passKm: number }; // a flyby on a route the Planner found: the planet, and how close it passes (km above it)
   leg?: number; // which leg it belongs to, from 0; undefined in the setup
   /** A local hop of two burns: the burn leaving and the one arriving (Δv, and the propellant each burns). */
   split?: { departureKms: number; arrivalKms: number; departurePropT?: number; arrivalPropT?: number };
@@ -371,6 +374,7 @@ export function laterRuns(game: Game, model: PhysicsModel, voyage: Voyage, mode:
 /** Propellant a train needs after each refuel, until the next one: by refuel (in walk order), then propellant. */
 type RefuelCaps = Record<number, Record<Id, number>>;
 const LOW_THRUST_KINDS = ['ion', 'plasma', 'electrothermal', 'sail'];
+const PHYS_RADIUS: Record<Id, number> = Object.fromEntries(Object.entries(PHYS).map(([k, v]) => [k, v.radius_km]));
 const REFUEL_MARGIN = 1.05; // take 5% more than the route burns
 
 /**
@@ -1264,6 +1268,45 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       scrubAt = edge.to;
   };
 
+  /**
+   * Flies a route with flybys, as the Planner's route optimizer found it: it leaves on its day (the
+   * route is tied to its dates), burns to leave, passes each planet (a burn at closest approach where
+   * the pass alone can't turn it), and burns to arrive.
+   */
+  const flyVia = (from: Id, to: Id, leg: Voyage['legs'][number], legNo: number) => {
+    const via = leg.via!, tofs = leg.tofs_d!, planned = leg.depart_d ?? day;
+    const label = `leg ${legNo} (${from} → ${to} by way of ${via.join(', ')})`;
+    if (day > planned + 0.5) hw(`${label}: the train is ready on day ${r1(day)}, after the route's departure on day ${r1(planned)}; optimize the leg again`, false);
+    const modeId = leg.mode ?? primary!;
+    const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
+    if (modeObj && LOW_THRUST_KINDS.includes(modeObj.kind)) hw(`${label}: a route with flybys needs a high-thrust drive, not ${modeId}`);
+    const dep = Math.max(day, planned);
+    const tr = routeCost(world, from, to, via, dep, tofs);
+    if (!tr) { hw(`${label}: no way to fly this route on these dates`); push('local', `${from} → ${to}`, 0, 0, 0, 0, ['flyby route: no way to fly it on these dates']); return; }
+    const wait = dep - day;
+    const prev = rows[rows.length - 1];
+    if (wait > 0 && prev?.kind === 'stay') { prev.durationD += wait; prev.waitD = (prev.waitD ?? 0) + wait; prev.notes.push(`incl. ${r1(wait).toLocaleString('en-US')} d waiting for the route's departure`); }
+    day = dep;
+    const nameOf = (b: Id) => world.bodies.find(x => x.id === b)?.name ?? b;
+    const b1 = doBurn(`${label} departure`, legNo, `${from}-${to}`, tr.departKms, modeId);
+    push('departure', `leave ${from}`, 0, Math.round(tr.departKms * 100) / 100, 0, b1, [`by way of ${via.map(nameOf).join(', ')}`], wait || undefined, b1.scrub);
+    const stops = [from, ...via.map(nameOf), to];
+    tofs.forEach((t, k) => {
+      push('transit', `${stops[k]} → ${stops[k + 1]}`, t, 0, 0, 0, []);
+      rows[rows.length - 1].variant = 'flyby route';
+      day += t;
+      if (k < via.length) {
+        const b = doBurn(`${label} flyby of ${nameOf(via[k])}`, legNo, `${from}-${to}`, tr.flybyKms[k], modeId);
+        const up = Math.round(tr.passKm[k] - (PHYS_RADIUS[via[k]] ?? 0));
+        push('transit', `flyby ${nameOf(via[k])}`, 0, Math.round(tr.flybyKms[k] * 100) / 100, 0, b, b.scrub ? ['cannot complete: insufficient propellant'] : [], undefined, b.scrub);
+        rows[rows.length - 1].flyby = { body: via[k], passKm: up };
+      }
+    });
+    const b3 = doBurn(`${label} arrival`, legNo, `${from}-${to}`, tr.arriveKms, modeId);
+    push('arrival', `arrive ${to}`, 0, Math.round(tr.arriveKms * 100) / 100, 0, b3, b3.scrub ? ['cannot complete: insufficient propellant'] : [], undefined, b3.scrub);
+    scrubAt = to;
+  };
+
   /** Meets the pods a stream threw onto the orbit this leg passes through, and couples them, full. */
   const pickUp = (leg: Voyage['legs'][number], edge: World['edges'][number], legNo: number) => {
     if (!leg.pickup) return;
@@ -1341,7 +1384,11 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     let liveMethod = '';
     // A live leg flies as the variant 'live'; the voyage itself is left as it is.
     const leg = (anyLeg.edge ? anyLeg : { ...anyLeg, variant: 'live' }) as typeof anyLeg & { variant: Id };
-    if (!anyLeg.edge) {
+    const viaRoute = !anyLeg.edge && !!anyLeg.via?.length;
+    if (viaRoute) {
+      // A route with flybys: flown by flyVia at the transfer, on the route's own dates.
+      edge = { id: `${anyLeg.from}-${anyLeg.to}`, from: anyLeg.from!, to: anyLeg.to!, kind: 'interplanetary', variants: [{ id: 'live', time_d: 0 }] };
+    } else if (!anyLeg.edge) {
       // A live leg: worked out from the orbits as the planner does, flown like a stored edge.
       const from = anyLeg.from!, to = anyLeg.to!;
       const modeId = anyLeg.mode ?? primary;
@@ -1383,7 +1430,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       // to arrive as the next leg's window opens, and the wait falls on the stay before.
       const next = voyage.legs[li + 1];
       const passNode = world.nodes.find(n => n.id === edge.to);
-      if (!costAt && passNode?.pass_through && next?.edge && next.variant && world.edges.some(e => e.id === next.edge)) {
+      if (!costAt && !viaRoute && passNode?.pass_through && next?.edge && next.variant && world.edges.some(e => e.id === next.edge)) {
         const here = model.transfer(edge.id, leg.variant, Math.max(day, leg.depart_d ?? day));
         const arrive = here.departDay + here.tripDays;
         const there = model.transfer(next.edge, next.variant, Math.max(arrive, next.depart_d ?? arrive));
@@ -1393,6 +1440,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           continue;
         }
       }
+      if (viaRoute) { flyVia(edge.from, edge.to, anyLeg, li + 1); continue; }
       flyEdge(edge, leg, li + 1, undefined, costAt);
       if (!costAt) pickUp(leg, edge, li + 1);
     }
