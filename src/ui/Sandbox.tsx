@@ -87,9 +87,9 @@ export function Sandbox() {
     const r = (id: string) => orbitRadiusKm(g.world.bodies.find(b => b.id === id)!)!, mu = PHYS.jupiter.mu, vc = (x: number) => Math.sqrt(mu / x);
     const toEuropa = stretchedSpiral(mu, r('europa'), r('ganymede'), 'inward').dvKms, circ = Math.abs(vc(r('europa')) - vc(r('callisto')));
     return [
-      { title: 'LEO to Europa orbit: a moon tour, then a spiral', note: `The tour (the squiggle) brings the ship down to an orbit reaching from Ganymede's distance to Europa's; the traction drive spirals in from there (blue: inward spirals turn clockwise), ${toEuropa.toFixed(2)} km/s by the stretched-orbit surrogate. The spiral starts outside the outermost orbit shown, where the line in ends.`,
+      { title: 'LEO to Europa orbit: a moon tour, then a spiral', note: `The tour (the squiggle) brings the ship down to an orbit reaching from Ganymede's distance to Europa's; the traction drive spirals in from there (blue: inward; every spiral turns counterclockwise, with the course), ${toEuropa.toFixed(2)} km/s by the stretched-orbit surrogate. The spiral starts outside the outermost orbit shown, where the line in ends.`,
         course: ['leo', 'europa_orbit'], tours: [{ stop: 1, dir: 'in' as const, note: 'moon tour' }], spirals: [{ stop: 1, dir: 'in' as const, dv: toEuropa }] },
-      { title: 'Europa to Callisto and back, by spiral', note: `Out to Callisto (sky blue: outward spirals turn counterclockwise) and back in (blue), ${circ.toFixed(2)} km/s each way round Jupiter, circle to circle.`,
+      { title: 'Europa to Callisto and back, by spiral', note: `Out to Callisto (sky blue: outward) and back in (blue), both turning counterclockwise with the course, so the two are mirror images,, ${circ.toFixed(2)} km/s each way round Jupiter, circle to circle.`,
         course: ['europa_orbit', 'callisto_orbit', 'europa_orbit'], spirals: [{ stop: 1, dir: 'out' as const, dv: circ }, { stop: 2, dir: 'in' as const, dv: circ }] },
     ];
   }, [g.world]);

@@ -301,7 +301,8 @@ interface Frame { body: Id; stops: Id[]; offset: number; from?: string; to?: str
 export interface TourMark { stop: number; dir: 'in' | 'out'; note?: string }
 /**
  * A traction drive's spiral arriving at a stop, in a planet's space: inward (towards the planet) or
- * outward, and the Δv to show on it (else the leg's). Arriving from outside the picture, the spiral starts
+ * outward (blue or sky blue; both turn counterclockwise, with the course), and the Δv to show on it
+ * (else the leg's). Arriving from outside the picture, the spiral starts
  * beyond the outermost orbit shown, the line in (and any tour's squiggle) running to where it starts.
  */
 export interface SpiralMark { stop: number; dir: 'in' | 'out'; dv?: number }
@@ -635,19 +636,19 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, spi
     // Where a point is in the planet's space as a spiral sees it: its angle (deg, counterclockwise) and
     // distance (as an orbit's half-height).
     const polarAt = (p: Pt): Polar => ({ phi: Math.atan2(-(p.y - cy), (p.x - cx) / 1.75) * 180 / Math.PI, r: Math.hypot((p.x - cx) / 1.75, p.y - cy) });
-    // A spiral from a to b: inward clockwise, outward counterclockwise, at least two-thirds of a turn
-    // (how many turns means nothing; enough to read as a spiral).
+    // A spiral from a to b, at least two-thirds of a turn (how many turns means nothing; enough to read
+    // as a spiral). Every spiral turns counterclockwise, the way the course flows round the planet, so it
+    // leaves a stop on the side the next step lies, as any line does; inward and outward spirals are
+    // mirror images in shape, and told apart by colour.
     const MIN_TURN = 240;
-    const windTo = (a: Polar, b: Polar, dir: 'in' | 'out'): Polar => dir === 'out'
-      ? { ...b, phi: b.phi + 360 * Math.ceil((a.phi + MIN_TURN - b.phi) / 360) }
-      : { ...b, phi: b.phi - 360 * Math.ceil((b.phi - (a.phi - MIN_TURN)) / 360) };
+    const windTo = (a: Polar, b: Polar): Polar => ({ ...b, phi: b.phi + 360 * Math.ceil((a.phi + MIN_TURN - b.phi) / 360) });
     // A spiral arriving from outside: it starts beyond the outermost orbit shown, a turn and a half out,
     // and the line in runs to its start, along it.
     const arrMark = inLine && !zm.visits[0].atCentre ? spiralOf(zStarts[0]) : undefined;
     let arrSpiral: { d: string; mid: Pt } | undefined;
     if (inLine && arrMark) {
       // Well outside the outermost orbit shown (a tour or a capture before it ends further out still).
-      const outer = Math.max(...ringKeys.map(g.ry)), R0 = Math.min(outer + 70, VH / 2 - 30), turn = arrMark.dir === 'in' ? 1 : -1;
+      const outer = Math.max(...ringKeys.map(g.ry)), R0 = Math.min(outer + 70, VH / 2 - 30), turn = -1; // counterclockwise, as every spiral
       const E = polarAt(firstAt(0));
       const S: Polar = { phi: E.phi + turn * 540, r: R0 }, Sp = polarPt(S, c), next = polarPt({ phi: S.phi - turn * 2, r: S.r + (E.r - S.r) * 2 / 540 }, c);
       const bl = Math.hypot(Sp.x - next.x, Sp.y - next.y) || 1, back = { x: (Sp.x - next.x) / bl, y: (Sp.y - next.y) / bl }, from = toEdge(Sp, back);
@@ -670,7 +671,7 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, spi
     const legMark = (k: number) => zm.visits[k].atCentre || zm.visits[k + 1].atCentre ? undefined : spiralOf(zStarts[k + 1]);
     const xs: CostX[] = withFlybys(zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
       spiral: moonView && !sa.atCentre && !s.atCentre ? { a: polarOf(k, 'out'), b: polarOf(k + 1, 'in'), c: { x: cx, y: cy } }
-        : legMark(k) ? { a: polarAt(lastAt(k)), b: windTo(polarAt(lastAt(k)), polarAt(firstAt(k + 1)), legMark(k)!.dir), c: { x: cx, y: cy } } : undefined,
+        : legMark(k) ? { a: polarAt(lastAt(k)), b: windTo(polarAt(lastAt(k)), polarAt(firstAt(k + 1))), c: { x: cx, y: cy } } : undefined,
       tone: legMark(k)?.dir,
       r0: gap(k, sa.stops[sa.stops.length - 1]), r1: gap(k + 1, s.stops[0]) + 2, cost: legMark(k)?.dv ?? wholeLeg(zStarts[k + 1] - 1),
       from: sa.stops[sa.stops.length - 1], to: s.stops[0],
