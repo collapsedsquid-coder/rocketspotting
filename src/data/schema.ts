@@ -39,13 +39,17 @@ export const CARGO_TAGS: Record<string, string> = {
  * standard couplers; probes and their modules use extra-small ones ("hardpoints" in player-facing text:
  * see sizeLabel in couplers.ts); stations use large ones, for big
  * cars. Nothing stops a ship having large couplers, but large cars don't suit today's ship sizes.
+ * Extra-large is found only on stations (the Acacia): less a coupler than a scaffold, with the feeds,
+ * for structures too big to move (a torus, one day perhaps an O'Neill cylinder). Nothing with one has
+ * a serious engine; that isn't enforced, it's just how they're built.
  */
-export type CouplerSize = 'extra_small' | 'small' | 'standard' | 'large';
+export type CouplerSize = 'extra_small' | 'small' | 'standard' | 'large' | 'extra_large';
 export const COUPLER_SIZES: Record<CouplerSize, string> = {
   extra_small: 'probes and the modules and microtenders they carry',
   small: 'small craft (the Rockhopper and the Isopod) docked on a ship or station, and small tenders to fuel them or to fill the slot when no craft rides along',
   standard: 'nearly every ship and car',
   large: 'stations and the oversized cars they hold',
+  extra_large: 'structures too big to move, held on a station\'s scaffold (the Acacia): none yet',
 };
 
 /**
