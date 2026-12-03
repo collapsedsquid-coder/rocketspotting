@@ -1,0 +1,316 @@
+{
+ "lowTitan": 0.13422766883224435,
+ "dests": [
+  {
+   "m": "enceladus",
+   "uLeave": 2.3904638870985155,
+   "uArrive": 3.709858919315357,
+   "capture": 3.554203373779844,
+   "days": 3.681637216214379
+  },
+  {
+   "m": "rhea",
+   "uLeave": 1.2459548321546752,
+   "uArrive": 1.5443143529506695,
+   "capture": 1.2273692947610038,
+   "days": 4.828024217826923
+  },
+  {
+   "m": "iapetus",
+   "uLeave": 1.2272407101152014,
+   "uArrive": 0.930798311385233,
+   "capture": 0.6947963915829255,
+   "days": 21.83238936634651
+  }
+ ],
+ "windows": [
+  {
+   "k": 1,
+   "vinf": 5.73,
+   "u": 4.17,
+   "ve": 4.73
+  },
+  {
+   "k": 2,
+   "vinf": 5.69,
+   "u": 4.15,
+   "ve": 4.72
+  },
+  {
+   "k": 3,
+   "vinf": 5.65,
+   "u": 4.12,
+   "ve": 4.69
+  },
+  {
+   "k": 4,
+   "vinf": 5.6,
+   "u": 4.09,
+   "ve": 4.67
+  },
+  {
+   "k": 5,
+   "vinf": 5.52,
+   "u": 4.05,
+   "ve": 4.63
+  },
+  {
+   "k": 6,
+   "vinf": 5.47,
+   "u": 4.02,
+   "ve": 4.6
+  },
+  {
+   "k": 7,
+   "vinf": 5.48,
+   "u": 4.03,
+   "ve": 4.61
+  },
+  {
+   "k": 8,
+   "vinf": 5.4,
+   "u": 3.98,
+   "ve": 4.57
+  },
+  {
+   "k": 9,
+   "vinf": 5.33,
+   "u": 3.94,
+   "ve": 4.53
+  },
+  {
+   "k": 10,
+   "vinf": 5.27,
+   "u": 3.91,
+   "ve": 4.5
+  },
+  {
+   "k": 11,
+   "vinf": 5.22,
+   "u": 3.88,
+   "ve": 4.48
+  },
+  {
+   "k": 12,
+   "vinf": 5.2,
+   "u": 3.87,
+   "ve": 4.47
+  },
+  {
+   "k": 13,
+   "vinf": 5.18,
+   "u": 3.86,
+   "ve": 4.46
+  },
+  {
+   "k": 14,
+   "vinf": 5.18,
+   "u": 3.86,
+   "ve": 4.46
+  },
+  {
+   "k": 15,
+   "vinf": 5.2,
+   "u": 3.87,
+   "ve": 4.47
+  },
+  {
+   "k": 16,
+   "vinf": 5.56,
+   "u": 4.07,
+   "ve": 4.65
+  },
+  {
+   "k": 17,
+   "vinf": 5.41,
+   "u": 3.99,
+   "ve": 4.57
+  },
+  {
+   "k": 18,
+   "vinf": 5.34,
+   "u": 3.95,
+   "ve": 4.54
+  },
+  {
+   "k": 19,
+   "vinf": 5.38,
+   "u": 3.97,
+   "ve": 4.56
+  },
+  {
+   "k": 20,
+   "vinf": 5.4,
+   "u": 3.98,
+   "ve": 4.57
+  }
+ ],
+ "sweep": [
+  {
+   "vinf": 3,
+   "u": 2.86,
+   "ve": 3.63,
+   "enceladus": 3.55,
+   "rhea": 1.23,
+   "iapetus": 0.69,
+   "titan": 0.13
+  },
+  {
+   "vinf": 4,
+   "u": 3.27,
+   "ve": 3.96,
+   "enceladus": 3.55,
+   "rhea": 1.23,
+   "iapetus": 0.69,
+   "titan": 0.13
+  },
+  {
+   "vinf": 5,
+   "u": 3.76,
+   "ve": 4.38,
+   "enceladus": 3.55,
+   "rhea": 1.23,
+   "iapetus": 0.69,
+   "titan": 0.13
+  },
+  {
+   "vinf": 6,
+   "u": 4.33,
+   "ve": 4.88,
+   "enceladus": 3.55,
+   "rhea": 1.23,
+   "iapetus": 0.69,
+   "titan": 0.13
+  },
+  {
+   "vinf": 7,
+   "u": 4.97,
+   "ve": 5.45,
+   "enceladus": 3.55,
+   "rhea": 1.23,
+   "iapetus": 0.69,
+   "titan": 0.13
+  },
+  {
+   "vinf": 8,
+   "u": 5.66,
+   "ve": 6.08,
+   "enceladus": 3.55,
+   "rhea": 1.23,
+   "iapetus": 0.69,
+   "titan": 0.13
+  },
+  {
+   "vinf": 9,
+   "u": 6.39,
+   "ve": 6.77,
+   "enceladus": 3.55,
+   "rhea": 1.23,
+   "iapetus": 0.69,
+   "titan": 0.13
+  }
+ ],
+ "checks": [
+  {
+   "ve": 4,
+   "target": "low Titan orbit",
+   "corridorKm": "178–183",
+   "widthKm": 5,
+   "peakG": 0.63,
+   "periAlt": 176
+  },
+  {
+   "ve": 4,
+   "target": "Saturn orbit, leaving Titan at 1.2 km/s",
+   "corridorKm": "201–209",
+   "widthKm": 8,
+   "peakG": 0.45,
+   "periAlt": 202
+  },
+  {
+   "ve": 5,
+   "target": "low Titan orbit",
+   "corridorKm": "162–167",
+   "widthKm": 4,
+   "peakG": 1.16,
+   "periAlt": 161
+  },
+  {
+   "ve": 5,
+   "target": "Saturn orbit, leaving Titan at 1.2 km/s",
+   "corridorKm": "179–184",
+   "widthKm": 5,
+   "peakG": 0.94,
+   "periAlt": 180
+  },
+  {
+   "ve": 6,
+   "target": "low Titan orbit",
+   "corridorKm": "153–155",
+   "widthKm": 3,
+   "peakG": 1.84,
+   "periAlt": 151
+  },
+  {
+   "ve": 6,
+   "target": "Saturn orbit, leaving Titan at 1.2 km/s",
+   "corridorKm": "166–169",
+   "widthKm": 3,
+   "peakG": 1.58,
+   "periAlt": 166
+  },
+  {
+   "ve": 7,
+   "target": "low Titan orbit",
+   "corridorKm": "145–147",
+   "widthKm": 2,
+   "peakG": 2.68,
+   "periAlt": 143
+  },
+  {
+   "ve": 7,
+   "target": "Saturn orbit, leaving Titan at 1.2 km/s",
+   "corridorKm": "157–159",
+   "widthKm": 2,
+   "peakG": 2.38,
+   "periAlt": 156
+  },
+  {
+   "ve": 8,
+   "target": "low Titan orbit",
+   "corridorKm": "139–141",
+   "widthKm": 2,
+   "peakG": 3.68,
+   "periAlt": 138
+  },
+  {
+   "ve": 8,
+   "target": "Saturn orbit, leaving Titan at 1.2 km/s",
+   "corridorKm": "150–151",
+   "widthKm": 2,
+   "peakG": 3.32,
+   "periAlt": 149
+  },
+  {
+   "ve": 9,
+   "target": "low Titan orbit",
+   "corridorKm": "134–136",
+   "widthKm": 2,
+   "peakG": 4.85,
+   "periAlt": 133
+  },
+  {
+   "ve": 9,
+   "target": "Saturn orbit, leaving Titan at 1.2 km/s",
+   "corridorKm": "144–146",
+   "widthKm": 2,
+   "peakG": 4.44,
+   "periAlt": 143
+  }
+ ],
+ "H": 50,
+ "RHO300": 0.00001,
+ "BETA": 100,
+ "EI": 1000,
+ "PERI_ALT": 300
+}
