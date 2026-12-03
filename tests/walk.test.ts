@@ -45,7 +45,7 @@ describe('milestone 2: the L0 walk', () => {
     const r = check(g, deuteriumRun('venus'));
     expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual([
       "leg 1 (iapetus_orbit-venus_orbit): no aerocapture, so the whole arrival is burned: the Earth aeroshell can't take this pass: it enters at 16.6 km/s, over its 16.5 km/s rating",
-      'iapetus_orbit-venus_orbit arrival: short by 156.8 t of LH2 even with full tanks and tenders (needs 161.6 t)',
+      'iapetus_orbit-venus_orbit arrival: short by 179.6 t of LH2 even with full tanks and tenders (needs 180.6 t)',
     ]);
     expect(r.cargoNotes).toEqual([]);
     expect(Object.keys(r.hardware.totals.propUsedBy)).toEqual(['lh2']); // one propellant: no argon aboard
@@ -58,7 +58,7 @@ describe('milestone 2: the L0 walk', () => {
     const g = withHypotheticalDumps();
     g.catalog.car_types.find(c => c.id === 'earth_aeroshell')!.max_entry_kms = 17;
     const r = check(g, deuteriumRun('venus'));
-    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['iapetus_orbit-venus_orbit arrival: short by 135 kg of LH2 even with full tanks and tenders (needs 5 t)']);
+    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['iapetus_orbit-venus_orbit arrival: short by 4.5 t of LH2 even with full tanks and tenders (needs 5.5 t)']);
     expect(r.hardware.rows.find(x => x.kind === 'arrival')!.dvExt).toBeCloseTo(8.9, 5);
   });
 
@@ -72,10 +72,10 @@ describe('milestone 2: the L0 walk', () => {
     expect(check(starter(), light).hardwareProblems.join()).toMatch(/the aeroshell can't take this pass: it enters at 14\.5 km\/s, over its 7\.5 km\/s rating/);
   });
 
-  it('deuterium via Earth is 11.1 t of LH2 short getting into LEO, since the real arrival from Saturn costs 8.4 km/s (and the Earth aeroshell is heavy)', () => {
+  it('deuterium via Earth is 17.7 t of LH2 short getting into LEO, since the real arrival from Saturn costs 8.4 km/s (and the Earth aeroshell is heavy)', () => {
     const g = withHypotheticalDumps();
     const r = check(g, deuteriumRun('earth'));
-    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['iapetus_orbit-leo arrival: short by 11.1 t of LH2 even with full tanks and tenders (needs 26.6 t)']);
+    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['iapetus_orbit-leo arrival: short by 17.7 t of LH2 even with full tanks and tenders (needs 29.7 t)']);
   });
 
   it('without the dumps the Venus route is blocked: Iapetus orbit is no station, so there is no deuterium there to load, nor anywhere to leave a car at Venus', () => {
@@ -84,7 +84,7 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual([
       "stay iapetus_orbit: iapetus_orbit isn't a station, so there is nothing to load deuterium from; pump it from another train's car instead",
       "leg 1 (iapetus_orbit-venus_orbit): no aerocapture, so the whole arrival is burned: the Earth aeroshell can't take this pass: it enters at 16.6 km/s, over its 16.5 km/s rating",
-      'iapetus_orbit-venus_orbit arrival: short by 145.4 t of LH2 even with full tanks and tenders (needs 152.1 t)',
+      'iapetus_orbit-venus_orbit arrival: short by 168.2 t of LH2 even with full tanks and tenders (needs 171.1 t)',
       'stay venus_orbit: decouple: there is no station at venus_orbit, and a car can\'t be left on its own; keep it on the train, or hand it to a mover left here ("to")',
     ]);
     expect(r.status).toBe('blocked');
@@ -164,7 +164,7 @@ describe('milestone 2: the L0 walk', () => {
     expect(byLabel['Liburna'].t).toBe(37);
     expect(byLabel['LH2'].t).toBeCloseTo(60, 1); // the Liburna's tank, full: the leg to Venus needs more than it holds
     expect(byLabel['225 t LH2 tender'].t).toBe(15); // an empty tender is listed as the car
-    expect(byLabel['Earth aeroshell'].t).toBe(25);
+    expect(byLabel['Earth aeroshell'].t).toBe(35);
     expect(byLabel['deuterium'].t).toBeCloseTo(8, 3);
     expect(byLabel['deuterium'].contents!.deuterium).toBeCloseTo(5, 3);
     expect(parts.reduce((a, p) => a + p.t, 0)).toBeCloseTo(r.rows[0].massAfter, 2);
@@ -172,24 +172,28 @@ describe('milestone 2: the L0 walk', () => {
 
   it('a low-thrust spiral takes at least Δv × mass ÷ thrust', () => {
     const g = starter();
-    const r = walk(g, new L0Model(g.world), iceHauler(), 'hardware');
+    // With the light aeroshell, as the ice hauler was built (the Earth aeroshell leaves it short in the spiral).
+    const light = JSON.parse(JSON.stringify(iceHauler()).replace('"earth_aeroshell"', '"aeroshell"'));
+    const r = walk(g, new L0Model(g.world), light, 'hardware');
     const spiral = r.rows.find(x => x.label === 'jupiter_capture → callisto_l2')!;
     // 4.7 km/s on ~240 t average at 145 N on core-heated hydrogen: about 92 days, a little longer than the edge's 90
     expect(spiral.durationD).toBeGreaterThan(90);
     expect(spiral.durationD).toBeLessThan(95);
     expect(spiral.notes.join()).toContain('set by thrust');
     expect(Object.keys(spiral.propUsedBy)).toEqual(['lh2']);
-    expect(spiral.propUsedBy.lh2).toBeCloseTo(90.3, 0); // at 1,300 s: thirsty
+    expect(spiral.propUsedBy.lh2).toBeCloseTo(88.6, 0); // at 1,300 s: thirsty
   });
 
-  it('the Callisto ice hauler, based at Luna L2, carries metals out and ice back and never lands', () => {
+  it('the Callisto ice hauler, based at Luna L2, carries metals out and ice back and never lands (not viable with the Earth aeroshell)', () => {
     const g = starter();
     const r = checkPlan(g, new L0Model(g.world), iceHauler());
     expect(r.hardware.startFrom).toBe('empty'); // the first run: set up at LEO, then up to L2
     expect(r.later!.hardware.startFrom).toBe('previous run');
     // Capture into the loose Jupiter orbit costs 1.4 km/s, and the spiral down to Callisto 4.7, all on
-    // hydrogen: the microwave spiral burns about 89 t of it, so the train takes two 225 t LH2 tenders.
-    expect(r.hardwareProblems).toEqual([]);
+    // hydrogen: the microwave spiral burns about 89 t of it, so the train takes two 225 t LH2 tenders. The
+    // 35 t Earth aeroshell, carried out and back for the aerocapture home, leaves the spiral short.
+    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['jupiter_capture-callisto_l2 burn: short by 6.6 t of LH2 even with full tanks and tenders (needs 93.6 t)']);
+    expect(r.status).toBe('blocked');
     expect(r.cargoNotes.some(n => n.replace(/\u00a0/g, ' ').includes('only 0 t metals'))).toBe(true); // L2 has no metals until the Kestrels bring them up
     expect(r.hardware.rows.some(x => x.label.includes('surface'))).toBe(false);
     const notes = r.later!.stock.rows.flatMap(x => x.notes).join('; ').replace(/\u00a0/g, ' ');
@@ -509,8 +513,8 @@ describe('the Galea: a liquid-core upgrade on the Liburna', () => {
     const gal = check(g, iceHaulerGalea());
     expect(gal.hardwareProblems).toEqual([]);
     const lib = check(g, { ...iceHaulerGalea(), movers: ['liburna'] });
-    expect(lib.hardwareProblems.join()).toMatch(/leo-callisto_l2 arrival: short by 9\d\.\d.t of LH2/);
-    expect(check(g, iceHauler()).hardwareProblems).toEqual([]); // by the capture orbit and a spiral, with two tenders
+    expect(lib.hardwareProblems.join()).toMatch(/leo-callisto_l2 arrival: short by \d+\.\d.t of LH2/);
+    expect(check(g, iceHauler()).hardwareProblems.join()).toMatch(/jupiter_capture-callisto_l2 burn: short/); // by the capture orbit and a spiral: no longer enough, with the Earth aeroshell
   });
 
   it('unblocks the Liburna voyages that were short of hydrogen, and burns less on the rest', () => {

@@ -50,7 +50,7 @@ export const COUPLER_SIZES: Record<CouplerSize, string> = {
   standard: 'nearly every ship and car',
   large: 'stations and the oversized cars they hold',
   extra_large: 'structures too big to move, held on a station\'s scaffold (the Acacia): none yet',
-  aeroshell: 'a modular aeroshell, which only a ship designed for it can take (the long-haulers, with one each, besides their other couplers; stations, to park them)',
+  aeroshell: 'a modular aeroshell, which only a ship designed for it can take (the long-haulers, with one each, besides their other couplers). On a station it is an aeroshell holder, parking a ship\'s aeroshell: a station can\'t aerocapture with it',
 };
 
 /**
