@@ -114,7 +114,9 @@ function GroupView(p: SchematicProps & { group: Id }) {
 
 function BodyView(p: SchematicProps & { body: Id }) {
   const b = p.world.bodies.find(x => x.id === p.body);
-  const ns = nodesOf(p.world, p.body);
+  // Orbits trains only pass through (a throw's apex, the fall from the Moon) are reached only in special
+  // ways, never plotted to: not shown.
+  const ns = nodesOf(p.world, p.body).filter(n => !n.pass_through);
   const ground = ns.filter(n => n.kind === 'surface' || n.kind === 'atmosphere');
   const rings = ns.filter(n => n.kind === 'orbit' || n.kind === 'asteroid');
   const lpoints = ns.filter(n => n.kind === 'lpoint');

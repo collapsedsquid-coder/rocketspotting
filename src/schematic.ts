@@ -35,11 +35,12 @@ export function trail(w: World, v: SchematicView): { view: SchematicView; label:
   return out;
 }
 
-/** The nodes inside a view (all of a group's, or of the system). */
+/** The nodes inside a view (all of a group's, or of the system), less the orbits trains only pass through. */
 export function nodesIn(w: World, v: SchematicView): WorldNode[] {
-  if (v.level === 'body') return nodesOf(w, v.body);
-  if (v.level === 'group') return (groups(w).find(g => g.id === v.group)?.bodies ?? []).flatMap(b => nodesOf(w, b.id));
-  return w.nodes;
+  const all = v.level === 'body' ? nodesOf(w, v.body)
+    : v.level === 'group' ? (groups(w).find(g => g.id === v.group)?.bodies ?? []).flatMap(b => nodesOf(w, b.id))
+    : w.nodes;
+  return all.filter(n => !n.pass_through);
 }
 
 /** Where a course can go next in one leg: the edges out of a node. */
