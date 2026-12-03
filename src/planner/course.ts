@@ -366,7 +366,7 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     const stay: StayPhase = { type: 'stay', node: to, duration_d: 0 };
     // A leg the route optimizer replaced with flybys: its planets and dates.
     const r = routes[i];
-    if (r) return { from, to, via: r.via, depart_d: Math.round(r.departDay * 10) / 10, tofs_d: r.tofs.map(t => Math.round(t * 10) / 10), phases: [stay] };
+    if (r) return { from, to, via: r.via, ...(r.moonOut ? { moon_out: r.moonOut } : {}), ...(r.moonIn ? { moon_in: r.moonIn } : {}), depart_d: Math.round(r.departDay * 10) / 10, tofs_d: r.tofs.map(t => Math.round(t * 10) / 10), phases: [stay] };
     return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, phases: [stay] } : { from, to, phases: [stay] };
   });
   return {

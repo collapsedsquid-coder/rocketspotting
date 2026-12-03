@@ -458,6 +458,10 @@ export interface Leg {
   // tied to its dates: depart_d is when it leaves.
   via?: Id[];
   tofs_d?: number[];
+  // On such a route: a moon of the first planet passed on the way out, and one of the last planet's
+  // passed on the way in, before the burn there (each lowers that burn).
+  moon_out?: Id;
+  moon_in?: Id;
   // On a leg into an orbit trains pass through: the pods a stream threw onto it are met and coupled on
   // the way, full. The stream must be timed to meet this voyage. `as` names the first pod (then as2, as3).
   pickup?: { stream: Id; as?: string };

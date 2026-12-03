@@ -19,8 +19,10 @@ import type { FlybyRoute } from '../planner/flybys';
 import type { FlybyReply, FlybyRequest } from '../planner/flybyWorker';
 import type { Row } from '../planner/walk';
 
-/** Where a flyby is drawn on the course map: a place of that planet's. */
-const FLYBY_NODE: Record<Id, Id> = { venus: 'venus_orbit', earth: 'leo', mars: 'mars_orbit', jupiter: 'jupiter_capture', saturn: 'saturn_orbit' };
+/** Where a flyby is drawn on the course map: a place of that planet's (or moon's). */
+const FLYBY_NODE: Record<Id, Id> = { venus: 'venus_orbit', earth: 'leo', mars: 'mars_orbit', jupiter: 'jupiter_capture', saturn: 'saturn_orbit', luna: 'llo' };
+/** Everything a route passes, in order: a moon on the way out, the planets, a moon on the way in. */
+const passesOf = (r: FlybyRoute) => [...(r.moonOut ? [r.moonOut] : []), ...r.via, ...(r.moonIn ? [r.moonIn] : [])];
 
 /** A leg the route optimizer replaced: the route and the leg's ends, so a changed course drops it. */
 type Routed = FlybyRoute & { from: Id; to: Id };
@@ -33,17 +35,17 @@ interface Search { leg: number; from: Id; to: Id; id: number; total: number; tri
  * walk's rows when there are some for it.
  */
 function routeParts(r: FlybyRoute, rows?: Row[], leg?: number): LegCost[] {
-  const n = r.via.length + 1;
+  // The burn at the start of each part: leaving; then nothing past a moon on the way out (it lowered
+  // the burn leaving); then each planet's flyby burn; then nothing past a moon on the way in.
+  const starts = [r.departKms, ...(r.moonOut ? [0] : []), ...r.flybyKms, ...(r.moonIn ? [0] : [])];
   const own = rows && leg !== undefined ? rows.filter(x => x.leg === leg && x.kind !== 'stay') : [];
-  const prop = (k: 'departure' | 'arrival' | number) => {
-    const row = typeof k === 'number' ? own.filter(x => x.flyby)[k] : own.find(x => x.kind === k);
-    return row && own.length ? row.propUsed : undefined;
-  };
-  return Array.from({ length: n }, (_, k) => {
-    const start = k === 0 ? r.departKms : r.flybyKms[k - 1], end = k === n - 1 ? r.arriveKms : 0;
-    const pStart = k === 0 ? prop('departure') : prop(k - 1), pEnd = k === n - 1 ? prop('arrival') : 0;
-    return { dvKms: start + end, propT: pStart !== undefined && pEnd !== undefined ? pStart + pEnd : undefined,
-      ...(k === 0 ? { departureKms: r.departKms, departurePropT: pStart } : {}), ...(k === n - 1 ? { arrivalKms: r.arriveKms, arrivalPropT: pEnd } : {}) };
+  const props = own.length ? [own.find(x => x.kind === 'departure')?.propUsed, ...own.filter(x => x.flyby).map(x => x.propUsed)] : [];
+  const arrProp = own.length ? own.find(x => x.kind === 'arrival')?.propUsed : undefined;
+  const n = starts.length;
+  return starts.map((dv, k) => {
+    const last = k === n - 1, p = props[k];
+    return { dvKms: dv + (last ? r.arriveKms : 0), propT: p !== undefined && (!last || arrProp !== undefined) ? p + (last ? arrProp! : 0) : undefined,
+      ...(k === 0 ? { departureKms: r.departKms, departurePropT: p } : {}), ...(last ? { arrivalKms: r.arriveKms, arrivalPropT: arrProp } : {}) };
   });
 }
 
@@ -162,7 +164,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       if (k === 0) out.push(course[i]);
       const r = only === i && preview ? preview : routes[i];
       if (r) {
-        for (const p of r.via) { flybys.push(out.length); out.push(FLYBY_NODE[p] ?? w.nodes.find(n => n.body === p)?.id ?? p); }
+        for (const p of passesOf(r)) { flybys.push(out.length); out.push(FLYBY_NODE[p] ?? (w.nodes.some(n => n.id === `${p}_orbit`) ? `${p}_orbit` : w.nodes.find(n => n.body === p)?.id ?? p)); }
         parts.push(...routeParts(r, preview ? undefined : rows, preview ? undefined : i));
       } else parts.push(costs[i]);
       out.push(course[i + 1]);
@@ -214,6 +216,11 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     const sel = legSel !== undefined ? legRows[legSel] : undefined;
     const search = legSel !== undefined ? searches[legSel] : undefined;
     const planetName = (p: Id) => w.bodies.find(b => b.id === p)?.name ?? p;
+    // "by way of Venus, Earth; past the Moon leaving and Ganymede arriving"
+    const routeWords = (r: FlybyRoute) => {
+      const ends = [r.moonOut && `${planetName(r.moonOut)} leaving`, r.moonIn && `${planetName(r.moonIn)} arriving`].filter(Boolean).join(' and ');
+      return [r.via.length ? `by way of ${r.via.map(planetName).join(', ')}` : 'direct', ends && `past ${ends}`].filter(Boolean).join('; ');
+    };
     const between = sel && w.nodes.find(n => n.id === sel.from) && (() => {
       const pa = w.bodies.find(b => b.id === w.nodes.find(n => n.id === sel.from)?.body), pb = w.bodies.find(b => b.id === w.nodes.find(n => n.id === sel.to)?.body);
       const planetOf = (b?: typeof pa): string | undefined => !b ? undefined : b.parent === 'sun' ? b.id : planetOf(w.bodies.find(x => x.id === b.parent));
@@ -243,8 +250,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         <tbody>{legRows.map((l, i) => <tr key={i} className={[i === legSel ? 'selected' : '', l.short ? 'runs-short' : ''].join(' ')} onClick={() => setLegSel(i === legSel ? undefined : i)} tabIndex={0}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLegSel(i === legSel ? undefined : i); } }}>
           <td>{i + 1}</td>
-          <td>{name(l.from)}{l.route ? l.route.via.map(p => <span key={p} className="flyby-text"> → {planetName(p)}</span>) : null} → {name(l.to)}</td>
-          <td>{l.route ? <span><span className="live-tag">flybys</span> <span className="muted">by way of {l.route.via.map(planetName).join(', ')}</span></span>
+          <td>{name(l.from)}{l.route ? passesOf(l.route).map((p, k) => <span key={k} className="flyby-text"> → {planetName(p)}</span>) : null} → {name(l.to)}</td>
+          <td>{l.route ? <span><span className="live-tag">flybys</span> <span className="muted">{routeWords(l.route)}</span></span>
             : !l.plan.variant ? <span className="warn">no way to fly it</span> : l.plan.source === 'live'
             ? <span title={[l.plan.method, ...(l.plan.notes ?? [])].filter(Boolean).join('\n')}><span className="live-tag">live</span> <span className="muted">{l.plan.method}</span></span>
             : <span>{l.plan.variant}<span className="muted"> · stored edge</span></span>}</td>
@@ -257,7 +264,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       <p className="lp-totals"><strong>Voyage:</strong> Δv {km(r.totals.dvOwn + r.totals.dvExt)}{fuel ? <> · propellant {fmtMass(r.totals.propUsed)}</> : null} · <strong className="key-stat">{days(end - t0)}</strong> from setting out to the last arrival</p>
       {sel && legSel !== undefined ? <>
         <div className="lp-leg-head">
-          <h3 className="lp-leg-title">Leg {legSel + 1}: {name(sel.from)}{sel.route ? sel.route.via.map(p => ` → ${planetName(p)}`).join('') : ''} → {name(sel.to)}</h3>
+          <h3 className="lp-leg-title">Leg {legSel + 1}: {name(sel.from)}{sel.route ? passesOf(sel.route).map(p => ` → ${planetName(p)}`).join('') : ''} → {name(sel.to)}</h3>
           <button className="primary" onClick={() => optimize(legSel)} disabled={!!why || (search && !search.done)} title={why ?? 'Search for flybys that make this leg cheaper'}>{search && !search.done ? 'Optimizing…' : search ? 'Optimize again' : 'Optimize'}</button>
           {sel.route && <button onClick={() => setRoutes(rs => { const n = { ...rs }; delete n[legSel]; return n; })} title="Back to the leg as the Planner first had it">Back to direct</button>}
           {why && <span className="muted small">{why}.</span>}
@@ -265,11 +272,11 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         {search && <div className="lp-options">
           <p className="muted small">{search.done ? `Searched ${search.tried} flyby sequence${search.tried === 1 ? '' : 's'}` : `Searching flyby sequences: ${search.tried} of ${search.total || '…'}`}, leaving from {when(readyDay(rows, legSel))} on; compared with the leg as it stands.{search.done && !better.length ? ' Nothing beat it.' : ''}</p>
           {better.length > 0 && <table className="lp-route lp-opts">
-            <thead><tr><th>By way of</th><th>Leaves</th><th>Arrives</th><th>Trip</th><th>Δv</th><th>Change</th><th /></tr></thead>
+            <thead><tr><th>Route</th><th>Leaves</th><th>Arrives</th><th>Trip</th><th>Δv</th><th>Change</th><th /></tr></thead>
             <tbody>{better.map((o, k) => {
               const dDv = o.dvKms - sel.cost.dvKms, dT = sel.arrive !== undefined ? o.arriveDay - sel.arrive : NaN;
               return <tr key={k} className={k === optSel ? 'selected' : ''} onClick={() => setOptSel(k === optSel ? undefined : k)}>
-                <td>{o.via.map(planetName).join(', ')}</td>
+                <td>{routeWords(o)}</td>
                 <td>{when(o.departDay)}</td>
                 <td>{when(o.arriveDay)}</td>
                 <td>{days(o.arriveDay - o.departDay)}</td>
@@ -280,7 +287,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
             })}</tbody>
           </table>}
         </div>}
-        {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} costs={shown.costs} fuel={fuel && !opt} title={opt ? `By way of ${opt.via.map(planetName).join(', ')}` : 'This leg'} />}
+        {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} costs={shown.costs} fuel={fuel && !opt} title={opt ? routeWords(opt).replace(/^./, c => c.toUpperCase()) : 'This leg'} />}
       </> : <p className="muted">Pick a leg to see it on the map, and to optimize it.</p>}
       <p className="muted small">Each leg as the voyage would fly it: the simplest course on the main drive, leaving at its next window, or the flyby route put in its place. Optimize searches flyby sequences for the picked leg alone (patched conics on the planets' real orbits; a short search, so promising routes, not the best possible). A flyby route is tied to its dates: if an earlier leg changes and the train is late for it, optimize the leg again.</p>
     </>;

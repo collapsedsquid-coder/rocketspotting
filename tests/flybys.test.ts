@@ -3,7 +3,7 @@ import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
 import { livePlanner } from '../src/planner/course';
 import { walkCourse } from '../src/planner/courseWalk';
-import { candidates, searchRoute } from '../src/planner/flybys';
+import { bigMoons, candidates, routeCost, searchRoute } from '../src/planner/flybys';
 import { validate } from '../src/data/validate';
 
 describe('route optimizer: flybys', () => {
@@ -21,10 +21,30 @@ describe('route optimizer: flybys', () => {
     const cw = walkCourse(g, m, ['leo', 'mars_orbit'], livePlanner(g.world, m, g.catalog, c), c, { mode: 'hardware' }, 'fb', { 0: r });
     expect(cw.voyage.legs[0]).toMatchObject({ from: 'leo', to: 'mars_orbit', via: ['venus'] });
     const rows = cw.result.rows.filter(x => x.leg === 0 && x.kind !== 'stay');
-    expect(rows.map(x => x.flyby ? 'flyby' : x.kind)).toEqual(['departure', 'transit', 'flyby', 'transit', 'arrival']);
+    // (A pass of the Moon on the way out, if it helped, is a flyby row of its own.)
+    expect(rows.filter(x => x.flyby?.body !== 'luna').map(x => x.flyby ? 'flyby' : x.kind)).toEqual(['departure', 'transit', 'flyby', 'transit', 'arrival']);
     expect(rows[0].day).toBeCloseTo(r.departDay, 0);
     expect(rows.reduce((a, x) => a + x.dvOwn, 0)).toBeCloseTo(r.dvKms, 1);
     g.plans.voyages.push(cw.voyage);
     expect(validate(g).filter(i => i.level === 'error' && i.where.includes('fb'))).toEqual([]);
+  });
+
+  it('passes moons at either end: the Moon leaving Earth, a Galilean moon arriving at Jupiter, each lowering that burn', () => {
+    expect(bigMoons(g.world, 'jupiter').sort()).toEqual(['callisto', 'europa', 'ganymede', 'io']);
+    expect(candidates(g.world, 'leo', 'jupiter_capture')[0]).toEqual([]); // straight there, moons only
+    const r = searchRoute(g.world, 'leo', 'jupiter_capture', [], 0, 0.5)!;
+    expect(r.moonIn).toBeDefined();
+    const plain = routeCost(g.world, 'leo', 'jupiter_capture', [], r.departDay, r.tofs)!;
+    expect(r.arriveKms).toBeLessThan(plain.arriveKms - 0.1);
+    if (r.moonOut) expect(r.departKms).toBeLessThan(plain.departKms);
+    // Walked as a voyage: a flyby row for each moon, and the same burns.
+    const c = { mover: 'liburna', cars: [] };
+    const cw = walkCourse(g, m, ['leo', 'jupiter_capture'], livePlanner(g.world, m, g.catalog, c), c, { mode: 'hardware' }, 'fbm', { 0: r });
+    expect(cw.voyage.legs[0]).toMatchObject({ via: [], moon_in: r.moonIn });
+    const rows = cw.result.rows.filter(x => x.leg === 0 && x.kind !== 'stay');
+    expect(rows.filter(x => x.flyby).map(x => x.flyby!.body)).toEqual([...(r.moonOut ? [r.moonOut] : []), r.moonIn]);
+    expect(rows.find(x => x.kind === 'arrival')!.dvOwn).toBeCloseTo(r.arriveKms, 1);
+    g.plans.voyages.push(cw.voyage);
+    expect(validate(g).filter(i => i.level === 'error' && i.where.includes('fbm'))).toEqual([]);
   });
 });

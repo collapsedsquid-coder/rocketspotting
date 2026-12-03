@@ -139,7 +139,7 @@ export function orbitRadiusKm(b: Body): number | undefined {
 }
 const periodD = (b: Body) => (b.position as { period_d?: number } | undefined)?.period_d;
 
-type Where =
+export type Where =
   | { kind: 'park'; body: Body; r: number }
   | { kind: 'surface'; body: Body; r: number }
   | { kind: 'l12'; body: Body; d: number; point: 1 | 2 }
@@ -147,7 +147,7 @@ type Where =
   | { kind: 'ellipse'; body: Body; rp: number; ra: number }
   | { kind: 'unknown'; body?: Body; why: string };
 
-function where(w: World, nodeId: Id): Where {
+export function where(w: World, nodeId: Id): Where {
   const n: WorldNode | undefined = w.nodes.find(x => x.id === nodeId);
   const body = n ? w.bodies.find(b => b.id === n.body) : undefined;
   if (!n || !body) return { kind: 'unknown', why: `unknown node ${nodeId}` };

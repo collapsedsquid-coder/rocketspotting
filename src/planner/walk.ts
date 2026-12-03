@@ -1275,13 +1275,13 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
    */
   const flyVia = (from: Id, to: Id, leg: Voyage['legs'][number], legNo: number) => {
     const via = leg.via!, tofs = leg.tofs_d!, planned = leg.depart_d ?? day;
-    const label = `leg ${legNo} (${from} → ${to} by way of ${via.join(', ')})`;
+    const label = `leg ${legNo} (${from} → ${to}${via.length ? ` by way of ${via.join(', ')}` : ''})`;
     if (day > planned + 0.5) hw(`${label}: the train is ready on day ${r1(day)}, after the route's departure on day ${r1(planned)}; optimize the leg again`, false);
     const modeId = leg.mode ?? primary!;
     const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
     if (modeObj && LOW_THRUST_KINDS.includes(modeObj.kind)) hw(`${label}: a route with flybys needs a high-thrust drive, not ${modeId}`);
     const dep = Math.max(day, planned);
-    const tr = routeCost(world, from, to, via, dep, tofs);
+    const tr = routeCost(world, from, to, via, dep, tofs, { out: leg.moon_out, in: leg.moon_in });
     if (!tr) { hw(`${label}: no way to fly this route on these dates`); push('local', `${from} → ${to}`, 0, 0, 0, 0, ['flyby route: no way to fly it on these dates']); return; }
     const wait = dep - day;
     const prev = rows[rows.length - 1];
@@ -1289,7 +1289,11 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     day = dep;
     const nameOf = (b: Id) => world.bodies.find(x => x.id === b)?.name ?? b;
     const b1 = doBurn(`${label} departure`, legNo, `${from}-${to}`, tr.departKms, modeId);
-    push('departure', `leave ${from}`, 0, Math.round(tr.departKms * 100) / 100, 0, b1, [`by way of ${via.map(nameOf).join(', ')}`], wait || undefined, b1.scrub);
+    const passes = [...(leg.moon_out ? [nameOf(leg.moon_out)] : []), ...via.map(nameOf), ...(leg.moon_in ? [nameOf(leg.moon_in)] : [])];
+    push('departure', `leave ${from}`, 0, Math.round(tr.departKms * 100) / 100, 0, b1, [`by way of ${passes.join(', ')}`], wait || undefined, b1.scrub);
+    // A moon passed on the way out: hours after leaving, no burn (it lowered the burn leaving).
+    const moonRow = (m: Id) => { push('transit', `flyby ${nameOf(m)}`, 0, 0, 0, 0, ['lowers the burn at this end']); rows[rows.length - 1].flyby = { body: m, passKm: 200 }; };
+    if (leg.moon_out) moonRow(leg.moon_out);
     const stops = [from, ...via.map(nameOf), to];
     tofs.forEach((t, k) => {
       push('transit', `${stops[k]} → ${stops[k + 1]}`, t, 0, 0, 0, []);
@@ -1302,6 +1306,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         rows[rows.length - 1].flyby = { body: via[k], passKm: up };
       }
     });
+    if (leg.moon_in) moonRow(leg.moon_in);
     const b3 = doBurn(`${label} arrival`, legNo, `${from}-${to}`, tr.arriveKms, modeId);
     push('arrival', `arrive ${to}`, 0, Math.round(tr.arriveKms * 100) / 100, 0, b3, b3.scrub ? ['cannot complete: insufficient propellant'] : [], undefined, b3.scrub);
     scrubAt = to;
@@ -1384,7 +1389,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     let liveMethod = '';
     // A live leg flies as the variant 'live'; the voyage itself is left as it is.
     const leg = (anyLeg.edge ? anyLeg : { ...anyLeg, variant: 'live' }) as typeof anyLeg & { variant: Id };
-    const viaRoute = !anyLeg.edge && !!anyLeg.via?.length;
+    const viaRoute = !anyLeg.edge && anyLeg.via !== undefined;
     if (viaRoute) {
       // A route with flybys: flown by flyVia at the transfer, on the route's own dates.
       edge = { id: `${anyLeg.from}-${anyLeg.to}`, from: anyLeg.from!, to: anyLeg.to!, kind: 'interplanetary', variants: [{ id: 'live', time_d: 0 }] };

@@ -218,11 +218,21 @@ export function validate(g: Game): Issue[] {
           else if (!nodes.has(id)) err(`plans.voyages[${v.id}].legs[${i}].${end}`, `unknown node "${id}"`);
         }
         if (leg.variant) err(`plans.voyages[${v.id}].legs[${i}].variant`, 'a leg with no edge has no variant');
+        if (leg.via || leg.moon_out || leg.moon_in) {
+          if (!leg.via) err(`plans.voyages[${v.id}].legs[${i}].via`, 'moon flybys go on a flyby route: give via (empty for none)');
+        }
         if (leg.via) {
           // Flybys: planets, with a time for each part of the trip, and the day the route leaves.
           for (const b of leg.via) if (!g.world.bodies.some(x => x.id === b && x.parent === 'sun')) err(`plans.voyages[${v.id}].legs[${i}].via`, `"${b}" isn't a planet`);
           if (leg.tofs_d?.length !== leg.via.length + 1) err(`plans.voyages[${v.id}].legs[${i}].tofs_d`, `a leg with ${leg.via.length} flyb${leg.via.length === 1 ? 'y' : 'ies'} needs ${leg.via.length + 1} trip times`);
           if (leg.depart_d === undefined) err(`plans.voyages[${v.id}].legs[${i}].depart_d`, 'a route with flybys needs its departure day');
+          for (const [k, node] of [['moon_out', leg.from], ['moon_in', leg.to]] as const) {
+            const m = leg[k];
+            if (!m) continue;
+            const planetOfNodeId = (id?: Id) => { let b = g.world.bodies.find(x => x.id === g.world.nodes.find(n => n.id === id)?.body); while (b && b.parent && b.parent !== 'sun') b = g.world.bodies.find(x => x.id === b!.parent); return b?.id; };
+            const mb = g.world.bodies.find(x => x.id === m);
+            if (!mb || mb.parent !== planetOfNodeId(node)) err(`plans.voyages[${v.id}].legs[${i}].${k}`, `"${m}" isn't a moon of ${planetOfNodeId(node) ?? 'that planet'}`);
+          }
         }
       } else {
         if (leg.via) err(`plans.voyages[${v.id}].legs[${i}].via`, 'flybys go on a leg worked out live (from and to), not on a stored edge');
