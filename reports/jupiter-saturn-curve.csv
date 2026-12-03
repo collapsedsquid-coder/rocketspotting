@@ -1,0 +1,403 @@
+leg,arrival,years,dv
+Callisto → Titan,propulsive,1,25.84
+Callisto → Titan,Titan aerocapture,1,11.69
+Callisto → Titan,propulsive,1.16,21.21
+Callisto → Titan,Titan aerocapture,1.16,9.45
+Callisto → Titan,propulsive,1.33,17.87
+Callisto → Titan,Titan aerocapture,1.33,7.86
+Callisto → Titan,propulsive,1.49,15.38
+Callisto → Titan,Titan aerocapture,1.49,6.7
+Callisto → Titan,propulsive,1.66,13.48
+Callisto → Titan,Titan aerocapture,1.66,5.84
+Callisto → Titan,propulsive,1.82,11.99
+Callisto → Titan,Titan aerocapture,1.82,5.2
+Callisto → Titan,propulsive,1.98,10.8
+Callisto → Titan,Titan aerocapture,1.98,4.7
+Callisto → Titan,propulsive,2.15,9.85
+Callisto → Titan,Titan aerocapture,2.15,4.32
+Callisto → Titan,propulsive,2.31,9.07
+Callisto → Titan,Titan aerocapture,2.31,4.03
+Callisto → Titan,propulsive,2.48,8.42
+Callisto → Titan,Titan aerocapture,2.48,3.79
+Callisto → Titan,propulsive,2.64,7.89
+Callisto → Titan,Titan aerocapture,2.64,3.6
+Callisto → Titan,propulsive,2.81,7.43
+Callisto → Titan,Titan aerocapture,2.81,3.45
+Callisto → Titan,propulsive,2.97,7.05
+Callisto → Titan,Titan aerocapture,2.97,3.33
+Callisto → Titan,propulsive,3.13,6.72
+Callisto → Titan,Titan aerocapture,3.13,3.23
+Callisto → Titan,propulsive,3.3,6.44
+Callisto → Titan,Titan aerocapture,3.3,3.15
+Callisto → Titan,propulsive,3.46,6.2
+Callisto → Titan,Titan aerocapture,3.46,3.08
+Callisto → Titan,propulsive,3.63,5.98
+Callisto → Titan,Titan aerocapture,3.63,3.03
+Callisto → Titan,propulsive,3.79,5.8
+Callisto → Titan,Titan aerocapture,3.79,2.98
+Callisto → Titan,propulsive,3.96,5.64
+Callisto → Titan,Titan aerocapture,3.96,2.94
+Callisto → Titan,propulsive,4.12,5.49
+Callisto → Titan,Titan aerocapture,4.12,2.91
+Callisto → Titan,propulsive,4.28,5.36
+Callisto → Titan,Titan aerocapture,4.28,2.88
+Callisto → Titan,propulsive,4.45,5.25
+Callisto → Titan,Titan aerocapture,4.45,2.85
+Callisto → Titan,propulsive,4.61,5.15
+Callisto → Titan,Titan aerocapture,4.61,2.83
+Callisto → Titan,propulsive,4.78,5.06
+Callisto → Titan,Titan aerocapture,4.78,2.81
+Callisto → Titan,propulsive,4.94,4.98
+Callisto → Titan,Titan aerocapture,4.94,2.8
+Callisto → Titan,propulsive,5.11,4.91
+Callisto → Titan,Titan aerocapture,5.11,2.78
+Callisto → Titan,propulsive,5.27,4.84
+Callisto → Titan,Titan aerocapture,5.27,2.77
+Callisto → Titan,propulsive,5.43,4.78
+Callisto → Titan,Titan aerocapture,5.43,2.76
+Callisto → Titan,propulsive,5.6,4.73
+Callisto → Titan,Titan aerocapture,5.6,2.75
+Callisto → Titan,propulsive,5.76,4.68
+Callisto → Titan,Titan aerocapture,5.76,2.74
+Callisto → Titan,propulsive,5.93,4.64
+Callisto → Titan,Titan aerocapture,5.93,2.73
+Callisto → Titan,propulsive,6.09,4.6
+Callisto → Titan,Titan aerocapture,6.09,2.73
+Callisto → Titan,propulsive,6.26,4.57
+Callisto → Titan,Titan aerocapture,6.26,2.72
+Callisto → Titan,propulsive,6.42,4.54
+Callisto → Titan,Titan aerocapture,6.42,2.72
+Callisto → Titan,propulsive,6.58,4.51
+Callisto → Titan,Titan aerocapture,6.58,2.71
+Callisto → Titan,propulsive,6.75,4.48
+Callisto → Titan,Titan aerocapture,6.75,2.71
+Callisto → Titan,propulsive,6.91,4.46
+Callisto → Titan,Titan aerocapture,6.91,2.7
+Callisto → Titan,propulsive,7.08,4.44
+Callisto → Titan,Titan aerocapture,7.08,2.7
+Callisto → Titan,propulsive,7.24,4.42
+Callisto → Titan,Titan aerocapture,7.24,2.7
+Callisto → Titan,propulsive,7.41,4.41
+Callisto → Titan,Titan aerocapture,7.41,2.7
+Callisto → Titan,propulsive,7.57,4.39
+Callisto → Titan,Titan aerocapture,7.57,2.69
+Callisto → Titan,propulsive,7.73,4.38
+Callisto → Titan,Titan aerocapture,7.73,2.69
+Callisto → Titan,propulsive,7.9,4.37
+Callisto → Titan,Titan aerocapture,7.9,2.69
+Callisto → Titan,propulsive,8.06,4.37
+Callisto → Titan,Titan aerocapture,8.06,2.69
+Callisto → Titan,propulsive,8.23,4.36
+Callisto → Titan,Titan aerocapture,8.23,2.7
+Callisto → Titan,propulsive,8.39,4.36
+Callisto → Titan,Titan aerocapture,8.39,2.7
+Callisto → Titan,propulsive,8.56,4.37
+Callisto → Titan,Titan aerocapture,8.56,2.71
+Callisto → Titan,propulsive,8.72,4.37
+Callisto → Titan,Titan aerocapture,8.72,2.71
+Callisto → Titan,propulsive,8.88,4.36
+Callisto → Titan,Titan aerocapture,8.88,2.72
+Callisto → Titan,propulsive,9.05,4.35
+Callisto → Titan,Titan aerocapture,9.05,2.71
+Callisto → Titan,propulsive,9.21,4.35
+Callisto → Titan,Titan aerocapture,9.21,2.71
+Callisto → Titan,propulsive,9.38,4.34
+Callisto → Titan,Titan aerocapture,9.38,2.71
+Callisto → Titan,propulsive,9.54,4.34
+Callisto → Titan,Titan aerocapture,9.54,2.71
+Callisto → Titan,propulsive,9.71,4.34
+Callisto → Titan,Titan aerocapture,9.71,2.71
+Callisto → Titan,propulsive,9.87,4.33
+Callisto → Titan,Titan aerocapture,9.87,2.71
+Callisto → Titan,propulsive,10.03,4.33
+Callisto → Titan,Titan aerocapture,10.03,2.71
+Callisto → Titan,propulsive,10.2,4.33
+Callisto → Titan,Titan aerocapture,10.2,2.71
+Callisto → Titan,propulsive,10.36,4.33
+Callisto → Titan,Titan aerocapture,10.36,2.71
+Callisto → Titan,propulsive,10.53,4.33
+Callisto → Titan,Titan aerocapture,10.53,2.71
+Callisto → Titan,propulsive,10.69,4.33
+Callisto → Titan,Titan aerocapture,10.69,2.71
+Callisto → Titan,propulsive,10.86,4.34
+Callisto → Titan,Titan aerocapture,10.86,2.71
+Callisto → Titan,propulsive,11.02,4.34
+Callisto → Titan,Titan aerocapture,11.02,2.71
+Callisto → Titan,propulsive,11.18,4.34
+Callisto → Titan,Titan aerocapture,11.18,2.71
+Callisto → Titan,propulsive,11.35,4.34
+Callisto → Titan,Titan aerocapture,11.35,2.72
+Callisto → Titan,propulsive,11.51,4.35
+Callisto → Titan,Titan aerocapture,11.51,2.72
+Callisto → Titan,propulsive,11.68,4.35
+Callisto → Titan,Titan aerocapture,11.68,2.72
+Callisto → Titan,propulsive,11.84,4.35
+Callisto → Titan,Titan aerocapture,11.84,2.72
+Titan → Callisto,propulsive,1,25.85
+Titan → Callisto,propulsive,1.16,21.22
+Titan → Callisto,propulsive,1.33,17.89
+Titan → Callisto,propulsive,1.49,15.4
+Titan → Callisto,propulsive,1.66,13.49
+Titan → Callisto,propulsive,1.82,12
+Titan → Callisto,propulsive,1.98,10.82
+Titan → Callisto,propulsive,2.15,9.87
+Titan → Callisto,propulsive,2.31,9.09
+Titan → Callisto,propulsive,2.48,8.44
+Titan → Callisto,propulsive,2.64,7.91
+Titan → Callisto,propulsive,2.81,7.45
+Titan → Callisto,propulsive,2.97,7.07
+Titan → Callisto,propulsive,3.13,6.74
+Titan → Callisto,propulsive,3.3,6.46
+Titan → Callisto,propulsive,3.46,6.22
+Titan → Callisto,propulsive,3.63,6.01
+Titan → Callisto,propulsive,3.79,5.82
+Titan → Callisto,propulsive,3.96,5.66
+Titan → Callisto,propulsive,4.12,5.52
+Titan → Callisto,propulsive,4.28,5.39
+Titan → Callisto,propulsive,4.45,5.28
+Titan → Callisto,propulsive,4.61,5.18
+Titan → Callisto,propulsive,4.78,5.09
+Titan → Callisto,propulsive,4.94,5.01
+Titan → Callisto,propulsive,5.11,4.94
+Titan → Callisto,propulsive,5.27,4.87
+Titan → Callisto,propulsive,5.43,4.81
+Titan → Callisto,propulsive,5.6,4.76
+Titan → Callisto,propulsive,5.76,4.71
+Titan → Callisto,propulsive,5.93,4.67
+Titan → Callisto,propulsive,6.09,4.63
+Titan → Callisto,propulsive,6.26,4.6
+Titan → Callisto,propulsive,6.42,4.56
+Titan → Callisto,propulsive,6.58,4.54
+Titan → Callisto,propulsive,6.75,4.51
+Titan → Callisto,propulsive,6.91,4.49
+Titan → Callisto,propulsive,7.08,4.47
+Titan → Callisto,propulsive,7.24,4.45
+Titan → Callisto,propulsive,7.41,4.43
+Titan → Callisto,propulsive,7.57,4.42
+Titan → Callisto,propulsive,7.73,4.41
+Titan → Callisto,propulsive,7.9,4.39
+Titan → Callisto,propulsive,8.06,4.39
+Titan → Callisto,propulsive,8.23,4.38
+Titan → Callisto,propulsive,8.39,4.37
+Titan → Callisto,propulsive,8.56,4.36
+Titan → Callisto,propulsive,8.72,4.35
+Titan → Callisto,propulsive,8.88,4.34
+Titan → Callisto,propulsive,9.05,4.34
+Titan → Callisto,propulsive,9.21,4.34
+Titan → Callisto,propulsive,9.38,4.34
+Titan → Callisto,propulsive,9.54,4.34
+Titan → Callisto,propulsive,9.71,4.34
+Titan → Callisto,propulsive,9.87,4.34
+Titan → Callisto,propulsive,10.03,4.34
+Titan → Callisto,propulsive,10.2,4.35
+Titan → Callisto,propulsive,10.36,4.35
+Titan → Callisto,propulsive,10.53,4.36
+Titan → Callisto,propulsive,10.69,4.37
+Titan → Callisto,propulsive,10.86,4.37
+Titan → Callisto,propulsive,11.02,4.37
+Titan → Callisto,propulsive,11.18,4.36
+Titan → Callisto,propulsive,11.35,4.36
+Titan → Callisto,propulsive,11.51,4.37
+Titan → Callisto,propulsive,11.68,4.37
+Titan → Callisto,propulsive,11.84,4.37
+LEO → Titan,propulsive,1,54.53
+LEO → Titan,Titan aerocapture,1,21.46
+LEO → Titan,propulsive,1.16,44.84
+LEO → Titan,Titan aerocapture,1.16,17.5
+LEO → Titan,propulsive,1.33,37.65
+LEO → Titan,Titan aerocapture,1.33,14.87
+LEO → Titan,propulsive,1.49,32.31
+LEO → Titan,Titan aerocapture,1.49,13.07
+LEO → Titan,propulsive,1.66,28.21
+LEO → Titan,Titan aerocapture,1.66,11.73
+LEO → Titan,propulsive,1.82,25.03
+LEO → Titan,Titan aerocapture,1.82,10.75
+LEO → Titan,propulsive,1.98,22.37
+LEO → Titan,Titan aerocapture,1.98,10.02
+LEO → Titan,propulsive,2.15,20.25
+LEO → Titan,Titan aerocapture,2.15,9.49
+LEO → Titan,propulsive,2.31,18.53
+LEO → Titan,Titan aerocapture,2.31,9.07
+LEO → Titan,propulsive,2.48,17.1
+LEO → Titan,Titan aerocapture,2.48,8.75
+LEO → Titan,propulsive,2.64,15.93
+LEO → Titan,Titan aerocapture,2.64,8.48
+LEO → Titan,propulsive,2.81,14.95
+LEO → Titan,Titan aerocapture,2.81,8.26
+LEO → Titan,propulsive,2.97,14.11
+LEO → Titan,Titan aerocapture,2.97,8.09
+LEO → Titan,propulsive,3.13,13.41
+LEO → Titan,Titan aerocapture,3.13,7.95
+LEO → Titan,propulsive,3.3,12.83
+LEO → Titan,Titan aerocapture,3.3,7.85
+LEO → Titan,propulsive,3.46,12.35
+LEO → Titan,Titan aerocapture,3.46,7.76
+LEO → Titan,propulsive,3.63,11.96
+LEO → Titan,Titan aerocapture,3.63,7.69
+LEO → Titan,propulsive,3.79,11.62
+LEO → Titan,Titan aerocapture,3.79,7.63
+LEO → Titan,propulsive,3.96,11.36
+LEO → Titan,Titan aerocapture,3.96,7.59
+LEO → Titan,propulsive,4.12,11.15
+LEO → Titan,Titan aerocapture,4.12,7.56
+LEO → Titan,propulsive,4.28,10.98
+LEO → Titan,Titan aerocapture,4.28,7.54
+LEO → Titan,propulsive,4.45,10.84
+LEO → Titan,Titan aerocapture,4.45,7.51
+LEO → Titan,propulsive,4.61,10.72
+LEO → Titan,Titan aerocapture,4.61,7.49
+LEO → Titan,propulsive,4.78,10.63
+LEO → Titan,Titan aerocapture,4.78,7.46
+LEO → Titan,propulsive,4.94,10.58
+LEO → Titan,Titan aerocapture,4.94,7.46
+LEO → Titan,propulsive,5.11,10.55
+LEO → Titan,Titan aerocapture,5.11,7.45
+LEO → Titan,propulsive,5.27,10.47
+LEO → Titan,Titan aerocapture,5.27,7.43
+LEO → Titan,propulsive,5.43,10.39
+LEO → Titan,Titan aerocapture,5.43,7.42
+LEO → Titan,propulsive,5.6,10.36
+LEO → Titan,Titan aerocapture,5.6,7.44
+LEO → Titan,propulsive,5.76,10.33
+LEO → Titan,Titan aerocapture,5.76,7.44
+LEO → Titan,propulsive,5.93,10.28
+LEO → Titan,Titan aerocapture,5.93,7.45
+LEO → Titan,propulsive,6.09,10.24
+LEO → Titan,Titan aerocapture,6.09,7.43
+LEO → Titan,propulsive,6.26,10.22
+LEO → Titan,Titan aerocapture,6.26,7.43
+LEO → Titan,propulsive,6.42,10.22
+LEO → Titan,Titan aerocapture,6.42,7.43
+LEO → Titan,propulsive,6.58,10.25
+LEO → Titan,Titan aerocapture,6.58,7.47
+LEO → Titan,propulsive,6.75,10.29
+LEO → Titan,Titan aerocapture,6.75,7.51
+LEO → Titan,propulsive,6.91,10.31
+LEO → Titan,Titan aerocapture,6.91,7.5
+LEO → Titan,propulsive,7.08,10.33
+LEO → Titan,Titan aerocapture,7.08,7.52
+LEO → Titan,propulsive,7.24,10.33
+LEO → Titan,Titan aerocapture,7.24,7.51
+LEO → Titan,propulsive,7.41,10.31
+LEO → Titan,Titan aerocapture,7.41,7.47
+LEO → Titan,propulsive,7.57,10.33
+LEO → Titan,Titan aerocapture,7.57,7.47
+LEO → Titan,propulsive,7.73,10.35
+LEO → Titan,Titan aerocapture,7.73,7.46
+LEO → Titan,propulsive,7.9,10.38
+LEO → Titan,Titan aerocapture,7.9,7.47
+LEO → Titan,propulsive,8.06,10.39
+LEO → Titan,Titan aerocapture,8.06,7.46
+LEO → Titan,propulsive,8.23,10.4
+LEO → Titan,Titan aerocapture,8.23,7.43
+LEO → Titan,propulsive,8.39,10.42
+LEO → Titan,Titan aerocapture,8.39,7.43
+LEO → Titan,propulsive,8.56,10.47
+LEO → Titan,Titan aerocapture,8.56,7.45
+LEO → Titan,propulsive,8.72,10.53
+LEO → Titan,Titan aerocapture,8.72,7.48
+LEO → Titan,propulsive,8.88,10.59
+LEO → Titan,Titan aerocapture,8.88,7.5
+LEO → Titan,propulsive,9.05,10.64
+LEO → Titan,Titan aerocapture,9.05,7.52
+LEO → Titan,propulsive,9.21,10.71
+LEO → Titan,Titan aerocapture,9.21,7.55
+LEO → Titan,propulsive,9.38,10.79
+LEO → Titan,Titan aerocapture,9.38,7.6
+LEO → Titan,propulsive,9.54,10.8
+LEO → Titan,Titan aerocapture,9.54,7.58
+LEO → Titan,propulsive,9.71,10.81
+LEO → Titan,Titan aerocapture,9.71,7.56
+LEO → Titan,propulsive,9.87,10.84
+LEO → Titan,Titan aerocapture,9.87,7.55
+LEO → Titan,propulsive,10.03,10.87
+LEO → Titan,Titan aerocapture,10.03,7.54
+LEO → Titan,propulsive,10.2,10.88
+LEO → Titan,Titan aerocapture,10.2,7.52
+LEO → Titan,propulsive,10.36,10.91
+LEO → Titan,Titan aerocapture,10.36,7.51
+LEO → Titan,propulsive,10.53,10.95
+LEO → Titan,Titan aerocapture,10.53,7.53
+LEO → Titan,propulsive,10.69,10.99
+LEO → Titan,Titan aerocapture,10.69,7.53
+LEO → Titan,propulsive,10.86,11.04
+LEO → Titan,Titan aerocapture,10.86,7.54
+LEO → Titan,propulsive,11.02,11.1
+LEO → Titan,Titan aerocapture,11.02,7.57
+LEO → Titan,propulsive,11.18,11.17
+LEO → Titan,Titan aerocapture,11.18,7.59
+LEO → Titan,propulsive,11.35,11.23
+LEO → Titan,Titan aerocapture,11.35,7.62
+LEO → Titan,propulsive,11.51,11.28
+LEO → Titan,Titan aerocapture,11.51,7.64
+LEO → Titan,propulsive,11.68,11.28
+LEO → Titan,Titan aerocapture,11.68,7.62
+LEO → Titan,propulsive,11.84,11.29
+LEO → Titan,Titan aerocapture,11.84,7.6
+LEO → Callisto,propulsive,1,21.03
+LEO → Callisto,propulsive,1.16,17.21
+LEO → Callisto,propulsive,1.33,14.67
+LEO → Callisto,propulsive,1.49,12.94
+LEO → Callisto,propulsive,1.66,11.79
+LEO → Callisto,propulsive,1.82,11.04
+LEO → Callisto,propulsive,1.98,10.57
+LEO → Callisto,propulsive,2.15,10.25
+LEO → Callisto,propulsive,2.31,10.07
+LEO → Callisto,propulsive,2.48,10
+LEO → Callisto,propulsive,2.64,9.94
+LEO → Callisto,propulsive,2.81,9.86
+LEO → Callisto,propulsive,2.97,9.84
+LEO → Callisto,propulsive,3.13,9.87
+LEO → Callisto,propulsive,3.3,9.96
+LEO → Callisto,propulsive,3.46,10.04
+LEO → Callisto,propulsive,3.63,10.14
+LEO → Callisto,propulsive,3.79,10.23
+LEO → Callisto,propulsive,3.96,10.36
+LEO → Callisto,propulsive,4.12,10.47
+LEO → Callisto,propulsive,4.28,10.6
+LEO → Callisto,propulsive,4.45,10.69
+LEO → Callisto,propulsive,4.61,10.84
+LEO → Callisto,propulsive,4.78,10.94
+LEO → Callisto,propulsive,4.94,11.07
+LEO → Callisto,propulsive,5.11,11.17
+LEO → Callisto,propulsive,5.27,11.28
+LEO → Callisto,propulsive,5.43,11.41
+LEO → Callisto,propulsive,5.6,11.5
+LEO → Callisto,propulsive,5.76,11.63
+LEO → Callisto,propulsive,5.93,11.73
+LEO → Callisto,propulsive,6.09,11.81
+LEO → Callisto,propulsive,6.26,11.94
+LEO → Callisto,propulsive,6.42,12.01
+LEO → Callisto,propulsive,6.58,12.12
+LEO → Callisto,propulsive,6.75,12.23
+LEO → Callisto,propulsive,6.91,12.29
+LEO → Callisto,propulsive,7.08,12.39
+LEO → Callisto,propulsive,7.24,12.48
+LEO → Callisto,propulsive,7.41,12.55
+LEO → Callisto,propulsive,7.57,12.66
+LEO → Callisto,propulsive,7.73,12.73
+LEO → Callisto,propulsive,7.9,12.79
+LEO → Callisto,propulsive,8.06,12.88
+LEO → Callisto,propulsive,8.23,12.94
+LEO → Callisto,propulsive,8.39,13.01
+LEO → Callisto,propulsive,8.56,13.11
+LEO → Callisto,propulsive,8.72,13.16
+LEO → Callisto,propulsive,8.88,13.22
+LEO → Callisto,propulsive,9.05,13.3
+LEO → Callisto,propulsive,9.21,13.35
+LEO → Callisto,propulsive,9.38,13.41
+LEO → Callisto,propulsive,9.54,13.5
+LEO → Callisto,propulsive,9.71,13.55
+LEO → Callisto,propulsive,9.87,13.59
+LEO → Callisto,propulsive,10.03,13.66
+LEO → Callisto,propulsive,10.2,13.7
+LEO → Callisto,propulsive,10.36,13.75
+LEO → Callisto,propulsive,10.53,13.82
+LEO → Callisto,propulsive,10.69,13.87
+LEO → Callisto,propulsive,10.86,13.91
+LEO → Callisto,propulsive,11.02,13.97
+LEO → Callisto,propulsive,11.18,14.02
+LEO → Callisto,propulsive,11.35,14.05
+LEO → Callisto,propulsive,11.51,14.12
+LEO → Callisto,propulsive,11.68,14.17
+LEO → Callisto,propulsive,11.84,14.19

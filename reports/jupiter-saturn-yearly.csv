@@ -1,0 +1,121 @@
+series,year,dv
+Callisto → Titan,2087,26.98
+Callisto → Titan,2088,26.69
+Callisto → Titan,2089,26.19
+Callisto → Titan,2090,25.47
+Callisto → Titan,2091,24.45
+Callisto → Titan,2092,23.01
+Callisto → Titan,2093,20.84
+Callisto → Titan,2094,18.07
+Callisto → Titan,2095,14.7
+Callisto → Titan,2096,11.49
+Callisto → Titan,2097,8.92
+Callisto → Titan,2098,7.58
+Callisto → Titan,2099,7.52
+Callisto → Titan,2100,8.14
+Callisto → Titan,2101,10.7
+Callisto → Titan,2102,15.31
+Callisto → Titan,2103,28.66
+Callisto → Titan,2104,28.45
+Callisto → Titan,2105,28.46
+Callisto → Titan,2106,28.71
+Callisto → Titan,2107,29.17
+Callisto → Titan,2108,29.58
+Callisto → Titan,2109,29.29
+Callisto → Titan,2110,28.33
+Callisto → Titan,2111,27.21
+Callisto → Titan,2112,24.15
+Callisto → Titan,2113,21.02
+Callisto → Titan,2114,17.34
+Callisto → Titan,2115,13.24
+Callisto → Titan,2116,9.72
+Callisto → Titan,2117,7.48
+Callisto → Titan,2118,7.05
+Callisto → Titan,2119,7.26
+Callisto → Titan,2120,9.14
+Callisto → Titan,2121,12.47
+Callisto → Titan,2122,16.8
+Callisto → Titan,2123,26.83
+Callisto → Titan,2124,26.72
+Callisto → Titan,2125,26.72
+Callisto → Titan,2126,26.82
+Callisto → Titan with Titan aerocapture,2087,13.98
+Callisto → Titan with Titan aerocapture,2088,13.62
+Callisto → Titan with Titan aerocapture,2089,13.18
+Callisto → Titan with Titan aerocapture,2090,12.66
+Callisto → Titan with Titan aerocapture,2091,11.99
+Callisto → Titan with Titan aerocapture,2092,11.09
+Callisto → Titan with Titan aerocapture,2093,9.77
+Callisto → Titan with Titan aerocapture,2094,8.16
+Callisto → Titan with Titan aerocapture,2095,6.31
+Callisto → Titan with Titan aerocapture,2096,4.73
+Callisto → Titan with Titan aerocapture,2097,3.77
+Callisto → Titan with Titan aerocapture,2098,3.62
+Callisto → Titan with Titan aerocapture,2099,3.79
+Callisto → Titan with Titan aerocapture,2100,4.99
+Callisto → Titan with Titan aerocapture,2101,7.29
+Callisto → Titan with Titan aerocapture,2102,10.59
+Callisto → Titan with Titan aerocapture,2103,16.06
+Callisto → Titan with Titan aerocapture,2104,15.81
+Callisto → Titan with Titan aerocapture,2105,15.73
+Callisto → Titan with Titan aerocapture,2106,15.7
+Callisto → Titan with Titan aerocapture,2107,15.57
+Callisto → Titan with Titan aerocapture,2108,15.27
+Callisto → Titan with Titan aerocapture,2109,14.68
+Callisto → Titan with Titan aerocapture,2110,13.84
+Callisto → Titan with Titan aerocapture,2111,13.21
+Callisto → Titan with Titan aerocapture,2112,11.07
+Callisto → Titan with Titan aerocapture,2113,9.24
+Callisto → Titan with Titan aerocapture,2114,7.23
+Callisto → Titan with Titan aerocapture,2115,5.19
+Callisto → Titan with Titan aerocapture,2116,3.76
+Callisto → Titan with Titan aerocapture,2117,3.33
+Callisto → Titan with Titan aerocapture,2118,3.36
+Callisto → Titan with Titan aerocapture,2119,4.26
+Callisto → Titan with Titan aerocapture,2120,6.07
+Callisto → Titan with Titan aerocapture,2121,8.37
+Callisto → Titan with Titan aerocapture,2122,10.96
+Callisto → Titan with Titan aerocapture,2123,15.02
+Callisto → Titan with Titan aerocapture,2124,14.75
+Callisto → Titan with Titan aerocapture,2125,14.63
+Callisto → Titan with Titan aerocapture,2126,14.62
+LEO → Callisto (for comparison),2087,9.93
+LEO → Callisto (for comparison),2088,10.85
+LEO → Callisto (for comparison),2089,9.96
+LEO → Callisto (for comparison),2090,10.14
+LEO → Callisto (for comparison),2091,10.27
+LEO → Callisto (for comparison),2092,10.28
+LEO → Callisto (for comparison),2093,10.12
+LEO → Callisto (for comparison),2094,10.02
+LEO → Callisto (for comparison),2095,10.18
+LEO → Callisto (for comparison),2096,10.25
+LEO → Callisto (for comparison),2097,10.2
+LEO → Callisto (for comparison),2098,10.14
+LEO → Callisto (for comparison),2099,9.87
+LEO → Callisto (for comparison),2100,10.34
+LEO → Callisto (for comparison),2101,9.95
+LEO → Callisto (for comparison),2102,10.18
+LEO → Callisto (for comparison),2103,10.34
+LEO → Callisto (for comparison),2104,10.29
+LEO → Callisto (for comparison),2105,10.1
+LEO → Callisto (for comparison),2106,10.01
+LEO → Callisto (for comparison),2107,10.23
+LEO → Callisto (for comparison),2108,10.26
+LEO → Callisto (for comparison),2109,10.21
+LEO → Callisto (for comparison),2110,10.02
+LEO → Callisto (for comparison),2111,9.89
+LEO → Callisto (for comparison),2112,9.98
+LEO → Callisto (for comparison),2113,10.02
+LEO → Callisto (for comparison),2114,10.19
+LEO → Callisto (for comparison),2115,10.28
+LEO → Callisto (for comparison),2116,10.24
+LEO → Callisto (for comparison),2117,10.05
+LEO → Callisto (for comparison),2118,10.1
+LEO → Callisto (for comparison),2119,10.22
+LEO → Callisto (for comparison),2120,10.25
+LEO → Callisto (for comparison),2121,10.16
+LEO → Callisto (for comparison),2122,10.1
+LEO → Callisto (for comparison),2123,10.05
+LEO → Callisto (for comparison),2124,9.84
+LEO → Callisto (for comparison),2125,10.01
+LEO → Callisto (for comparison),2126,10.22

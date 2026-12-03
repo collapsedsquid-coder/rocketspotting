@@ -1,0 +1,1562 @@
+[
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1,
+  "budget": 120,
+  "dv": 4.27,
+  "spread": 0.3,
+  "predicted": 4.33
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1.5,
+  "budget": 120,
+  "dv": 4.31,
+  "spread": 0.3,
+  "predicted": 4.37
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2,
+  "budget": 120,
+  "dv": 4.36,
+  "spread": 0.3,
+  "predicted": 4.41
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2.5,
+  "budget": 120,
+  "dv": 4.43,
+  "spread": 0.3,
+  "predicted": 4.47
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 3,
+  "budget": 120,
+  "dv": 4.52,
+  "spread": 0.3,
+  "predicted": 4.54
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1,
+  "budget": 240,
+  "dv": 3.65,
+  "spread": 1.01,
+  "predicted": 4.12
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1.5,
+  "budget": 240,
+  "dv": 3.68,
+  "spread": 1.01,
+  "predicted": 4.15
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2,
+  "budget": 240,
+  "dv": 3.73,
+  "spread": 1.01,
+  "predicted": 4.2
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2.5,
+  "budget": 240,
+  "dv": 3.79,
+  "spread": 1.01,
+  "predicted": 4.26
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 3,
+  "budget": 240,
+  "dv": 3.88,
+  "spread": 1.01,
+  "predicted": 4.33
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1,
+  "budget": 365,
+  "dv": 3.66,
+  "spread": 0.01,
+  "predicted": 3.68
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1.5,
+  "budget": 365,
+  "dv": 3.69,
+  "spread": 0.01,
+  "predicted": 3.71
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2,
+  "budget": 365,
+  "dv": 3.74,
+  "spread": 0.01,
+  "predicted": 3.76
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2.5,
+  "budget": 365,
+  "dv": 3.8,
+  "spread": 0.01,
+  "predicted": 3.81
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 3,
+  "budget": 365,
+  "dv": 3.87,
+  "spread": 0.01,
+  "predicted": 3.89
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1,
+  "budget": 730,
+  "dv": 2.79,
+  "spread": 0.03,
+  "predicted": 2.79
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1.5,
+  "budget": 730,
+  "dv": 2.82,
+  "spread": 0.03,
+  "predicted": 2.82
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2,
+  "budget": 730,
+  "dv": 2.87,
+  "spread": 0.03,
+  "predicted": 2.87
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2.5,
+  "budget": 730,
+  "dv": 2.93,
+  "spread": 0.03,
+  "predicted": 2.93
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 3,
+  "budget": 730,
+  "dv": 3,
+  "spread": 0.03,
+  "predicted": 3
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1,
+  "budget": "direct",
+  "dv": 4.66,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1,
+  "budget": "single pass",
+  "dv": 4.63,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1.5,
+  "budget": "direct",
+  "dv": 4.69,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 1.5,
+  "budget": "single pass",
+  "dv": 4.63,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2,
+  "budget": "direct",
+  "dv": 4.73,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2,
+  "budget": "single pass",
+  "dv": 4.63,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2.5,
+  "budget": "direct",
+  "dv": 4.78,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 2.5,
+  "budget": "single pass",
+  "dv": 4.63,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 3,
+  "budget": "direct",
+  "dv": 4.85,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "europa",
+  "vinf": 3,
+  "budget": "single pass",
+  "dv": 4.63,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1,
+  "budget": 120,
+  "dv": 2.76,
+  "spread": 0.47,
+  "predicted": 2.76
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1.5,
+  "budget": 120,
+  "dv": 2.8,
+  "spread": 0.46,
+  "predicted": 2.8
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2,
+  "budget": 120,
+  "dv": 2.85,
+  "spread": 0.45,
+  "predicted": 2.85
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2.5,
+  "budget": 120,
+  "dv": 2.92,
+  "spread": 0.44,
+  "predicted": 2.92
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 3,
+  "budget": 120,
+  "dv": 3.01,
+  "spread": 0.42,
+  "predicted": 3.01
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1,
+  "budget": 240,
+  "dv": 1.99,
+  "spread": 0.68,
+  "predicted": 2.66
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1.5,
+  "budget": 240,
+  "dv": 2.02,
+  "spread": 0.68,
+  "predicted": 2.7
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2,
+  "budget": 240,
+  "dv": 2.08,
+  "spread": 0.68,
+  "predicted": 2.76
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2.5,
+  "budget": 240,
+  "dv": 2.15,
+  "spread": 0.68,
+  "predicted": 2.83
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 3,
+  "budget": 240,
+  "dv": 2.23,
+  "spread": 0.68,
+  "predicted": 2.91
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1,
+  "budget": 365,
+  "dv": 1.91,
+  "spread": 0.77,
+  "predicted": 2.64
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1.5,
+  "budget": 365,
+  "dv": 1.95,
+  "spread": 0.77,
+  "predicted": 2.68
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2,
+  "budget": 365,
+  "dv": 2.01,
+  "spread": 0.77,
+  "predicted": 2.74
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2.5,
+  "budget": 365,
+  "dv": 2.09,
+  "spread": 0.77,
+  "predicted": 2.81
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 3,
+  "budget": 365,
+  "dv": 2.19,
+  "spread": 0.77,
+  "predicted": 2.89
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1,
+  "budget": 730,
+  "dv": 2.07,
+  "spread": 0.01,
+  "predicted": 2.41
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1.5,
+  "budget": 730,
+  "dv": 2.12,
+  "spread": 0.01,
+  "predicted": 2.43
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2,
+  "budget": 730,
+  "dv": 2.18,
+  "spread": 0.01,
+  "predicted": 2.47
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2.5,
+  "budget": 730,
+  "dv": 2.27,
+  "spread": 0.01,
+  "predicted": 2.52
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 3,
+  "budget": 730,
+  "dv": 2.37,
+  "spread": 0.01,
+  "predicted": 2.57
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1,
+  "budget": "direct",
+  "dv": 3.37,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1,
+  "budget": "single pass",
+  "dv": 3.35,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1.5,
+  "budget": "direct",
+  "dv": 3.41,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 1.5,
+  "budget": "single pass",
+  "dv": 3.35,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2,
+  "budget": "direct",
+  "dv": 3.46,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2,
+  "budget": "single pass",
+  "dv": 3.35,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2.5,
+  "budget": "direct",
+  "dv": 3.52,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 2.5,
+  "budget": "single pass",
+  "dv": 3.35,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 3,
+  "budget": "direct",
+  "dv": 3.6,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "ganymede",
+  "vinf": 3,
+  "budget": "single pass",
+  "dv": 3.35,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1,
+  "budget": 120,
+  "dv": 2.55,
+  "spread": 0.26,
+  "predicted": 2.79
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1.5,
+  "budget": 120,
+  "dv": 2.59,
+  "spread": 0.26,
+  "predicted": 2.83
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2,
+  "budget": 120,
+  "dv": 2.65,
+  "spread": 0.26,
+  "predicted": 2.88
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2.5,
+  "budget": 120,
+  "dv": 2.72,
+  "spread": 0.26,
+  "predicted": 2.95
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 3,
+  "budget": 120,
+  "dv": 2.8,
+  "spread": 0.26,
+  "predicted": 3.04
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1,
+  "budget": 240,
+  "dv": 2,
+  "spread": 0.09,
+  "predicted": 2.5
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1.5,
+  "budget": 240,
+  "dv": 2.03,
+  "spread": 0.1,
+  "predicted": 2.54
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2,
+  "budget": 240,
+  "dv": 2.08,
+  "spread": 0.1,
+  "predicted": 2.59
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2.5,
+  "budget": 240,
+  "dv": 2.15,
+  "spread": 0.1,
+  "predicted": 2.66
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 3,
+  "budget": 240,
+  "dv": 2.24,
+  "spread": 0.1,
+  "predicted": 2.75
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1,
+  "budget": 365,
+  "dv": 1.94,
+  "spread": 0.03,
+  "predicted": 1.94
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1.5,
+  "budget": 365,
+  "dv": 1.98,
+  "spread": 0.03,
+  "predicted": 1.98
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2,
+  "budget": 365,
+  "dv": 2.03,
+  "spread": 0.03,
+  "predicted": 2.03
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2.5,
+  "budget": 365,
+  "dv": 2.1,
+  "spread": 0.03,
+  "predicted": 2.1
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 3,
+  "budget": 365,
+  "dv": 2.19,
+  "spread": 0.03,
+  "predicted": 2.19
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1,
+  "budget": 730,
+  "dv": 1.92,
+  "spread": 0.01,
+  "predicted": 1.92
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1.5,
+  "budget": 730,
+  "dv": 1.96,
+  "spread": 0.01,
+  "predicted": 1.96
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2,
+  "budget": 730,
+  "dv": 2.01,
+  "spread": 0.01,
+  "predicted": 2.01
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2.5,
+  "budget": 730,
+  "dv": 2.08,
+  "spread": 0.01,
+  "predicted": 2.08
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 3,
+  "budget": 730,
+  "dv": 2.17,
+  "spread": 0.01,
+  "predicted": 2.17
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1,
+  "budget": "direct",
+  "dv": 2.5,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1,
+  "budget": "single pass",
+  "dv": 2.46,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1.5,
+  "budget": "direct",
+  "dv": 2.54,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 1.5,
+  "budget": "single pass",
+  "dv": 2.46,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2,
+  "budget": "direct",
+  "dv": 2.61,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2,
+  "budget": "single pass",
+  "dv": 2.46,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2.5,
+  "budget": "direct",
+  "dv": 2.68,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 2.5,
+  "budget": "single pass",
+  "dv": 2.46,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 3,
+  "budget": "direct",
+  "dv": 2.78,
+  "spread": 0
+ },
+ {
+  "planet": "jupiter",
+  "moon": "callisto",
+  "vinf": 3,
+  "budget": "single pass",
+  "dv": 2.46,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1,
+  "budget": 120,
+  "dv": 4.94,
+  "spread": 0.03,
+  "predicted": 5.19
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1.5,
+  "budget": 120,
+  "dv": 4.98,
+  "spread": 0.03,
+  "predicted": 5.22
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2,
+  "budget": 120,
+  "dv": 5.04,
+  "spread": 0.03,
+  "predicted": 5.26
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2.5,
+  "budget": 120,
+  "dv": 5.12,
+  "spread": 0.03,
+  "predicted": 5.32
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 3,
+  "budget": 120,
+  "dv": 5.21,
+  "spread": 0.03,
+  "predicted": 5.38
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1,
+  "budget": 240,
+  "dv": 4.92,
+  "spread": 0.02,
+  "predicted": 5.15
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1.5,
+  "budget": 240,
+  "dv": 4.97,
+  "spread": 0.02,
+  "predicted": 5.18
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2,
+  "budget": 240,
+  "dv": 5.03,
+  "spread": 0.02,
+  "predicted": 5.23
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2.5,
+  "budget": 240,
+  "dv": 5.1,
+  "spread": 0.02,
+  "predicted": 5.28
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 3,
+  "budget": 240,
+  "dv": 5.2,
+  "spread": 0.02,
+  "predicted": 5.35
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1,
+  "budget": 365,
+  "dv": 4.92,
+  "spread": 0.03,
+  "predicted": 5.14
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1.5,
+  "budget": 365,
+  "dv": 4.96,
+  "spread": 0.03,
+  "predicted": 5.17
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2,
+  "budget": 365,
+  "dv": 5.02,
+  "spread": 0.03,
+  "predicted": 5.22
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2.5,
+  "budget": 365,
+  "dv": 5.1,
+  "spread": 0.03,
+  "predicted": 5.27
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 3,
+  "budget": 365,
+  "dv": 5.19,
+  "spread": 0.03,
+  "predicted": 5.34
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1,
+  "budget": 730,
+  "dv": 4.91,
+  "spread": 0.03,
+  "predicted": 5.14
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1.5,
+  "budget": 730,
+  "dv": 4.96,
+  "spread": 0.03,
+  "predicted": 5.17
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2,
+  "budget": 730,
+  "dv": 5.02,
+  "spread": 0.03,
+  "predicted": 5.22
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2.5,
+  "budget": 730,
+  "dv": 5.09,
+  "spread": 0.03,
+  "predicted": 5.27
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 3,
+  "budget": 730,
+  "dv": 5.19,
+  "spread": 0.02,
+  "predicted": 5.34
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1,
+  "budget": "direct",
+  "dv": 5.1,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1,
+  "budget": "single pass",
+  "dv": 5.07,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1.5,
+  "budget": "direct",
+  "dv": 5.13,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 1.5,
+  "budget": "single pass",
+  "dv": 5.07,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2,
+  "budget": "direct",
+  "dv": 5.18,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2,
+  "budget": "single pass",
+  "dv": 5.07,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2.5,
+  "budget": "direct",
+  "dv": 5.25,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 2.5,
+  "budget": "single pass",
+  "dv": 5.07,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 3,
+  "budget": "direct",
+  "dv": 5.32,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "enceladus",
+  "vinf": 3,
+  "budget": "single pass",
+  "dv": 5.07,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1,
+  "budget": 120,
+  "dv": 1.63,
+  "spread": 0.19,
+  "predicted": 1.75
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1.5,
+  "budget": 120,
+  "dv": 1.71,
+  "spread": 0.19,
+  "predicted": 1.83
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2,
+  "budget": 120,
+  "dv": 1.82,
+  "spread": 0.19,
+  "predicted": 1.93
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2.5,
+  "budget": 120,
+  "dv": 1.95,
+  "spread": 0.19,
+  "predicted": 2.07
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 3,
+  "budget": 120,
+  "dv": 2.12,
+  "spread": 0.19,
+  "predicted": 2.23
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1,
+  "budget": 240,
+  "dv": 1.58,
+  "spread": 0.07,
+  "predicted": 1.58
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1.5,
+  "budget": 240,
+  "dv": 1.65,
+  "spread": 0.07,
+  "predicted": 1.66
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2,
+  "budget": 240,
+  "dv": 1.76,
+  "spread": 0.07,
+  "predicted": 1.76
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2.5,
+  "budget": 240,
+  "dv": 1.9,
+  "spread": 0.07,
+  "predicted": 1.9
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 3,
+  "budget": 240,
+  "dv": 2.06,
+  "spread": 0.07,
+  "predicted": 2.06
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1,
+  "budget": 365,
+  "dv": 1.48,
+  "spread": 0.06,
+  "predicted": 1.55
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1.5,
+  "budget": 365,
+  "dv": 1.56,
+  "spread": 0.06,
+  "predicted": 1.63
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2,
+  "budget": 365,
+  "dv": 1.66,
+  "spread": 0.06,
+  "predicted": 1.73
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2.5,
+  "budget": 365,
+  "dv": 1.8,
+  "spread": 0.06,
+  "predicted": 1.87
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 3,
+  "budget": 365,
+  "dv": 1.96,
+  "spread": 0.06,
+  "predicted": 2.03
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1,
+  "budget": 730,
+  "dv": 1.42,
+  "spread": 0.01,
+  "predicted": 1.42
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1.5,
+  "budget": 730,
+  "dv": 1.5,
+  "spread": 0.01,
+  "predicted": 1.5
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2,
+  "budget": 730,
+  "dv": 1.61,
+  "spread": 0.01,
+  "predicted": 1.6
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2.5,
+  "budget": 730,
+  "dv": 1.74,
+  "spread": 0.01,
+  "predicted": 1.74
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 3,
+  "budget": 730,
+  "dv": 1.91,
+  "spread": 0.01,
+  "predicted": 1.9
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1,
+  "budget": "direct",
+  "dv": 1.68,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1,
+  "budget": "single pass",
+  "dv": 1.64,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1.5,
+  "budget": "direct",
+  "dv": 1.74,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 1.5,
+  "budget": "single pass",
+  "dv": 1.7,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2,
+  "budget": "direct",
+  "dv": 1.82,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2,
+  "budget": "single pass",
+  "dv": 1.78,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2.5,
+  "budget": "direct",
+  "dv": 1.93,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 2.5,
+  "budget": "single pass",
+  "dv": 1.89,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 3,
+  "budget": "direct",
+  "dv": 2.06,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "titan",
+  "vinf": 3,
+  "budget": "single pass",
+  "dv": 2.02,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1,
+  "budget": 120,
+  "dv": 1.69,
+  "spread": 0.37,
+  "predicted": 2.11
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1.5,
+  "budget": 120,
+  "dv": 1.77,
+  "spread": 0.37,
+  "predicted": 2.15
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2,
+  "budget": 120,
+  "dv": 2.08,
+  "spread": 0.37,
+  "predicted": 2.21
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2.5,
+  "budget": 120,
+  "dv": 2.19,
+  "spread": 0.37,
+  "predicted": 2.29
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 3,
+  "budget": 120,
+  "dv": 2.31,
+  "spread": 0.37,
+  "predicted": 2.38
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1,
+  "budget": 240,
+  "dv": 1.46,
+  "spread": 0.09,
+  "predicted": 1.89
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1.5,
+  "budget": 240,
+  "dv": 1.54,
+  "spread": 0.09,
+  "predicted": 1.93
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2,
+  "budget": 240,
+  "dv": 1.65,
+  "spread": 0.1,
+  "predicted": 1.99
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2.5,
+  "budget": 240,
+  "dv": 1.78,
+  "spread": 0.06,
+  "predicted": 2.07
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 3,
+  "budget": 240,
+  "dv": 1.95,
+  "spread": 0.06,
+  "predicted": 2.16
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1,
+  "budget": 365,
+  "dv": 1.4,
+  "spread": 0.03,
+  "predicted": 1.86
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1.5,
+  "budget": 365,
+  "dv": 1.47,
+  "spread": 0.03,
+  "predicted": 1.9
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2,
+  "budget": 365,
+  "dv": 1.58,
+  "spread": 0.03,
+  "predicted": 1.96
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2.5,
+  "budget": 365,
+  "dv": 1.72,
+  "spread": 0.03,
+  "predicted": 2.04
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 3,
+  "budget": 365,
+  "dv": 1.88,
+  "spread": 0.03,
+  "predicted": 2.13
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1,
+  "budget": 730,
+  "dv": 1.17,
+  "spread": 0.04,
+  "predicted": 1.74
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1.5,
+  "budget": 730,
+  "dv": 1.25,
+  "spread": 0.04,
+  "predicted": 1.78
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2,
+  "budget": 730,
+  "dv": 1.36,
+  "spread": 0.04,
+  "predicted": 1.84
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2.5,
+  "budget": 730,
+  "dv": 1.49,
+  "spread": 0.04,
+  "predicted": 1.92
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 3,
+  "budget": 730,
+  "dv": 1.66,
+  "spread": 0.04,
+  "predicted": 2.01
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1,
+  "budget": "direct",
+  "dv": 1.17,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1,
+  "budget": "single pass",
+  "dv": 1.07,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1.5,
+  "budget": "direct",
+  "dv": 1.3,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 1.5,
+  "budget": "single pass",
+  "dv": 1.07,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2,
+  "budget": "direct",
+  "dv": 1.47,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2,
+  "budget": "single pass",
+  "dv": 1.07,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2.5,
+  "budget": "direct",
+  "dv": 1.68,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 2.5,
+  "budget": "single pass",
+  "dv": 1.07,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 3,
+  "budget": "direct",
+  "dv": 1.92,
+  "spread": 0
+ },
+ {
+  "planet": "saturn",
+  "moon": "iapetus",
+  "vinf": 3,
+  "budget": "single pass",
+  "dv": 1.07,
+  "spread": 0
+ }
+]
