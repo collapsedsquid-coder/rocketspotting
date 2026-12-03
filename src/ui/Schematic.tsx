@@ -96,7 +96,8 @@ function GroupView(p: SchematicProps & { group: Id }) {
   const span = (cols - 1) + (rows - 1) / rows; // in columns
   const step = span > 0 ? (x1 - x0) / span : 0;
   const nudge = step / rows;
-  const mr = primary ? Math.min(20, step * 0.3) : 16;
+  // A lone moon has no spacing to scale by (step is 0): full size.
+  const mr = primary ? (step > 0 ? Math.min(20, step * 0.3) : 20) : 16;
   const rowH = Math.min(84, (H - 60) / rows);
   const rowY = (k: number) => y + (k - (rows - 1) / 2) * rowH;
   return <>
