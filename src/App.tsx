@@ -81,6 +81,10 @@ const TIPS = {
   notes: 'What happened: stay operations as carried out, aerocapture, waits for launch windows and scrubs. Orders shown in the warning colour are best cases: this run moves less (for example the car arrives empty), so they show the most the order could move.',
 };
 
+// The voyage's walk is shown as phases and states (StatesView), in Voyages and the Planner alike. The
+// old flat table is retired but kept here, switched off, in case it's wanted back.
+const SHOW_TABLE = false;
+
 export default function App() {
   const route = useRoute();
   const screen = route[0] === 'atlas' ? 'atlas' : route[0] === 'requests' ? 'requests' : route[0] === 'parked' ? 'parked' : route[0] === 'voyages' ? 'planner' : route[0] === 'sandbox' ? 'sandbox' : 'legs';
@@ -314,9 +318,6 @@ export default function App() {
                 {v.status === 'active' && v.repeatable && <button disabled={!canManipulate(v)} onClick={() => store(v, 'suspended')} title="Finish the current run, then park at the closing stay">Don't repeat</button>}
                 <span className="muted">{v.status === 'suspended' ? 'Finishing its last run, then parks' : 'Under way: it can no longer be changed'}</span>
                 </>}
-                <label>View <select value={options.voyageView} onChange={e => setOptions({ ...options, voyageView: e.target.value as Options['voyageView'] })}>
-                  <option value="states">phases and states</option><option value="table">table</option>
-                </select></label>
                 <label>Walk with <select value={view} onChange={e => setView(e.target.value as 'stock' | 'hardware')}>
                   <option value="stock">today's stock</option><option value="hardware">full stock (hardware check)</option>
                 </select></label>
@@ -348,7 +349,7 @@ export default function App() {
                   })}
                   {check.later && <CycleRates w={check.later.hardware} />}
                   <Timeline rows={w.rows} selected={picked} onSelect={pick} />
-                  {options.voyageView === 'states'
+                  {!SHOW_TABLE
                     ? <StatesView w={w} t0={t0} now={now} epoch={epoch} realMode={realMode} setRealMode={setRealMode} abbr={abbr} catalog={effective.catalog} selected={picked} onSelect={setPicked} />
                     : <>
                   <table>

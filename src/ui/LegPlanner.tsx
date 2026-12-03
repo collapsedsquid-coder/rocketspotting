@@ -8,10 +8,11 @@ import { ConsistPicker } from './ConsistPicker';
 import { consistStats, courseToVoyage, cycleEstimate, fixFuel, legCosts, livePlanner, type Consist } from '../planner/course';
 import { walkCourse, PLANNER_DEFAULTS, type WalkFlags } from '../planner/courseWalk';
 import { cargoLabel } from '../planner/walk';
-import { Consist as ConsistCell } from './cells';
 import { CourseMap } from './CourseMap';
 import { L0Model } from '../model/l0';
-import { calendarDate, days, fromToday } from './time';
+import { calendarDate, days, fromToday, type RealMode } from './time';
+import { StatesView } from './StatesView';
+import { Timeline } from './Timeline';
 import { fmtMass } from '../format';
 
 // The leg planner: lay a course stop by stop on the schematic map. Two panes side by side: on the
@@ -46,6 +47,13 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   // The breakdown is the walk: the course as the draft voyage it would be sent to Voyages as, walked
   // with the Planner's flags (best case by default).
   const [flags, setFlags] = useState<WalkFlags>(PLANNER_DEFAULTS);
+  // The phases-and-states view, as in Voyages: the phase picked on the timeline, and how dates show.
+  const [pickedRow, setPickedRow] = useState<number | undefined>();
+  const [realMode, setRealMode] = useState<RealMode>('today');
+  const pickRow = (row: number) => {
+    setPickedRow(row);
+    requestAnimationFrame(() => document.querySelector(`[data-rows~="${row}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  };
   const walked = useMemo(() => (stage === 'phases' && course.length >= 2 ? walkCourse(g, model, course, plan, consist, flags) : undefined), [stage, g, model, course, plan, consist, flags]);
   const last = course[course.length - 1];
   const name = (id: Id) => nodeName(w, id);
@@ -100,17 +108,15 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     const fuel = !!consist;
     // The setup is the consist made up at the first stop; mission time counts from the first departure.
     const rows = r.rows;
-    const t0 = rows.find(x => !x.setup && x.kind !== 'stay')?.day ?? rows[0]?.day ?? now;
+    const open = rows.findIndex(x => x.prep);
+    const t0 = rows.find((x, k) => k > open && x.kind !== 'stay')?.day ?? rows[0]?.day ?? now;
     const last = rows[rows.length - 1];
     const end = last ? last.day + last.durationD : t0;
     const short = rows.find(x => x.short || x.scrub);
-    const mt = (d: number) => (d < t0 - 1e-6 ? `T−${days(t0 - d)}` : `T+${days(d - t0)}`);
-    const left = (pl: Record<Id, number>) => Object.entries(pl).filter(([, q]) => q > 1e-6).map(([k, q]) => `${fmtMass(q)} ${cargoLabel(g.catalog, k)}`).join(', ') || '—';
     // A pseudovoyage has nothing to check: the Planner says so once, above, rather than as a problem.
     const problems = r.problems.filter(p => fuel || !p.message.startsWith('a pseudovoyage'));
     // The walk labels phases by place id ("stay leo"); the Planner shows names.
     const placeNames = (label: string) => label.replace(/[a-z][a-z0-9_]*/g, id => (w.nodes.some(n => n.id === id) ? name(id) : id));
-    let total = 0;
     return <>
       <div className="lp-phase-head">
         <button onClick={() => setStage('course')}>← Back to the course</button>
@@ -120,30 +126,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
             <option value="hardware">best case</option><option value="stock">today's stock</option>
           </select></label>
       </div>
-      <table className="lp-phases">
-        <thead><tr>
-          <th>Mission time</th><th>Phase</th><th>Ends</th><th>Δv</th>
-          {fuel ? <><th>Prop used</th><th>Mass after</th><th>Consist</th><th>Prop left</th></> : <><th>Total Δv</th><th /><th /><th /></>}
-          <th>Notes</th>
-        </tr></thead>
-        <tbody>{rows.map((p, i) => {
-          const dv = p.dvOwn + p.dvExt;
-          total += dv;
-          return <tr key={i} className={[p.kind === 'stay' ? 'stay' : '', p.short || p.scrub ? 'short' : '', p.setup ? 'setup' : ''].join(' ')}>
-            <td>{mt(p.day)}</td>
-            <td>{placeNames(p.label)}{p.durationD > 0 ? <span className="muted"> ({days(p.durationD)})</span> : null}</td>
-            <td>{when(p.day + p.durationD)}</td>
-            <td>{dv > 0 ? dv.toFixed(2) : ''}{p.dvExt > 0 ? <span className="muted"> ({p.dvExt.toFixed(2)} free)</span> : null}</td>
-            {fuel ? <>
-              <td>{p.propUsed ? fmtMass(p.propUsed) : ''}</td>
-              <td>{fmtMass(p.massAfter)}</td>
-              <td><ConsistCell cars={p.consist} catalog={g.catalog} /></td>
-              <td>{left(p.propLeft)}</td>
-            </> : <><td>{p.kind === 'stay' ? '' : total.toFixed(2)}</td><td /><td /><td /></>}
-            <td className="muted">{p.notes.join('; ')}</td>
-          </tr>;
-        })}</tbody>
-      </table>
+      <Timeline rows={rows} selected={pickedRow} onSelect={pickRow} />
+      <StatesView w={r} t0={t0} now={now} epoch={epoch} realMode={realMode} setRealMode={setRealMode} abbr={id => cargoLabel(g.catalog, id)} catalog={g.catalog} selected={pickedRow} onSelect={setPickedRow} />
       <p><strong>Total:</strong> Δv {km(r.totals.dvOwn + r.totals.dvExt)}{fuel ? <> · propellant {fmtMass(r.totals.propUsed)}</> : null} · arrives {when(end)}, <strong className="key-stat">{days(end - t0)}</strong> after setting out{short ? <span className="bad"> · {short.scrub ? 'scrubs' : 'runs out of propellant'} at "{placeNames(short.label)}"</span> : null}</p>
       {problems.length > 0 && <ul className="lp-problems">{problems.map((p, i) => <li key={i} className={p.kind === 'hardware' ? 'bad' : 'warn'}>{p.message}</li>)}</ul>}
       {r.advisories.length > 0 && <ul className="lp-problems">{r.advisories.map((a, i) => <li key={i} className="muted">{a}</li>)}</ul>}

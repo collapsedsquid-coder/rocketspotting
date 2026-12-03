@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Options, Theme, VoyageView } from './options';
+import type { Options, Theme } from './options';
 
 /** The options menu: a gear button that opens a panel. New settings go in the panel. */
 export function OptionsMenu({ options, onChange }: { options: Options; onChange: (o: Options) => void }) {
@@ -22,11 +22,6 @@ export function OptionsMenu({ options, onChange }: { options: Options; onChange:
         <label>Theme
           <select value={options.theme} onChange={e => onChange({ ...options, theme: e.target.value as Theme })}>
             <option value="system">match system</option><option value="light">light</option><option value="dark">night</option>
-          </select>
-        </label>
-        <label>Voyage view
-          <select value={options.voyageView} onChange={e => onChange({ ...options, voyageView: e.target.value as VoyageView })}>
-            <option value="states">phases and states</option><option value="table">table</option>
           </select>
         </label>
         <p className="muted">Options are kept in this browser, not in saves.</p>
