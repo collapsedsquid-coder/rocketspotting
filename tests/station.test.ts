@@ -522,11 +522,11 @@ describe('parked consists and their orders', () => {
 });
 
 describe('the Acacia', () => {
-  it('is a Birch with three large and three standard couplers given way to one extra-large, and counts as large itself', () => {
+  it('is a Birch cut in half, six large and six standard couplers given way to one extra-large, and counts as large itself', () => {
     const g = starter();
     const acacia = g.catalog.mover_classes.find(m => m.id === 'acacia')!;
-    expect(acacia).toMatchObject({ category: 'station', coupler: 'large', max_cars: 37 });
-    expect(couplersOf(acacia)).toEqual({ large: 9, standard: 9, extra_large: 1, small: 6, extra_small: 12 });
+    expect(acacia).toMatchObject({ category: 'station', coupler: 'large', max_cars: 31 });
+    expect(couplersOf(acacia)).toEqual({ large: 6, standard: 6, extra_large: 1, small: 6, extra_small: 12 });
     expect(validate(g).filter(i => i.where.includes('acacia') && i.level === 'error')).toEqual([]);
   });
 });
