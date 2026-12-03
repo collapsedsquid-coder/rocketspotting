@@ -442,7 +442,10 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, tit
       const labelled = pos.filter((_, k) => !zm.visits[k].atCentre && !isBand(zm.visits[k].key) && !lpKey(zm.visits[k].key) && !atmo(zm.visits[k].key));
       return { VH, cx, cy, g, ang, pos, lr, gap: closest(labelled) };
     };
-    let G = geom(false, Math.min(80, 28 * (n - 1)));
+    // A pass through the atmosphere climbs out to the next stop, often just above it: on a short course,
+    // wider steps leave the climb room.
+    const roomy = n <= 3 && zm.visits.some(v => atmo(v.key));
+    let G = geom(false, roomy ? 50 * (n - 1) : Math.min(80, 28 * (n - 1)));
     // Going further round: a set step per visit, squeezing only once that would go all the way round.
     if (G.gap < MIN_GAP) {
       // The lines in and out run tangent to the orbit they meet, so they cross the outermost orbit some
@@ -681,7 +684,10 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, tit
         const seam = (k === pageFrom && pageFrom > 0) || (k === pageTo && pageTo < n - 1);
         return <path key={'dw' + k} className={'cm-dwell' + (seam ? ' seam' : '')} d={`M${p0.x},${p0.y} A${g.rx(s.key)},${g.ry(s.key)} 0 0 0 ${p1.x},${p1.y}`} />;
       })}
-      {[...bands].map(k => <text key={k} className="cm-band-name" x={cx} y={cy + g.ry(k) - 12} textAnchor="middle">{nodeName(world, k)}</text>)}
+      {/* With an atmosphere inside them the lines climb out through the bands' bottoms: their names go to the side. */}
+      {[...bands].map(k => ringKeys.some(atmo)
+        ? <text key={k} className="cm-band-name" x={cx + g.rx(k) + 10} y={cy + 4} textAnchor="start">{nodeName(world, k)}</text>
+        : <text key={k} className="cm-band-name" x={cx} y={cy + g.ry(k) - 12} textAnchor="middle">{nodeName(world, k)}</text>)}
       <circle className={body === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={22} />
       {/* In a moon's space lines pass on either side, so its name goes under it. */}
       <text className="cm-centre-name" x={moonView ? cx : cx + 30} y={moonView ? cy + 38 : cy + 5} textAnchor={moonView ? 'middle' : 'start'}>{bodyName(world, body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}</text>

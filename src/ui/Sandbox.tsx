@@ -62,6 +62,10 @@ export function Sandbox() {
       course: ['uranus_orbit', 'titania_orbit', 'uranus_orbit', 'titania_orbit', 'uranus_orbit', 'uranus_orbit', 'titania_orbit', 'uranus_orbit', 'titania_orbit', 'uranus_orbit', 'uranus_orbit'], aero: [4, 9] },
     { title: 'LEO to Titania orbit, aerocapture at Uranus', note: 'Coming in from outside: the line touches Uranus\'s atmosphere and climbs out to Titania.',
       course: ['leo', 'uranus_orbit', 'titania_orbit'], aero: [1] },
+    { title: 'Callisto orbit to LEO, partial aerocapture at Earth', note: 'Home from Jupiter: a partial aerocapture (shedding about 3 km/s, into a long elliptical orbit) touches Earth\'s atmosphere, and the ship works its way down to LEO from there. No numbers yet.',
+      course: ['callisto_orbit', 'leo', 'leo'], aero: [1] },
+    { title: 'Callisto orbit to the Moon, partial aerocapture at Earth', note: 'The same capture, its high point out at the Moon: it climbs on to low lunar orbit. No numbers yet.',
+      course: ['callisto_orbit', 'leo', 'llo'], aero: [1] },
   ];
   const surCosts = useMemo(() => {
     const m = new L0Model(g.world), plan = livePlanner(g.world, m, g.catalog, undefined);
