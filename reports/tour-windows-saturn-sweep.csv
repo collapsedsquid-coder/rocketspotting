@@ -1,0 +1,127 @@
+moon,vinf,budget,dv,spread,days
+enceladus,3,120,5.23,0.05,114
+enceladus,3,240,5.2,0.02,201
+enceladus,3,365,5.19,0.02,308
+enceladus,3,730,5.19,0.02,454
+enceladus,3,direct,5.32,0,0
+enceladus,3,single pass,5.07,0,0
+enceladus,4,120,5.46,0.05,114
+enceladus,4,240,5.43,0.02,201
+enceladus,4,365,5.43,0.02,308
+enceladus,4,730,5.43,0.02,454
+enceladus,4,direct,5.51,0,0
+enceladus,4,single pass,5.2,0,0
+enceladus,5,120,5.76,0.05,114
+enceladus,5,240,5.73,0.02,201
+enceladus,5,365,5.73,0.02,308
+enceladus,5,730,5.72,0.02,354
+enceladus,5,direct,5.76,0,0
+enceladus,5,single pass,5.47,0,0
+enceladus,6,120,6.03,0.05,105
+enceladus,6,240,5.99,0.04,231
+enceladus,6,365,5.98,0.02,327
+enceladus,6,730,5.98,0.02,363
+enceladus,6,direct,6.05,0,0
+enceladus,6,single pass,5.79,0,0
+enceladus,7,120,6.33,0.05,105
+enceladus,7,240,6.29,0.04,231
+enceladus,7,365,6.28,0.02,327
+enceladus,7,730,6.28,0.02,363
+enceladus,7,direct,6.39,0,0
+enceladus,7,single pass,6.16,0,0
+enceladus,8,120,6.67,0.05,105
+enceladus,8,240,6.64,0.04,231
+enceladus,8,365,6.63,0.02,327
+enceladus,8,730,6.63,0.02,363
+enceladus,8,direct,6.78,0,0
+enceladus,8,single pass,6.57,0,0
+enceladus,9,120,7.06,0.05,105
+enceladus,9,240,7.02,0.04,231
+enceladus,9,365,7.01,0.02,327
+enceladus,9,730,7.01,0.02,363
+enceladus,9,direct,7.21,0,0
+enceladus,9,single pass,7.02,0,0
+titan,3,120,2.23,0.34,47
+titan,3,240,2.07,0.08,175
+titan,3,365,2.03,0.08,349
+titan,3,730,1.9,0.01,647
+titan,3,direct,2.06,0,0
+titan,3,single pass,2.02,0,0
+titan,4,120,2.64,0.34,47
+titan,4,240,2.47,0.08,175
+titan,4,365,2.44,0.08,349
+titan,4,730,2.3,0.01,647
+titan,4,direct,2.4,0,0
+titan,4,single pass,2.36,0,0
+titan,5,120,3.13,0.34,47
+titan,5,240,2.96,0.08,175
+titan,5,365,2.93,0.08,349
+titan,5,730,2.8,0.01,647
+titan,5,direct,2.82,0,0
+titan,5,single pass,2.79,0,0
+titan,6,120,3.7,0.34,47
+titan,6,240,3.53,0.08,175
+titan,6,365,3.5,0.08,349
+titan,6,730,3.37,0.01,647
+titan,6,direct,3.33,0,0
+titan,6,single pass,3.3,0,0
+titan,7,120,4.33,0.34,47
+titan,7,240,4.17,0.08,175
+titan,7,365,4.13,0.08,349
+titan,7,730,4,0.01,647
+titan,7,direct,3.91,0,0
+titan,7,single pass,3.88,0,0
+titan,8,120,5.02,0.34,47
+titan,8,240,4.85,0.08,175
+titan,8,365,4.82,0.08,349
+titan,8,730,4.69,0.01,647
+titan,8,direct,4.55,0,0
+titan,8,single pass,4.53,0,0
+titan,9,120,5.75,0.34,47
+titan,9,240,5.58,0.08,175
+titan,9,365,5.55,0.08,349
+titan,9,730,5.42,0.01,647
+titan,9,direct,5.24,0,0
+titan,9,single pass,5.22,0,0
+iapetus,3,120,2.38,0.38,19
+iapetus,3,240,1.95,0.02,207
+iapetus,3,365,1.87,0.02,344
+iapetus,3,730,1.65,0.03,664
+iapetus,3,direct,1.92,0,0
+iapetus,3,single pass,1.07,0,0
+iapetus,4,120,2.77,0.38,104
+iapetus,4,240,2.35,0.02,207
+iapetus,4,365,2.28,0.02,344
+iapetus,4,730,2.05,0.03,664
+iapetus,4,direct,2.51,0,0
+iapetus,4,single pass,1.53,0,0
+iapetus,5,120,3.06,0.19,75
+iapetus,5,240,2.85,0.02,207
+iapetus,5,365,2.77,0.02,344
+iapetus,5,730,2.54,0.03,664
+iapetus,5,direct,3.2,0,0
+iapetus,5,single pass,2.39,0,0
+iapetus,6,120,3.34,0.03,75
+iapetus,6,240,3.28,0,173
+iapetus,6,365,3.25,0.01,332
+iapetus,6,730,3.23,0.01,728
+iapetus,6,direct,3.96,0,0
+iapetus,6,single pass,3.3,0,0
+iapetus,7,120,3.65,0.03,75
+iapetus,7,240,3.58,0,173
+iapetus,7,365,3.55,0.01,332
+iapetus,7,730,3.53,0.01,728
+iapetus,7,direct,4.77,0,0
+iapetus,7,single pass,4.23,0,0
+iapetus,8,120,3.99,0.03,75
+iapetus,8,240,3.92,0,173
+iapetus,8,365,3.89,0.01,332
+iapetus,8,730,3.88,0.01,728
+iapetus,8,direct,5.62,0,0
+iapetus,8,single pass,5.17,0,0
+iapetus,9,120,4.37,0.03,75
+iapetus,9,240,4.3,0,173
+iapetus,9,365,4.28,0.01,332
+iapetus,9,730,4.26,0.01,728
+iapetus,9,direct,6.49,0,0
+iapetus,9,single pass,6.12,0,0

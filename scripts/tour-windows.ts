@@ -13,22 +13,31 @@ import { bestTours, tourMoon } from '../src/model/tour';
 import { moonEnds } from '../src/planner/flybys';
 
 const w = JSON.parse(readFileSync('scenarios/starter/world.json', 'utf8')) as World;
-const muJ = PHYS.jupiter.mu, RJ = PHYS.jupiter.radius_km;
-const moon = (id: string) => tourMoon(id, orbitRadiusKm(w.bodies.find(b => b.id === id)!)!, PHYS[id].mu, PHYS[id].radius_km, muJ);
-const moons = ['europa', 'ganymede', 'callisto'].map(moon);
-const targets = ['europa', 'ganymede', 'callisto'];
+// Each planet: the moons a tour may fly past, the destinations, the capture options and the lowest
+// periapsis allowed (planet radii; Jupiter's radiation, Saturn's rings), the node a voyage arrives at.
+const PLANETS: Record<string, { tourMoons: string[]; targets: string[]; capRp: number[]; capRa: number[]; minRp: number; arrive: string; realPhases: boolean; out: string }> = {
+  jupiter: { tourMoons: ['europa', 'ganymede', 'callisto'], targets: ['europa', 'ganymede', 'callisto'], capRp: [6, 10, 14, 20], capRa: [60, 120, 200], minRp: 5, arrive: 'jupiter_capture', realPhases: false, out: 'tour-windows' },
+  saturn: { tourMoons: ['enceladus', 'tethys', 'dione', 'rhea', 'titan', 'iapetus'], targets: ['enceladus', 'titan', 'iapetus'], capRp: [3, 6, 10, 20], capRa: [60, 120, 200], minRp: 3, arrive: 'saturn_orbit', realPhases: true, out: 'tour-windows-saturn' },
+};
+const PLANET = process.env.PLANET ?? 'jupiter', cfg = PLANETS[PLANET];
+const muJ = PHYS[PLANET].mu, RJ = PHYS[PLANET].radius_km;
+const moon = (id: string) => tourMoon(id, orbitRadiusKm(w.bodies.find(b => b.id === id)!)!, PHYS[id].mu, PHYS[id].radius_km, muJ, id === 'titan' ? 1000 : undefined); // Titan: passes above its haze
+const moons = cfg.tourMoons.map(moon);
+const targets = cfg.targets;
 const budgets = [120, 240, 365, 730];
 const N = Number(process.env.WINDOWS ?? 20), BEAM = Number(process.env.BEAM ?? 600), DEPTH = Number(process.env.DEPTH ?? 18);
-const phasesAt = (day: number) => Object.fromEntries(moons.map(m => [m.id, (m.n * day * 86400) % (2 * Math.PI)]));
+// Where the moons are on a day: from the world's phases at the epoch (or from zero, as the first Jupiter run had it).
+const phase0 = (id: string) => cfg.realPhases ? (((w.bodies.find(b => b.id === id)?.position as { phase0_deg?: number })?.phase0_deg ?? 0) * Math.PI) / 180 : 0;
+const phasesAt = (day: number) => Object.fromEntries(moons.map(m => [m.id, (phase0(m.id) + m.n * day * 86400) % (2 * Math.PI)]));
 const tours = (vinf: number, target: string, day: number) => bestTours(vinf, { muP: muJ, RP: RJ, moons, target, lowAltKm: PARKING_ALT_KM[`${target}_orbit`] ?? 100,
-  capRp: [6, 10, 14, 20], capRa: [60, 120, 200], budgetsD: budgets, phase0: phasesAt(day), beam: BEAM, depth: DEPTH });
+  capRp: cfg.capRp, capRa: cfg.capRa, minRp: cfg.minRp, budgetsD: budgets, phase0: phasesAt(day), beam: BEAM, depth: DEPTH });
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 // ---- the windows
 const windows: { k: number; departDay: number; arriveDay: number; vinf: number }[] = [];
 let day = 0;
 for (let k = 0; k < N; k++) {
-  const l = liveLeg(w, 'leo', 'jupiter_capture', day, { low: false });
+  const l = liveLeg(w, 'leo', cfg.arrive, day, { low: false });
   if ('unsupported' in l || l.departDay === undefined || l.vinfIn === undefined) break;
   windows.push({ k: k + 1, departDay: Math.round(l.departDay), arriveDay: Math.round(l.departDay + l.tripDays), vinf: r2(l.vinfIn) });
   day = l.departDay + (l.periodD ?? 400) / 2;
@@ -61,6 +70,6 @@ for (const target of targets) for (const vinf of [3, 4, 5, 6, 7, 8, 9]) {
 }
 console.log(`sweep: ${((performance.now() - t1) / 1000).toFixed(0)} s`);
 
-writeFileSync('reports/tour-windows.json', JSON.stringify({ windows, points, sweep, budgets, beam: BEAM, depth: DEPTH }, null, 1));
-writeFileSync('reports/tour-windows-points.csv', 'window,moon,kind,budget,vinf,days,dv\n' + points.map(p => [p.window, p.moon, p.kind, p.budget, p.vinf, p.days, p.dv].join(',')).join('\n') + '\n');
-writeFileSync('reports/tour-windows-sweep.csv', 'moon,vinf,budget,dv,spread,days\n' + sweep.map(p => [p.moon, p.vinf, p.budget, p.dv, p.spread, p.days].join(',')).join('\n') + '\n');
+writeFileSync(`reports/${cfg.out}.json`, JSON.stringify({ windows, points, sweep, budgets, beam: BEAM, depth: DEPTH }, null, 1));
+writeFileSync(`reports/${cfg.out}-points.csv`, 'window,moon,kind,budget,vinf,days,dv\n' + points.map(p => [p.window, p.moon, p.kind, p.budget, p.vinf, p.days, p.dv].join(',')).join('\n') + '\n');
+writeFileSync(`reports/${cfg.out}-sweep.csv`, 'moon,vinf,budget,dv,spread,days\n' + sweep.map(p => [p.moon, p.vinf, p.budget, p.dv, p.spread, p.days].join(',')).join('\n') + '\n');

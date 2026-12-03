@@ -7,7 +7,7 @@
 
 import type { Id } from '../data/schema';
 
-export interface TourMoon { id: Id; r: number; mu: number; R: number; n: number; P: number; vM: number }
+export interface TourMoon { id: Id; r: number; mu: number; R: number; n: number; P: number; vM: number; /** Closest pass allowed, km up (over the default; Titan's haze). */ passAlt?: number }
 export interface Orbit { a: number; e: number; w: number; tp: number }
 interface State { orb: Orbit; t: number; dv: number; capture: number; trims: number; path: string[] }
 
@@ -32,9 +32,9 @@ const DAY = 86400;
 const TURNS = [-1, -0.8, -0.6, -0.4, -0.2, 0.2, 0.4, 0.6, 0.8, 1];
 const wrap = (x: number) => { let y = x % (2 * Math.PI); if (y > Math.PI) y -= 2 * Math.PI; if (y <= -Math.PI) y += 2 * Math.PI; return y; };
 
-export function tourMoon(id: Id, r: number, mu: number, R: number, muP: number): TourMoon {
+export function tourMoon(id: Id, r: number, mu: number, R: number, muP: number, passAlt?: number): TourMoon {
   const n = Math.sqrt(muP / r ** 3);
-  return { id, r, mu, R, n, P: (2 * Math.PI) / n, vM: Math.sqrt(muP / r) };
+  return { id, r, mu, R, n, P: (2 * Math.PI) / n, vM: Math.sqrt(muP / r), ...(passAlt !== undefined ? { passAlt } : {}) };
 }
 
 /** Orbit elements from a position and velocity at time t (prograde ellipses only). */
@@ -148,7 +148,7 @@ export function bestTours(vinf: number, o: TourOpts): TourResult[] {
       const final = lowBurn(u);
       ends.push({ t: enc.t, dv: dv + final, path: [...s.path, `${m.id} (stop, v∞ ${u.toFixed(2)})`], capture: s.capture, final, trims });
     }
-    const dMax = 2 * Math.asin(1 / (1 + ((m.R + passAlt) * u * u) / m.mu));
+    const dMax = 2 * Math.asin(1 / (1 + ((m.R + (m.passAlt ?? passAlt)) * u * u) / m.mu));
     for (const f of TURNS) {
       const d = f * dMax, c = Math.cos(d), sn = Math.sin(d);
       const nx = mx + ux * c - uy * sn, ny = my + ux * sn + uy * c;

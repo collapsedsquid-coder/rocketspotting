@@ -1,0 +1,4744 @@
+{
+ "windows": [
+  {
+   "k": 1,
+   "departDay": 136,
+   "arriveDay": 2235,
+   "vinf": 5.73
+  },
+  {
+   "k": 2,
+   "departDay": 514,
+   "arriveDay": 2502,
+   "vinf": 5.69
+  },
+  {
+   "k": 3,
+   "departDay": 895,
+   "arriveDay": 2883,
+   "vinf": 5.65
+  },
+  {
+   "k": 4,
+   "departDay": 1273,
+   "arriveDay": 3261,
+   "vinf": 5.6
+  },
+  {
+   "k": 5,
+   "departDay": 1654,
+   "arriveDay": 3753,
+   "vinf": 5.52
+  },
+  {
+   "k": 6,
+   "departDay": 2035,
+   "arriveDay": 4245,
+   "vinf": 5.47
+  },
+  {
+   "k": 7,
+   "departDay": 2419,
+   "arriveDay": 4849,
+   "vinf": 5.48
+  },
+  {
+   "k": 8,
+   "departDay": 2797,
+   "arriveDay": 5227,
+   "vinf": 5.4
+  },
+  {
+   "k": 9,
+   "departDay": 3174,
+   "arriveDay": 5605,
+   "vinf": 5.33
+  },
+  {
+   "k": 10,
+   "departDay": 3552,
+   "arriveDay": 5982,
+   "vinf": 5.27
+  },
+  {
+   "k": 11,
+   "departDay": 3929,
+   "arriveDay": 6359,
+   "vinf": 5.22
+  },
+  {
+   "k": 12,
+   "departDay": 4306,
+   "arriveDay": 6737,
+   "vinf": 5.2
+  },
+  {
+   "k": 13,
+   "departDay": 4683,
+   "arriveDay": 7113,
+   "vinf": 5.18
+  },
+  {
+   "k": 14,
+   "departDay": 5059,
+   "arriveDay": 7490,
+   "vinf": 5.18
+  },
+  {
+   "k": 15,
+   "departDay": 5434,
+   "arriveDay": 7754,
+   "vinf": 5.2
+  },
+  {
+   "k": 16,
+   "departDay": 5806,
+   "arriveDay": 7794,
+   "vinf": 5.56
+  },
+  {
+   "k": 17,
+   "departDay": 6184,
+   "arriveDay": 8283,
+   "vinf": 5.41
+  },
+  {
+   "k": 18,
+   "departDay": 6562,
+   "arriveDay": 8772,
+   "vinf": 5.34
+  },
+  {
+   "k": 19,
+   "departDay": 6939,
+   "arriveDay": 9148,
+   "vinf": 5.38
+  },
+  {
+   "k": 20,
+   "departDay": 7318,
+   "arriveDay": 9638,
+   "vinf": 5.4
+  }
+ ],
+ "points": [
+  {
+   "window": 1,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.73,
+   "days": 0,
+   "dv": 5.97,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 1,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.73,
+   "days": 0,
+   "dv": 5.7,
+   "path": "past titan"
+  },
+  {
+   "window": 1,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.73,
+   "days": 80,
+   "dv": 5.97,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.81)"
+  },
+  {
+   "window": 1,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.73,
+   "days": 202,
+   "dv": 5.93,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 1,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.73,
+   "days": 324,
+   "dv": 5.92,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 1,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.73,
+   "days": 456,
+   "dv": 5.92,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → enceladus (v∞ 4.81) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 1,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.73,
+   "days": 0,
+   "dv": 3.19,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 1,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.73,
+   "days": 0,
+   "dv": 3.16,
+   "path": "past rhea"
+  },
+  {
+   "window": 1,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.73,
+   "days": 110,
+   "dv": 3.57,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.56) → titan (stop, v∞ 1.81)"
+  },
+  {
+   "window": 1,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.73,
+   "days": 206,
+   "dv": 3.41,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (stop, v∞ 1.61)"
+  },
+  {
+   "window": 1,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.73,
+   "days": 334,
+   "dv": 3.35,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 1,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.73,
+   "days": 705,
+   "dv": 3.21,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.24)"
+  },
+  {
+   "window": 1,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.73,
+   "days": 0,
+   "dv": 3.75,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 1,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.73,
+   "days": 0,
+   "dv": 3.05,
+   "path": "past titan"
+  },
+  {
+   "window": 1,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.73,
+   "days": 43,
+   "dv": 3.27,
+   "path": "capture 3×60 R → rhea (v∞ 8.92) → dione (v∞ 9.45) → iapetus (stop, v∞ 2.28)"
+  },
+  {
+   "window": 1,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.73,
+   "days": 173,
+   "dv": 3.2,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → dione (v∞ 9.19) → iapetus (stop, v∞ 2.22)"
+  },
+  {
+   "window": 1,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.73,
+   "days": 332,
+   "dv": 3.18,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → iapetus (v∞ 2.31) → dione (v∞ 8.85) → tethys (v∞ 8.47) → iapetus (stop, v∞ 2.19)"
+  },
+  {
+   "window": 1,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.73,
+   "days": 569,
+   "dv": 2.97,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 2,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.69,
+   "days": 0,
+   "dv": 5.96,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 2,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.69,
+   "days": 0,
+   "dv": 5.69,
+   "path": "past titan"
+  },
+  {
+   "window": 2,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.69,
+   "days": 104,
+   "dv": 5.95,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 3.21) → rhea (v∞ 8.24) → enceladus (stop, v∞ 4.83)"
+  },
+  {
+   "window": 2,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.69,
+   "days": 233,
+   "dv": 5.94,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → tethys (v∞ 7.21) → rhea (v∞ 8.22) → enceladus (stop, v∞ 4.81)"
+  },
+  {
+   "window": 2,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.69,
+   "days": 356,
+   "dv": 5.92,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 2,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.69,
+   "days": 422,
+   "dv": 5.92,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 2,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.69,
+   "days": 0,
+   "dv": 3.16,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 2,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.69,
+   "days": 0,
+   "dv": 3.13,
+   "path": "past rhea"
+  },
+  {
+   "window": 2,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.69,
+   "days": 80,
+   "dv": 3.66,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → iapetus (v∞ 2.30) → titan (stop, v∞ 1.69)"
+  },
+  {
+   "window": 2,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.69,
+   "days": 240,
+   "dv": 3.32,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 2,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.69,
+   "days": 297,
+   "dv": 3.27,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 1.96) → iapetus (v∞ 1.48) → titan (stop, v∞ 1.36)"
+  },
+  {
+   "window": 2,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.69,
+   "days": 647,
+   "dv": 3.18,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 2,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.69,
+   "days": 0,
+   "dv": 3.72,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 2,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.69,
+   "days": 0,
+   "dv": 3.01,
+   "path": "past titan"
+  },
+  {
+   "window": 2,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.69,
+   "days": 112,
+   "dv": 3.26,
+   "path": "capture 3×60 R → dione (v∞ 9.46) → tethys (v∞ 9.37) → iapetus (stop, v∞ 2.29)"
+  },
+  {
+   "window": 2,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.69,
+   "days": 173,
+   "dv": 3.19,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → dione (v∞ 9.19) → iapetus (stop, v∞ 2.22)"
+  },
+  {
+   "window": 2,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.69,
+   "days": 271,
+   "dv": 3.15,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 2,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.69,
+   "days": 582,
+   "dv": 2.92,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 3,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 5.94,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 3,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 5.68,
+   "path": "past titan"
+  },
+  {
+   "window": 3,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.65,
+   "days": 80,
+   "dv": 5.94,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → rhea (v∞ 8.20) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 3,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.65,
+   "days": 219,
+   "dv": 5.93,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → rhea (v∞ 8.20) → tethys (v∞ 7.20) → enceladus (stop, v∞ 4.81)"
+  },
+  {
+   "window": 3,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.65,
+   "days": 363,
+   "dv": 5.9,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 3,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.65,
+   "days": 490,
+   "dv": 5.9,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → enceladus (v∞ 4.81) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 3,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 3.14,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 3,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 3.11,
+   "path": "past rhea"
+  },
+  {
+   "window": 3,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 3.63,
+   "path": "capture 20×200 R → titan (stop, v∞ 2.06)"
+  },
+  {
+   "window": 3,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.65,
+   "days": 238,
+   "dv": 3.32,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 3,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.65,
+   "days": 301,
+   "dv": 3.3,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 3,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.65,
+   "days": 692,
+   "dv": 3.18,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (stop, v∞ 1.28)"
+  },
+  {
+   "window": 3,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 3.69,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 3,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 2.98,
+   "path": "past titan"
+  },
+  {
+   "window": 3,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.65,
+   "days": 53,
+   "dv": 3.24,
+   "path": "capture 10×120 R → titan (v∞ 4.92) → rhea (v∞ 4.22) → iapetus (stop, v∞ 1.73)"
+  },
+  {
+   "window": 3,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.65,
+   "days": 173,
+   "dv": 3.18,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → dione (v∞ 9.19) → iapetus (stop, v∞ 2.22)"
+  },
+  {
+   "window": 3,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.65,
+   "days": 344,
+   "dv": 3.14,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 3,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.65,
+   "days": 667,
+   "dv": 2.92,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 4,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.6,
+   "days": 0,
+   "dv": 5.93,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 4,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.6,
+   "days": 0,
+   "dv": 5.66,
+   "path": "past titan"
+  },
+  {
+   "window": 4,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.6,
+   "days": 103,
+   "dv": 5.93,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 3.21) → rhea (v∞ 8.24) → enceladus (stop, v∞ 4.83)"
+  },
+  {
+   "window": 4,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.6,
+   "days": 236,
+   "dv": 5.91,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 4,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.6,
+   "days": 360,
+   "dv": 5.9,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 4,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.6,
+   "days": 486,
+   "dv": 5.89,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → enceladus (v∞ 4.81) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 4,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.6,
+   "days": 0,
+   "dv": 3.12,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 4,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.6,
+   "days": 0,
+   "dv": 3.09,
+   "path": "past rhea"
+  },
+  {
+   "window": 4,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.6,
+   "days": 0,
+   "dv": 3.61,
+   "path": "capture 20×200 R → titan (stop, v∞ 2.06)"
+  },
+  {
+   "window": 4,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.6,
+   "days": 159,
+   "dv": 3.33,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (stop, v∞ 1.61)"
+  },
+  {
+   "window": 4,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.6,
+   "days": 349,
+   "dv": 3.27,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 4,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.6,
+   "days": 647,
+   "dv": 3.13,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 4,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.6,
+   "days": 0,
+   "dv": 3.65,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 4,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.6,
+   "days": 0,
+   "dv": 2.93,
+   "path": "past titan"
+  },
+  {
+   "window": 4,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.6,
+   "days": 13,
+   "dv": 3.24,
+   "path": "capture 3×60 R → iapetus (stop, v∞ 2.31)"
+  },
+  {
+   "window": 4,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.6,
+   "days": 173,
+   "dv": 3.17,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → enceladus (v∞ 8.02) → dione (v∞ 9.19) → iapetus (stop, v∞ 2.23)"
+  },
+  {
+   "window": 4,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.6,
+   "days": 271,
+   "dv": 3.11,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 4,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.6,
+   "days": 582,
+   "dv": 2.88,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 5,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.52,
+   "days": 0,
+   "dv": 5.91,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 5,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.52,
+   "days": 0,
+   "dv": 5.63,
+   "path": "past titan"
+  },
+  {
+   "window": 5,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.52,
+   "days": 83,
+   "dv": 5.9,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.81)"
+  },
+  {
+   "window": 5,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.52,
+   "days": 209,
+   "dv": 5.86,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 5,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.52,
+   "days": 335,
+   "dv": 5.86,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 5,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.52,
+   "days": 425,
+   "dv": 5.86,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → tethys (v∞ 7.18) → rhea (v∞ 8.17) → tethys (v∞ 7.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 5,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.52,
+   "days": 0,
+   "dv": 3.08,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 5,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.52,
+   "days": 0,
+   "dv": 3.05,
+   "path": "past rhea"
+  },
+  {
+   "window": 5,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.52,
+   "days": 47,
+   "dv": 3.25,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 5,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.52,
+   "days": 205,
+   "dv": 3.23,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 5,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.52,
+   "days": 286,
+   "dv": 3.23,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 5,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.52,
+   "days": 704,
+   "dv": 3.09,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 5,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.52,
+   "days": 0,
+   "dv": 3.59,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 5,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.52,
+   "days": 0,
+   "dv": 2.86,
+   "path": "past titan"
+  },
+  {
+   "window": 5,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.52,
+   "days": 106,
+   "dv": 3.19,
+   "path": "capture 3×60 R → rhea (v∞ 8.92) → dione (v∞ 9.45) → iapetus (stop, v∞ 2.28)"
+  },
+  {
+   "window": 5,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.52,
+   "days": 190,
+   "dv": 3.13,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 5,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.52,
+   "days": 258,
+   "dv": 3.07,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 5,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.52,
+   "days": 569,
+   "dv": 2.85,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 6,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.47,
+   "days": 0,
+   "dv": 5.89,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 6,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.47,
+   "days": 0,
+   "dv": 5.62,
+   "path": "past titan"
+  },
+  {
+   "window": 6,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.47,
+   "days": 103,
+   "dv": 5.89,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 6,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.47,
+   "days": 207,
+   "dv": 5.87,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 6,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.47,
+   "days": 331,
+   "dv": 5.85,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 6,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.47,
+   "days": 331,
+   "dv": 5.85,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 6,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.47,
+   "days": 0,
+   "dv": 3.05,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 6,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.47,
+   "days": 0,
+   "dv": 3.02,
+   "path": "past rhea"
+  },
+  {
+   "window": 6,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.47,
+   "days": 0,
+   "dv": 3.53,
+   "path": "capture 20×200 R → titan (stop, v∞ 2.06)"
+  },
+  {
+   "window": 6,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.47,
+   "days": 189,
+   "dv": 3.21,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 6,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.47,
+   "days": 353,
+   "dv": 3.12,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 1.96) → iapetus (v∞ 1.48) → titan (stop, v∞ 1.36)"
+  },
+  {
+   "window": 6,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.47,
+   "days": 467,
+   "dv": 3.06,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (stop, v∞ 1.28)"
+  },
+  {
+   "window": 6,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.47,
+   "days": 0,
+   "dv": 3.55,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 6,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.47,
+   "days": 0,
+   "dv": 2.82,
+   "path": "past titan"
+  },
+  {
+   "window": 6,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.47,
+   "days": 81,
+   "dv": 3.2,
+   "path": "capture 3×60 R → rhea (v∞ 8.92) → dione (v∞ 9.45) → iapetus (stop, v∞ 2.28)"
+  },
+  {
+   "window": 6,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.47,
+   "days": 173,
+   "dv": 3.13,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → dione (v∞ 9.19) → iapetus (stop, v∞ 2.22)"
+  },
+  {
+   "window": 6,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.47,
+   "days": 344,
+   "dv": 3.03,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 6,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.47,
+   "days": 664,
+   "dv": 2.78,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 7,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.48,
+   "days": 0,
+   "dv": 5.89,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 7,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.48,
+   "days": 0,
+   "dv": 5.62,
+   "path": "past titan"
+  },
+  {
+   "window": 7,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.48,
+   "days": 99,
+   "dv": 5.91,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 7,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.48,
+   "days": 201,
+   "dv": 5.87,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 7,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.48,
+   "days": 324,
+   "dv": 5.86,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 7,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.48,
+   "days": 494,
+   "dv": 5.85,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → enceladus (v∞ 4.81) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 7,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.48,
+   "days": 0,
+   "dv": 3.06,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 7,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.48,
+   "days": 0,
+   "dv": 3.03,
+   "path": "past rhea"
+  },
+  {
+   "window": 7,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.48,
+   "days": 96,
+   "dv": 3.4,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.56) → titan (stop, v∞ 1.81)"
+  },
+  {
+   "window": 7,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.48,
+   "days": 205,
+   "dv": 3.21,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 7,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.48,
+   "days": 285,
+   "dv": 3.17,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (v∞ 1.61) → iapetus (v∞ 1.25) → titan (stop, v∞ 1.39)"
+  },
+  {
+   "window": 7,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.48,
+   "days": 715,
+   "dv": 3.07,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 7,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.48,
+   "days": 0,
+   "dv": 3.56,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 7,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.48,
+   "days": 0,
+   "dv": 2.82,
+   "path": "past titan"
+  },
+  {
+   "window": 7,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.48,
+   "days": 116,
+   "dv": 3.11,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 7,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.48,
+   "days": 116,
+   "dv": 3.11,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 7,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.48,
+   "days": 350,
+   "dv": 3.04,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 7,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.48,
+   "days": 667,
+   "dv": 2.83,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 8,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 5.87,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 8,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 5.6,
+   "path": "past titan"
+  },
+  {
+   "window": 8,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.4,
+   "days": 117,
+   "dv": 5.89,
+   "path": "capture 6×120 R → iapetus (v∞ 3.55) → titan (v∞ 6.10) → enceladus (stop, v∞ 4.71)"
+  },
+  {
+   "window": 8,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.4,
+   "days": 199,
+   "dv": 5.87,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 8,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.4,
+   "days": 354,
+   "dv": 5.84,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 8,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.4,
+   "days": 398,
+   "dv": 5.84,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 8,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 3.02,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 8,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 2.98,
+   "path": "past rhea"
+  },
+  {
+   "window": 8,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.4,
+   "days": 96,
+   "dv": 3.34,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.56) → titan (stop, v∞ 1.81)"
+  },
+  {
+   "window": 8,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.4,
+   "days": 190,
+   "dv": 3.2,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 8,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.4,
+   "days": 349,
+   "dv": 3.11,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (v∞ 1.61) → iapetus (v∞ 1.40) → titan (stop, v∞ 1.38)"
+  },
+  {
+   "window": 8,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.4,
+   "days": 686,
+   "dv": 3.02,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.24)"
+  },
+  {
+   "window": 8,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 3.5,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 8,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 2.75,
+   "path": "past titan"
+  },
+  {
+   "window": 8,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.4,
+   "days": 85,
+   "dv": 3.11,
+   "path": "capture 10×120 R → titan (v∞ 4.92) → rhea (v∞ 4.22) → iapetus (stop, v∞ 1.73)"
+  },
+  {
+   "window": 8,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.4,
+   "days": 191,
+   "dv": 3.06,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 8,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.4,
+   "days": 350,
+   "dv": 2.99,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 8,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.4,
+   "days": 576,
+   "dv": 2.77,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 9,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.33,
+   "days": 0,
+   "dv": 5.85,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 9,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.33,
+   "days": 0,
+   "dv": 5.57,
+   "path": "past titan"
+  },
+  {
+   "window": 9,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.33,
+   "days": 118,
+   "dv": 5.87,
+   "path": "capture 6×120 R → iapetus (v∞ 3.55) → titan (v∞ 6.10) → enceladus (stop, v∞ 4.71)"
+  },
+  {
+   "window": 9,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.33,
+   "days": 216,
+   "dv": 5.84,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → dione (v∞ 8.14) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 9,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.33,
+   "days": 299,
+   "dv": 5.83,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 9,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.33,
+   "days": 378,
+   "dv": 5.82,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 9,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.33,
+   "days": 0,
+   "dv": 2.98,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 9,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.33,
+   "days": 0,
+   "dv": 2.95,
+   "path": "past rhea"
+  },
+  {
+   "window": 9,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.33,
+   "days": 111,
+   "dv": 3.14,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 9,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.33,
+   "days": 191,
+   "dv": 3.12,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 9,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.33,
+   "days": 191,
+   "dv": 3.12,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 9,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.33,
+   "days": 689,
+   "dv": 2.98,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 9,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.33,
+   "days": 0,
+   "dv": 3.44,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 9,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.33,
+   "days": 0,
+   "dv": 2.69,
+   "path": "past titan"
+  },
+  {
+   "window": 9,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.33,
+   "days": 96,
+   "dv": 3.11,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.12)"
+  },
+  {
+   "window": 9,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.33,
+   "days": 173,
+   "dv": 3.1,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → dione (v∞ 9.19) → iapetus (stop, v∞ 2.22)"
+  },
+  {
+   "window": 9,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.33,
+   "days": 350,
+   "dv": 2.95,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 9,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.33,
+   "days": 581,
+   "dv": 2.73,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 10,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.27,
+   "days": 0,
+   "dv": 5.83,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 10,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.27,
+   "days": 0,
+   "dv": 5.56,
+   "path": "past titan"
+  },
+  {
+   "window": 10,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.27,
+   "days": 105,
+   "dv": 5.83,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 10,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.27,
+   "days": 209,
+   "dv": 5.8,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 10,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.27,
+   "days": 331,
+   "dv": 5.79,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 10,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.27,
+   "days": 372,
+   "dv": 5.79,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 10,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.27,
+   "days": 0,
+   "dv": 2.95,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 10,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.27,
+   "days": 0,
+   "dv": 2.92,
+   "path": "past rhea"
+  },
+  {
+   "window": 10,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.27,
+   "days": 111,
+   "dv": 3.14,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 10,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.27,
+   "days": 191,
+   "dv": 3.1,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 10,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.27,
+   "days": 352,
+   "dv": 3.01,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 1.96) → iapetus (v∞ 1.48) → titan (stop, v∞ 1.36)"
+  },
+  {
+   "window": 10,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.27,
+   "days": 691,
+   "dv": 2.95,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.24)"
+  },
+  {
+   "window": 10,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.27,
+   "days": 0,
+   "dv": 3.4,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 10,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.27,
+   "days": 0,
+   "dv": 2.63,
+   "path": "past titan"
+  },
+  {
+   "window": 10,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.27,
+   "days": 73,
+   "dv": 3.14,
+   "path": "capture 6×120 R → titan (v∞ 6.04) → titan (v∞ 6.04) → iapetus (stop, v∞ 2.16)"
+  },
+  {
+   "window": 10,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.27,
+   "days": 161,
+   "dv": 2.99,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 10,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.27,
+   "days": 344,
+   "dv": 2.92,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 10,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.27,
+   "days": 664,
+   "dv": 2.68,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 11,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.22,
+   "days": 0,
+   "dv": 5.82,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 11,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.22,
+   "days": 0,
+   "dv": 5.54,
+   "path": "past titan"
+  },
+  {
+   "window": 11,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.22,
+   "days": 109,
+   "dv": 5.82,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → rhea (v∞ 8.20) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 11,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.22,
+   "days": 151,
+   "dv": 5.81,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 11,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.22,
+   "days": 296,
+   "dv": 5.79,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 11,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.22,
+   "days": 592,
+   "dv": 5.79,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → tethys (v∞ 7.17) → dione (v∞ 8.10) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 11,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.22,
+   "days": 0,
+   "dv": 2.93,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 11,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.22,
+   "days": 0,
+   "dv": 2.9,
+   "path": "past rhea"
+  },
+  {
+   "window": 11,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.22,
+   "days": 96,
+   "dv": 3.25,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.56) → titan (stop, v∞ 1.81)"
+  },
+  {
+   "window": 11,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.22,
+   "days": 206,
+   "dv": 3.12,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (stop, v∞ 1.61)"
+  },
+  {
+   "window": 11,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.22,
+   "days": 354,
+   "dv": 2.97,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 1.96) → iapetus (v∞ 1.48) → titan (stop, v∞ 1.36)"
+  },
+  {
+   "window": 11,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.22,
+   "days": 421,
+   "dv": 2.92,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (stop, v∞ 1.28)"
+  },
+  {
+   "window": 11,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.22,
+   "days": 0,
+   "dv": 3.36,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 11,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.22,
+   "days": 0,
+   "dv": 2.59,
+   "path": "past titan"
+  },
+  {
+   "window": 11,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.22,
+   "days": 111,
+   "dv": 3.14,
+   "path": "capture 3×60 R → tethys (v∞ 9.37) → enceladus (v∞ 8.64) → iapetus (stop, v∞ 2.31)"
+  },
+  {
+   "window": 11,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.22,
+   "days": 238,
+   "dv": 2.96,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 11,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.22,
+   "days": 344,
+   "dv": 2.89,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 11,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.22,
+   "days": 664,
+   "dv": 2.65,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 12,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 5.81,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 12,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 5.53,
+   "path": "past titan"
+  },
+  {
+   "window": 12,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.2,
+   "days": 78,
+   "dv": 5.82,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → rhea (v∞ 8.20) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 12,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.2,
+   "days": 209,
+   "dv": 5.79,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 12,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.2,
+   "days": 331,
+   "dv": 5.78,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 12,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.2,
+   "days": 463,
+   "dv": 5.78,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → tethys (v∞ 7.17) → dione (v∞ 8.10) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 12,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 2.92,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 12,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 2.89,
+   "path": "past rhea"
+  },
+  {
+   "window": 12,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.2,
+   "days": 94,
+   "dv": 3.22,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.56) → titan (stop, v∞ 1.81)"
+  },
+  {
+   "window": 12,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.2,
+   "days": 190,
+   "dv": 3.11,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (stop, v∞ 1.61)"
+  },
+  {
+   "window": 12,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.2,
+   "days": 355,
+   "dv": 2.98,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 1.96) → iapetus (v∞ 1.48) → titan (stop, v∞ 1.36)"
+  },
+  {
+   "window": 12,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.2,
+   "days": 635,
+   "dv": 2.9,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 12,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 3.35,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 12,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 2.57,
+   "path": "past titan"
+  },
+  {
+   "window": 12,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.2,
+   "days": 60,
+   "dv": 3.12,
+   "path": "capture 10×120 R → titan (v∞ 4.92) → rhea (v∞ 4.22) → iapetus (stop, v∞ 1.79)"
+  },
+  {
+   "window": 12,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.2,
+   "days": 163,
+   "dv": 2.96,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 12,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.2,
+   "days": 344,
+   "dv": 2.88,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 12,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.2,
+   "days": 664,
+   "dv": 2.66,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 13,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 5.81,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 13,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 5.53,
+   "path": "past titan"
+  },
+  {
+   "window": 13,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.18,
+   "days": 54,
+   "dv": 5.79,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 13,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.18,
+   "days": 158,
+   "dv": 5.79,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 13,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.18,
+   "days": 313,
+   "dv": 5.77,
+   "path": "capture 6×200 R → iapetus (v∞ 4.05) → rhea (v∞ 6.88) → titan (v∞ 6.35) → tethys (v∞ 7.21) → dione (v∞ 8.14) → enceladus (stop, v∞ 4.81)"
+  },
+  {
+   "window": 13,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.18,
+   "days": 503,
+   "dv": 5.77,
+   "path": "capture 6×200 R → iapetus (v∞ 4.05) → rhea (v∞ 6.88) → titan (v∞ 6.35) → dione (v∞ 8.14) → tethys (v∞ 7.20) → dione (v∞ 8.14) → enceladus (stop, v∞ 4.81)"
+  },
+  {
+   "window": 13,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 2.91,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 13,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 2.88,
+   "path": "past rhea"
+  },
+  {
+   "window": 13,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 3.37,
+   "path": "capture 20×200 R → titan (stop, v∞ 2.06)"
+  },
+  {
+   "window": 13,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.18,
+   "days": 240,
+   "dv": 3.04,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 13,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.18,
+   "days": 297,
+   "dv": 2.98,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 1.96) → iapetus (v∞ 1.48) → titan (stop, v∞ 1.36)"
+  },
+  {
+   "window": 13,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.18,
+   "days": 647,
+   "dv": 2.89,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 13,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 3.33,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 13,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 2.55,
+   "path": "past titan"
+  },
+  {
+   "window": 13,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.18,
+   "days": 44,
+   "dv": 3.09,
+   "path": "capture 10×120 R → titan (v∞ 4.92) → rhea (v∞ 4.78) → iapetus (stop, v∞ 1.79)"
+  },
+  {
+   "window": 13,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.18,
+   "days": 154,
+   "dv": 2.94,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 13,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.18,
+   "days": 271,
+   "dv": 2.87,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 13,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.18,
+   "days": 582,
+   "dv": 2.64,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 14,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 5.81,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 14,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 5.53,
+   "path": "past titan"
+  },
+  {
+   "window": 14,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.18,
+   "days": 119,
+   "dv": 5.81,
+   "path": "capture 6×120 R → iapetus (v∞ 3.55) → titan (v∞ 6.10) → enceladus (stop, v∞ 4.71)"
+  },
+  {
+   "window": 14,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.18,
+   "days": 210,
+   "dv": 5.79,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 14,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.18,
+   "days": 332,
+   "dv": 5.78,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 14,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.18,
+   "days": 729,
+   "dv": 5.77,
+   "path": "capture 6×200 R → iapetus (v∞ 4.05) → rhea (v∞ 6.88) → titan (v∞ 6.35) → dione (v∞ 8.14) → tethys (v∞ 7.20) → dione (v∞ 8.14) → enceladus (stop, v∞ 4.81)"
+  },
+  {
+   "window": 14,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 2.91,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 14,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 2.88,
+   "path": "past rhea"
+  },
+  {
+   "window": 14,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 3.37,
+   "path": "capture 20×200 R → titan (stop, v∞ 2.06)"
+  },
+  {
+   "window": 14,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.18,
+   "days": 207,
+   "dv": 3.11,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (stop, v∞ 1.61)"
+  },
+  {
+   "window": 14,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.18,
+   "days": 350,
+   "dv": 3.02,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 14,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.18,
+   "days": 599,
+   "dv": 2.9,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (stop, v∞ 1.28)"
+  },
+  {
+   "window": 14,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 3.33,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 14,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.18,
+   "days": 0,
+   "dv": 2.55,
+   "path": "past titan"
+  },
+  {
+   "window": 14,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.18,
+   "days": 116,
+   "dv": 3.04,
+   "path": "capture 10×120 R → titan (v∞ 4.92) → rhea (v∞ 4.22) → iapetus (stop, v∞ 1.73)"
+  },
+  {
+   "window": 14,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.18,
+   "days": 205,
+   "dv": 2.93,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 14,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.18,
+   "days": 271,
+   "dv": 2.89,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 14,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.18,
+   "days": 730,
+   "dv": 2.65,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 15,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 5.81,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 15,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 5.53,
+   "path": "past titan"
+  },
+  {
+   "window": 15,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.2,
+   "days": 116,
+   "dv": 5.82,
+   "path": "capture 6×120 R → iapetus (v∞ 3.55) → titan (v∞ 6.10) → enceladus (stop, v∞ 4.71)"
+  },
+  {
+   "window": 15,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.2,
+   "days": 173,
+   "dv": 5.81,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → dione (v∞ 8.14) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 15,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.2,
+   "days": 364,
+   "dv": 5.78,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 15,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.2,
+   "days": 408,
+   "dv": 5.78,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 15,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 2.92,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 15,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 2.89,
+   "path": "past rhea"
+  },
+  {
+   "window": 15,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.2,
+   "days": 94,
+   "dv": 3.26,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.56) → titan (stop, v∞ 1.81)"
+  },
+  {
+   "window": 15,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.2,
+   "days": 238,
+   "dv": 3.08,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 15,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.2,
+   "days": 317,
+   "dv": 3,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (v∞ 1.61) → iapetus (v∞ 1.40) → titan (stop, v∞ 1.38)"
+  },
+  {
+   "window": 15,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.2,
+   "days": 722,
+   "dv": 2.91,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 15,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 3.35,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 15,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.2,
+   "days": 0,
+   "dv": 2.57,
+   "path": "past titan"
+  },
+  {
+   "window": 15,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.2,
+   "days": 68,
+   "dv": 3.03,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → iapetus (stop, v∞ 1.12)"
+  },
+  {
+   "window": 15,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.2,
+   "days": 146,
+   "dv": 2.95,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 15,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.2,
+   "days": 344,
+   "dv": 2.89,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 15,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.2,
+   "days": 668,
+   "dv": 2.66,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 16,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.56,
+   "days": 0,
+   "dv": 5.92,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 16,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.56,
+   "days": 0,
+   "dv": 5.65,
+   "path": "past titan"
+  },
+  {
+   "window": 16,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.56,
+   "days": 76,
+   "dv": 5.89,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.32) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.79)"
+  },
+  {
+   "window": 16,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.56,
+   "days": 205,
+   "dv": 5.87,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.32) → rhea (v∞ 8.17) → tethys (v∞ 7.17) → rhea (v∞ 8.16) → enceladus (stop, v∞ 4.77)"
+  },
+  {
+   "window": 16,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.56,
+   "days": 248,
+   "dv": 5.86,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.32) → rhea (v∞ 8.17) → tethys (v∞ 7.17) → rhea (v∞ 8.16) → enceladus (stop, v∞ 4.77)"
+  },
+  {
+   "window": 16,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.56,
+   "days": 248,
+   "dv": 5.86,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.32) → rhea (v∞ 8.17) → tethys (v∞ 7.17) → rhea (v∞ 8.16) → enceladus (stop, v∞ 4.77)"
+  },
+  {
+   "window": 16,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.56,
+   "days": 0,
+   "dv": 3.1,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 16,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.56,
+   "days": 0,
+   "dv": 3.07,
+   "path": "past rhea"
+  },
+  {
+   "window": 16,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.56,
+   "days": 94,
+   "dv": 3.46,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.56) → titan (stop, v∞ 1.81)"
+  },
+  {
+   "window": 16,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.56,
+   "days": 238,
+   "dv": 3.29,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 16,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.56,
+   "days": 317,
+   "dv": 3.21,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (v∞ 1.61) → iapetus (v∞ 1.40) → titan (stop, v∞ 1.38)"
+  },
+  {
+   "window": 16,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.56,
+   "days": 722,
+   "dv": 3.11,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 16,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.56,
+   "days": 0,
+   "dv": 3.62,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 16,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.56,
+   "days": 0,
+   "dv": 2.9,
+   "path": "past titan"
+  },
+  {
+   "window": 16,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.56,
+   "days": 56,
+   "dv": 3.21,
+   "path": "capture 10×120 R → titan (v∞ 4.92) → rhea (v∞ 4.22) → iapetus (stop, v∞ 1.73)"
+  },
+  {
+   "window": 16,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.56,
+   "days": 147,
+   "dv": 3.14,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 16,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.56,
+   "days": 344,
+   "dv": 3.09,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 16,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.56,
+   "days": 664,
+   "dv": 2.87,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 17,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 5.87,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 17,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 5.6,
+   "path": "past titan"
+  },
+  {
+   "window": 17,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.41,
+   "days": 103,
+   "dv": 5.86,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 17,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.41,
+   "days": 203,
+   "dv": 5.85,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 17,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.41,
+   "days": 328,
+   "dv": 5.83,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 17,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.41,
+   "days": 496,
+   "dv": 5.83,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → tethys (v∞ 7.17) → dione (v∞ 8.10) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 17,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 3.02,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 17,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 2.99,
+   "path": "past rhea"
+  },
+  {
+   "window": 17,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.41,
+   "days": 110,
+   "dv": 3.38,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.56) → titan (stop, v∞ 1.81)"
+  },
+  {
+   "window": 17,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.41,
+   "days": 207,
+   "dv": 3.22,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (stop, v∞ 1.61)"
+  },
+  {
+   "window": 17,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.41,
+   "days": 334,
+   "dv": 3.17,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 17,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.41,
+   "days": 705,
+   "dv": 3.03,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.24)"
+  },
+  {
+   "window": 17,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 3.51,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 17,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 2.76,
+   "path": "past titan"
+  },
+  {
+   "window": 17,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.41,
+   "days": 102,
+   "dv": 3.14,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → iapetus (stop, v∞ 1.12)"
+  },
+  {
+   "window": 17,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.41,
+   "days": 199,
+   "dv": 3.1,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 17,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.41,
+   "days": 350,
+   "dv": 3.01,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 17,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.41,
+   "days": 569,
+   "dv": 2.79,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 18,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 5.85,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 18,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 5.58,
+   "path": "past titan"
+  },
+  {
+   "window": 18,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.34,
+   "days": 80,
+   "dv": 5.86,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → rhea (v∞ 8.20) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 18,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.34,
+   "days": 221,
+   "dv": 5.84,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → tethys (v∞ 7.21) → rhea (v∞ 8.22) → enceladus (stop, v∞ 4.81)"
+  },
+  {
+   "window": 18,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.34,
+   "days": 328,
+   "dv": 5.82,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 18,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.34,
+   "days": 371,
+   "dv": 5.82,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 18,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 2.99,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 18,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 2.95,
+   "path": "past rhea"
+  },
+  {
+   "window": 18,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.34,
+   "days": 94,
+   "dv": 3.33,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.56) → titan (stop, v∞ 1.81)"
+  },
+  {
+   "window": 18,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.34,
+   "days": 238,
+   "dv": 3.16,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 18,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.34,
+   "days": 317,
+   "dv": 3.08,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (v∞ 1.61) → iapetus (v∞ 1.40) → titan (stop, v∞ 1.38)"
+  },
+  {
+   "window": 18,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.34,
+   "days": 722,
+   "dv": 2.99,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 18,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 3.45,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 18,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 2.7,
+   "path": "past titan"
+  },
+  {
+   "window": 18,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.34,
+   "days": 68,
+   "dv": 3.1,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → iapetus (stop, v∞ 1.12)"
+  },
+  {
+   "window": 18,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.34,
+   "days": 146,
+   "dv": 3.02,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 18,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.34,
+   "days": 344,
+   "dv": 2.96,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 18,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.34,
+   "days": 668,
+   "dv": 2.74,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 19,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 5.86,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 19,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 5.59,
+   "path": "past titan"
+  },
+  {
+   "window": 19,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.38,
+   "days": 100,
+   "dv": 5.86,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 19,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.38,
+   "days": 209,
+   "dv": 5.85,
+   "path": "capture 6×200 R → titan (v∞ 6.32) → iapetus (v∞ 3.16) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 19,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.38,
+   "days": 339,
+   "dv": 5.84,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 19,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.38,
+   "days": 537,
+   "dv": 5.84,
+   "path": "capture 6×200 R → iapetus (v∞ 4.05) → rhea (v∞ 6.88) → titan (v∞ 6.35) → dione (v∞ 8.14) → tethys (v∞ 7.20) → enceladus (stop, v∞ 4.81)"
+  },
+  {
+   "window": 19,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 3.01,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 19,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 2.97,
+   "path": "past rhea"
+  },
+  {
+   "window": 19,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.38,
+   "days": 79,
+   "dv": 3.46,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → iapetus (v∞ 2.30) → titan (stop, v∞ 1.69)"
+  },
+  {
+   "window": 19,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.38,
+   "days": 239,
+   "dv": 3.16,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → titan (v∞ 2.06) → iapetus (v∞ 1.51) → titan (stop, v∞ 1.52)"
+  },
+  {
+   "window": 19,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.38,
+   "days": 298,
+   "dv": 3.09,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 1.96) → iapetus (v∞ 1.48) → titan (stop, v∞ 1.36)"
+  },
+  {
+   "window": 19,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.38,
+   "days": 648,
+   "dv": 3,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 19,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 3.48,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 19,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 2.73,
+   "path": "past titan"
+  },
+  {
+   "window": 19,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.38,
+   "days": 120,
+   "dv": 3.16,
+   "path": "capture 10×120 R → titan (v∞ 4.92) → rhea (v∞ 4.22) → iapetus (stop, v∞ 1.79)"
+  },
+  {
+   "window": 19,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.38,
+   "days": 122,
+   "dv": 3.1,
+   "path": "capture 10×120 R → titan (v∞ 4.92) → rhea (v∞ 4.22) → iapetus (stop, v∞ 1.73)"
+  },
+  {
+   "window": 19,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.38,
+   "days": 271,
+   "dv": 2.99,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 19,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.38,
+   "days": 582,
+   "dv": 2.75,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  },
+  {
+   "window": 20,
+   "moon": "enceladus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 5.87,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 20,
+   "moon": "enceladus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 5.6,
+   "path": "past titan"
+  },
+  {
+   "window": 20,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.4,
+   "days": 114,
+   "dv": 5.88,
+   "path": "capture 3×60 R → rhea (v∞ 8.92) → titan (v∞ 6.36) → rhea (v∞ 8.24) → enceladus (stop, v∞ 4.83)"
+  },
+  {
+   "window": 20,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.4,
+   "days": 215,
+   "dv": 5.86,
+   "path": "capture 3×60 R → iapetus (v∞ 2.31) → titan (v∞ 6.33) → dione (v∞ 8.14) → enceladus (stop, v∞ 4.82)"
+  },
+  {
+   "window": 20,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.4,
+   "days": 338,
+   "dv": 5.85,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 20,
+   "moon": "enceladus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.4,
+   "days": 467,
+   "dv": 5.84,
+   "path": "capture 3×60 R → titan (v∞ 6.34) → iapetus (v∞ 2.79) → rhea (v∞ 8.17) → rhea (v∞ 8.17) → tethys (v∞ 7.17) → dione (v∞ 8.10) → enceladus (stop, v∞ 4.78)"
+  },
+  {
+   "window": 20,
+   "moon": "titan",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 3.02,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 20,
+   "moon": "titan",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 2.98,
+   "path": "past rhea"
+  },
+  {
+   "window": 20,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.4,
+   "days": 110,
+   "dv": 3.13,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (v∞ 1.61) → iapetus (v∞ 1.40) → titan (stop, v∞ 1.38)"
+  },
+  {
+   "window": 20,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.4,
+   "days": 110,
+   "dv": 3.13,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (v∞ 1.61) → iapetus (v∞ 1.40) → titan (stop, v∞ 1.38)"
+  },
+  {
+   "window": 20,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.4,
+   "days": 348,
+   "dv": 3.12,
+   "path": "capture 20×200 R → titan (v∞ 2.06) → iapetus (v∞ 2.13) → titan (v∞ 1.61) → iapetus (v∞ 1.40) → titan (stop, v∞ 1.38)"
+  },
+  {
+   "window": 20,
+   "moon": "titan",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.4,
+   "days": 685,
+   "dv": 3.02,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (v∞ 0.94) → titan (stop, v∞ 1.23)"
+  },
+  {
+   "window": 20,
+   "moon": "iapetus",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 3.5,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 20,
+   "moon": "iapetus",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 2.75,
+   "path": "past titan"
+  },
+  {
+   "window": 20,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.4,
+   "days": 106,
+   "dv": 3.13,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.12)"
+  },
+  {
+   "window": 20,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.4,
+   "days": 190,
+   "dv": 3.07,
+   "path": "capture 20×120 R → titan (v∞ 1.84) → titan (v∞ 1.84) → iapetus (stop, v∞ 1.04)"
+  },
+  {
+   "window": 20,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.4,
+   "days": 350,
+   "dv": 2.99,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (stop, v∞ 1.22)"
+  },
+  {
+   "window": 20,
+   "moon": "iapetus",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.4,
+   "days": 576,
+   "dv": 2.77,
+   "path": "capture 20×200 R → iapetus (v∞ 3.09) → titan (v∞ 2.16) → iapetus (v∞ 1.22) → titan (v∞ 1.28) → iapetus (stop, v∞ 0.94)"
+  }
+ ],
+ "sweep": [
+  {
+   "moon": "enceladus",
+   "vinf": 3,
+   "budget": 120,
+   "dv": 5.23,
+   "spread": 0.05,
+   "days": 114
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 3,
+   "budget": 240,
+   "dv": 5.2,
+   "spread": 0.02,
+   "days": 201
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 3,
+   "budget": 365,
+   "dv": 5.19,
+   "spread": 0.02,
+   "days": 308
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 3,
+   "budget": 730,
+   "dv": 5.19,
+   "spread": 0.02,
+   "days": 454
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 3,
+   "budget": "direct",
+   "dv": 5.32,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 3,
+   "budget": "single pass",
+   "dv": 5.07,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 4,
+   "budget": 120,
+   "dv": 5.46,
+   "spread": 0.05,
+   "days": 114
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 4,
+   "budget": 240,
+   "dv": 5.43,
+   "spread": 0.02,
+   "days": 201
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 4,
+   "budget": 365,
+   "dv": 5.43,
+   "spread": 0.02,
+   "days": 308
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 4,
+   "budget": 730,
+   "dv": 5.43,
+   "spread": 0.02,
+   "days": 454
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 4,
+   "budget": "direct",
+   "dv": 5.51,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 4,
+   "budget": "single pass",
+   "dv": 5.2,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 5,
+   "budget": 120,
+   "dv": 5.76,
+   "spread": 0.05,
+   "days": 114
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 5,
+   "budget": 240,
+   "dv": 5.73,
+   "spread": 0.02,
+   "days": 201
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 5,
+   "budget": 365,
+   "dv": 5.73,
+   "spread": 0.02,
+   "days": 308
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 5,
+   "budget": 730,
+   "dv": 5.72,
+   "spread": 0.02,
+   "days": 354
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 5,
+   "budget": "direct",
+   "dv": 5.76,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 5,
+   "budget": "single pass",
+   "dv": 5.47,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 6,
+   "budget": 120,
+   "dv": 6.03,
+   "spread": 0.05,
+   "days": 105
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 6,
+   "budget": 240,
+   "dv": 5.99,
+   "spread": 0.04,
+   "days": 231
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 6,
+   "budget": 365,
+   "dv": 5.98,
+   "spread": 0.02,
+   "days": 327
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 6,
+   "budget": 730,
+   "dv": 5.98,
+   "spread": 0.02,
+   "days": 363
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 6,
+   "budget": "direct",
+   "dv": 6.05,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 6,
+   "budget": "single pass",
+   "dv": 5.79,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 7,
+   "budget": 120,
+   "dv": 6.33,
+   "spread": 0.05,
+   "days": 105
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 7,
+   "budget": 240,
+   "dv": 6.29,
+   "spread": 0.04,
+   "days": 231
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 7,
+   "budget": 365,
+   "dv": 6.28,
+   "spread": 0.02,
+   "days": 327
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 7,
+   "budget": 730,
+   "dv": 6.28,
+   "spread": 0.02,
+   "days": 363
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 7,
+   "budget": "direct",
+   "dv": 6.39,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 7,
+   "budget": "single pass",
+   "dv": 6.16,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 8,
+   "budget": 120,
+   "dv": 6.67,
+   "spread": 0.05,
+   "days": 105
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 8,
+   "budget": 240,
+   "dv": 6.64,
+   "spread": 0.04,
+   "days": 231
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 8,
+   "budget": 365,
+   "dv": 6.63,
+   "spread": 0.02,
+   "days": 327
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 8,
+   "budget": 730,
+   "dv": 6.63,
+   "spread": 0.02,
+   "days": 363
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 8,
+   "budget": "direct",
+   "dv": 6.78,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 8,
+   "budget": "single pass",
+   "dv": 6.57,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 9,
+   "budget": 120,
+   "dv": 7.06,
+   "spread": 0.05,
+   "days": 105
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 9,
+   "budget": 240,
+   "dv": 7.02,
+   "spread": 0.04,
+   "days": 231
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 9,
+   "budget": 365,
+   "dv": 7.01,
+   "spread": 0.02,
+   "days": 327
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 9,
+   "budget": 730,
+   "dv": 7.01,
+   "spread": 0.02,
+   "days": 363
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 9,
+   "budget": "direct",
+   "dv": 7.21,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "enceladus",
+   "vinf": 9,
+   "budget": "single pass",
+   "dv": 7.02,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 3,
+   "budget": 120,
+   "dv": 2.23,
+   "spread": 0.34,
+   "days": 47
+  },
+  {
+   "moon": "titan",
+   "vinf": 3,
+   "budget": 240,
+   "dv": 2.07,
+   "spread": 0.08,
+   "days": 175
+  },
+  {
+   "moon": "titan",
+   "vinf": 3,
+   "budget": 365,
+   "dv": 2.03,
+   "spread": 0.08,
+   "days": 349
+  },
+  {
+   "moon": "titan",
+   "vinf": 3,
+   "budget": 730,
+   "dv": 1.9,
+   "spread": 0.01,
+   "days": 647
+  },
+  {
+   "moon": "titan",
+   "vinf": 3,
+   "budget": "direct",
+   "dv": 2.06,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 3,
+   "budget": "single pass",
+   "dv": 2.02,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 4,
+   "budget": 120,
+   "dv": 2.64,
+   "spread": 0.34,
+   "days": 47
+  },
+  {
+   "moon": "titan",
+   "vinf": 4,
+   "budget": 240,
+   "dv": 2.47,
+   "spread": 0.08,
+   "days": 175
+  },
+  {
+   "moon": "titan",
+   "vinf": 4,
+   "budget": 365,
+   "dv": 2.44,
+   "spread": 0.08,
+   "days": 349
+  },
+  {
+   "moon": "titan",
+   "vinf": 4,
+   "budget": 730,
+   "dv": 2.3,
+   "spread": 0.01,
+   "days": 647
+  },
+  {
+   "moon": "titan",
+   "vinf": 4,
+   "budget": "direct",
+   "dv": 2.4,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 4,
+   "budget": "single pass",
+   "dv": 2.36,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 5,
+   "budget": 120,
+   "dv": 3.13,
+   "spread": 0.34,
+   "days": 47
+  },
+  {
+   "moon": "titan",
+   "vinf": 5,
+   "budget": 240,
+   "dv": 2.96,
+   "spread": 0.08,
+   "days": 175
+  },
+  {
+   "moon": "titan",
+   "vinf": 5,
+   "budget": 365,
+   "dv": 2.93,
+   "spread": 0.08,
+   "days": 349
+  },
+  {
+   "moon": "titan",
+   "vinf": 5,
+   "budget": 730,
+   "dv": 2.8,
+   "spread": 0.01,
+   "days": 647
+  },
+  {
+   "moon": "titan",
+   "vinf": 5,
+   "budget": "direct",
+   "dv": 2.82,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 5,
+   "budget": "single pass",
+   "dv": 2.79,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 6,
+   "budget": 120,
+   "dv": 3.7,
+   "spread": 0.34,
+   "days": 47
+  },
+  {
+   "moon": "titan",
+   "vinf": 6,
+   "budget": 240,
+   "dv": 3.53,
+   "spread": 0.08,
+   "days": 175
+  },
+  {
+   "moon": "titan",
+   "vinf": 6,
+   "budget": 365,
+   "dv": 3.5,
+   "spread": 0.08,
+   "days": 349
+  },
+  {
+   "moon": "titan",
+   "vinf": 6,
+   "budget": 730,
+   "dv": 3.37,
+   "spread": 0.01,
+   "days": 647
+  },
+  {
+   "moon": "titan",
+   "vinf": 6,
+   "budget": "direct",
+   "dv": 3.33,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 6,
+   "budget": "single pass",
+   "dv": 3.3,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 7,
+   "budget": 120,
+   "dv": 4.33,
+   "spread": 0.34,
+   "days": 47
+  },
+  {
+   "moon": "titan",
+   "vinf": 7,
+   "budget": 240,
+   "dv": 4.17,
+   "spread": 0.08,
+   "days": 175
+  },
+  {
+   "moon": "titan",
+   "vinf": 7,
+   "budget": 365,
+   "dv": 4.13,
+   "spread": 0.08,
+   "days": 349
+  },
+  {
+   "moon": "titan",
+   "vinf": 7,
+   "budget": 730,
+   "dv": 4,
+   "spread": 0.01,
+   "days": 647
+  },
+  {
+   "moon": "titan",
+   "vinf": 7,
+   "budget": "direct",
+   "dv": 3.91,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 7,
+   "budget": "single pass",
+   "dv": 3.88,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 8,
+   "budget": 120,
+   "dv": 5.02,
+   "spread": 0.34,
+   "days": 47
+  },
+  {
+   "moon": "titan",
+   "vinf": 8,
+   "budget": 240,
+   "dv": 4.85,
+   "spread": 0.08,
+   "days": 175
+  },
+  {
+   "moon": "titan",
+   "vinf": 8,
+   "budget": 365,
+   "dv": 4.82,
+   "spread": 0.08,
+   "days": 349
+  },
+  {
+   "moon": "titan",
+   "vinf": 8,
+   "budget": 730,
+   "dv": 4.69,
+   "spread": 0.01,
+   "days": 647
+  },
+  {
+   "moon": "titan",
+   "vinf": 8,
+   "budget": "direct",
+   "dv": 4.55,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 8,
+   "budget": "single pass",
+   "dv": 4.53,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 9,
+   "budget": 120,
+   "dv": 5.75,
+   "spread": 0.34,
+   "days": 47
+  },
+  {
+   "moon": "titan",
+   "vinf": 9,
+   "budget": 240,
+   "dv": 5.58,
+   "spread": 0.08,
+   "days": 175
+  },
+  {
+   "moon": "titan",
+   "vinf": 9,
+   "budget": 365,
+   "dv": 5.55,
+   "spread": 0.08,
+   "days": 349
+  },
+  {
+   "moon": "titan",
+   "vinf": 9,
+   "budget": 730,
+   "dv": 5.42,
+   "spread": 0.01,
+   "days": 647
+  },
+  {
+   "moon": "titan",
+   "vinf": 9,
+   "budget": "direct",
+   "dv": 5.24,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "titan",
+   "vinf": 9,
+   "budget": "single pass",
+   "dv": 5.22,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 3,
+   "budget": 120,
+   "dv": 2.38,
+   "spread": 0.38,
+   "days": 19
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 3,
+   "budget": 240,
+   "dv": 1.95,
+   "spread": 0.02,
+   "days": 207
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 3,
+   "budget": 365,
+   "dv": 1.87,
+   "spread": 0.02,
+   "days": 344
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 3,
+   "budget": 730,
+   "dv": 1.65,
+   "spread": 0.03,
+   "days": 664
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 3,
+   "budget": "direct",
+   "dv": 1.92,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 3,
+   "budget": "single pass",
+   "dv": 1.07,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 4,
+   "budget": 120,
+   "dv": 2.77,
+   "spread": 0.38,
+   "days": 104
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 4,
+   "budget": 240,
+   "dv": 2.35,
+   "spread": 0.02,
+   "days": 207
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 4,
+   "budget": 365,
+   "dv": 2.28,
+   "spread": 0.02,
+   "days": 344
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 4,
+   "budget": 730,
+   "dv": 2.05,
+   "spread": 0.03,
+   "days": 664
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 4,
+   "budget": "direct",
+   "dv": 2.51,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 4,
+   "budget": "single pass",
+   "dv": 1.53,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 5,
+   "budget": 120,
+   "dv": 3.06,
+   "spread": 0.19,
+   "days": 75
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 5,
+   "budget": 240,
+   "dv": 2.85,
+   "spread": 0.02,
+   "days": 207
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 5,
+   "budget": 365,
+   "dv": 2.77,
+   "spread": 0.02,
+   "days": 344
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 5,
+   "budget": 730,
+   "dv": 2.54,
+   "spread": 0.03,
+   "days": 664
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 5,
+   "budget": "direct",
+   "dv": 3.2,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 5,
+   "budget": "single pass",
+   "dv": 2.39,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 6,
+   "budget": 120,
+   "dv": 3.34,
+   "spread": 0.03,
+   "days": 75
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 6,
+   "budget": 240,
+   "dv": 3.28,
+   "spread": 0,
+   "days": 173
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 6,
+   "budget": 365,
+   "dv": 3.25,
+   "spread": 0.01,
+   "days": 332
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 6,
+   "budget": 730,
+   "dv": 3.23,
+   "spread": 0.01,
+   "days": 728
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 6,
+   "budget": "direct",
+   "dv": 3.96,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 6,
+   "budget": "single pass",
+   "dv": 3.3,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 7,
+   "budget": 120,
+   "dv": 3.65,
+   "spread": 0.03,
+   "days": 75
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 7,
+   "budget": 240,
+   "dv": 3.58,
+   "spread": 0,
+   "days": 173
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 7,
+   "budget": 365,
+   "dv": 3.55,
+   "spread": 0.01,
+   "days": 332
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 7,
+   "budget": 730,
+   "dv": 3.53,
+   "spread": 0.01,
+   "days": 728
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 7,
+   "budget": "direct",
+   "dv": 4.77,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 7,
+   "budget": "single pass",
+   "dv": 4.23,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 8,
+   "budget": 120,
+   "dv": 3.99,
+   "spread": 0.03,
+   "days": 75
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 8,
+   "budget": 240,
+   "dv": 3.92,
+   "spread": 0,
+   "days": 173
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 8,
+   "budget": 365,
+   "dv": 3.89,
+   "spread": 0.01,
+   "days": 332
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 8,
+   "budget": 730,
+   "dv": 3.88,
+   "spread": 0.01,
+   "days": 728
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 8,
+   "budget": "direct",
+   "dv": 5.62,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 8,
+   "budget": "single pass",
+   "dv": 5.17,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 9,
+   "budget": 120,
+   "dv": 4.37,
+   "spread": 0.03,
+   "days": 75
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 9,
+   "budget": 240,
+   "dv": 4.3,
+   "spread": 0,
+   "days": 173
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 9,
+   "budget": 365,
+   "dv": 4.28,
+   "spread": 0.01,
+   "days": 332
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 9,
+   "budget": 730,
+   "dv": 4.26,
+   "spread": 0.01,
+   "days": 728
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 9,
+   "budget": "direct",
+   "dv": 6.49,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "iapetus",
+   "vinf": 9,
+   "budget": "single pass",
+   "dv": 6.12,
+   "spread": 0,
+   "days": 0
+  }
+ ],
+ "budgets": [
+  120,
+  240,
+  365,
+  730
+ ],
+ "beam": 600,
+ "depth": 18
+}
