@@ -5,6 +5,8 @@ import { L0Model } from '../model/l0';
 import { legCosts, livePlanner } from '../planner/course';
 import { walkCourse } from '../planner/courseWalk';
 import { CourseMap } from './CourseMap';
+import { PHYS, orbitRadiusKm } from '../model/l1';
+import { stretchedSpiral } from '../model/spiral';
 
 /**
  * A scratch page for trying out pictures the planner can't produce yet (#/sandbox). For now: flybys
@@ -77,7 +79,25 @@ export function Sandbox() {
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.catalog, g.world, g.snapshot.now_d]);
+  // Traction-drive spirals in Jupiter's space. A tour then a spiral to Europa: the tour assumed to end on
+  // an orbit from Ganymede's distance down to Europa's, the spiral (the stretched-orbit surrogate)
+  // lowering its far point to Europa's orbit. And Europa to Callisto and back, circle to circle
+  // (the game's circular-orbit sum), to show an outward and an inward spiral on one map.
+  const spiralRuns = useMemo(() => {
+    const r = (id: string) => orbitRadiusKm(g.world.bodies.find(b => b.id === id)!)!, mu = PHYS.jupiter.mu, vc = (x: number) => Math.sqrt(mu / x);
+    const toEuropa = stretchedSpiral(mu, r('europa'), r('ganymede'), 'inward').dvKms, circ = Math.abs(vc(r('europa')) - vc(r('callisto')));
+    return [
+      { title: 'LEO to Europa orbit: a moon tour, then a spiral', note: `The tour (the squiggle) brings the ship down to an orbit reaching from Ganymede's distance to Europa's; the traction drive spirals in from there (blue: inward spirals turn clockwise), ${toEuropa.toFixed(2)} km/s by the stretched-orbit surrogate. The spiral starts outside the outermost orbit shown, where the line in ends.`,
+        course: ['leo', 'europa_orbit'], tours: [{ stop: 1, dir: 'in' as const, note: 'moon tour' }], spirals: [{ stop: 1, dir: 'in' as const, dv: toEuropa }] },
+      { title: 'Europa to Callisto and back, by spiral', note: `Out to Callisto (sky blue: outward spirals turn counterclockwise) and back in (blue), ${circ.toFixed(2)} km/s each way round Jupiter, circle to circle.`,
+        course: ['europa_orbit', 'callisto_orbit', 'europa_orbit'], spirals: [{ stop: 1, dir: 'out' as const, dv: circ }, { stop: 2, dir: 'in' as const, dv: circ }] },
+    ];
+  }, [g.world]);
+  const spiralCosts = useMemo(() => spiralRuns.map(r => r.course.slice(1).map(() => ({ dvKms: 0 }))), [spiralRuns]);
   return <section className="sandbox">
+    <h2>Sandbox: traction-drive spirals on the course map</h2>
+    {spiralRuns.map((r, i) => <div key={'p' + i}><h4>{r.title}</h4><p className="muted">{r.note}</p>
+      <CourseMap world={g.world} course={r.course} costs={spiralCosts[i]} tours={r.tours} spirals={r.spirals} /></div>)}
     <h2>Sandbox: surrogates on the course map</h2>
     {surrogates.map((r, i) => <div key={'s' + i}><h4>{r.title}</h4><p className="muted">{r.note}</p>
       <CourseMap world={g.world} course={r.course} costs={surCosts[i]} tours={r.tours} aero={r.aero} /></div>)}
