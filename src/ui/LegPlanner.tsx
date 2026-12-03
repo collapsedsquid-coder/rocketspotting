@@ -5,7 +5,9 @@ import { SYSTEM, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { consistStats, courseToVoyage, cycleEstimate, fixFuel, legCosts, livePlanner, tripPhases, type Consist } from '../planner/course';
+import { consistStats, courseToVoyage, cycleEstimate, fixFuel, legCosts, livePlanner, type Consist } from '../planner/course';
+import { walkCourse, PLANNER_DEFAULTS, type WalkFlags } from '../planner/courseWalk';
+import { cargoLabel } from '../planner/walk';
 import { Consist as ConsistCell } from './cells';
 import { CourseMap } from './CourseMap';
 import { L0Model } from '../model/l0';
@@ -41,7 +43,10 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   const plan = useMemo(() => livePlanner(w, model, g.catalog, consist), [w, model, g.catalog, consist]);
   const legs = useMemo(() => course.slice(1).map((to, i) => plan(course[i], to, now)), [course, plan, now]);
   const cycle = useMemo(() => cycleEstimate(course, now, plan, 'direct'), [course, now, plan]);
-  const phases = useMemo(() => (stage === 'phases' ? tripPhases(g.catalog, w, course, now, plan, consist) : []), [stage, g.catalog, w, course, now, plan, consist]);
+  // The breakdown is the walk: the course as the draft voyage it would be sent to Voyages as, walked
+  // with the Planner's flags (best case by default).
+  const [flags, setFlags] = useState<WalkFlags>(PLANNER_DEFAULTS);
+  const walked = useMemo(() => (stage === 'phases' && course.length >= 2 ? walkCourse(g, model, course, plan, consist, flags) : undefined), [stage, g, model, course, plan, consist, flags]);
   const last = course[course.length - 1];
   const name = (id: Id) => nodeName(w, id);
   const order = course.length + 1;
@@ -90,17 +95,30 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     {' '}<button className="fix-btn" onClick={() => fix(need)} title={cs.dvKms >= need ? 'Empty fuel down to just enough: tenders first, last one first, then the mover' : 'Fill the mover, then its tenders, then add tenders on free couplers'}>{cs.dvKms >= need ? 'trim fuel' : 'fuel up'}</button>
   </>;
   function phaseView() {
-    const fuel = phases.some(p => p.propT !== undefined);
-    const t0 = phases[0]?.startDay ?? now;
-    const end = phases.length ? phases[phases.length - 1].startDay + phases[phases.length - 1].durationD : t0;
-    const short = phases.find(p => p.short);
-    const mt = (d: number) => `T+${days(d - t0)}`;
-    const t = (x: number | undefined) => x === undefined ? '' : fmtMass(Math.max(0, x));
-    const carTypes = (consist?.cars ?? []).map(x => x.type);
+    if (!walked) return null;
+    const r = walked.result;
+    const fuel = !!consist;
+    // The setup is the consist made up at the first stop; mission time counts from the first departure.
+    const rows = r.rows;
+    const t0 = rows.find(x => !x.setup && x.kind !== 'stay')?.day ?? rows[0]?.day ?? now;
+    const last = rows[rows.length - 1];
+    const end = last ? last.day + last.durationD : t0;
+    const short = rows.find(x => x.short || x.scrub);
+    const mt = (d: number) => (d < t0 - 1e-6 ? `T−${days(t0 - d)}` : `T+${days(d - t0)}`);
+    const left = (pl: Record<Id, number>) => Object.entries(pl).filter(([, q]) => q > 1e-6).map(([k, q]) => `${fmtMass(q)} ${cargoLabel(g.catalog, k)}`).join(', ') || '—';
+    // A pseudovoyage has nothing to check: the Planner says so once, above, rather than as a problem.
+    const problems = r.problems.filter(p => fuel || !p.message.startsWith('a pseudovoyage'));
+    // The walk labels phases by place id ("stay leo"); the Planner shows names.
+    const placeNames = (label: string) => label.replace(/[a-z][a-z0-9_]*/g, id => (w.nodes.some(n => n.id === id) ? name(id) : id));
+    let total = 0;
     return <>
       <div className="lp-phase-head">
         <button onClick={() => setStage('course')}>← Back to the course</button>
-        <p className="order-title"><strong>{course.map(name).join(' → ')}</strong> <span className="muted">· the simplest course on the main drive{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist chosen'}</span></p>
+        <p className="order-title"><strong>{course.map(name).join(' → ')}</strong> <span className="muted">· the simplest course on the main drive{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist: Δv only'}</span></p>
+        <label className="lp-flag" title="Best case: every load and refuel gets what it asks for, as if every station had it; only the hardware can fail. Today's stock: what the stations hold now, and a burn short of fuel scrubs and waits.">Walk with{' '}
+          <select value={flags.mode} onChange={e => setFlags({ ...flags, mode: e.target.value as WalkFlags['mode'] })} disabled={!fuel}>
+            <option value="hardware">best case</option><option value="stock">today's stock</option>
+          </select></label>
       </div>
       <table className="lp-phases">
         <thead><tr>
@@ -108,23 +126,29 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           {fuel ? <><th>Prop used</th><th>Mass after</th><th>Consist</th><th>Prop left</th></> : <><th>Total Δv</th><th /><th /><th /></>}
           <th>Notes</th>
         </tr></thead>
-        <tbody>{phases.map((p, i) => <tr key={i} className={[p.kind === 'stay' ? 'stay' : '', p.short ? 'short' : ''].join(' ')}>
-          <td>{mt(p.startDay)}</td>
-          <td>{p.label}{p.durationD > 0 ? <span className="muted"> ({days(p.durationD)})</span> : null}</td>
-          <td>{when(p.startDay + p.durationD)}</td>
-          <td>{p.dvKms > 0 ? p.dvKms.toFixed(2) : Number.isNaN(p.dvKms) ? '—' : ''}</td>
-          {fuel ? <>
-            <td>{p.propT ? t(p.propT) : ''}</td>
-            <td>{t(p.massT)}</td>
-            <td><ConsistCell cars={carTypes} catalog={g.catalog} /></td>
-            <td>{p.propLeftT !== undefined ? (p.propLeftT < -1e-6 ? `short ${fmtMass(-p.propLeftT)}` : `${fmtMass(p.propLeftT)} ${cs.mode?.propellant ? g.catalog.cargo_types.find(k => k.id === cs.mode!.propellant)?.abbr ?? '' : ''}`) : ''}</td>
-          </> : <><td>{Number.isFinite(p.totalDvKms) ? p.totalDvKms.toFixed(2) : '—'}</td><td /><td /><td /></>}
-          <td className="muted">{p.note ?? ''}</td>
-        </tr>)}</tbody>
+        <tbody>{rows.map((p, i) => {
+          const dv = p.dvOwn + p.dvExt;
+          total += dv;
+          return <tr key={i} className={[p.kind === 'stay' ? 'stay' : '', p.short || p.scrub ? 'short' : '', p.setup ? 'setup' : ''].join(' ')}>
+            <td>{mt(p.day)}</td>
+            <td>{placeNames(p.label)}{p.durationD > 0 ? <span className="muted"> ({days(p.durationD)})</span> : null}</td>
+            <td>{when(p.day + p.durationD)}</td>
+            <td>{dv > 0 ? dv.toFixed(2) : ''}{p.dvExt > 0 ? <span className="muted"> ({p.dvExt.toFixed(2)} free)</span> : null}</td>
+            {fuel ? <>
+              <td>{p.propUsed ? fmtMass(p.propUsed) : ''}</td>
+              <td>{fmtMass(p.massAfter)}</td>
+              <td><ConsistCell cars={p.consist} catalog={g.catalog} /></td>
+              <td>{left(p.propLeft)}</td>
+            </> : <><td>{p.kind === 'stay' ? '' : total.toFixed(2)}</td><td /><td /><td /></>}
+            <td className="muted">{p.notes.join('; ')}</td>
+          </tr>;
+        })}</tbody>
       </table>
-      <p><strong>Total:</strong> Δv {km(phases.reduce((a, p) => a + (Number.isFinite(p.dvKms) ? p.dvKms : 0), 0))} · arrives {when(end)}, <strong className="key-stat">{days(end - t0)}</strong> after setting out{short ? <span className="bad"> · runs out of propellant at "{short.label}"</span> : null}</p>
-      <CourseMap world={w} course={course} costs={legCosts(phases, course.length - 1)} fuel={fuel} />
-      <p className="muted small">Assumptions, for now: the consist as chosen and nothing loaded or unloaded, only propellant burned (tenders and tanks pooled, no refuelling); each leg the simplest course on the main drive, leaving at its next window; burns take no time, and a low-thrust leg is one long transit.</p>
+      <p><strong>Total:</strong> Δv {km(r.totals.dvOwn + r.totals.dvExt)}{fuel ? <> · propellant {fmtMass(r.totals.propUsed)}</> : null} · arrives {when(end)}, <strong className="key-stat">{days(end - t0)}</strong> after setting out{short ? <span className="bad"> · {short.scrub ? 'scrubs' : 'runs out of propellant'} at "{placeNames(short.label)}"</span> : null}</p>
+      {problems.length > 0 && <ul className="lp-problems">{problems.map((p, i) => <li key={i} className={p.kind === 'hardware' ? 'bad' : 'warn'}>{p.message}</li>)}</ul>}
+      {r.advisories.length > 0 && <ul className="lp-problems">{r.advisories.map((a, i) => <li key={i} className="muted">{a}</li>)}</ul>}
+      <CourseMap world={w} course={course} costs={legCosts(rows, course.length - 1, fuel)} fuel={fuel} />
+      <p className="muted small">The same walk Voyages checks a voyage with, run on this course as the draft voyage Send to Voyages would make: the consist made up and fuelled as chosen at the first stop, then each leg the simplest course on the main drive, leaving at its next window; nothing loaded or unloaded on the way, no refuelling.{flags.mode === 'hardware' ? ' Best case: every load and refuel at the start gets what it asks for.' : ' With today\'s stock at the first stop.'}{fuel ? '' : ' No consist: Δv only, on a high-thrust drive.'}</p>
     </>;
   }
 
@@ -163,7 +187,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   function saveVoyage() {
     const taken = new Set(g.plans.voyages.map(v => v.id));
     let n = 1; while (taken.has(`course-${n}`)) n++;
-    onSaveVoyage?.(courseToVoyage(w, course, plan, now, consist, `course-${n}`));
+    onSaveVoyage?.(courseToVoyage(g.catalog, w, course, plan, now, consist, `course-${n}`));
   }
 
   return <section className="leg-planner">

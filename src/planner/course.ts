@@ -6,7 +6,7 @@ import type { Catalog, Day, Id, Leg, Mode, MoverClass, Op, StayPhase, Voyage, Wo
 import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
-import { holdsCargo } from './walk';
+import { holdsCargo, type Row } from './walk';
 import { liveLeg } from '../model/live';
 
 const G0 = 9.80665;
@@ -304,94 +304,30 @@ export function fixFuel(cat: Catalog, c: Consist, needKms: number): Consist {
 }
 
 
-// ---------- the trip, phase by phase ----------
-
-export type PhaseKind = 'stay' | 'local' | 'departure' | 'transit' | 'arrival';
-export interface TripPhase {
-  kind: PhaseKind; label: string;
-  startDay: Day; durationD: number;
-  dvKms: number; totalDvKms: number;
-  /** With a consist: propellant burned, mass after, propellant left (negative: short). */
-  propT?: number; massT?: number; propLeftT?: number;
-  short?: boolean; note?: string;
-  /** Which leg of the course it belongs to: 0 for the first stop to the second. */
-  leg?: number;
-  /** A local hop made of two burns: the one leaving and the one arriving (Δv, and propellant with a consist). */
-  split?: { departureKms: number; arrivalKms: number; departurePropT?: number; arrivalPropT?: number };
-}
+// ---------- each leg's cost, from the walk ----------
 
 /** One leg's cost, whole and, where it splits, the burns at each end (Δv in km/s, propellant in t). */
 export interface LegCost {
   dvKms: number; propT?: number;
-  /** Interplanetary, high thrust: the burn leaving and the burn arriving. Undefined for a leg that doesn't split. */
+  /** The burn leaving and the burn arriving: an interplanetary leg's, or a local hop's two. Undefined for a leg that doesn't split. */
   departureKms?: number; arrivalKms?: number; departurePropT?: number; arrivalPropT?: number;
 }
 
-/** Each leg's cost from its phases, in course order. */
-export function legCosts(phases: TripPhase[], legs: number): LegCost[] {
-  const out: LegCost[] = Array.from({ length: legs }, () => ({ dvKms: 0 }));
-  for (const p of phases) {
-    if (p.leg === undefined || !out[p.leg]) continue;
-    const c = out[p.leg];
-    c.dvKms += p.dvKms;
-    if (p.propT !== undefined) c.propT = (c.propT ?? 0) + p.propT;
-    if (p.kind === 'departure') { c.departureKms = p.dvKms; c.departurePropT = p.propT; }
-    if (p.split) Object.assign(c, p.split);
-    if (p.kind === 'arrival') { c.arrivalKms = p.dvKms; c.arrivalPropT = p.propT; }
-  }
-  return out;
-}
-
 /**
- * A first breakdown of a course into phases, the simplest course on the main drive: each leg as the
- * planner's sums fly it, waiting at a stop for its window (a stay), then a local hop, or a departure,
- * transit and arrival. Nothing is loaded or unloaded; only propellant burns, by the rocket equation
- * from what the consist carries (no refuelling). Burns take no time; a low-thrust leg is one long
- * transit. Without a consist only the Δv and its running total.
+ * Each leg's cost from the walk's rows, in course order, for the course map. Δv is what the leg
+ * needs, the train's own and what the air or an assist gives; propellant only where the voyage has
+ * movers to burn it.
  */
-export function tripPhases(cat: Catalog, w: World, course: Id[], now: Day, plan: PlanLeg, c: Consist | undefined): TripPhase[] {
-  const st = consistStats(cat, c);
-  const ve = st.mode?.isp_s ? st.mode.isp_s * G0 / 1000 : 0;
-  const fuel = !!c && ve > 0;
-  let mass = st.fullT, prop = st.propT, total = 0, t = now;
-  const name = (id: Id) => w.nodes.find(n => n.id === id)?.name ?? id;
-  const out: TripPhase[] = [];
-  let leg = 0;
-  const push = (kind: PhaseKind, label: string, dur: number, dv: number, note?: string) => {
-    total += dv;
-    const ph: TripPhase = { kind, label, startDay: t, durationD: dur, dvKms: dv, totalDvKms: total, note, leg };
-    if (fuel && dv > 0) {
-      const burn = mass * (1 - Math.exp(-dv / ve));
-      prop -= burn; mass -= burn;
-      Object.assign(ph, { propT: burn });
-    } else if (fuel) ph.propT = 0;
-    if (fuel) Object.assign(ph, { massT: mass, propLeftT: prop, short: prop < -1e-6 });
-    out.push(ph);
-    t += dur;
-  };
-  for (let i = 1; i < course.length; i++) {
-    const a = course[i - 1], b = course[i];
-    leg = i - 1;
-    const l = plan(a, b, t);
-    if (!l.variant || !isFinite(l.dvKms)) { out.push({ kind: 'local', label: `${name(a)} → ${name(b)}`, startDay: t, durationD: 0, dvKms: NaN, totalDvKms: NaN, short: true, note: 'no way to fly this leg', leg }); break; }
-    const depart = l.nextOptimum ?? t;
-    if (depart > t + 0.05) push('stay', `stay at ${name(a)}`, depart - t, 0, `waiting ${Math.round(depart - t)} d for the window`);
-    const trip = isFinite(l.tripDays) ? l.tripDays : 0;
-    if (l.kind === 'interplanetary' && l.thrust !== 'low' && l.departureKms !== undefined) {
-      push('departure', `departure from ${name(a)}`, 0, l.departureKms);
-      push('transit', `transit to ${name(b)}`, trip, l.transitKms ?? 0, l.notes?.find(n => n.includes('plane change')));
-      push('arrival', `arrival at ${name(b)}`, 0, l.arrivalKms ?? Math.max(0, l.dvKms - l.departureKms - (l.transitKms ?? 0)),
-        l.aerocaptureKms > 0 ? `${l.aerocaptureKms.toFixed(2)} km/s of it could be aerocapture` : undefined);
-    } else if (l.kind === 'interplanetary') {
-      push('transit', `spiral to ${name(b)}`, trip, l.dvKms, 'low thrust: one long burn');
-    } else {
-      const before = mass;
-      push('local', `${name(a)} → ${name(b)}`, trip, l.dvKms, l.thrust === 'low' ? 'spiral' : undefined);
-      if (l.thrust !== 'low' && l.departureKms !== undefined && l.arrivalKms !== undefined) {
-        const ph = out[out.length - 1], depProp = fuel ? before * (1 - Math.exp(-l.departureKms / ve)) : undefined;
-        ph.split = { departureKms: l.departureKms, arrivalKms: l.arrivalKms, departurePropT: depProp, arrivalPropT: depProp !== undefined && ph.propT !== undefined ? ph.propT - depProp : undefined };
-      }
-    }
+export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
+  const out: LegCost[] = Array.from({ length: legs }, () => ({ dvKms: 0 }));
+  for (const r of rows) {
+    if (r.leg === undefined || !out[r.leg] || r.kind === 'stay') continue;
+    const c = out[r.leg], dv = r.dvOwn + r.dvExt;
+    c.dvKms += dv;
+    if (fuel) c.propT = (c.propT ?? 0) + r.propUsed;
+    if (r.kind === 'departure') { c.departureKms = dv; if (fuel) c.departurePropT = r.propUsed; }
+    if (r.split) { c.departureKms = r.split.departureKms; c.arrivalKms = r.split.arrivalKms; if (fuel) { c.departurePropT = r.split.departurePropT; c.arrivalPropT = r.split.arrivalPropT; } }
+    if (r.kind === 'arrival') { c.arrivalKms = dv; if (fuel) c.arrivalPropT = r.propUsed; }
   }
   return out;
 }
@@ -400,13 +336,14 @@ export function tripPhases(cat: Catalog, w: World, course: Id[], now: Day, plan:
 // ---------- a course as a voyage ----------
 
 /**
- * The leg planner's course as a draft voyage, to save, load and open in the voyage planner. Each leg
- * names the stored edge and variant the leg planner flew it on, or, where it worked the leg out live,
- * just its two ends. The setup is a day's stay at the first stop that couples the consist's cars, loads
- * them and fills the tanks; each later stop is a stay of no time (the voyage planner adds waits for
- * windows). With no consist it is a pseudovoyage: no movers, a course kept to try consists on.
+ * The Planner's course as a draft voyage: what the Planner walks for its breakdown, and what it
+ * sends to Voyages. Each leg names the stored edge and variant the Planner flew it on, or, where it
+ * worked the leg out live, just its two ends. The setup is a day's stay at the first stop that couples
+ * the consist's cars, loads them and fuels the mover's tanks as the consist has them; each later stop
+ * is a stay of no time (the walk adds waits for windows). With no consist it is a pseudovoyage: no
+ * movers, a course kept to try consists on.
  */
-export function courseToVoyage(w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id): Voyage {
+export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id): Voyage {
   const ops: Op[] = [];
   if (consist) {
     consist.cars.forEach((car, i) => {
@@ -415,7 +352,12 @@ export function courseToVoyage(w: World, course: Id[], plan: PlanLeg, now: Day, 
       if (car.cargo && car.qty > 0) ops.push({ op: 'load', car: as, cargo: car.cargo, qty: car.qty });
     });
     if (consist.hold?.cargo && consist.hold.qty > 0) ops.push({ op: 'load', car: 'hold', cargo: consist.hold.cargo, qty: consist.hold.qty });
-    ops.push({ op: 'refuel', qty: 'fill' });
+    // The mover's own tanks as the consist has them (full unless set, and the fuel fix may trim them).
+    const mover = cat.mover_classes.find(m => m.id === consist.mover);
+    for (const sp of mover ? ownSpaces(cat, mover).filter(x => x.tank) : []) {
+      const f = ownFill(consist, sp);
+      if (f.cargo && f.qty > 0) ops.push(f.qty >= sp.capT - 1e-9 ? { op: 'refuel', cargo: f.cargo, target: 'tanks', qty: 'fill' } : { op: 'refuel', cargo: f.cargo, target: 'tanks', qty: f.qty });
+    }
   }
   const name = (n: Id) => w.nodes.find(x => x.id === n)?.name ?? n;
   const legs: Leg[] = course.slice(1).map((to, i) => {

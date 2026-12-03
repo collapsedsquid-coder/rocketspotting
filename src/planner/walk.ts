@@ -6,6 +6,7 @@ import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
+import { liveTransfer } from '../model/live';
 import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
@@ -58,7 +59,10 @@ export interface Row {
   scrub?: boolean; // in a stock walk: this burn can't be completed with the fuel aboard, so its leg scrubs
   waits?: boolean; // in a stock walk: the stay where a scrubbed leg sits, waiting for fuel
   short?: boolean; // in a hardware walk: this burn runs out even with full tanks and tenders, so the plan can't fly
-  variant?: Id; // the edge variant flown (local and transit rows)
+  variant?: Id; // the edge variant flown (local and transit rows); 'live' for a leg worked out live
+  leg?: number; // which leg it belongs to, from 0; undefined in the setup
+  /** A local hop of two burns: the burn leaving and the one arriving (Δv, and the propellant each burns). */
+  split?: { departureKms: number; arrivalKms: number; departurePropT?: number; arrivalPropT?: number };
   bestCase?: string[]; // stay operations reported at their best case because this run moves less (shown as warnings)
   node?: Id; // on a stay: where
   crew?: number; // people aboard after the phase
@@ -366,6 +370,7 @@ export function laterRuns(game: Game, model: PhysicsModel, voyage: Voyage, mode:
 
 /** Propellant a train needs after each refuel, until the next one: by refuel (in walk order), then propellant. */
 type RefuelCaps = Record<number, Record<Id, number>>;
+const LOW_THRUST_KINDS = ['ion', 'plasma', 'electrothermal', 'sail'];
 const REFUEL_MARGIN = 1.05; // take 5% more than the route burns
 
 /**
@@ -468,6 +473,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   let day = startDay;
   let scrubAt = ''; // node of the stay the current leg departs from
   let inSetup = false; // rows pushed while walking the setup are marked as such
+  let curLeg: number | undefined; // the leg being walked, from 0, for the rows pushed
   let inPrep = false; // and the stay before the first departure
   // What the run takes from and gives to each place (loads, refuels and shuttles up; unloads,
   // deliveries, cars left and shuttles down), by node and cargo. The unlimited hypothetical
@@ -516,7 +522,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     for (const k of Object.keys(left)) left[k] = r3(left[k]);
     if (pendingShort) { notes = [pendingShort, ...notes]; }
     if (pendingHw.length) { notes = [...pendingHw, ...notes]; }
-    rows.push({ ...(pendingShort || pendingHw.length ? { short: true } : {}), ...(inSetup ? { setup: true } : {}), ...(inPrep ? { prep: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub, crew: crewAboard() });
+    rows.push({ ...(pendingShort || pendingHw.length ? { short: true } : {}), ...(inSetup ? { setup: true } : {}), ...(curLeg !== undefined ? { leg: curLeg } : {}), ...(inPrep ? { prep: true } : {}), kind, label, day, durationD, waitD, dvOwn, dvExt, propUsed: r3(propUsed), propUsedBy, massAfter: r3(stack.mass()), propLeft: left, massParts: stack.breakdown(), massCats: stack.categories(), consist: stack.cars.map(c => c.type.id), notes, scrub, crew: crewAboard() });
     pendingShort = null;
     pendingHw.length = 0;
   };
@@ -1111,7 +1117,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       if (stack.availableFor(m.id) >= need - 1e-9) return { mode: m, dv, fallback: m !== ranked[0], chosen: false };
     }
     const m = all.find(x => x.id === legMode) ?? ranked[0];
-    return { mode: m, dv: m ? dv1 / acc(m) : 0, fallback: true, chosen: false };
+    // No movers (a pseudovoyage): the Δv at accuracy 1, on no drive.
+    if (!m) return { mode: undefined, dv: dv1, fallback: false, chosen: false };
+    return { mode: m, dv: dv1 / acc(m), fallback: true, chosen: false };
   };
 
   /** A leg thrown by an assist, the whole train at once (an Arion off a mass driver): no burn of its own. */
@@ -1155,7 +1163,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   };
 
   /** Flies one edge: waits for its window, then the burns. legNo 0 is the setup. */
-  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day; launch_assist?: Id; launch_mode?: Id }, legNo: number, waitWhy = 'for the window') => {
+  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day; launch_assist?: Id; launch_mode?: Id }, legNo: number, waitWhy = 'for the window', costAt?: (d: Day) => TransferCost) => {
       const modeId = leg.mode ?? primary!;
       const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
       const variant = edge.variants.find(x => x.id === leg.variant);
@@ -1163,7 +1171,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (leg.launch_assist) { thrown(edge, variant, leg, legNo); scrubAt = edge.to; return; }
         hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant is thrown by an assist: a voyage flies it only if the leg names a launch_assist to throw the train`);
       }
-      const cost: TransferCost = model.transfer(edge.id, leg.variant, Math.max(day, leg.depart_d ?? day));
+      const cost: TransferCost = (costAt ?? (d => model.transfer(edge.id, leg.variant, d)))(Math.max(day, leg.depart_d ?? day));
       const wait = cost.departDay - day;
       day = cost.departDay;
       // Waiting for a window is shown as a longer stay before the departure.
@@ -1211,14 +1219,23 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (b.scrub) notes.push('cannot complete: insufficient propellant');
         push('local', `${edge.from} → ${edge.to}`, trip, cost.departureKms, entryExt, b, notes, wait || undefined, b.scrub);
         rows[rows.length - 1].variant = leg.variant;
+        if (cost.split) {
+          // The two burns' propellant, by the rocket equation: the first from the mass before, the rest after.
+          const ve = modeObj?.isp_s ? modeObj.isp_s * G0_KMS : 0;
+          const dep = ve ? Math.min(b.used, before * (1 - Math.exp(-cost.split.departureKms / ve))) : undefined;
+          rows[rows.length - 1].split = { ...cost.split, ...(dep !== undefined ? { departurePropT: r3(dep), arrivalPropT: r3(b.used - dep) } : {}) };
+        }
         day += trip;
       } else {
         const m0 = stack.mass();
         const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, cost.departureKms, modeId);
         push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1, b1.scrub ? [...offNote, 'cannot complete: insufficient propellant'] : offNote, wait || undefined, b1.scrub);
-        const c = pickCorrectionMode(cost.transitKms, modeId, leg.correction_mode);
-        const b2 = doBurn(`${edge.id} corrections`, legNo, edge.id, c.dv, c.mode.id);
-        const cNotes = c.dv > 0 ? [`corrections on ${c.mode.id}${c.chosen ? ' (chosen)' : c.fallback ? ' (fallback)' : ''}, accuracy ${c.mode.accuracy ?? 1}`] : [];
+        // A stored edge's transit Δv is its corrections at accuracy 1, scaled by the drive's accuracy; a
+        // live leg's is a mid-course plane change, the same on any drive.
+        const c0 = pickCorrectionMode(cost.transitKms, modeId, leg.correction_mode);
+        const c = costAt ? { ...c0, dv: cost.transitKms } : c0;
+        const b2 = doBurn(`${edge.id} ${costAt ? 'plane change' : 'corrections'}`, legNo, edge.id, c.dv, c.mode?.id ?? modeId);
+        const cNotes = c.dv > 0 && c.mode ? [costAt ? `plane change on ${c.mode.id}` : `corrections on ${c.mode.id}${c.chosen ? ' (chosen)' : c.fallback ? ' (fallback)' : ''}, accuracy ${c.mode.accuracy ?? 1}`] : [];
         // A low-thrust crossing on an electric drive takes at least its Δv × the average mass ÷ the
         // thrust, as a spiral does (a sail's push changes with distance from the Sun, so not sails).
         let trip = cost.tripDays;
@@ -1318,19 +1335,37 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
 
   legsHead = {};
   voyage.legs.forEach((anyLeg, li) => {
-    // A live leg (no stored edge) can't be flown here yet: the walk flies stored edges only.
+    curLeg = li;
+    let edge: World['edges'][number] | undefined;
+    let costAt: ((d: Day) => TransferCost) | undefined;
+    let liveMethod = '';
+    // A live leg flies as the variant 'live'; the voyage itself is left as it is.
+    const leg = (anyLeg.edge ? anyLeg : { ...anyLeg, variant: 'live' }) as typeof anyLeg & { variant: Id };
     if (!anyLeg.edge) {
-      // Shown as a row with nothing flown, so the table still reads stop to stop; its stays still run.
-      hw(`leg ${li + 1}: ${anyLeg.from} → ${anyLeg.to} is worked out live, with no stored edge; voyages fly stored edges only, so far`, false);
-      push('local', `${anyLeg.from} → ${anyLeg.to}`, 0, 0, 0, 0, ['worked out live: not flown here yet']);
-      for (const ph of anyLeg.phases ?? []) if (ph.type === 'stay') runStay(ph, `stay ${ph.node}`);
-      return;
+      // A live leg: worked out from the orbits as the planner does, flown like a stored edge.
+      const from = anyLeg.from!, to = anyLeg.to!;
+      const modeId = anyLeg.mode ?? primary;
+      const md = movers.flatMap(m => m.modes).find(m => m.id === modeId);
+      const n = Math.max(1, movers.filter(m => m.modes.some(x => x.id === modeId)).length);
+      const drive = (massT: number) => ({ low: !!md && LOW_THRUST_KINDS.includes(md.kind), thrustKn: md?.thrust_kn ? md.thrust_kn * n : undefined, ispS: md?.isp_s, massT: massT || undefined });
+      const first = liveTransfer(world, from, to, Math.max(day, anyLeg.depart_d ?? day), drive(stack.mass()));
+      if ('unsupported' in first) {
+        // Shown as a row with nothing flown, so the table still reads stop to stop; its stays still run.
+        hw(`leg ${li + 1}: ${from} → ${to} can't be worked out live (${first.unsupported}), and has no stored edge`);
+        push('local', `${from} → ${to}`, 0, 0, 0, 0, [`not modelled: ${first.unsupported}`]);
+        for (const ph of anyLeg.phases ?? []) if (ph.type === 'stay') runStay(ph, `stay ${ph.node}`);
+        return;
+      }
+      liveMethod = first.method;
+      edge = { id: `${from}-${to}`, from, to, kind: first.cost.kind, variants: [{ id: 'live', time_d: first.cost.tripDays, ...(first.cost.thrust === 'low' ? { thrust: 'low' as const } : {}) }] };
+      costAt = d => { const r = liveTransfer(world, from, to, d, drive(stack.mass())); return 'unsupported' in r ? first.cost : r.cost; };
+    } else {
+      edge = world.edges.find(e => e.id === leg.edge);
+      if (!edge) { hw(`leg ${li + 1}: unknown edge ${leg.edge}`); return; }
+      if (edge.hypothetical) hyps.add(`edge ${edge.id}`);
     }
-    const leg = anyLeg as typeof anyLeg & { edge: Id; variant: Id };
-    const edge = world.edges.find(e => e.id === leg.edge);
-    if (!edge) { hw(`leg ${li + 1}: unknown edge ${leg.edge}`); return; }
-    if (edge.hypothetical) hyps.add(`edge ${edge.id}`);
     if (!scrubAt) scrubAt = edge.from;
+    const rowsBefore = rows.length;
     for (const ph of placeTransfer(leg.phases, edge.to)) {
       if (ph.type === 'stay') {
         if (li === lastLeg && ph === closer) {
@@ -1348,7 +1383,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       // to arrive as the next leg's window opens, and the wait falls on the stay before.
       const next = voyage.legs[li + 1];
       const passNode = world.nodes.find(n => n.id === edge.to);
-      if (passNode?.pass_through && next?.edge && next.variant && world.edges.some(e => e.id === next.edge)) {
+      if (!costAt && passNode?.pass_through && next?.edge && next.variant && world.edges.some(e => e.id === next.edge)) {
         const here = model.transfer(edge.id, leg.variant, Math.max(day, leg.depart_d ?? day));
         const arrive = here.departDay + here.tripDays;
         const there = model.transfer(next.edge, next.variant, Math.max(arrive, next.depart_d ?? arrive));
@@ -1358,10 +1393,13 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           continue;
         }
       }
-      flyEdge(edge, leg, li + 1);
-      pickUp(leg, edge, li + 1);
+      flyEdge(edge, leg, li + 1, undefined, costAt);
+      if (!costAt) pickUp(leg, edge, li + 1);
     }
+    // Say where a live leg's numbers come from, on its first burn.
+    if (liveMethod) rows.slice(rowsBefore).find(r => r.kind !== 'stay')?.notes.unshift(`worked out live: ${liveMethod}`);
   });
+  curLeg = undefined;
 
   const totals = {
     dvOwn: r1(rows.reduce((a, r) => a + r.dvOwn, 0)),

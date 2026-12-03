@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import type { Id, World } from '../data/schema';
 import { useGame } from './game';
 import { L0Model } from '../model/l0';
-import { legCosts, livePlanner, tripPhases } from '../planner/course';
+import { legCosts, livePlanner } from '../planner/course';
+import { walkCourse } from '../planner/courseWalk';
 import { CourseMap } from './CourseMap';
 
 /**
@@ -29,8 +30,8 @@ export function Sandbox() {
   }, []);
   const costs = useMemo(() => {
     // Each leg costed on its own (a leg nothing can plan just costs nothing); flybys and L3 cost nothing.
-    const plan = livePlanner(g.world, new L0Model(g.world), g.catalog, undefined);
-    const c = course.slice(1).map((to, i) => legCosts(tripPhases(g.catalog, g.world, [course[i], to], g.snapshot.now_d, plan, undefined), 1)[0]);
+    const m = new L0Model(w), plan = livePlanner(w, m, g.catalog, undefined), gw = { ...g, world: w };
+    const c = course.slice(1).map((to, i) => legCosts(walkCourse(gw, m, [course[i], to], plan, undefined).result.rows, 1, false)[0]);
     for (const i of flybys) { c[i - 1] = { dvKms: 0 }; c[i] = { dvKms: 0 }; }
     course.forEach((id, i) => { if (id === 'luna_l3') { c[i - 1] = { dvKms: 0 }; c[i] = { dvKms: 0 }; } });
     return c;
@@ -43,8 +44,8 @@ export function Sandbox() {
     { title: 'A long run: L2, L1 and L2 again, a landing, L2 again', course: ['leo', 'llo', 'luna_l2', 'llo', 'luna_l1', 'luna_l2', 'luna_l1', 'llo', 'luna_surface', 'llo', 'luna_l2', 'llo', 'leo'] },
   ];
   const moonCosts = useMemo(() => {
-    const plan = livePlanner(g.world, new L0Model(g.world), g.catalog, undefined);
-    return moonRuns.map(r => legCosts(tripPhases(g.catalog, g.world, r.course, g.snapshot.now_d, plan, undefined), r.course.length - 1));
+    const m = new L0Model(g.world), plan = livePlanner(g.world, m, g.catalog, undefined);
+    return moonRuns.map(r => legCosts(walkCourse(g, m, r.course, plan, undefined).result.rows, r.course.length - 1, false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.catalog, g.world, g.snapshot.now_d]);
   return <section className="sandbox">

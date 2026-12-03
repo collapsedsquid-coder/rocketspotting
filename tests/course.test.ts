@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
 import { sortMovers } from '../src/data/schema';
-import { MOVER_GROUPS, legCosts, tripPhases, carsThatFit, consistStats, cycleEstimate, fixFuel, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
+import { MOVER_GROUPS, legCosts, carsThatFit, consistStats, cycleEstimate, fixFuel, legPlan, livePlanner, moverGroup, storedPlanner } from '../src/planner/course';
+import { walkCourse } from '../src/planner/courseWalk';
 
 describe('leg planner sums', () => {
   const g = starter();
@@ -84,30 +85,40 @@ describe('leg planner sums', () => {
     expect(ids('tug')).toEqual(['kestrel', 'pelican', 'heron']);
     expect(MOVER_GROUPS.map(x => x.key).slice(0, 4)).toEqual(['long-haul', 'tug', 'probe', 'lander']);
   });
-  it('breaks a course into phases: stays for windows, local hops, departure, transit and arrival', () => {
+  it('breaks a course into phases with the walk: stays for windows, local hops, departure, transit and arrival', () => {
     const st = storedPlanner(g.world, m);
-    const ph = tripPhases(g.catalog, g.world, ['llo', 'leo', 'callisto_l2'], 0, st, undefined);
-    expect(ph.map(p => p.kind)).toEqual(['local', 'stay', 'departure', 'transit', 'arrival']);
-    const dv = ph.reduce((a, p) => a + p.dvKms, 0);
-    expect(ph[ph.length - 1].totalDvKms).toBeCloseTo(dv);
-    expect(ph[0].propT).toBeUndefined(); // no consist: no propellant columns
-    expect(ph[1].startDay).toBeCloseTo(4); expect(ph[2].startDay).toBe(283); // waits at LEO for the window
-    // With a consist, propellant burns by the rocket equation and runs short.
+    const legRows = (rows: { kind: string; setup?: boolean }[]) => rows.filter(r => !r.setup);
+    const ph = walkCourse(g, m, ['llo', 'leo', 'callisto_l2'], st, undefined).result;
+    // Each stop is a stay of no time; the wait for the window falls on the stay at LEO.
+    expect(legRows(ph.rows).map(p => p.kind)).toEqual(['local', 'stay', 'departure', 'transit', 'arrival', 'stay']);
+    expect(ph.rows.every(r => r.propUsed === 0)).toBe(true); // no consist: no propellant
+    const dep = ph.rows.find(r => r.kind === 'departure')!;
+    expect(dep.day).toBe(283); // waits at LEO for the window
+    // With a consist, propellant burns by the rocket equation and runs short (even in the best case).
     const c = { mover: 'liburna', cars: [{ type: 'tender_lh2_60', cargo: 'lh2', qty: 60 }, { type: 'bulk_100', cargo: 'metals', qty: 100 }] };
-    const pc = tripPhases(g.catalog, g.world, ['llo', 'leo', 'callisto_l2'], 0, st, c);
-    expect(pc[0].propT).toBeGreaterThan(0);
-    expect(pc[0].massT).toBeCloseTo(consistStats(g.catalog, c).fullT - pc[0].propT!);
-    expect(pc.some(p => p.short)).toBe(true);
-    // Live: the same shape.
-    const lp = tripPhases(g.catalog, g.world, ['leo', 'mars_orbit'], 0, livePlanner(g.world, m, g.catalog, undefined), undefined);
-    expect(lp.map(p => p.kind)).toEqual(['stay', 'departure', 'transit', 'arrival']);
+    const pc = walkCourse(g, m, ['llo', 'leo', 'callisto_l2'], st, c).result;
+    const hop = pc.rows.find(r => !r.setup && r.kind === 'local')!;
+    expect(hop.propUsed).toBeGreaterThan(0);
+    expect(pc.rows.find(r => r.setup)!.massAfter).toBeCloseTo(consistStats(g.catalog, c).fullT, 1);
+    expect(pc.rows.some(p => p.short)).toBe(true);
+    // Live: the same shape, the live leg flown like a stored one.
+    const lp = walkCourse(g, m, ['leo', 'mars_orbit'], livePlanner(g.world, m, g.catalog, undefined), undefined).result;
+    expect(legRows(lp.rows).map(p => p.kind)).toEqual(['departure', 'transit', 'arrival', 'stay']);
+    expect(lp.rows.find(r => r.kind === 'departure')!.notes[0]).toMatch(/^worked out live/);
+    expect(lp.problems.filter(p => !p.message.startsWith('a pseudovoyage'))).toEqual([]);
     // Each leg's cost, for the course map: the whole leg, and the burns at each end where it splits.
-    expect(ph.map(p => p.leg)).toEqual([0, 1, 1, 1, 1]);
-    const lc = legCosts(ph, 2);
-    expect(lc[0].dvKms).toBeCloseTo(ph[0].dvKms); expect(lc[0].departureKms! + lc[0].arrivalKms!).toBeCloseTo(lc[0].dvKms); // a local hop keeps its two burns, for the moon's view
-    expect(lc[1].dvKms).toBeCloseTo(ph[2].dvKms + ph[3].dvKms + ph[4].dvKms);
-    expect([lc[1].departureKms, lc[1].arrivalKms]).toEqual([ph[2].dvKms, ph[4].dvKms]);
-    expect(legCosts(pc, 2)[1].arrivalPropT).toBe(pc[4].propT);
+    expect(legRows(ph.rows).filter(r => r.kind !== 'stay').map(p => p.leg)).toEqual([0, 1, 1, 1]);
+    const lc = legCosts(ph.rows, 2, false);
+    const rowsOf = (k: number) => ph.rows.filter(r => r.leg === k && r.kind !== 'stay');
+    expect(lc[0].dvKms).toBeCloseTo(rowsOf(0)[0].dvOwn);
+    expect(lc[1].dvKms).toBeCloseTo(rowsOf(1).reduce((a, r) => a + r.dvOwn + r.dvExt, 0));
+    expect([lc[1].departureKms, lc[1].arrivalKms]).toEqual([rowsOf(1)[0].dvOwn + rowsOf(1)[0].dvExt, rowsOf(1)[2].dvOwn + rowsOf(1)[2].dvExt]);
+    expect(lc[0].propT).toBeUndefined();
+    // A live local hop keeps its two burns, for the moon's view.
+    const lh = walkCourse(g, m, ['leo', 'llo'], livePlanner(g.world, m, g.catalog, c), c).result;
+    const lhc = legCosts(lh.rows, 1)[0];
+    expect(lhc.departureKms! + lhc.arrivalKms!).toBeCloseTo(lhc.dvKms);
+    expect(lhc.departurePropT! + lhc.arrivalPropT!).toBeCloseTo(lhc.propT!, 2);
   });
   it('groups movers for the picker', () => {
     const groupOf = (id: string) => moverGroup(g.catalog.mover_classes.find(x => x.id === id)!);
@@ -190,16 +201,18 @@ describe('a course as a voyage', () => {
     const live = livePlanner(g.world, m, g.catalog, undefined);
     const c = { mover: 'liburna', cars: [{ type: 'tender_lh2_60', cargo: 'lh2', qty: 60 }] };
     // LEO to LLO and back: inside a planet's system the leg planner works it live; LLO to L2 takes the stored edge.
-    const v = courseToVoyage(g.world, ['leo', 'llo', 'luna_l2', 'llo'], live, 0, c, 'course-1');
+    const v = courseToVoyage(g.catalog, g.world, ['leo', 'llo', 'luna_l2', 'llo'], live, 0, c, 'course-1');
     expect(v.movers).toEqual(['liburna']);
-    expect(v.setup.phases[0]).toMatchObject({ type: 'stay', node: 'leo', ops: [{ op: 'couple', car_type: 'tender_lh2_60', as: 'c1' }, { op: 'load', car: 'c1', cargo: 'lh2', qty: 60 }, { op: 'refuel', qty: 'fill' }] });
+    expect(v.setup.phases[0]).toMatchObject({ type: 'stay', node: 'leo', ops: [{ op: 'couple', car_type: 'tender_lh2_60', as: 'c1' }, { op: 'load', car: 'c1', cargo: 'lh2', qty: 60 }, { op: 'refuel', cargo: 'lh2', target: 'tanks', qty: 'fill' }] });
     expect(v.legs[0]).toMatchObject({ from: 'leo', to: 'llo' });
     expect(v.legs[0].edge).toBeUndefined();
     expect(v.legs[1]).toMatchObject({ edge: 'llo-luna_l2' });
     g.plans.voyages.push(v);
     expect(validate(g).filter(i => i.level === 'error' && i.where.includes('course-1'))).toEqual([]);
     const pc = checkPlan(g, m, v);
-    expect(pc.hardwareProblems.join()).toContain('leg 1: leo → llo is worked out live');
+    // The walk flies the live leg: LEO to LLO costs what the planner said, and nothing blocks it.
+    expect(pc.hardware.rows.find(r => r.leg === 0 && r.kind === 'local')!.dvOwn).toBeCloseTo(live('leo', 'llo', 0).dvKms, 2);
+    expect(pc.hardwareProblems).toEqual([]);
   });
   it('without a consist is a pseudovoyage: saved and checked without crashing, with nothing to check', async () => {
     const { courseToVoyage } = await import('../src/planner/course');
@@ -207,7 +220,7 @@ describe('a course as a voyage', () => {
     const { validate } = await import('../src/data/validate');
     const g = starter(), m = new L0Model(g.world);
     const st = storedPlanner(g.world, m);
-    const v = courseToVoyage(g.world, ['llo', 'luna_l2', 'llo'], st, 0, undefined, 'course-2');
+    const v = courseToVoyage(g.catalog, g.world, ['llo', 'luna_l2', 'llo'], st, 0, undefined, 'course-2');
     expect(v.movers).toEqual([]);
     expect(v.setup.phases[0]).toMatchObject({ ops: [] });
     g.plans.voyages.push(v);

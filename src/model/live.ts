@@ -8,6 +8,7 @@
 import type { Day, Edge, Id, Variant, World } from '../data/schema';
 import { estimate, hohmann, lowThrustDays, orbitRadiusKm, PHYS, planetOfNode, synodic, vCirc, PARKING_ALT_KM } from './l1';
 import { julianDay, planetState, transfer } from './l2';
+import type { TransferCost } from './model';
 
 export interface LiveLeg {
   dvKms: number; tripDays: number;
@@ -109,4 +110,33 @@ export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: bool
   // for the course map's view inside a moon's space, which shows only the burn at that end.
   const split = !drive.low && est.departure_kms !== undefined && est.arrival_kms !== undefined ? { departureKms: est.departure_kms, arrivalKms: est.arrival_kms } : {};
   return { dvKms: est.dv_kms, tripDays: days, kind: 'local', method: `${est.method}, level 1`, notes: est.notes, ...split };
+}
+
+// ---------- one leg, as the walk flies it ----------
+
+/** Days as the planner shows them: whole days from ten up, tenths below. */
+const roundDays = (d: number) => (d >= 10 ? Math.round(d) : Math.round(d * 10) / 10);
+
+/**
+ * A live leg in the shape the walk flies a stored edge in: the burns, the trip and the departure day
+ * (the next window between planets; at once inside a system). Departing on or after `day`. The same
+ * sums as the planner's legs: the walk and the planner fly one model.
+ */
+export function liveTransfer(w: World, from: Id, to: Id, day: Day, drive: { low: boolean; thrustKn?: number; ispS?: number; massT?: number }):
+  { cost: TransferCost; method: string; notes: string[] } | { unsupported: string } {
+  const got = liveLeg(w, from, to, day, drive);
+  if ('unsupported' in got) return got;
+  if (!isFinite(got.dvKms)) return { unsupported: 'an orbit whose shape level 1 can\'t use' };
+  const base = { aerocaptureKms: 0, tripDays: isFinite(got.tripDays) ? roundDays(got.tripDays) : 0, departDay: Math.max(day, got.departDay ?? day),
+    offOptimumDays: 0, thrust: drive.low ? 'low' as const : 'high' as const, flyby: false };
+  // Burns to the nearest 10 m/s, as the stored edges give theirs (and the planner shows them).
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  const out = (c: TransferCost) => ({ cost: { ...c, departureKms: r2(c.departureKms), transitKms: r2(c.transitKms), arrivalKms: r2(c.arrivalKms),
+    ...(c.split ? { split: { departureKms: r2(c.split.departureKms), arrivalKms: r2(r2(c.departureKms) - r2(c.split.departureKms)) } } : {}) }, method: got.method, notes: got.notes });
+  if (got.kind === 'local') return out({ ...base, kind: 'local', departureKms: got.dvKms, transitKms: 0, arrivalKms: 0,
+    ...(got.departureKms !== undefined && got.arrivalKms !== undefined ? { split: { departureKms: got.departureKms, arrivalKms: got.arrivalKms } } : {}) });
+  // A spiral between planets is one long burn: all of it on leaving, as a stored low-thrust edge has it.
+  if (drive.low || got.departureKms === undefined) return out({ ...base, kind: 'interplanetary', departureKms: got.dvKms, transitKms: 0, arrivalKms: 0 });
+  return out({ ...base, kind: 'interplanetary', departureKms: got.departureKms, transitKms: got.transitKms ?? 0,
+    arrivalKms: got.arrivalKms ?? Math.max(0, got.dvKms - got.departureKms - (got.transitKms ?? 0)) });
 }

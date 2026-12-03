@@ -18,6 +18,8 @@ export interface TransferCost {
   lineup?: { day: Day; offDays: number }; // an inner window's lineup (the Moon, for a throw): when, and how far off it the departure is
   thrust: 'high' | 'low';
   flyby: boolean; // no arrival: the stack passes the destination
+  /** A local hop of two burns (worked out live): the one leaving and the one arriving, which add up to departureKms. */
+  split?: { departureKms: number; arrivalKms: number };
 }
 
 export interface DepartureWindow { optimum: Day; open: Day; close: Day }
