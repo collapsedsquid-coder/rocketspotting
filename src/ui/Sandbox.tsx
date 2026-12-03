@@ -51,17 +51,20 @@ export function Sandbox() {
   // Surrogates on the map: a moon tour into Ganymede orbit, and Titan's atmosphere doing the braking,
   // on the way to Iapetus or into low Titan orbit. The arrival numbers are the surrogates' (median at
   // v∞ 5.5, a two-year budget, for the tour; the Titan formulas for aerocapture), not planned.
-  const surrogates: { title: string; note: string; course: Id[]; tours?: { stop: number; dir: 'in' | 'out'; note?: string }[]; aero?: number[]; arrive: number[]; after?: number[] }[] = [
+  const surrogates: { title: string; note: string; course: Id[]; tours?: { stop: number; dir: 'in' | 'out'; note?: string }[]; aero?: number[]; arrive?: number[]; after?: number[] }[] = [
     { title: 'LEO to Ganymede orbit, with a moon tour', note: 'A squiggle on the line into Jupiter\'s space: a tour of its moons brings the ship down, about 22 months. The arrival burn is the tour\'s median, all the burns in it together.',
       course: ['leo', 'ganymede_orbit'], tours: [{ stop: 1, dir: 'in', note: 'moon tour · ~22 mo' }], arrive: [3.13] },
     { title: 'LEO to Iapetus orbit, aerocapture at Titan', note: 'The line dips through Titan\'s atmosphere, which does the braking, and climbs on to Iapetus: the number on the climb is the burn left (raising the low point and matching Iapetus).',
       course: ['leo', 'titan_orbit', 'iapetus_orbit'], aero: [1], arrive: [0], after: [0.69] },
     { title: 'LEO to low Titan orbit, aerocapture', note: 'Captured by Titan\'s atmosphere into its own orbit: in Saturn\'s space Titan wears its atmosphere; zoom in to see the dip into low orbit. The number is the burn left, 0.13 km/s.',
       course: ['leo', 'titan_orbit'], aero: [1], arrive: [0.13] },
+    { title: 'LEO to Titania orbit, aerocapture at Uranus', note: 'A planet\'s aerocapture, not a moon\'s: in Uranus\'s space the line dips through Uranus itself, at the centre, and climbs out to Titania. No numbers: nothing works this one out yet.',
+      course: ['leo', 'uranus_orbit', 'titania_orbit'], aero: [1] },
   ];
   const surCosts = useMemo(() => {
     const m = new L0Model(g.world), plan = livePlanner(g.world, m, g.catalog, undefined);
     return surrogates.map(r => {
+      if (!r.arrive) return undefined;
       const first = legCosts(walkCourse(g, m, r.course.slice(0, 2), plan, undefined).result.rows, 1, false)[0];
       const dep = first.departureKms ?? 0;
       return [{ ...first, arrivalKms: r.arrive[0], arrivalPropT: undefined, dvKms: dep + r.arrive[0] }, ...(r.after ?? []).map(dv => ({ dvKms: dv }))];

@@ -106,7 +106,9 @@ interface CostX { a: Pt; b: Pt; r0: number; r1: number; cost?: number; from: str
   /** It runs on past its end (a flyby there, on the way out of the picture): no arrowhead. */
   noArrow?: boolean;
   /** With via: an aerocapture, not a flyby. The line dips into the body's atmosphere and climbs back out. */
-  dip?: boolean }
+  dip?: boolean;
+  /** How far from the body's centre the dip bottoms out (default: a moon's disc). */
+  depth?: number }
 
 /**
  * To or from a Lagrange point beside a body (L1 just inside it, L2 just beyond): the line meets the point
@@ -156,7 +158,7 @@ function spiralGeom(s: Spiral, r0: number, r1: number) {
   const m = polarPt({ phi: (s.a.phi + s.b.phi) / 2, r: (s.a.r + s.b.r) / 2 + 9 }, s.c);
   return { d: 'M' + use.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L'), mid: m };
 }
-const legGeom = (x: CostX, c: Pt) => x.spiral ? spiralGeom(x.spiral, x.r0, x.r1) : x.via && x.dip ? aeroGeom(x.a, x.via, x.b, x.r0, x.r1, 7)
+const legGeom = (x: CostX, c: Pt) => x.spiral ? spiralGeom(x.spiral, x.r0, x.r1) : x.via && x.dip ? aeroGeom(x.a, x.via, x.b, x.r0, x.r1, x.depth ?? 7)
   : x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1)
   : x.around ? doglegGeom(x.a, x.b, c, x.r0, x.r1, x.around.m, x.around.at, x.around.beyond) : crossingGeom(x.a, x.b, c, x.r0, x.r1, x.clear);
 
@@ -440,6 +442,14 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, tit
       for (let spread = Math.min(cap, fullSpread(n, ends)); ; spread += 10) { G = geom(true, Math.min(spread, cap)); if (G.gap >= MIN_GAP || spread >= cap) break; }
     }
     const { VH, cx, cy, g, ang, pos, lr } = G;
+    // Aerocapture: a visit whose stops are all reached through the body's atmosphere.
+    const aeroVisit = (k: number) => allIn(aero, zStarts[k], zm.visits[k].stops.length);
+    // An aerocapture pass through one of the planet's own orbits is through the planet's atmosphere: the
+    // line dips through the planet itself, at the centre, and the orbit isn't drawn (nothing stops there).
+    const planetDip = (k: number) => !moonView && !zm.visits[k].atCentre && isBand(zm.visits[k].key) && aeroVisit(k) && allFlyby(zStarts[k], zm.visits[k].stops.length);
+    for (let k = 0; k < n; k++) if (planetDip(k)) pos[k] = { x: cx, y: cy };
+    const dipBands = new Set(zm.visits.filter((_, k) => planetDip(k)).map(v => v.key));
+    for (const k of dipBands) if (zm.visits.some((v, j) => v.key === k && !planetDip(j))) dipBands.delete(k);
     // In a moon's space the course flows one way round, prograde (counterclockwise), the stops laid out
     // by that flow: L1 and L2 have fixed places (up and down), so reaching one means carrying on round
     // to it; a stay in an orbit takes the next place along, its spot on the orbit meaning nothing. Lines
@@ -522,10 +532,10 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, tit
       const l = Math.hypot(ox, oy) || 1, dx = (ox / l) * away, dy = (oy / l) * away;
       return { x: q.x + dx * 18, y: q.y + dy * 16 + 4 + (dy > 0.3 ? 4 : 0), textAnchor: (dx > 0.35 ? 'start' : dx < -0.35 ? 'end' : 'middle') as 'start' | 'end' | 'middle' };
     };
-    const dwell = (k: number) => !zm.visits[k].atCentre && isBand(zm.visits[k].key) ? DWELL : 0;
+    const dwell = (k: number) => !zm.visits[k].atCentre && isBand(zm.visits[k].key) && !planetDip(k) ? DWELL : 0;
     const firstAt = (k: number) => dwell(k) ? along(k, -dwell(k)) : stopPos(k, zm.visits[k].stops[0]);
     const lastAt = (k: number) => dwell(k) ? along(k, dwell(k)) : stopPos(k, zm.visits[k].stops[zm.visits[k].stops.length - 1]);
-    const gap = (k: number, stop: Id) => zm.visits[k].atCentre ? 26 : isBand(zm.visits[k].key) ? 3 : lNum(stop) ? 11 : 15;
+    const gap = (k: number, stop: Id) => planetDip(k) ? 0 : zm.visits[k].atCentre ? 26 : isBand(zm.visits[k].key) ? 3 : lNum(stop) ? 11 : 15;
 
     // In and out: straight lines along the orbit met, turned a few degrees so they stay outside it. The
     // simple course meets an orbit where it is moving faster than the orbit (arriving from outside the
@@ -545,7 +555,7 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, tit
       const s = zm.visits[k], stop = dir === 'in' ? s.stops[0] : s.stops[s.stops.length - 1];
       const p = dir === 'in' ? firstAt(k) : lastAt(k), r = gap(k, stop);
       let d: Pt;
-      if (s.atCentre) d = dir === 'in' ? { x: 0.8, y: -0.6 } : { x: 0.8, y: 0.6 };
+      if (s.atCentre || planetDip(k)) d = dir === 'in' ? { x: 0.8, y: -0.6 } : { x: 0.8, y: 0.6 };
       else {
         // Tangent to the orbit met: a band's, or, for a moon's L1 or L2, the turn of the flow through it.
         // In a moon's space the lines in and out go wherever that tangent points, off into the planet's
@@ -588,8 +598,6 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, tit
     // A flyby at the edge of the picture: the first stop, passed on the way in from outside, or the
     // last, passed on the way out. The line from (or to) outside runs on past it, with no arrowhead.
     const flyEnd = (k: number) => ((k === 0 && !!fromLabel) || (k === n - 1 && !!toLabel)) && !zm.visits[k].atCentre && allFlyby(zStarts[k], zm.visits[k].stops.length);
-    // Aerocapture: a visit whose stops are all reached through the body's atmosphere.
-    const aeroVisit = (k: number) => allIn(aero, zStarts[k], zm.visits[k].stops.length);
     const xs: CostX[] = withFlybys(zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
       spiral: moonView && !sa.atCentre && !s.atCentre ? { a: polarOf(k, 'out'), b: polarOf(k + 1, 'in'), c: { x: cx, y: cy } } : undefined,
       r0: gap(k, sa.stops[sa.stops.length - 1]), r1: gap(k + 1, s.stops[0]) + 2, cost: wholeLeg(zStarts[k + 1] - 1),
@@ -601,6 +609,8 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, tit
     // moon become one, dipping through it.
     const dipIn = !!inLine && !moonView && n > 1 && flyEnd(0) && aeroVisit(0) && xs.length > 0;
     if (dipIn) xs[0] = { ...xs[0], a: inLine.p0, via: xs[0].a, dip: true, r0: 0 };
+    // Through the planet: a deeper dip, into the bigger disc at the centre.
+    xs.forEach((x, k) => { if (x.dip && x.via && x.via.x === cx && x.via.y === cy) xs[k] = { ...x, depth: 16 }; });
     // Captured into an orbit of this moon by its atmosphere (in its own space): the line in dips through
     // the moon and climbs to the orbit.
     const dipCentre = !!inLine && moonView && !zm.visits[0].atCentre && !!aero?.includes(zStarts[0]);
@@ -627,7 +637,7 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, tit
       <button className="link" disabled={pg === pageCount - 1} onClick={() => setPage?.(pg + 1)}>later ›</button>
     </div>}<svg viewBox={`0 0 ${W} ${VH}`} role="img" aria-label={`Inside ${bodyName(world, body)}'s space: ${zm.visits.map(s => s.label).join(' to ')}`}>
       <Defs />
-      {ringKeys.map(k => bands.has(k)
+      {ringKeys.filter(k => !dipBands.has(k)).map(k => bands.has(k)
         ? <ellipse key={k} className="cm-band" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />
         : <ellipse key={k} className="cm-ring" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />)}
       {/* Named just inside the band, below the body: the course's lines only meet it from outside. */}
@@ -640,12 +650,12 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, tit
         const seam = (k === pageFrom && pageFrom > 0) || (k === pageTo && pageTo < n - 1);
         return <path key={'dw' + k} className={'cm-dwell' + (seam ? ' seam' : '')} d={`M${p0.x},${p0.y} A${g.rx(s.key)},${g.ry(s.key)} 0 0 0 ${p1.x},${p1.y}`} />;
       })}
-      {[...bands].map(k => <text key={k} className="cm-band-name" x={cx} y={cy + g.ry(k) - 12} textAnchor="middle">{nodeName(world, k)}</text>)}
+      {[...bands].filter(k => !dipBands.has(k)).map(k => <text key={k} className="cm-band-name" x={cx} y={cy + g.ry(k) - 12} textAnchor="middle">{nodeName(world, k)}</text>)}
       <circle className={body === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={22} />
       {/* In a moon's space lines pass on either side, so its name goes under it. */}
-      <text className="cm-centre-name" x={moonView ? cx : cx + 30} y={moonView ? cy + 38 : cy + 5} textAnchor={moonView ? 'middle' : 'start'}>{bodyName(world, body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}</text>
+      <text className="cm-centre-name" x={moonView ? cx : cx + 30} y={moonView ? cy + 38 : cy + 5} textAnchor={moonView ? 'middle' : 'start'}>{bodyName(world, body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}{dipBands.size ? ' · aerocapture' : ''}</text>
       {zm.visits.map((s, k) => vis(k) && !s.atCentre && !isBand(s.key) && aeroVisit(k) ? <circle key={'at' + k} className="cm-atmo" cx={bodyAt(k).x} cy={bodyAt(k).y} r={21} /> : null)}
-      {dipCentre && <circle className="cm-atmo" cx={cx} cy={cy} r={31} />}
+      {(dipCentre || dipBands.size > 0) && <circle className="cm-atmo" cx={cx} cy={cy} r={31} />}
       {inLine && <>{!dipIn && <path className="cm-leg" d={sqIn ? sqIn.d : inPath} markerEnd={flyEnd(0) ? undefined : 'url(#cm-arrow)'} />}
         {sqIn && tourIn && tourNote(sqIn, tourIn)}<text className="cm-sub" {...labelAt(inLine)}>{fromLabel}</text>
         {inCost !== undefined && (() => { const l = labelAt(inLine); return <CostText x={l.x} y={inLine.label.y < 40 ? l.y + 15 : l.y - 15} anchor={l.textAnchor} text={fmt(inCost)} />; })()}</>}

@@ -40,7 +40,9 @@
     {"id": "janus", "name": "Janus", "kind": "moon", "tags": ["minor"], "parent": "saturn", "tidally_locked": true, "surface_g_ms2": 0.016, "atmosphere": false, "position": {"model": "L0", "orbit_km": 151460, "period_d": 0.695, "phase0_deg": 10}},
     {"id": "epimetheus", "name": "Epimetheus", "kind": "moon", "tags": ["minor"], "parent": "saturn", "tidally_locked": true, "surface_g_ms2": 0.01, "atmosphere": false, "position": {"model": "L0", "orbit_km": 151410, "period_d": 0.694, "phase0_deg": 190}},
     {"id": "hyperion", "name": "Hyperion", "kind": "moon", "tags": ["minor"], "parent": "saturn", "tidally_locked": false, "surface_g_ms2": 0.02, "atmosphere": false, "position": {"model": "L0", "orbit_km": 1481010, "period_d": 21.28, "phase0_deg": 80}},
-    {"id": "phoebe", "name": "Phoebe", "kind": "moon", "tags": ["minor"], "parent": "saturn", "tidally_locked": false, "surface_g_ms2": 0.049, "atmosphere": false, "position": {"model": "L0", "orbit_km": 12947780, "period_d": 550.6, "phase0_deg": 300}}
+    {"id": "phoebe", "name": "Phoebe", "kind": "moon", "tags": ["minor"], "parent": "saturn", "tidally_locked": false, "surface_g_ms2": 0.049, "atmosphere": false, "position": {"model": "L0", "orbit_km": 12947780, "period_d": 550.6, "phase0_deg": 300}},
+    {"id": "uranus", "name": "Uranus", "kind": "planet", "parent": "sun", "atmosphere": true, "position": {"model": "L0", "orbit_au": 19.19, "period_d": 30687, "phase0_deg": 330.0}},
+    {"id": "titania", "name": "Titania", "kind": "moon", "tags": ["major"], "parent": "uranus", "tidally_locked": true, "surface_g_ms2": 0.367, "atmosphere": false, "position": {"model": "L0", "orbit_km": 435910, "period_d": 8.706, "phase0_deg": 0}}
   ],
   "nodes": [
     {"id": "earth_surface", "name": "Earth surface", "body": "earth", "kind": "surface"},
@@ -91,7 +93,9 @@
     {"id": "europa_surface", "name": "Europa surface", "body": "europa", "kind": "surface"},
     {"id": "saturn_aerostat", "name": "Saturn aerostat", "body": "saturn", "kind": "atmosphere"},
     {"id": "saturn_orbit", "name": "Saturn orbit", "body": "saturn", "kind": "orbit"},
-    {"id": "iapetus_orbit", "name": "Iapetus orbit", "body": "iapetus", "kind": "orbit"}
+    {"id": "iapetus_orbit", "name": "Iapetus orbit", "body": "iapetus", "kind": "orbit"},
+    {"id": "uranus_orbit", "name": "Uranus orbit", "body": "uranus", "kind": "orbit"},
+    {"id": "titania_orbit", "name": "Titania orbit", "body": "titania", "kind": "orbit"}
   ],
   "edges": [
     {"id": "earth_surface-leo", "from": "earth_surface", "to": "leo", "kind": "local", "variants": [{"id": "launch", "dv_kms": 9.4, "time_d": 1}]},
