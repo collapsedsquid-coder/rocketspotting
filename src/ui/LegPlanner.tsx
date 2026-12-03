@@ -37,7 +37,11 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   const [picking, setPicking] = useState(false);
   const [fixMsg, setFixMsg] = useState('');
   // The second step: the course broken into phases.
-  const [stage, setStage] = useState<'course' | 'phases'>('course');
+  // The steps after laying the course: the route optimizer (each leg, one at a time; where the search
+  // for better routes, flybys and the like, will go), then the voyage broken into phases.
+  const [stage, setStage] = useState<'course' | 'route' | 'phases'>('course');
+  const [legSel, setLegSel] = useState<number | undefined>();
+  useEffect(() => setLegSel(undefined), [course]);
   const model = useMemo(() => new L0Model(w), [w]);
   const now = g.snapshot.now_d;
   const cs = consistStats(g.catalog, consist);
@@ -54,7 +58,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     setPickedRow(row);
     requestAnimationFrame(() => document.querySelector(`[data-rows~="${row}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   };
-  const walked = useMemo(() => (stage === 'phases' && course.length >= 2 ? walkCourse(g, model, course, plan, consist, flags) : undefined), [stage, g, model, course, plan, consist, flags]);
+  const walked = useMemo(() => (stage !== 'course' && course.length >= 2 ? walkCourse(g, model, course, plan, consist, flags) : undefined), [stage, g, model, course, plan, consist, flags]);
   const last = course[course.length - 1];
   const name = (id: Id) => nodeName(w, id);
   const order = course.length + 1;
@@ -102,6 +106,48 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     {cs.dvKms >= need ? <span className="good"> · enough ({km(cs.dvKms - need)} spare)</span> : <span className="bad"> · short by {km(need - cs.dvKms)}</span>}
     {' '}<button className="fix-btn" onClick={() => fix(need)} title={cs.dvKms >= need ? 'Empty fuel down to just enough: tenders first, last one first, then the mover' : 'Fill the mover, then its tenders, then add tenders on free couplers'}>{cs.dvKms >= need ? 'trim fuel' : 'fuel up'}</button>
   </>;
+  function routeView() {
+    if (!walked) return null;
+    const rows = walked.result.rows, fuel = !!consist;
+    const costs = legCosts(rows, course.length - 1, fuel);
+    // Each leg as the walk flies it: when it leaves, how long it takes, whether it runs short.
+    const legRows = course.slice(1).map((to, i) => {
+      const own = rows.filter(r => r.leg === i && r.kind !== 'stay');
+      const depart = own[0]?.day, trip = own.reduce((a, r) => a + r.durationD, 0);
+      return { from: course[i], to, plan: legs[i], cost: costs[i], depart, trip, short: own.some(r => r.short || r.scrub) };
+    });
+    const sel = legSel !== undefined ? legRows[legSel] : undefined;
+    return <>
+      <div className="lp-phase-head">
+        <button onClick={() => setStage('course')}>← Back to the course</button>
+        <p className="order-title"><strong>Route optimizer</strong> <span className="muted">· {course.map(name).join(' → ')}{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist: Δv only'}</span></p>
+        <button className="primary" onClick={() => setStage('phases')} title="Break the voyage into phases">Next: phases →</button>
+      </div>
+      <table className="lp-route">
+        <thead><tr><th>#</th><th>Leg</th><th>Way</th><th>Departs</th><th>Trip</th><th>Δv</th>{fuel && <th>Propellant</th>}<th>Other routes</th></tr></thead>
+        <tbody>{legRows.map((l, i) => <tr key={i} className={[i === legSel ? 'selected' : '', l.short ? 'runs-short' : ''].join(' ')} onClick={() => setLegSel(i === legSel ? undefined : i)} tabIndex={0}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLegSel(i === legSel ? undefined : i); } }}>
+          <td>{i + 1}</td>
+          <td>{name(l.from)} → {name(l.to)}</td>
+          <td>{!l.plan.variant ? <span className="warn">no way to fly it</span> : l.plan.source === 'live'
+            ? <span title={[l.plan.method, ...(l.plan.notes ?? [])].filter(Boolean).join('\n')}><span className="live-tag">live</span> <span className="muted">{l.plan.method}</span></span>
+            : <span>{l.plan.variant}<span className="muted"> · stored edge</span></span>}</td>
+          <td>{l.depart !== undefined ? when(l.depart) : '—'}</td>
+          <td>{l.depart !== undefined ? days(l.trip) : '—'}</td>
+          <td>{l.cost.dvKms.toFixed(2)}{l.cost.departureKms !== undefined && l.cost.arrivalKms !== undefined ? <span className="muted small"> ({l.cost.departureKms.toFixed(2)} + {l.cost.arrivalKms.toFixed(2)})</span> : null}</td>
+          {fuel && <td>{l.cost.propT !== undefined ? fmtMass(l.cost.propT) : ''}{l.short ? <span className="bad"> · runs short</span> : null}</td>}
+          {/* Reserved: where the search for better routes (flybys and the like) will put what it finds. */}
+          <td className="muted reserved-cell" title="Not yet: the search for other routes (flybys and the like) will go here">not searched yet</td>
+        </tr>)}</tbody>
+      </table>
+      {sel ? <>
+        <h3 className="lp-leg-title">Leg {legSel! + 1}: {name(sel.from)} → {name(sel.to)}</h3>
+        <CourseMap world={w} course={[sel.from, sel.to]} costs={[sel.cost]} fuel={fuel} title="This leg" />
+      </> : <p className="muted">Pick a leg to see it on the map.</p>}
+      <p className="muted small">Each leg as the voyage would fly it now: the simplest course on the main drive, leaving at its next window. The search for better routes, flybys and the like, will go here, leg by leg.</p>
+    </>;
+  }
+
   function phaseView() {
     if (!walked) return null;
     const r = walked.result;
@@ -119,7 +165,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     const placeNames = (label: string) => label.replace(/[a-z][a-z0-9_]*/g, id => (w.nodes.some(n => n.id === id) ? name(id) : id));
     return <>
       <div className="lp-phase-head">
-        <button onClick={() => setStage('course')}>← Back to the course</button>
+        <button onClick={() => setStage('route')}>← Back to the route</button>
         <p className="order-title"><strong>{course.map(name).join(' → ')}</strong> <span className="muted">· the simplest course on the main drive{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist: Δv only'}</span></p>
         <label className="lp-flag" title="Best case: every load and refuel gets what it asks for, as if every station had it; only the hardware can fail. Today's stock: what the stations hold now, and a burn short of fuel scrubs and waits.">Walk with{' '}
           <select value={flags.mode} onChange={e => setFlags({ ...flags, mode: e.target.value as WalkFlags['mode'] })} disabled={!fuel}>
@@ -182,7 +228,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         Send to Voyages{consist ? '' : ' (no consist)'}</button>}
     </div>
     {picking && <ConsistPicker catalog={g.catalog} value={consist} onChange={setConsist} onClose={() => setPicking(false)} />}
-    {stage === 'phases' ? phaseView() : <>
+    {stage === 'phases' ? phaseView() : stage === 'route' ? routeView() : <>
     <p className="order-title"><strong>{title}</strong></p>
     <div className="panes">
       <div className="pane">
@@ -204,7 +250,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           <button onClick={reset} disabled={!course.length && !pick && view.level === 'system'}>Reset</button>
           <button onClick={back} disabled={!course.length}>Back</button>
           <button onClick={confirm} disabled={!pick || pick === last} className="primary" title="Confirm (F)">Confirm <kbd>F</kbd></button>
-          <button onClick={() => setStage('phases')} disabled={course.length < 2} title="Break the course into phases">Next →</button>
+          <button onClick={() => setStage('route')} disabled={course.length < 2} title="On to the route optimizer: each leg of the course">Next →</button>
         </span>
       </div>
     </div>

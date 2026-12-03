@@ -127,7 +127,7 @@ export function liveTransfer(w: World, from: Id, to: Id, day: Day, drive: { low:
   const got = liveLeg(w, from, to, day, drive);
   if ('unsupported' in got) return got;
   if (!isFinite(got.dvKms)) return { unsupported: 'an orbit whose shape level 1 can\'t use' };
-  const base = { aerocaptureKms: 0, tripDays: isFinite(got.tripDays) ? roundDays(got.tripDays) : 0, departDay: Math.max(day, got.departDay ?? day),
+  const base = { aerocaptureKms: 0, tripDays: isFinite(got.tripDays) ? roundDays(got.tripDays) : 0, departDay: Math.max(day, got.departDay !== undefined ? Math.round(got.departDay) : day),
     offOptimumDays: 0, thrust: drive.low ? 'low' as const : 'high' as const, flyby: false };
   // Burns to the nearest 10 m/s, as the stored edges give theirs (and the planner shows them).
   const r2 = (x: number) => Math.round(x * 100) / 100;

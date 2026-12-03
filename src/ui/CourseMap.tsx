@@ -244,7 +244,7 @@ type CostShown = 'dv' | 'prop' | 'none';
  */
 interface Frame { body: Id; stops: Id[]; offset: number; from?: string; to?: string; ghost: boolean; page?: number }
 
-export function CourseMap({ world, course, costs, fuel, flybys }: { world: World; course: Id[]; costs?: LegCost[]; fuel?: boolean; flybys?: number[] }) {
+export function CourseMap({ world, course, costs, fuel, flybys, title = 'The whole course' }: { world: World; course: Id[]; costs?: LegCost[]; fuel?: boolean; flybys?: number[]; title?: string }) {
   // The steps zoomed into, for this course: a new course starts from the whole course again.
   const courseKey = course.join('>');
   const [zoomState, setZoomState] = useState<{ key: string; frames: Frame[] }>({ key: '', frames: [] });
@@ -275,8 +275,8 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
   const isMoon = (b: Id) => { const p = world.bodies.find(x => x.id === b)?.parent; return !!p && p !== 'sun'; };
   return <div className="course-map">
     <div className="cm-crumbs">
-      {!top ? <strong>The whole course</strong> : <>
-        <button className="link" onClick={() => setFrames([])}>The whole course</button>
+      {!top ? <strong>{title}</strong> : <>
+        <button className="link" onClick={() => setFrames([])}>{title}</button>
         {frames.map((f, i) => <span key={i}><span className="muted"> › </span>{i === frames.length - 1
           ? <strong>{bodyName(world, f.body)}{f.ghost ? ' (earlier)' : ''}</strong>
           : <button className="link" onClick={() => setFrames(frames.slice(0, i + 1))}>{bodyName(world, f.body)}{f.ghost ? ' (earlier)' : ''}</button>}</span>)}
