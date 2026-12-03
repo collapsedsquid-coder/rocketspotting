@@ -1,4 +1,4 @@
-import type { Id, LegPhase, StayPhase, Voyage, World } from './schema';
+import type { Id, Leg, LegPhase, StayPhase, Voyage, World } from './schema';
 
 // Voyage structure, shared by the validator and the planner:
 //  - a setup, done once: it starts and ends with a stay, holds only stays and locals joined end to
@@ -16,6 +16,18 @@ export function placeTransfer(phases: LegPhase[] | undefined, to: Id): LegPhase[
   return i === -1 ? [...list, { type: 'transfer' }] : [...list.slice(0, i), { type: 'transfer' }, ...list.slice(i)];
 }
 
+/** Where a leg leaves from and goes to: its edge's ends, or the ends it names (a live leg). */
+export function legEnds(world: World, leg: Leg): { from: Id; to: Id } | undefined {
+  if (leg.edge) { const e = world.edges.find(x => x.id === leg.edge); return e ? { from: e.from, to: e.to } : undefined; }
+  return leg.from && leg.to ? { from: leg.from, to: leg.to } : undefined;
+}
+
+/** A leg with no stored edge: worked out live from the orbits. */
+export const isLiveLeg = (leg: Leg) => !leg.edge;
+
+/** A voyage with no movers: a course kept to try consists on, which can't be checked. */
+export const isPseudo = (v: Voyage) => v.movers.length === 0;
+
 /** The setup's last stay: the first run's prep. */
 export function prepStay(v: Voyage): StayPhase | undefined {
   const p = v.setup?.phases.at(-1);
@@ -32,8 +44,8 @@ export function closingStay(v: Voyage): StayPhase | undefined {
 export function structureProblems(world: World, v: Voyage): string[] {
   const out: string[] = [];
   if (v.legs.length === 0) return ['the voyage has no legs'];
-  const edges = v.legs.map(l => world.edges.find(e => e.id === l.edge));
-  if (edges.some(e => !e)) return []; // unknown edges are reported elsewhere
+  const edges = v.legs.map(l => legEnds(world, l));
+  if (edges.some(e => !e)) return []; // unknown edges and ends are reported elsewhere
   const first = edges[0]!;
   const last = edges[edges.length - 1]!;
 
@@ -81,7 +93,7 @@ export function structureProblems(world: World, v: Voyage): string[] {
   for (const n of new Set(stays.filter(p => passing.has(p.node)).map(p => p.node))) out.push(`a stay at ${n}: trains only pass through it`);
 
   // Ending.
-  const variantOf = (i: number) => edges[i]!.variants.find(x => x.id === v.legs[i].variant);
+  const variantOf = (i: number) => world.edges.find(e => e.id === v.legs[i].edge)?.variants.find(x => x.id === v.legs[i].variant);
   v.legs.forEach((_, i) => {
     if (variantOf(i)?.flyby && i < v.legs.length - 1) out.push(`leg ${i + 1} is a flyby; for now a flyby can only end a voyage`);
   });

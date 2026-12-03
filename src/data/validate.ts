@@ -210,9 +210,20 @@ export function validate(g: Game): Issue[] {
       else if (!cars.has(o.car_type) && !movers.has(o.car_type)) err(`plans.voyages[${v.id}]`, `couple at ${st.node}: unknown car type or mover class "${o.car_type}"`);
     }
     v.legs.forEach((leg, i) => {
-      const e = edges.get(leg.edge);
-      if (!e) err(`plans.voyages[${v.id}].legs[${i}].edge`, `unknown edge "${leg.edge}"`);
-      else if (!e.variants.some(x => x.id === leg.variant)) err(`plans.voyages[${v.id}].legs[${i}].variant`, `edge ${e.id} has no variant "${leg.variant}"`);
+      if (!leg.edge) {
+        // A live leg: it names its two ends, and no variant (there is no stored edge to have one).
+        for (const end of ['from', 'to'] as const) {
+          const id = leg[end];
+          if (!id) err(`plans.voyages[${v.id}].legs[${i}]`, `a leg needs an edge, or both its ends (from and to)`);
+          else if (!nodes.has(id)) err(`plans.voyages[${v.id}].legs[${i}].${end}`, `unknown node "${id}"`);
+        }
+        if (leg.variant) err(`plans.voyages[${v.id}].legs[${i}].variant`, 'a leg with no edge has no variant');
+      } else {
+        const e = edges.get(leg.edge);
+        if (!e) err(`plans.voyages[${v.id}].legs[${i}].edge`, `unknown edge "${leg.edge}"`);
+        else if (!e.variants.some(x => x.id === leg.variant)) err(`plans.voyages[${v.id}].legs[${i}].variant`, `edge ${e.id} has no variant "${leg.variant}"`);
+        if (leg.from || leg.to) err(`plans.voyages[${v.id}].legs[${i}]`, 'a leg names an edge or its ends, not both');
+      }
       if (leg.correction_mode) {
         const m = v.movers.flatMap(id => movers.get(id)?.modes ?? []).find(md => md.id === leg.correction_mode);
         if (!m) err(`plans.voyages[${v.id}].legs[${i}].correction_mode`, `the movers have no mode "${leg.correction_mode}"`);

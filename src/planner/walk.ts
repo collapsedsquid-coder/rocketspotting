@@ -428,6 +428,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const advise = (message: string) => { if (!advisories.includes(message)) advisories.push(message); };
   const nm = (id: Id | undefined) => (id ? cargoLabel(catalog, id) : id);
 
+  if (voyage.movers.length === 0) hw('a pseudovoyage: a course with no consist, so nothing can be checked; give it movers to try it', false);
   const movers = voyage.movers.map(id => {
     const m = catalog.mover_classes.find(x => x.id === id);
     if (!m) throw new Error(`unknown mover class ${id}`);
@@ -1316,7 +1317,16 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   }
 
   legsHead = {};
-  voyage.legs.forEach((leg, li) => {
+  voyage.legs.forEach((anyLeg, li) => {
+    // A live leg (no stored edge) can't be flown here yet: the walk flies stored edges only.
+    if (!anyLeg.edge) {
+      // Shown as a row with nothing flown, so the table still reads stop to stop; its stays still run.
+      hw(`leg ${li + 1}: ${anyLeg.from} → ${anyLeg.to} is worked out live, with no stored edge; the voyage planner flies stored edges only, so far`, false);
+      push('local', `${anyLeg.from} → ${anyLeg.to}`, 0, 0, 0, 0, ['worked out live: not flown here yet']);
+      for (const ph of anyLeg.phases ?? []) if (ph.type === 'stay') runStay(ph, `stay ${ph.node}`);
+      return;
+    }
+    const leg = anyLeg as typeof anyLeg & { edge: Id; variant: Id };
     const edge = world.edges.find(e => e.id === leg.edge);
     if (!edge) { hw(`leg ${li + 1}: unknown edge ${leg.edge}`); return; }
     if (edge.hypothetical) hyps.add(`edge ${edge.id}`);
@@ -1338,7 +1348,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       // to arrive as the next leg's window opens, and the wait falls on the stay before.
       const next = voyage.legs[li + 1];
       const passNode = world.nodes.find(n => n.id === edge.to);
-      if (passNode?.pass_through && next && world.edges.some(e => e.id === next.edge)) {
+      if (passNode?.pass_through && next?.edge && next.variant && world.edges.some(e => e.id === next.edge)) {
         const here = model.transfer(edge.id, leg.variant, Math.max(day, leg.depart_d ?? day));
         const arrive = here.departDay + here.tripDays;
         const there = model.transfer(next.edge, next.variant, Math.max(arrive, next.depart_d ?? arrive));

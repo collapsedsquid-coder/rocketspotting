@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Id } from '../data/schema';
+import type { Id, Voyage } from '../data/schema';
 import { nodeName } from '../atlas';
 import { SYSTEM, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { consistStats, cycleEstimate, fixFuel, legCosts, livePlanner, tripPhases, type Consist } from '../planner/course';
+import { consistStats, courseToVoyage, cycleEstimate, fixFuel, legCosts, livePlanner, tripPhases, type Consist } from '../planner/course';
 import { Consist as ConsistCell } from './cells';
 import { CourseMap } from './CourseMap';
 import { L0Model } from '../model/l0';
@@ -24,7 +24,7 @@ const COMMON = ['leo', 'llo', 'psyche_orbit', 'callisto_orbit'];
  * edges only where a place isn't modelled (routes to L-points, atmospheres). The stored-edge mode it
  * once had is gone; the voyage planner still flies on stored edges.
  */
-export function LegPlanner() {
+export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => void }) {
   const g = useGame();
   const w = g.world;
   const [course, setCourse] = useState<Id[]>([]);
@@ -160,10 +160,18 @@ export function LegPlanner() {
     </div>;
   }
 
+  function saveVoyage() {
+    const taken = new Set(g.plans.voyages.map(v => v.id));
+    let n = 1; while (taken.has(`course-${n}`)) n++;
+    onSaveVoyage?.(courseToVoyage(w, course, plan, now, consist, `course-${n}`));
+  }
+
   return <section className="leg-planner">
     <div className="lp-head">
       <h2>Leg planner</h2>
       <button onClick={() => setPicking(!picking)} aria-expanded={picking}>{consist && cs.mover ? <>Consist: <strong>{cs.mover.name}</strong>{consist.cars.length ? ` + ${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : ''} · Δv {cs.dvKms.toFixed(2)} km/s</> : 'Select consist'}</button>
+      {onSaveVoyage && course.length >= 2 && <button onClick={saveVoyage} title={consist ? 'Save this course and consist as a draft voyage, to open in the planner' : 'Save this course as a pseudovoyage: a draft with no consist, kept to try consists on'}>
+        Save as {consist ? 'draft voyage' : 'pseudovoyage'}</button>}
     </div>
     {picking && <ConsistPicker catalog={g.catalog} value={consist} onChange={setConsist} onClose={() => setPicking(false)} />}
     {stage === 'phases' ? phaseView() : <>

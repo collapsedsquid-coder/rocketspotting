@@ -180,3 +180,47 @@ describe('L-points, live', () => {
     expect(live('leo', 'luna_l2', 0)).toMatchObject({ source: 'stored', dvKms: 3.8 });
   });
 });
+
+describe('a course as a voyage', () => {
+  it('becomes a draft voyage: stored legs by edge, live legs by their ends, the consist coupled and loaded in the setup', async () => {
+    const { courseToVoyage } = await import('../src/planner/course');
+    const { checkPlan } = await import('../src/planner/walk');
+    const { validate } = await import('../src/data/validate');
+    const g = starter(), m = new L0Model(g.world);
+    const live = livePlanner(g.world, m, g.catalog, undefined);
+    const c = { mover: 'liburna', cars: [{ type: 'tender_lh2_60', cargo: 'lh2', qty: 60 }] };
+    // LEO to LLO and back: inside a planet's system the leg planner works it live; LLO to L2 takes the stored edge.
+    const v = courseToVoyage(g.world, ['leo', 'llo', 'luna_l2', 'llo'], live, 0, c, 'course-1');
+    expect(v.movers).toEqual(['liburna']);
+    expect(v.setup.phases[0]).toMatchObject({ type: 'stay', node: 'leo', ops: [{ op: 'couple', car_type: 'tender_lh2_60', as: 'c1' }, { op: 'load', car: 'c1', cargo: 'lh2', qty: 60 }, { op: 'refuel', qty: 'fill' }] });
+    expect(v.legs[0]).toMatchObject({ from: 'leo', to: 'llo' });
+    expect(v.legs[0].edge).toBeUndefined();
+    expect(v.legs[1]).toMatchObject({ edge: 'llo-luna_l2' });
+    g.plans.voyages.push(v);
+    expect(validate(g).filter(i => i.level === 'error' && i.where.includes('course-1'))).toEqual([]);
+    const pc = checkPlan(g, m, v);
+    expect(pc.hardwareProblems.join()).toContain('leg 1: leo → llo is worked out live');
+  });
+  it('without a consist is a pseudovoyage: saved and checked without crashing, with nothing to check', async () => {
+    const { courseToVoyage } = await import('../src/planner/course');
+    const { checkPlan } = await import('../src/planner/walk');
+    const { validate } = await import('../src/data/validate');
+    const g = starter(), m = new L0Model(g.world);
+    const st = storedPlanner(g.world, m);
+    const v = courseToVoyage(g.world, ['llo', 'luna_l2', 'llo'], st, 0, undefined, 'course-2');
+    expect(v.movers).toEqual([]);
+    expect(v.setup.phases[0]).toMatchObject({ ops: [] });
+    g.plans.voyages.push(v);
+    expect(validate(g).filter(i => i.level === 'error' && i.where.includes('course-2'))).toEqual([]);
+    expect(checkPlan(g, m, v).hardwareProblems.join()).toContain('pseudovoyage');
+  });
+  it('rejects a leg with neither an edge nor both ends, or with both', async () => {
+    const { validate } = await import('../src/data/validate');
+    const g = starter();
+    g.plans.voyages.push({ id: 'bad', status: 'draft', movers: [], setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1 }] },
+      legs: [{ from: 'leo', phases: [{ type: 'stay', node: 'llo', duration_d: 0 }] }, { edge: 'llo-luna_l2', variant: 'transfer', from: 'llo', to: 'luna_l2' }] });
+    const msgs = validate(g).filter(i => i.where.includes('bad')).map(i => i.message);
+    expect(msgs).toContain('a leg needs an edge, or both its ends (from and to)');
+    expect(msgs).toContain('a leg names an edge or its ends, not both');
+  });
+});

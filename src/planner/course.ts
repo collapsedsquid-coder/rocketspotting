@@ -2,7 +2,7 @@
 // costs (Δv per leg at its best window, the windows, the time, and how often it could be flown).
 // Estimates for planning, not a walk: no refuelling, no stays, no corrections beyond the model's.
 
-import type { Catalog, Day, Id, Mode, MoverClass, World } from '../data/schema';
+import type { Catalog, Day, Id, Leg, Mode, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
@@ -394,4 +394,39 @@ export function tripPhases(cat: Catalog, w: World, course: Id[], now: Day, plan:
     }
   }
   return out;
+}
+
+
+// ---------- a course as a voyage ----------
+
+/**
+ * The leg planner's course as a draft voyage, to save, load and open in the voyage planner. Each leg
+ * names the stored edge and variant the leg planner flew it on, or, where it worked the leg out live,
+ * just its two ends. The setup is a day's stay at the first stop that couples the consist's cars, loads
+ * them and fills the tanks; each later stop is a stay of no time (the voyage planner adds waits for
+ * windows). With no consist it is a pseudovoyage: no movers, a course kept to try consists on.
+ */
+export function courseToVoyage(w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id): Voyage {
+  const ops: Op[] = [];
+  if (consist) {
+    consist.cars.forEach((car, i) => {
+      const as = `c${i + 1}`;
+      ops.push({ op: 'couple', car_type: car.type, as });
+      if (car.cargo && car.qty > 0) ops.push({ op: 'load', car: as, cargo: car.cargo, qty: car.qty });
+    });
+    if (consist.hold?.cargo && consist.hold.qty > 0) ops.push({ op: 'load', car: 'hold', cargo: consist.hold.cargo, qty: consist.hold.qty });
+    ops.push({ op: 'refuel', qty: 'fill' });
+  }
+  const name = (n: Id) => w.nodes.find(x => x.id === n)?.name ?? n;
+  const legs: Leg[] = course.slice(1).map((to, i) => {
+    const from = course[i], l = plan(from, to, now);
+    const stay: StayPhase = { type: 'stay', node: to, duration_d: 0 };
+    return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, phases: [stay] } : { from, to, phases: [stay] };
+  });
+  return {
+    id, status: 'draft', movers: consist ? [consist.mover] : [],
+    notes: `From the leg planner: ${course.map(name).join(' → ')}.${consist ? '' : ' No consist: a pseudovoyage.'}`,
+    setup: { phases: [{ type: 'stay', node: course[0], duration_d: 1, ops }] },
+    legs,
+  };
 }

@@ -249,7 +249,10 @@ export default function App() {
       <p className="msg">{loadMsg}</p>
 
       {screen === 'sandbox' ? <Sandbox />
-      : screen === 'legs' ? <LegPlanner />
+      : screen === 'legs' ? <LegPlanner onSaveVoyage={v => {
+        setGame({ ...game, plans: { ...game.plans, voyages: [...game.plans.voyages, v] } });
+        setLoadMsg(`Saved ${v.id} as a ${v.movers.length ? 'draft voyage' : 'pseudovoyage (no consist)'}: open it in the Planner.`);
+      }} />
       : screen === 'parked' ? <ParkedScreen route={route.slice(1)} parks={parked} operations={operations} opFilter={opFilter} setOpFilter={setOpFilter}
         opDescription={op => opDefs.get(op)?.description} onSaveOperation={saveParkOperation} onSaveDescription={saveOperationDescription} />
       : screen === 'atlas' ? <Atlas route={route.slice(1)} /> : screen === 'requests' ? <Requests route={route.slice(1)} voyages={voyages} onOpenVoyage={setSelected} /> : <>

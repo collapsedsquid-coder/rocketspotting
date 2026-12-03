@@ -440,9 +440,16 @@ export interface LocalPhase {
 /** Setup phases: stays and locals only. Bringing a train from another system is a separate (deadhead) voyage. */
 export type SetupPhase = StayPhase | LocalPhase;
 
+/**
+ * A leg names a stored edge and its variant, or just its two ends (from, to): a leg worked out live
+ * from the orbits, as the leg planner does, with no stored edge. The voyage planner flies only stored
+ * edges so far, so a live leg can be saved and loaded but not yet checked or activated.
+ */
 export interface Leg {
-  edge: Id;
-  variant: Id;
+  edge?: Id;
+  variant?: Id;
+  from?: Id;
+  to?: Id;
   mode?: Id; // thruster mode; defaults to the movers' primary mode
   correction_mode?: Id; // drive for transit corrections; default: the most accurate drive with enough propellant
   depart_d?: Day; // requested departure; otherwise as soon as possible
@@ -472,7 +479,10 @@ export interface Voyage {
   status: 'draft' | 'active' | 'suspended';
   priority?: number;
   repeatable?: boolean;
-  movers: Id[]; // mover class ids. A voyage starts with its movers only: cars are coupled by the setup's couple orders.
+  // Mover class ids. A voyage starts with its movers only: cars are coupled by the setup's couple orders.
+  // None: a pseudovoyage, a course with no consist, kept to try different consists on; it can be saved
+  // and loaded, but none of the planner's checks can run on it.
+  movers: Id[];
   // Setup: done once, before the first run, and never repeated. It starts and ends with a stay;
   // its last stay is at the first leg's origin and is the first run's prep (loading, fuelling).
   // Stays and locals only: bringing a train from another system is a separate (deadhead) voyage.
