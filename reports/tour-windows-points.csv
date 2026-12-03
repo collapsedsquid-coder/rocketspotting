@@ -1,0 +1,361 @@
+window,moon,kind,budget,vinf,days,dv
+1,europa,direct,,5.63,0,5.39
+1,europa,single pass,,5.63,0,5.01
+1,europa,tour,120,5.63,114,5.12
+1,europa,tour,240,5.63,238,4.91
+1,europa,tour,365,5.63,238,4.91
+1,europa,tour,730,5.63,704,3.57
+1,ganymede,direct,,5.63,0,4.22
+1,ganymede,single pass,,5.63,0,3.8
+1,ganymede,tour,120,5.63,92,3.7
+1,ganymede,tour,240,5.63,192,3.6
+1,ganymede,tour,365,5.63,365,3.56
+1,ganymede,tour,730,5.63,616,3.18
+1,callisto,direct,,5.63,0,3.58
+1,callisto,single pass,,5.63,0,3.01
+1,callisto,tour,120,5.63,87,4.15
+1,callisto,tour,240,5.63,238,3.43
+1,callisto,tour,365,5.63,341,2.88
+1,callisto,tour,730,5.63,504,2.86
+2,europa,direct,,5.76,0,5.43
+2,europa,single pass,,5.76,0,5.04
+2,europa,tour,120,5.76,83,4.99
+2,europa,tour,240,5.76,186,4.96
+2,europa,tour,365,5.76,349,4.5
+2,europa,tour,730,5.76,695,3.63
+2,ganymede,direct,,5.76,0,4.26
+2,ganymede,single pass,,5.76,0,3.85
+2,ganymede,tour,120,5.76,107,4.25
+2,ganymede,tour,240,5.76,200,3.62
+2,ganymede,tour,365,5.76,200,3.62
+2,ganymede,tour,730,5.76,685,3.22
+2,callisto,direct,,5.76,0,3.63
+2,callisto,single pass,,5.76,0,3.07
+2,callisto,tour,120,5.76,95,3.75
+2,callisto,tour,240,5.76,228,2.92
+2,callisto,tour,365,5.76,362,2.91
+2,callisto,tour,730,5.76,460,2.89
+3,europa,direct,,5.9,0,5.47
+3,europa,single pass,,5.9,0,5.09
+3,europa,tour,120,5.9,118,5.02
+3,europa,tour,240,5.9,239,5
+3,europa,tour,365,5.9,281,4.99
+3,europa,tour,730,5.9,729,3.69
+3,ganymede,direct,,5.9,0,4.31
+3,ganymede,single pass,,5.9,0,3.89
+3,ganymede,tour,120,5.9,114,3.77
+3,ganymede,tour,240,5.9,214,3.69
+3,ganymede,tour,365,5.9,350,3.66
+3,ganymede,tour,730,5.9,644,3.28
+3,callisto,direct,,5.9,0,3.68
+3,callisto,single pass,,5.9,0,3.13
+3,callisto,tour,120,5.9,104,4.24
+3,callisto,tour,240,5.9,239,3.04
+3,callisto,tour,365,5.9,340,2.95
+3,callisto,tour,730,5.9,424,2.94
+4,europa,direct,,5.95,0,5.48
+4,europa,single pass,,5.95,0,5.1
+4,europa,tour,120,5.95,119,5.03
+4,europa,tour,240,5.95,165,5.02
+4,europa,tour,365,5.95,360,4.55
+4,europa,tour,730,5.95,652,3.68
+4,ganymede,direct,,5.95,0,4.33
+4,ganymede,single pass,,5.95,0,3.91
+4,ganymede,tour,120,5.95,114,3.78
+4,ganymede,tour,240,5.95,214,3.71
+4,ganymede,tour,365,5.95,307,3.69
+4,ganymede,tour,730,5.95,646,3.31
+4,callisto,direct,,5.95,0,3.7
+4,callisto,single pass,,5.95,0,3.15
+4,callisto,tour,120,5.95,74,4.26
+4,callisto,tour,240,5.95,223,3.54
+4,callisto,tour,365,5.95,361,2.97
+4,callisto,tour,730,5.95,476,2.96
+5,europa,direct,,5.92,0,5.47
+5,europa,single pass,,5.92,0,5.09
+5,europa,tour,120,5.92,114,5.04
+5,europa,tour,240,5.92,218,4.99
+5,europa,tour,365,5.92,339,4.54
+5,europa,tour,730,5.92,726,3.64
+5,ganymede,direct,,5.92,0,4.32
+5,ganymede,single pass,,5.92,0,3.9
+5,ganymede,tour,120,5.92,99,4.27
+5,ganymede,tour,240,5.92,235,3.7
+5,ganymede,tour,365,5.92,242,3.68
+5,ganymede,tour,730,5.92,478,2.92
+5,callisto,direct,,5.92,0,3.69
+5,callisto,single pass,,5.92,0,3.14
+5,callisto,tour,120,5.92,110,3.78
+5,callisto,tour,240,5.92,227,3.53
+5,callisto,tour,365,5.92,361,2.96
+5,callisto,tour,730,5.92,411,2.95
+6,europa,direct,,5.81,0,5.44
+6,europa,single pass,,5.81,0,5.06
+6,europa,tour,120,5.81,105,5.15
+6,europa,tour,240,5.81,208,4.97
+6,europa,tour,365,5.81,357,4.53
+6,europa,tour,730,5.81,720,3.65
+6,ganymede,direct,,5.81,0,4.28
+6,ganymede,single pass,,5.81,0,3.86
+6,ganymede,tour,120,5.81,106,4.19
+6,ganymede,tour,240,5.81,199,3.65
+6,ganymede,tour,365,5.81,357,3.65
+6,ganymede,tour,730,5.81,602,3.25
+6,callisto,direct,,5.81,0,3.65
+6,callisto,single pass,,5.81,0,3.09
+6,callisto,tour,120,5.81,119,3.76
+6,callisto,tour,240,5.81,218,3.49
+6,callisto,tour,365,5.81,333,2.94
+6,callisto,tour,730,5.81,600,2.91
+7,europa,direct,,5.66,0,5.4
+7,europa,single pass,,5.66,0,5.01
+7,europa,tour,120,5.66,97,4.94
+7,europa,tour,240,5.66,97,4.94
+7,europa,tour,365,5.66,264,4.49
+7,europa,tour,730,5.66,722,3.66
+7,ganymede,direct,,5.66,0,4.23
+7,ganymede,single pass,,5.66,0,3.81
+7,ganymede,tour,120,5.66,107,4.24
+7,ganymede,tour,240,5.66,228,3.62
+7,ganymede,tour,365,5.66,272,3.59
+7,ganymede,tour,730,5.66,669,3.18
+7,callisto,direct,,5.66,0,3.59
+7,callisto,single pass,,5.66,0,3.02
+7,callisto,tour,120,5.66,113,3.7
+7,callisto,tour,240,5.66,233,3.45
+7,callisto,tour,365,5.66,362,2.87
+7,callisto,tour,730,5.66,362,2.87
+8,europa,direct,,5.41,0,5.33
+8,europa,single pass,,5.41,0,4.94
+8,europa,tour,120,5.41,115,5.15
+8,europa,tour,240,5.41,239,4.85
+8,europa,tour,365,5.41,352,4.41
+8,europa,tour,730,5.41,718,3.54
+8,ganymede,direct,,5.41,0,4.16
+8,ganymede,single pass,,5.41,0,3.74
+8,ganymede,tour,120,5.41,70,4.14
+8,ganymede,tour,240,5.41,207,3.52
+8,ganymede,tour,365,5.41,258,3.51
+8,ganymede,tour,730,5.41,713,3.12
+8,callisto,direct,,5.41,0,3.49
+8,callisto,single pass,,5.41,0,2.92
+8,callisto,tour,120,5.41,107,3.9
+8,callisto,tour,240,5.41,214,3.35
+8,callisto,tour,365,5.41,331,2.79
+8,callisto,tour,730,5.41,381,2.78
+9,europa,direct,,5.34,0,5.32
+9,europa,single pass,,5.34,0,4.92
+9,europa,tour,120,5.34,98,4.85
+9,europa,tour,240,5.34,187,4.82
+9,europa,tour,365,5.34,350,4.36
+9,europa,tour,730,5.34,716,3.47
+9,ganymede,direct,,5.34,0,4.14
+9,ganymede,single pass,,5.34,0,3.71
+9,ganymede,tour,120,5.34,108,4.13
+9,ganymede,tour,240,5.34,221,3.51
+9,ganymede,tour,365,5.34,286,3.49
+9,ganymede,tour,730,5.34,683,3.06
+9,callisto,direct,,5.34,0,3.46
+9,callisto,single pass,,5.34,0,2.89
+9,callisto,tour,120,5.34,98,3.62
+9,callisto,tour,240,5.34,230,3.34
+9,callisto,tour,365,5.34,327,2.78
+9,callisto,tour,730,5.34,529,2.76
+10,europa,direct,,5.38,0,5.33
+10,europa,single pass,,5.38,0,4.93
+10,europa,tour,120,5.38,118,5.13
+10,europa,tour,240,5.38,239,4.83
+10,europa,tour,365,5.38,239,4.83
+10,europa,tour,730,5.38,729,3.5
+10,ganymede,direct,,5.38,0,4.15
+10,ganymede,single pass,,5.38,0,3.73
+10,ganymede,tour,120,5.38,114,3.6
+10,ganymede,tour,240,5.38,214,3.52
+10,ganymede,tour,365,5.38,350,3.47
+10,ganymede,tour,730,5.38,613,3.08
+10,callisto,direct,,5.38,0,3.48
+10,callisto,single pass,,5.38,0,2.91
+10,callisto,tour,120,5.38,75,4.13
+10,callisto,tour,240,5.38,239,3.01
+10,callisto,tour,365,5.38,361,2.79
+10,callisto,tour,730,5.38,457,2.78
+11,europa,direct,,5.49,0,5.36
+11,europa,single pass,,5.49,0,4.97
+11,europa,tour,120,5.49,107,4.87
+11,europa,tour,240,5.49,107,4.87
+11,europa,tour,365,5.49,341,4.4
+11,europa,tour,730,5.49,594,3.53
+11,ganymede,direct,,5.49,0,4.18
+11,ganymede,single pass,,5.49,0,3.76
+11,ganymede,tour,120,5.49,106,4.1
+11,ganymede,tour,240,5.49,235,3.55
+11,ganymede,tour,365,5.49,346,3.53
+11,ganymede,tour,730,5.49,689,3.13
+11,callisto,direct,,5.49,0,3.52
+11,callisto,single pass,,5.49,0,2.95
+11,callisto,tour,120,5.49,117,3.66
+11,callisto,tour,240,5.49,197,3.06
+11,callisto,tour,365,5.49,347,2.82
+11,callisto,tour,730,5.49,467,2.81
+12,europa,direct,,5.67,0,5.4
+12,europa,single pass,,5.67,0,5.02
+12,europa,tour,120,5.67,118,4.95
+12,europa,tour,240,5.67,164,4.93
+12,europa,tour,365,5.67,282,4.93
+12,europa,tour,730,5.67,729,3.67
+12,ganymede,direct,,5.67,0,4.24
+12,ganymede,single pass,,5.67,0,3.82
+12,ganymede,tour,120,5.67,114,3.69
+12,ganymede,tour,240,5.67,214,3.61
+12,ganymede,tour,365,5.67,350,3.58
+12,ganymede,tour,730,5.67,609,3.19
+12,callisto,direct,,5.67,0,3.59
+12,callisto,single pass,,5.67,0,3.03
+12,callisto,tour,120,5.67,73,4.18
+12,callisto,tour,240,5.67,239,3.11
+12,callisto,tour,365,5.67,361,2.88
+12,callisto,tour,730,5.67,426,2.87
+13,europa,direct,,5.78,0,5.43
+13,europa,single pass,,5.78,0,5.05
+13,europa,tour,120,5.78,115,5.17
+13,europa,tour,240,5.78,208,4.96
+13,europa,tour,365,5.78,254,4.95
+13,europa,tour,730,5.78,719,3.63
+13,ganymede,direct,,5.78,0,4.27
+13,ganymede,single pass,,5.78,0,3.85
+13,ganymede,tour,120,5.78,106,4.19
+13,ganymede,tour,240,5.78,193,3.65
+13,ganymede,tour,365,5.78,350,3.64
+13,ganymede,tour,730,5.78,489,3.23
+13,callisto,direct,,5.78,0,3.63
+13,callisto,single pass,,5.78,0,3.07
+13,callisto,tour,120,5.78,119,3.76
+13,callisto,tour,240,5.78,218,3.16
+13,callisto,tour,365,5.78,347,2.92
+13,callisto,tour,730,5.78,483,2.91
+14,europa,direct,,5.91,0,5.47
+14,europa,single pass,,5.91,0,5.09
+14,europa,tour,120,5.91,118,5.3
+14,europa,tour,240,5.91,171,5
+14,europa,tour,365,5.91,285,4.99
+14,europa,tour,730,5.91,729,3.47
+14,ganymede,direct,,5.91,0,4.31
+14,ganymede,single pass,,5.91,0,3.9
+14,ganymede,tour,120,5.91,85,4.3
+14,ganymede,tour,240,5.91,135,3.67
+14,ganymede,tour,365,5.91,314,2.9
+14,ganymede,tour,730,5.91,314,2.9
+14,callisto,direct,,5.91,0,3.69
+14,callisto,single pass,,5.91,0,3.13
+14,callisto,tour,120,5.91,98,3.81
+14,callisto,tour,240,5.91,211,3.53
+14,callisto,tour,365,5.91,346,2.96
+14,callisto,tour,730,5.91,463,2.95
+15,europa,direct,,5.95,0,5.48
+15,europa,single pass,,5.95,0,5.1
+15,europa,tour,120,5.95,51,5.03
+15,europa,tour,240,5.95,214,5.02
+15,europa,tour,365,5.95,260,5.02
+15,europa,tour,730,5.95,683,3.69
+15,ganymede,direct,,5.95,0,4.33
+15,ganymede,single pass,,5.95,0,3.91
+15,ganymede,tour,120,5.95,107,4.31
+15,ganymede,tour,240,5.95,135,3.7
+15,ganymede,tour,365,5.95,271,3.69
+15,ganymede,tour,730,5.95,611,3.29
+15,callisto,direct,,5.95,0,3.7
+15,callisto,single pass,,5.95,0,3.15
+15,callisto,tour,120,5.95,104,4.22
+15,callisto,tour,240,5.95,197,3.54
+15,callisto,tour,365,5.95,345,2.97
+15,callisto,tour,730,5.95,595,2.97
+16,europa,direct,,5.91,0,5.47
+16,europa,single pass,,5.91,0,5.09
+16,europa,tour,120,5.91,114,5.2
+16,europa,tour,240,5.91,203,5
+16,europa,tour,365,5.91,306,4.99
+16,europa,tour,730,5.91,707,3.72
+16,ganymede,direct,,5.91,0,4.31
+16,ganymede,single pass,,5.91,0,3.9
+16,ganymede,tour,120,5.91,107,4.24
+16,ganymede,tour,240,5.91,199,3.68
+16,ganymede,tour,365,5.91,321,3.67
+16,ganymede,tour,730,5.91,681,3.29
+16,callisto,direct,,5.91,0,3.69
+16,callisto,single pass,,5.91,0,3.13
+16,callisto,tour,120,5.91,118,3.97
+16,callisto,tour,240,5.91,235,2.97
+16,callisto,tour,365,5.91,285,2.96
+16,callisto,tour,730,5.91,448,2.95
+17,europa,direct,,5.78,0,5.43
+17,europa,single pass,,5.78,0,5.05
+17,europa,tour,120,5.78,105,5.14
+17,europa,tour,240,5.78,223,4.96
+17,europa,tour,365,5.78,269,4.95
+17,europa,tour,730,5.78,727,3.65
+17,ganymede,direct,,5.78,0,4.27
+17,ganymede,single pass,,5.78,0,3.85
+17,ganymede,tour,120,5.78,49,4.24
+17,ganymede,tour,240,5.78,143,3.63
+17,ganymede,tour,365,5.78,264,3.63
+17,ganymede,tour,730,5.78,679,3.23
+17,callisto,direct,,5.78,0,3.63
+17,callisto,single pass,,5.78,0,3.07
+17,callisto,tour,120,5.78,88,3.76
+17,callisto,tour,240,5.78,238,3.05
+17,callisto,tour,365,5.78,354,2.92
+17,callisto,tour,730,5.78,605,2.91
+18,europa,direct,,5.65,0,5.4
+18,europa,single pass,,5.65,0,5.01
+18,europa,tour,120,5.65,96,5.21
+18,europa,tour,240,5.65,171,4.93
+18,europa,tour,365,5.65,242,4.92
+18,europa,tour,730,5.65,718,3.59
+18,ganymede,direct,,5.65,0,4.23
+18,ganymede,single pass,,5.65,0,3.81
+18,ganymede,tour,120,5.65,63,4.18
+18,ganymede,tour,240,5.65,178,3.62
+18,ganymede,tour,365,5.65,365,3.57
+18,ganymede,tour,730,5.65,694,3.18
+18,callisto,direct,,5.65,0,3.58
+18,callisto,single pass,,5.65,0,3.02
+18,callisto,tour,120,5.65,85,3.72
+18,callisto,tour,240,5.65,187,3.09
+18,callisto,tour,365,5.65,352,2.87
+18,callisto,tour,730,5.65,402,2.86
+19,europa,direct,,5.4,0,5.33
+19,europa,single pass,,5.4,0,4.94
+19,europa,tour,120,5.4,96,5.13
+19,europa,tour,240,5.4,196,4.85
+19,europa,tour,365,5.4,352,4.39
+19,europa,tour,730,5.4,718,3.5
+19,ganymede,direct,,5.4,0,4.15
+19,ganymede,single pass,,5.4,0,3.73
+19,ganymede,tour,120,5.4,63,4.09
+19,ganymede,tour,240,5.4,178,3.53
+19,ganymede,tour,365,5.4,365,3.48
+19,ganymede,tour,730,5.4,693,3.09
+19,callisto,direct,,5.4,0,3.49
+19,callisto,single pass,,5.4,0,2.91
+19,callisto,tour,120,5.4,90,4.07
+19,callisto,tour,240,5.4,238,3.01
+19,callisto,tour,365,5.4,352,2.8
+19,callisto,tour,730,5.4,402,2.79
+20,europa,direct,,5.36,0,5.32
+20,europa,single pass,,5.36,0,4.93
+20,europa,tour,120,5.36,118,5.12
+20,europa,tour,240,5.36,218,4.83
+20,europa,tour,365,5.36,353,4.37
+20,europa,tour,730,5.36,722,2.98
+20,ganymede,direct,,5.36,0,4.14
+20,ganymede,single pass,,5.36,0,3.72
+20,ganymede,tour,120,5.36,99,4.08
+20,ganymede,tour,240,5.36,192,3.51
+20,ganymede,tour,365,5.36,271,3.5
+20,ganymede,tour,730,5.36,701,3.07
+20,callisto,direct,,5.36,0,3.47
+20,callisto,single pass,,5.36,0,2.9
+20,callisto,tour,120,5.36,119,3.6
+20,callisto,tour,240,5.36,237,3.34
+20,callisto,tour,365,5.36,352,2.78
+20,callisto,tour,730,5.36,453,2.76

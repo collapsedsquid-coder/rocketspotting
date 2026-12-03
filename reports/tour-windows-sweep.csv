@@ -1,0 +1,127 @@
+moon,vinf,budget,dv,spread,days
+europa,3,120,4.52,0.3,111
+europa,3,240,4.33,0.01,238
+europa,3,365,3.88,0.46,344
+europa,3,730,3,0.03,718
+europa,3,direct,4.85,0,0
+europa,3,single pass,4.63,0,0
+europa,4,120,4.72,0.3,114
+europa,4,240,4.51,0.01,238
+europa,4,365,4.07,0.46,344
+europa,4,730,3.18,0.03,718
+europa,4,direct,5.02,0,0
+europa,4,single pass,4.63,0,0
+europa,5,120,4.96,0.3,114
+europa,5,240,4.75,0.01,238
+europa,5,365,4.3,0.46,344
+europa,5,730,3.41,0.03,718
+europa,5,direct,5.23,0,0
+europa,5,single pass,4.83,0,0
+europa,6,120,5.24,0.3,114
+europa,6,240,5.03,0.01,238
+europa,6,365,4.58,0.46,344
+europa,6,730,3.69,0.03,718
+europa,6,direct,5.49,0,0
+europa,6,single pass,5.12,0,0
+europa,7,120,5.57,0.3,114
+europa,7,240,5.35,0.01,238
+europa,7,365,4.91,0.46,344
+europa,7,730,4.02,0.03,718
+europa,7,direct,5.8,0,0
+europa,7,single pass,5.45,0,0
+europa,8,120,5.94,0.3,114
+europa,8,240,5.72,0.01,238
+europa,8,365,5.28,0.46,344
+europa,8,730,4.39,0.03,718
+europa,8,direct,6.15,0,0
+europa,8,single pass,5.81,0,0
+europa,9,120,6.35,0.3,114
+europa,9,240,6.13,0.01,238
+europa,9,365,5.69,0.46,344
+europa,9,730,4.8,0.03,718
+europa,9,direct,6.53,0,0
+europa,9,single pass,6.22,0,0
+ganymede,3,120,3.01,0.54,108
+ganymede,3,240,2.91,0.03,214
+ganymede,3,365,2.83,0.16,349
+ganymede,3,730,2.37,0.01,635
+ganymede,3,direct,3.6,0,0
+ganymede,3,single pass,3.35,0,0
+ganymede,4,120,3.22,0.54,108
+ganymede,4,240,3.13,0.03,214
+ganymede,4,365,3.08,0.12,349
+ganymede,4,730,2.62,0.01,635
+ganymede,4,direct,3.79,0,0
+ganymede,4,single pass,3.35,0,0
+ganymede,5,120,3.49,0.54,108
+ganymede,5,240,3.4,0.03,214
+ganymede,5,365,3.38,0.07,349
+ganymede,5,730,2.94,0.01,635
+ganymede,5,direct,4.04,0,0
+ganymede,5,single pass,3.61,0,0
+ganymede,6,120,3.82,0.54,108
+ganymede,6,240,3.72,0.03,214
+ganymede,6,365,3.71,0.74,350
+ganymede,6,730,3.32,0.38,635
+ganymede,6,direct,4.34,0,0
+ganymede,6,single pass,3.93,0,0
+ganymede,7,120,4.2,0.54,108
+ganymede,7,240,4.1,0.03,214
+ganymede,7,365,4.09,0.77,335
+ganymede,7,730,3.24,0.02,587
+ganymede,7,direct,4.7,0,0
+ganymede,7,single pass,4.3,0,0
+ganymede,8,120,4.62,0.54,108
+ganymede,8,240,4.53,0.03,214
+ganymede,8,365,4.51,0.77,335
+ganymede,8,730,3.67,0.02,587
+ganymede,8,direct,5.1,0,0
+ganymede,8,single pass,4.71,0,0
+ganymede,9,120,5.09,0.54,108
+ganymede,9,240,5,0.03,214
+ganymede,9,365,4.99,0.77,335
+ganymede,9,730,4.14,0.02,587
+ganymede,9,direct,5.55,0,0
+ganymede,9,single pass,5.18,0,0
+callisto,3,120,3.04,0.51,108
+callisto,3,240,2.75,0.52,205
+callisto,3,365,2.19,0.04,327
+callisto,3,730,2.17,0.01,529
+callisto,3,direct,2.78,0,0
+callisto,3,single pass,2.46,0,0
+callisto,4,120,3.25,0.51,108
+callisto,4,240,2.96,0.52,205
+callisto,4,365,2.4,0.04,327
+callisto,4,730,2.38,0.01,529
+callisto,4,direct,3.03,0,0
+callisto,4,single pass,2.46,0,0
+callisto,5,120,3.52,0.51,108
+callisto,5,240,3.23,0.52,205
+callisto,5,365,2.67,0.04,327
+callisto,5,730,2.65,0.01,529
+callisto,5,direct,3.34,0,0
+callisto,5,single pass,2.76,0,0
+callisto,6,120,3.85,0.47,104
+callisto,6,240,3.56,0.52,205
+callisto,6,365,3,0.04,327
+callisto,6,730,2.98,0.01,529
+callisto,6,direct,3.72,0,0
+callisto,6,single pass,3.17,0,0
+callisto,7,120,4.23,0.42,109
+callisto,7,240,3.94,0.52,205
+callisto,7,365,3.38,0.04,327
+callisto,7,730,3.36,0.01,529
+callisto,7,direct,4.17,0,0
+callisto,7,single pass,3.65,0,0
+callisto,8,120,4.65,0.36,109
+callisto,8,240,4.36,0.52,205
+callisto,8,365,3.81,0.04,327
+callisto,8,730,3.78,0.01,529
+callisto,8,direct,4.66,0,0
+callisto,8,single pass,4.19,0,0
+callisto,9,120,5.13,0.3,109
+callisto,9,240,4.83,0.52,205
+callisto,9,365,4.28,0.04,327
+callisto,9,730,4.25,0.01,529
+callisto,9,direct,5.22,0,0
+callisto,9,single pass,4.77,0,0

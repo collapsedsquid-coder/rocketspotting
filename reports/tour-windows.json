@@ -1,0 +1,4744 @@
+{
+ "windows": [
+  {
+   "k": 1,
+   "departDay": 292,
+   "arriveDay": 1388,
+   "vinf": 5.63
+  },
+  {
+   "k": 2,
+   "departDay": 685,
+   "arriveDay": 1682,
+   "vinf": 5.76
+  },
+  {
+   "k": 3,
+   "departDay": 1082,
+   "arriveDay": 2029,
+   "vinf": 5.9
+  },
+  {
+   "k": 4,
+   "departDay": 1483,
+   "arriveDay": 2430,
+   "vinf": 5.95
+  },
+  {
+   "k": 5,
+   "departDay": 1886,
+   "arriveDay": 2833,
+   "vinf": 5.92
+  },
+  {
+   "k": 6,
+   "departDay": 2292,
+   "arriveDay": 3289,
+   "vinf": 5.81
+  },
+  {
+   "k": 7,
+   "departDay": 2690,
+   "arriveDay": 3587,
+   "vinf": 5.66
+  },
+  {
+   "k": 8,
+   "departDay": 3092,
+   "arriveDay": 4089,
+   "vinf": 5.41
+  },
+  {
+   "k": 9,
+   "departDay": 3491,
+   "arriveDay": 4538,
+   "vinf": 5.34
+  },
+  {
+   "k": 10,
+   "departDay": 3888,
+   "arriveDay": 4985,
+   "vinf": 5.38
+  },
+  {
+   "k": 11,
+   "departDay": 4284,
+   "arriveDay": 5380,
+   "vinf": 5.49
+  },
+  {
+   "k": 12,
+   "departDay": 4678,
+   "arriveDay": 5774,
+   "vinf": 5.67
+  },
+  {
+   "k": 13,
+   "departDay": 5072,
+   "arriveDay": 6069,
+   "vinf": 5.78
+  },
+  {
+   "k": 14,
+   "departDay": 5470,
+   "arriveDay": 6417,
+   "vinf": 5.91
+  },
+  {
+   "k": 15,
+   "departDay": 5871,
+   "arriveDay": 6818,
+   "vinf": 5.95
+  },
+  {
+   "k": 16,
+   "departDay": 6275,
+   "arriveDay": 7222,
+   "vinf": 5.91
+  },
+  {
+   "k": 17,
+   "departDay": 6679,
+   "arriveDay": 7676,
+   "vinf": 5.78
+  },
+  {
+   "k": 18,
+   "departDay": 7079,
+   "arriveDay": 7976,
+   "vinf": 5.65
+  },
+  {
+   "k": 19,
+   "departDay": 7480,
+   "arriveDay": 8477,
+   "vinf": 5.4
+  },
+  {
+   "k": 20,
+   "departDay": 7880,
+   "arriveDay": 8977,
+   "vinf": 5.36
+  }
+ ],
+ "points": [
+  {
+   "window": 1,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.63,
+   "days": 0,
+   "dv": 5.39,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 1,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.63,
+   "days": 0,
+   "dv": 5.01,
+   "path": "past ganymede"
+  },
+  {
+   "window": 1,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.63,
+   "days": 114,
+   "dv": 5.12,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → ganymede (v∞ 7.77) → europa (stop, v∞ 4.49)"
+  },
+  {
+   "window": 1,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.63,
+   "days": 238,
+   "dv": 4.91,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 1,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.63,
+   "days": 238,
+   "dv": 4.91,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 1,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.63,
+   "days": 704,
+   "dv": 3.57,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 1,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.63,
+   "days": 0,
+   "dv": 4.22,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 1,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.63,
+   "days": 0,
+   "dv": 3.8,
+   "path": "past io"
+  },
+  {
+   "window": 1,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.63,
+   "days": 92,
+   "dv": 3.7,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.30) → ganymede (stop, v∞ 3.03)"
+  },
+  {
+   "window": 1,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.63,
+   "days": 192,
+   "dv": 3.6,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 1,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.63,
+   "days": 365,
+   "dv": 3.56,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (stop, v∞ 2.45)"
+  },
+  {
+   "window": 1,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.63,
+   "days": 616,
+   "dv": 3.18,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 1,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.63,
+   "days": 0,
+   "dv": 3.58,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 1,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.63,
+   "days": 0,
+   "dv": 3.01,
+   "path": "past ganymede"
+  },
+  {
+   "window": 1,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.63,
+   "days": 87,
+   "dv": 4.15,
+   "path": "capture 10×60 R → ganymede (v∞ 7.15) → europa (v∞ 5.06) → europa (v∞ 5.06) → callisto (stop, v∞ 2.71)"
+  },
+  {
+   "window": 1,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.63,
+   "days": 238,
+   "dv": 3.43,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 1,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.63,
+   "days": 341,
+   "dv": 2.88,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 1,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.63,
+   "days": 504,
+   "dv": 2.86,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 2,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.76,
+   "days": 0,
+   "dv": 5.43,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 2,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.76,
+   "days": 0,
+   "dv": 5.04,
+   "path": "past ganymede"
+  },
+  {
+   "window": 2,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.76,
+   "days": 83,
+   "dv": 4.99,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 2,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.76,
+   "days": 186,
+   "dv": 4.96,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 2,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.76,
+   "days": 349,
+   "dv": 4.5,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.71) → europa (stop, v∞ 3.76)"
+  },
+  {
+   "window": 2,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.76,
+   "days": 695,
+   "dv": 3.63,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 2,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.76,
+   "days": 0,
+   "dv": 4.26,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 2,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.76,
+   "days": 0,
+   "dv": 3.85,
+   "path": "past io"
+  },
+  {
+   "window": 2,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.76,
+   "days": 107,
+   "dv": 4.25,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.56) → ganymede (stop, v∞ 3.71)"
+  },
+  {
+   "window": 2,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.76,
+   "days": 200,
+   "dv": 3.62,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 2,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.76,
+   "days": 200,
+   "dv": 3.62,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 2,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.76,
+   "days": 685,
+   "dv": 3.22,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 2,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.76,
+   "days": 0,
+   "dv": 3.63,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 2,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.76,
+   "days": 0,
+   "dv": 3.07,
+   "path": "past ganymede"
+  },
+  {
+   "window": 2,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.76,
+   "days": 95,
+   "dv": 3.75,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 2,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.76,
+   "days": 228,
+   "dv": 2.92,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 2,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.76,
+   "days": 362,
+   "dv": 2.91,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 2,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.76,
+   "days": 460,
+   "dv": 2.89,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 3,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.9,
+   "days": 0,
+   "dv": 5.47,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 3,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.9,
+   "days": 0,
+   "dv": 5.09,
+   "path": "past ganymede"
+  },
+  {
+   "window": 3,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.9,
+   "days": 118,
+   "dv": 5.02,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 3,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.9,
+   "days": 239,
+   "dv": 5,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 3,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.9,
+   "days": 281,
+   "dv": 4.99,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 3,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.9,
+   "days": 729,
+   "dv": 3.69,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.91) → europa (stop, v∞ 2.76)"
+  },
+  {
+   "window": 3,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.9,
+   "days": 0,
+   "dv": 4.31,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 3,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.9,
+   "days": 0,
+   "dv": 3.89,
+   "path": "past io"
+  },
+  {
+   "window": 3,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.9,
+   "days": 114,
+   "dv": 3.77,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.30) → ganymede (stop, v∞ 3.03)"
+  },
+  {
+   "window": 3,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.9,
+   "days": 214,
+   "dv": 3.69,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 3,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.9,
+   "days": 350,
+   "dv": 3.66,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (stop, v∞ 2.45)"
+  },
+  {
+   "window": 3,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.9,
+   "days": 644,
+   "dv": 3.28,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 3,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.9,
+   "days": 0,
+   "dv": 3.68,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 3,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.9,
+   "days": 0,
+   "dv": 3.13,
+   "path": "past ganymede"
+  },
+  {
+   "window": 3,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.9,
+   "days": 104,
+   "dv": 4.24,
+   "path": "capture 14×60 R → callisto (v∞ 5.39) → ganymede (v∞ 4.88) → ganymede (v∞ 4.88) → callisto (stop, v∞ 2.18)"
+  },
+  {
+   "window": 3,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.9,
+   "days": 239,
+   "dv": 3.04,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.99) → callisto (stop, v∞ 1.94)"
+  },
+  {
+   "window": 3,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.9,
+   "days": 340,
+   "dv": 2.95,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 3,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.9,
+   "days": 424,
+   "dv": 2.94,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 4,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 5.48,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 4,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 5.1,
+   "path": "past ganymede"
+  },
+  {
+   "window": 4,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.95,
+   "days": 119,
+   "dv": 5.03,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 4,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.95,
+   "days": 165,
+   "dv": 5.02,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 4,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.95,
+   "days": 360,
+   "dv": 4.55,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.71) → europa (stop, v∞ 3.76)"
+  },
+  {
+   "window": 4,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.95,
+   "days": 652,
+   "dv": 3.68,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 4,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 4.33,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 4,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 3.91,
+   "path": "past io"
+  },
+  {
+   "window": 4,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.95,
+   "days": 114,
+   "dv": 3.78,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.30) → ganymede (stop, v∞ 3.03)"
+  },
+  {
+   "window": 4,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.95,
+   "days": 214,
+   "dv": 3.71,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 4,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.95,
+   "days": 307,
+   "dv": 3.69,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 4,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.95,
+   "days": 646,
+   "dv": 3.31,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 4,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 3.7,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 4,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 3.15,
+   "path": "past ganymede"
+  },
+  {
+   "window": 4,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.95,
+   "days": 74,
+   "dv": 4.26,
+   "path": "capture 10×60 R → ganymede (v∞ 7.15) → europa (v∞ 5.06) → europa (v∞ 5.06) → callisto (stop, v∞ 2.71)"
+  },
+  {
+   "window": 4,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.95,
+   "days": 223,
+   "dv": 3.54,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 4,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.95,
+   "days": 361,
+   "dv": 2.97,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 4,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.95,
+   "days": 476,
+   "dv": 2.96,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 5,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.92,
+   "days": 0,
+   "dv": 5.47,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 5,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.92,
+   "days": 0,
+   "dv": 5.09,
+   "path": "past ganymede"
+  },
+  {
+   "window": 5,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.92,
+   "days": 114,
+   "dv": 5.04,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 5,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.92,
+   "days": 218,
+   "dv": 4.99,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 5,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.92,
+   "days": 339,
+   "dv": 4.54,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.71) → europa (stop, v∞ 3.76)"
+  },
+  {
+   "window": 5,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.92,
+   "days": 726,
+   "dv": 3.64,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 5,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.92,
+   "days": 0,
+   "dv": 4.32,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 5,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.92,
+   "days": 0,
+   "dv": 3.9,
+   "path": "past io"
+  },
+  {
+   "window": 5,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.92,
+   "days": 99,
+   "dv": 4.27,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.30) → ganymede (stop, v∞ 3.65)"
+  },
+  {
+   "window": 5,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.92,
+   "days": 235,
+   "dv": 3.7,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 5,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.92,
+   "days": 242,
+   "dv": 3.68,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 5,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.92,
+   "days": 478,
+   "dv": 2.92,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (v∞ 2.92) → ganymede (v∞ 2.92) → callisto (v∞ 1.50) → ganymede (stop, v∞ 1.73)"
+  },
+  {
+   "window": 5,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.92,
+   "days": 0,
+   "dv": 3.69,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 5,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.92,
+   "days": 0,
+   "dv": 3.14,
+   "path": "past ganymede"
+  },
+  {
+   "window": 5,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.92,
+   "days": 110,
+   "dv": 3.78,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 5,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.92,
+   "days": 227,
+   "dv": 3.53,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 5,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.92,
+   "days": 361,
+   "dv": 2.96,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 5,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.92,
+   "days": 411,
+   "dv": 2.95,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 6,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.81,
+   "days": 0,
+   "dv": 5.44,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 6,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.81,
+   "days": 0,
+   "dv": 5.06,
+   "path": "past ganymede"
+  },
+  {
+   "window": 6,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.81,
+   "days": 105,
+   "dv": 5.15,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → ganymede (v∞ 7.77) → europa (stop, v∞ 4.49)"
+  },
+  {
+   "window": 6,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.81,
+   "days": 208,
+   "dv": 4.97,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 6,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.81,
+   "days": 357,
+   "dv": 4.53,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.71) → europa (stop, v∞ 3.76)"
+  },
+  {
+   "window": 6,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.81,
+   "days": 720,
+   "dv": 3.65,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 6,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.81,
+   "days": 0,
+   "dv": 4.28,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 6,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.81,
+   "days": 0,
+   "dv": 3.86,
+   "path": "past io"
+  },
+  {
+   "window": 6,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.81,
+   "days": 106,
+   "dv": 4.19,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → callisto (v∞ 5.57) → ganymede (stop, v∞ 3.23)"
+  },
+  {
+   "window": 6,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.81,
+   "days": 199,
+   "dv": 3.65,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 6,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.81,
+   "days": 357,
+   "dv": 3.65,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 6,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.81,
+   "days": 602,
+   "dv": 3.25,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 6,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.81,
+   "days": 0,
+   "dv": 3.65,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 6,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.81,
+   "days": 0,
+   "dv": 3.09,
+   "path": "past ganymede"
+  },
+  {
+   "window": 6,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.81,
+   "days": 119,
+   "dv": 3.76,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 6,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.81,
+   "days": 218,
+   "dv": 3.49,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 6,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.81,
+   "days": 333,
+   "dv": 2.94,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 6,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.81,
+   "days": 600,
+   "dv": 2.91,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 7,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.66,
+   "days": 0,
+   "dv": 5.4,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 7,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.66,
+   "days": 0,
+   "dv": 5.01,
+   "path": "past ganymede"
+  },
+  {
+   "window": 7,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.66,
+   "days": 97,
+   "dv": 4.94,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 7,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.66,
+   "days": 97,
+   "dv": 4.94,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 7,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.66,
+   "days": 264,
+   "dv": 4.49,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.71) → europa (stop, v∞ 3.76)"
+  },
+  {
+   "window": 7,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.66,
+   "days": 722,
+   "dv": 3.66,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.91) → europa (stop, v∞ 2.76)"
+  },
+  {
+   "window": 7,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.66,
+   "days": 0,
+   "dv": 4.23,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 7,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.66,
+   "days": 0,
+   "dv": 3.81,
+   "path": "past io"
+  },
+  {
+   "window": 7,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.66,
+   "days": 107,
+   "dv": 4.24,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.56) → ganymede (stop, v∞ 3.71)"
+  },
+  {
+   "window": 7,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.66,
+   "days": 228,
+   "dv": 3.62,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 7,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.66,
+   "days": 272,
+   "dv": 3.59,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 7,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.66,
+   "days": 669,
+   "dv": 3.18,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 7,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.66,
+   "days": 0,
+   "dv": 3.59,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 7,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.66,
+   "days": 0,
+   "dv": 3.02,
+   "path": "past ganymede"
+  },
+  {
+   "window": 7,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.66,
+   "days": 113,
+   "dv": 3.7,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 7,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.66,
+   "days": 233,
+   "dv": 3.45,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 7,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.66,
+   "days": 362,
+   "dv": 2.87,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 7,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.66,
+   "days": 362,
+   "dv": 2.87,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 8,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 5.33,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 8,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 4.94,
+   "path": "past ganymede"
+  },
+  {
+   "window": 8,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.41,
+   "days": 115,
+   "dv": 5.15,
+   "path": "capture 14×60 R → ganymede (v∞ 3.96) → callisto (v∞ 3.65) → europa (stop, v∞ 3.51)"
+  },
+  {
+   "window": 8,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.41,
+   "days": 239,
+   "dv": 4.85,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 8,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.41,
+   "days": 352,
+   "dv": 4.41,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.71) → europa (stop, v∞ 3.76)"
+  },
+  {
+   "window": 8,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.41,
+   "days": 718,
+   "dv": 3.54,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 8,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 4.16,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 8,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 3.74,
+   "path": "past io"
+  },
+  {
+   "window": 8,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.41,
+   "days": 70,
+   "dv": 4.14,
+   "path": "capture 14×60 R → ganymede (v∞ 3.96) → callisto (v∞ 3.65) → ganymede (stop, v∞ 2.28)"
+  },
+  {
+   "window": 8,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.41,
+   "days": 207,
+   "dv": 3.52,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 8,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.41,
+   "days": 258,
+   "dv": 3.51,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 8,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.41,
+   "days": 713,
+   "dv": 3.12,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 8,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 3.49,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 8,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.41,
+   "days": 0,
+   "dv": 2.92,
+   "path": "past ganymede"
+  },
+  {
+   "window": 8,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.41,
+   "days": 107,
+   "dv": 3.9,
+   "path": "capture 14×60 R → callisto (v∞ 5.39) → ganymede (v∞ 3.41) → ganymede (v∞ 3.41) → callisto (stop, v∞ 1.95)"
+  },
+  {
+   "window": 8,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.41,
+   "days": 214,
+   "dv": 3.35,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 8,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.41,
+   "days": 331,
+   "dv": 2.79,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 8,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.41,
+   "days": 381,
+   "dv": 2.78,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 9,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 5.32,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 9,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 4.92,
+   "path": "past ganymede"
+  },
+  {
+   "window": 9,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.34,
+   "days": 98,
+   "dv": 4.85,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 9,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.34,
+   "days": 187,
+   "dv": 4.82,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 9,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.34,
+   "days": 350,
+   "dv": 4.36,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.71) → europa (stop, v∞ 3.76)"
+  },
+  {
+   "window": 9,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.34,
+   "days": 716,
+   "dv": 3.47,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 9,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 4.14,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 9,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 3.71,
+   "path": "past io"
+  },
+  {
+   "window": 9,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.34,
+   "days": 108,
+   "dv": 4.13,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.56) → ganymede (stop, v∞ 3.71)"
+  },
+  {
+   "window": 9,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.34,
+   "days": 221,
+   "dv": 3.51,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 9,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.34,
+   "days": 286,
+   "dv": 3.49,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 9,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.34,
+   "days": 683,
+   "dv": 3.06,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 9,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 3.46,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 9,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.34,
+   "days": 0,
+   "dv": 2.89,
+   "path": "past ganymede"
+  },
+  {
+   "window": 9,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.34,
+   "days": 98,
+   "dv": 3.62,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 9,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.34,
+   "days": 230,
+   "dv": 3.34,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 9,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.34,
+   "days": 327,
+   "dv": 2.78,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 9,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.34,
+   "days": 529,
+   "dv": 2.76,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 10,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 5.33,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 10,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 4.93,
+   "path": "past ganymede"
+  },
+  {
+   "window": 10,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.38,
+   "days": 118,
+   "dv": 5.13,
+   "path": "capture 14×60 R → ganymede (v∞ 3.96) → callisto (v∞ 3.65) → europa (stop, v∞ 3.51)"
+  },
+  {
+   "window": 10,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.38,
+   "days": 239,
+   "dv": 4.83,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 10,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.38,
+   "days": 239,
+   "dv": 4.83,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 10,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.38,
+   "days": 729,
+   "dv": 3.5,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 10,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 4.15,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 10,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 3.73,
+   "path": "past io"
+  },
+  {
+   "window": 10,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.38,
+   "days": 114,
+   "dv": 3.6,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.30) → ganymede (stop, v∞ 3.03)"
+  },
+  {
+   "window": 10,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.38,
+   "days": 214,
+   "dv": 3.52,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 10,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.38,
+   "days": 350,
+   "dv": 3.47,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (stop, v∞ 2.45)"
+  },
+  {
+   "window": 10,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.38,
+   "days": 613,
+   "dv": 3.08,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 10,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 3.48,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 10,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.38,
+   "days": 0,
+   "dv": 2.91,
+   "path": "past ganymede"
+  },
+  {
+   "window": 10,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.38,
+   "days": 75,
+   "dv": 4.13,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 3.65)"
+  },
+  {
+   "window": 10,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.38,
+   "days": 239,
+   "dv": 3.01,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (v∞ 2.57) → ganymede (v∞ 3.50) → callisto (stop, v∞ 1.68)"
+  },
+  {
+   "window": 10,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.38,
+   "days": 361,
+   "dv": 2.79,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 10,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.38,
+   "days": 457,
+   "dv": 2.78,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 11,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.49,
+   "days": 0,
+   "dv": 5.36,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 11,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.49,
+   "days": 0,
+   "dv": 4.97,
+   "path": "past ganymede"
+  },
+  {
+   "window": 11,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.49,
+   "days": 107,
+   "dv": 4.87,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 11,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.49,
+   "days": 107,
+   "dv": 4.87,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 11,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.49,
+   "days": 341,
+   "dv": 4.4,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.28) → europa (stop, v∞ 3.73)"
+  },
+  {
+   "window": 11,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.49,
+   "days": 594,
+   "dv": 3.53,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 11,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.49,
+   "days": 0,
+   "dv": 4.18,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 11,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.49,
+   "days": 0,
+   "dv": 3.76,
+   "path": "past io"
+  },
+  {
+   "window": 11,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.49,
+   "days": 106,
+   "dv": 4.1,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → callisto (v∞ 5.57) → ganymede (stop, v∞ 3.23)"
+  },
+  {
+   "window": 11,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.49,
+   "days": 235,
+   "dv": 3.55,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 11,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.49,
+   "days": 346,
+   "dv": 3.53,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 4.03) → ganymede (stop, v∞ 2.51)"
+  },
+  {
+   "window": 11,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.49,
+   "days": 689,
+   "dv": 3.13,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 11,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.49,
+   "days": 0,
+   "dv": 3.52,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 11,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.49,
+   "days": 0,
+   "dv": 2.95,
+   "path": "past ganymede"
+  },
+  {
+   "window": 11,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.49,
+   "days": 117,
+   "dv": 3.66,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 11,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.49,
+   "days": 197,
+   "dv": 3.06,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (v∞ 2.57) → ganymede (v∞ 2.55) → callisto (stop, v∞ 1.65)"
+  },
+  {
+   "window": 11,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.49,
+   "days": 347,
+   "dv": 2.82,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 11,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.49,
+   "days": 467,
+   "dv": 2.81,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 12,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.67,
+   "days": 0,
+   "dv": 5.4,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 12,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.67,
+   "days": 0,
+   "dv": 5.02,
+   "path": "past ganymede"
+  },
+  {
+   "window": 12,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.67,
+   "days": 118,
+   "dv": 4.95,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 12,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.67,
+   "days": 164,
+   "dv": 4.93,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 12,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.67,
+   "days": 282,
+   "dv": 4.93,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 12,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.67,
+   "days": 729,
+   "dv": 3.67,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 4.42) → europa (stop, v∞ 2.82)"
+  },
+  {
+   "window": 12,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.67,
+   "days": 0,
+   "dv": 4.24,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 12,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.67,
+   "days": 0,
+   "dv": 3.82,
+   "path": "past io"
+  },
+  {
+   "window": 12,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.67,
+   "days": 114,
+   "dv": 3.69,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.30) → ganymede (stop, v∞ 3.03)"
+  },
+  {
+   "window": 12,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.67,
+   "days": 214,
+   "dv": 3.61,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 12,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.67,
+   "days": 350,
+   "dv": 3.58,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (stop, v∞ 2.45)"
+  },
+  {
+   "window": 12,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.67,
+   "days": 609,
+   "dv": 3.19,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 12,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.67,
+   "days": 0,
+   "dv": 3.59,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 12,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.67,
+   "days": 0,
+   "dv": 3.03,
+   "path": "past ganymede"
+  },
+  {
+   "window": 12,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.67,
+   "days": 73,
+   "dv": 4.18,
+   "path": "capture 10×60 R → ganymede (v∞ 7.15) → europa (v∞ 5.06) → europa (v∞ 5.06) → callisto (stop, v∞ 2.71)"
+  },
+  {
+   "window": 12,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.67,
+   "days": 239,
+   "dv": 3.11,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (v∞ 2.57) → ganymede (v∞ 3.50) → callisto (stop, v∞ 1.68)"
+  },
+  {
+   "window": 12,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.67,
+   "days": 361,
+   "dv": 2.88,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 12,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.67,
+   "days": 426,
+   "dv": 2.87,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 13,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 5.43,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 13,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 5.05,
+   "path": "past ganymede"
+  },
+  {
+   "window": 13,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.78,
+   "days": 115,
+   "dv": 5.17,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 4.90) → ganymede (v∞ 7.78) → europa (stop, v∞ 4.50)"
+  },
+  {
+   "window": 13,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.78,
+   "days": 208,
+   "dv": 4.96,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 13,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.78,
+   "days": 254,
+   "dv": 4.95,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 13,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.78,
+   "days": 719,
+   "dv": 3.63,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 13,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 4.27,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 13,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 3.85,
+   "path": "past io"
+  },
+  {
+   "window": 13,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.78,
+   "days": 106,
+   "dv": 4.19,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → callisto (v∞ 5.57) → ganymede (stop, v∞ 3.23)"
+  },
+  {
+   "window": 13,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.78,
+   "days": 193,
+   "dv": 3.65,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 13,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.78,
+   "days": 350,
+   "dv": 3.64,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 13,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.78,
+   "days": 489,
+   "dv": 3.23,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 13,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 3.63,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 13,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 3.07,
+   "path": "past ganymede"
+  },
+  {
+   "window": 13,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.78,
+   "days": 119,
+   "dv": 3.76,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 13,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.78,
+   "days": 218,
+   "dv": 3.16,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (v∞ 2.57) → ganymede (v∞ 2.55) → callisto (stop, v∞ 1.65)"
+  },
+  {
+   "window": 13,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.78,
+   "days": 347,
+   "dv": 2.92,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 13,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.78,
+   "days": 483,
+   "dv": 2.91,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 14,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 5.47,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 14,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 5.09,
+   "path": "past ganymede"
+  },
+  {
+   "window": 14,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.91,
+   "days": 118,
+   "dv": 5.3,
+   "path": "capture 10×200 R → ganymede (v∞ 8.44) → ganymede (v∞ 8.44) → callisto (v∞ 7.67) → europa (stop, v∞ 4.93)"
+  },
+  {
+   "window": 14,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.91,
+   "days": 171,
+   "dv": 5,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 14,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.91,
+   "days": 285,
+   "dv": 4.99,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 14,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.91,
+   "days": 729,
+   "dv": 3.47,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 4.64) → europa (v∞ 2.85) → europa (v∞ 2.85) → ganymede (v∞ 1.58) → europa (stop, v∞ 2.44)"
+  },
+  {
+   "window": 14,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 4.31,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 14,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 3.9,
+   "path": "past io"
+  },
+  {
+   "window": 14,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.91,
+   "days": 85,
+   "dv": 4.3,
+   "path": "capture 14×60 R → ganymede (v∞ 3.96) → callisto (v∞ 3.65) → ganymede (stop, v∞ 2.28)"
+  },
+  {
+   "window": 14,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.91,
+   "days": 135,
+   "dv": 3.67,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 14,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.91,
+   "days": 314,
+   "dv": 2.9,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (v∞ 2.92) → ganymede (v∞ 2.92) → callisto (v∞ 1.50) → ganymede (stop, v∞ 1.73)"
+  },
+  {
+   "window": 14,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.91,
+   "days": 314,
+   "dv": 2.9,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (v∞ 2.92) → ganymede (v∞ 2.92) → callisto (v∞ 1.50) → ganymede (stop, v∞ 1.73)"
+  },
+  {
+   "window": 14,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 3.69,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 14,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 3.13,
+   "path": "past ganymede"
+  },
+  {
+   "window": 14,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.91,
+   "days": 98,
+   "dv": 3.81,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 14,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.91,
+   "days": 211,
+   "dv": 3.53,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 14,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.91,
+   "days": 346,
+   "dv": 2.96,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 14,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.91,
+   "days": 463,
+   "dv": 2.95,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 15,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 5.48,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 15,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 5.1,
+   "path": "past ganymede"
+  },
+  {
+   "window": 15,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.95,
+   "days": 51,
+   "dv": 5.03,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 15,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.95,
+   "days": 214,
+   "dv": 5.02,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 15,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.95,
+   "days": 260,
+   "dv": 5.02,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 15,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.95,
+   "days": 683,
+   "dv": 3.69,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 15,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 4.33,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 15,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 3.91,
+   "path": "past io"
+  },
+  {
+   "window": 15,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.95,
+   "days": 107,
+   "dv": 4.31,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.56) → ganymede (stop, v∞ 3.71)"
+  },
+  {
+   "window": 15,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.95,
+   "days": 135,
+   "dv": 3.7,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 15,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.95,
+   "days": 271,
+   "dv": 3.69,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 15,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.95,
+   "days": 611,
+   "dv": 3.29,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 15,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 3.7,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 15,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.95,
+   "days": 0,
+   "dv": 3.15,
+   "path": "past ganymede"
+  },
+  {
+   "window": 15,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.95,
+   "days": 104,
+   "dv": 4.22,
+   "path": "capture 14×60 R → callisto (v∞ 5.39) → ganymede (v∞ 4.88) → ganymede (v∞ 4.88) → callisto (stop, v∞ 2.18)"
+  },
+  {
+   "window": 15,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.95,
+   "days": 197,
+   "dv": 3.54,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 15,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.95,
+   "days": 345,
+   "dv": 2.97,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 15,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.95,
+   "days": 595,
+   "dv": 2.97,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 16,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 5.47,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 16,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 5.09,
+   "path": "past ganymede"
+  },
+  {
+   "window": 16,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.91,
+   "days": 114,
+   "dv": 5.2,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → ganymede (v∞ 7.77) → europa (stop, v∞ 4.49)"
+  },
+  {
+   "window": 16,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.91,
+   "days": 203,
+   "dv": 5,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 16,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.91,
+   "days": 306,
+   "dv": 4.99,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 16,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.91,
+   "days": 707,
+   "dv": 3.72,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.91) → europa (stop, v∞ 2.76)"
+  },
+  {
+   "window": 16,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 4.31,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 16,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 3.9,
+   "path": "past io"
+  },
+  {
+   "window": 16,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.91,
+   "days": 107,
+   "dv": 4.24,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → callisto (v∞ 5.57) → ganymede (stop, v∞ 3.23)"
+  },
+  {
+   "window": 16,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.91,
+   "days": 199,
+   "dv": 3.68,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 16,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.91,
+   "days": 321,
+   "dv": 3.67,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 16,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.91,
+   "days": 681,
+   "dv": 3.29,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 16,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 3.69,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 16,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.91,
+   "days": 0,
+   "dv": 3.13,
+   "path": "past ganymede"
+  },
+  {
+   "window": 16,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.91,
+   "days": 118,
+   "dv": 3.97,
+   "path": "capture 14×60 R → ganymede (v∞ 3.96) → callisto (v∞ 4.09) → ganymede (v∞ 2.41) → callisto (stop, v∞ 1.72)"
+  },
+  {
+   "window": 16,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.91,
+   "days": 235,
+   "dv": 2.97,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 16,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.91,
+   "days": 285,
+   "dv": 2.96,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 16,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.91,
+   "days": 448,
+   "dv": 2.95,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 17,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 5.43,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 17,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 5.05,
+   "path": "past ganymede"
+  },
+  {
+   "window": 17,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.78,
+   "days": 105,
+   "dv": 5.14,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → ganymede (v∞ 7.77) → europa (stop, v∞ 4.49)"
+  },
+  {
+   "window": 17,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.78,
+   "days": 223,
+   "dv": 4.96,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 17,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.78,
+   "days": 269,
+   "dv": 4.95,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 17,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.78,
+   "days": 727,
+   "dv": 3.65,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.91) → europa (stop, v∞ 2.76)"
+  },
+  {
+   "window": 17,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 4.27,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 17,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 3.85,
+   "path": "past io"
+  },
+  {
+   "window": 17,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.78,
+   "days": 49,
+   "dv": 4.24,
+   "path": "capture 14×60 R → ganymede (v∞ 3.96) → callisto (v∞ 3.65) → ganymede (stop, v∞ 2.28)"
+  },
+  {
+   "window": 17,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.78,
+   "days": 143,
+   "dv": 3.63,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 17,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.78,
+   "days": 264,
+   "dv": 3.63,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 17,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.78,
+   "days": 679,
+   "dv": 3.23,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 17,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 3.63,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 17,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.78,
+   "days": 0,
+   "dv": 3.07,
+   "path": "past ganymede"
+  },
+  {
+   "window": 17,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.78,
+   "days": 88,
+   "dv": 3.76,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 17,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.78,
+   "days": 238,
+   "dv": 3.05,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 2.14) → callisto (stop, v∞ 2.00)"
+  },
+  {
+   "window": 17,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.78,
+   "days": 354,
+   "dv": 2.92,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 17,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.78,
+   "days": 605,
+   "dv": 2.91,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 18,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 5.4,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 18,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 5.01,
+   "path": "past ganymede"
+  },
+  {
+   "window": 18,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.65,
+   "days": 96,
+   "dv": 5.21,
+   "path": "capture 14×60 R → ganymede (v∞ 3.96) → callisto (v∞ 4.09) → ganymede (v∞ 6.22) → europa (stop, v∞ 3.52)"
+  },
+  {
+   "window": 18,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.65,
+   "days": 171,
+   "dv": 4.93,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 18,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.65,
+   "days": 242,
+   "dv": 4.92,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 18,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.65,
+   "days": 718,
+   "dv": 3.59,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 18,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 4.23,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 18,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 3.81,
+   "path": "past io"
+  },
+  {
+   "window": 18,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.65,
+   "days": 63,
+   "dv": 4.18,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → callisto (v∞ 5.57) → ganymede (stop, v∞ 3.23)"
+  },
+  {
+   "window": 18,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.65,
+   "days": 178,
+   "dv": 3.62,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 18,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.65,
+   "days": 365,
+   "dv": 3.57,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (stop, v∞ 2.45)"
+  },
+  {
+   "window": 18,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.65,
+   "days": 694,
+   "dv": 3.18,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 18,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 3.58,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 18,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.65,
+   "days": 0,
+   "dv": 3.02,
+   "path": "past ganymede"
+  },
+  {
+   "window": 18,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.65,
+   "days": 85,
+   "dv": 3.72,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 18,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.65,
+   "days": 187,
+   "dv": 3.09,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (v∞ 2.57) → ganymede (v∞ 3.50) → callisto (stop, v∞ 1.68)"
+  },
+  {
+   "window": 18,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.65,
+   "days": 352,
+   "dv": 2.87,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 18,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.65,
+   "days": 402,
+   "dv": 2.86,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 19,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 5.33,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 19,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 4.94,
+   "path": "past ganymede"
+  },
+  {
+   "window": 19,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.4,
+   "days": 96,
+   "dv": 5.13,
+   "path": "capture 14×60 R → ganymede (v∞ 3.96) → callisto (v∞ 4.09) → ganymede (v∞ 6.22) → europa (stop, v∞ 3.52)"
+  },
+  {
+   "window": 19,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.4,
+   "days": 196,
+   "dv": 4.85,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 19,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.4,
+   "days": 352,
+   "dv": 4.39,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.71) → europa (stop, v∞ 3.76)"
+  },
+  {
+   "window": 19,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.4,
+   "days": 718,
+   "dv": 3.5,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.03) → europa (v∞ 3.71) → europa (v∞ 3.71) → europa (v∞ 3.71) → ganymede (v∞ 3.62) → europa (stop, v∞ 2.72)"
+  },
+  {
+   "window": 19,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 4.15,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 19,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 3.73,
+   "path": "past io"
+  },
+  {
+   "window": 19,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.4,
+   "days": 63,
+   "dv": 4.09,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → callisto (v∞ 5.57) → ganymede (stop, v∞ 3.23)"
+  },
+  {
+   "window": 19,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.4,
+   "days": 178,
+   "dv": 3.53,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 19,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.4,
+   "days": 365,
+   "dv": 3.48,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (stop, v∞ 2.45)"
+  },
+  {
+   "window": 19,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.4,
+   "days": 693,
+   "dv": 3.09,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 19,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 3.49,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 19,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.4,
+   "days": 0,
+   "dv": 2.91,
+   "path": "past ganymede"
+  },
+  {
+   "window": 19,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.4,
+   "days": 90,
+   "dv": 4.07,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 3.13)"
+  },
+  {
+   "window": 19,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.4,
+   "days": 238,
+   "dv": 3.01,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (v∞ 2.57) → ganymede (v∞ 2.55) → callisto (stop, v∞ 1.65)"
+  },
+  {
+   "window": 19,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.4,
+   "days": 352,
+   "dv": 2.8,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 19,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.4,
+   "days": 402,
+   "dv": 2.79,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 20,
+   "moon": "europa",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.36,
+   "days": 0,
+   "dv": 5.32,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 20,
+   "moon": "europa",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.36,
+   "days": 0,
+   "dv": 4.93,
+   "path": "past ganymede"
+  },
+  {
+   "window": 20,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.36,
+   "days": 118,
+   "dv": 5.12,
+   "path": "capture 14×60 R → ganymede (v∞ 3.96) → callisto (v∞ 3.65) → europa (stop, v∞ 3.51)"
+  },
+  {
+   "window": 20,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.36,
+   "days": 218,
+   "dv": 4.83,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (stop, v∞ 4.29)"
+  },
+  {
+   "window": 20,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.36,
+   "days": 353,
+   "dv": 4.37,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.71) → europa (stop, v∞ 3.76)"
+  },
+  {
+   "window": 20,
+   "moon": "europa",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.36,
+   "days": 722,
+   "dv": 2.98,
+   "path": "capture 10×120 R → ganymede (v∞ 8.06) → europa (v∞ 5.26) → callisto (v∞ 6.54) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → europa (v∞ 4.29) → ganymede (v∞ 6.28) → europa (v∞ 3.73) → europa (v∞ 3.73) → europa (v∞ 3.73) → ganymede (v∞ 3.81) → europa (v∞ 2.77) → ganymede (v∞ 1.61) → europa (stop, v∞ 2.01)"
+  },
+  {
+   "window": 20,
+   "moon": "ganymede",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.36,
+   "days": 0,
+   "dv": 4.14,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 20,
+   "moon": "ganymede",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.36,
+   "days": 0,
+   "dv": 3.72,
+   "path": "past io"
+  },
+  {
+   "window": 20,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.36,
+   "days": 99,
+   "dv": 4.08,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → callisto (v∞ 5.57) → ganymede (stop, v∞ 3.23)"
+  },
+  {
+   "window": 20,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.36,
+   "days": 192,
+   "dv": 3.51,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 20,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.36,
+   "days": 271,
+   "dv": 3.5,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 5.02) → ganymede (stop, v∞ 2.92)"
+  },
+  {
+   "window": 20,
+   "moon": "ganymede",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.36,
+   "days": 701,
+   "dv": 3.07,
+   "path": "capture 20×200 R → callisto (v∞ 5.26) → callisto (v∞ 5.26) → ganymede (v∞ 3.37) → callisto (v∞ 3.58) → ganymede (v∞ 2.45) → ganymede (v∞ 2.45) → europa (v∞ 2.37) → ganymede (stop, v∞ 1.86)"
+  },
+  {
+   "window": 20,
+   "moon": "callisto",
+   "kind": "direct",
+   "budget": "",
+   "vinf": 5.36,
+   "days": 0,
+   "dv": 3.47,
+   "path": "capture at the moon"
+  },
+  {
+   "window": 20,
+   "moon": "callisto",
+   "kind": "single pass",
+   "budget": "",
+   "vinf": 5.36,
+   "days": 0,
+   "dv": 2.9,
+   "path": "past ganymede"
+  },
+  {
+   "window": 20,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 120,
+   "vinf": 5.36,
+   "days": 119,
+   "dv": 3.6,
+   "path": "capture 14×120 R → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → ganymede (v∞ 4.72) → callisto (stop, v∞ 2.57)"
+  },
+  {
+   "window": 20,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 240,
+   "vinf": 5.36,
+   "days": 237,
+   "dv": 3.34,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (stop, v∞ 2.70)"
+  },
+  {
+   "window": 20,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 365,
+   "vinf": 5.36,
+   "days": 352,
+   "dv": 2.78,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  },
+  {
+   "window": 20,
+   "moon": "callisto",
+   "kind": "tour",
+   "budget": 730,
+   "vinf": 5.36,
+   "days": 453,
+   "dv": 2.76,
+   "path": "capture 14×200 R → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → ganymede (v∞ 5.06) → callisto (v∞ 2.70) → ganymede (v∞ 3.23) → callisto (stop, v∞ 1.86)"
+  }
+ ],
+ "sweep": [
+  {
+   "moon": "europa",
+   "vinf": 3,
+   "budget": 120,
+   "dv": 4.52,
+   "spread": 0.3,
+   "days": 111
+  },
+  {
+   "moon": "europa",
+   "vinf": 3,
+   "budget": 240,
+   "dv": 4.33,
+   "spread": 0.01,
+   "days": 238
+  },
+  {
+   "moon": "europa",
+   "vinf": 3,
+   "budget": 365,
+   "dv": 3.88,
+   "spread": 0.46,
+   "days": 344
+  },
+  {
+   "moon": "europa",
+   "vinf": 3,
+   "budget": 730,
+   "dv": 3,
+   "spread": 0.03,
+   "days": 718
+  },
+  {
+   "moon": "europa",
+   "vinf": 3,
+   "budget": "direct",
+   "dv": 4.85,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 3,
+   "budget": "single pass",
+   "dv": 4.63,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 4,
+   "budget": 120,
+   "dv": 4.72,
+   "spread": 0.3,
+   "days": 114
+  },
+  {
+   "moon": "europa",
+   "vinf": 4,
+   "budget": 240,
+   "dv": 4.51,
+   "spread": 0.01,
+   "days": 238
+  },
+  {
+   "moon": "europa",
+   "vinf": 4,
+   "budget": 365,
+   "dv": 4.07,
+   "spread": 0.46,
+   "days": 344
+  },
+  {
+   "moon": "europa",
+   "vinf": 4,
+   "budget": 730,
+   "dv": 3.18,
+   "spread": 0.03,
+   "days": 718
+  },
+  {
+   "moon": "europa",
+   "vinf": 4,
+   "budget": "direct",
+   "dv": 5.02,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 4,
+   "budget": "single pass",
+   "dv": 4.63,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 5,
+   "budget": 120,
+   "dv": 4.96,
+   "spread": 0.3,
+   "days": 114
+  },
+  {
+   "moon": "europa",
+   "vinf": 5,
+   "budget": 240,
+   "dv": 4.75,
+   "spread": 0.01,
+   "days": 238
+  },
+  {
+   "moon": "europa",
+   "vinf": 5,
+   "budget": 365,
+   "dv": 4.3,
+   "spread": 0.46,
+   "days": 344
+  },
+  {
+   "moon": "europa",
+   "vinf": 5,
+   "budget": 730,
+   "dv": 3.41,
+   "spread": 0.03,
+   "days": 718
+  },
+  {
+   "moon": "europa",
+   "vinf": 5,
+   "budget": "direct",
+   "dv": 5.23,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 5,
+   "budget": "single pass",
+   "dv": 4.83,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 6,
+   "budget": 120,
+   "dv": 5.24,
+   "spread": 0.3,
+   "days": 114
+  },
+  {
+   "moon": "europa",
+   "vinf": 6,
+   "budget": 240,
+   "dv": 5.03,
+   "spread": 0.01,
+   "days": 238
+  },
+  {
+   "moon": "europa",
+   "vinf": 6,
+   "budget": 365,
+   "dv": 4.58,
+   "spread": 0.46,
+   "days": 344
+  },
+  {
+   "moon": "europa",
+   "vinf": 6,
+   "budget": 730,
+   "dv": 3.69,
+   "spread": 0.03,
+   "days": 718
+  },
+  {
+   "moon": "europa",
+   "vinf": 6,
+   "budget": "direct",
+   "dv": 5.49,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 6,
+   "budget": "single pass",
+   "dv": 5.12,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 7,
+   "budget": 120,
+   "dv": 5.57,
+   "spread": 0.3,
+   "days": 114
+  },
+  {
+   "moon": "europa",
+   "vinf": 7,
+   "budget": 240,
+   "dv": 5.35,
+   "spread": 0.01,
+   "days": 238
+  },
+  {
+   "moon": "europa",
+   "vinf": 7,
+   "budget": 365,
+   "dv": 4.91,
+   "spread": 0.46,
+   "days": 344
+  },
+  {
+   "moon": "europa",
+   "vinf": 7,
+   "budget": 730,
+   "dv": 4.02,
+   "spread": 0.03,
+   "days": 718
+  },
+  {
+   "moon": "europa",
+   "vinf": 7,
+   "budget": "direct",
+   "dv": 5.8,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 7,
+   "budget": "single pass",
+   "dv": 5.45,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 8,
+   "budget": 120,
+   "dv": 5.94,
+   "spread": 0.3,
+   "days": 114
+  },
+  {
+   "moon": "europa",
+   "vinf": 8,
+   "budget": 240,
+   "dv": 5.72,
+   "spread": 0.01,
+   "days": 238
+  },
+  {
+   "moon": "europa",
+   "vinf": 8,
+   "budget": 365,
+   "dv": 5.28,
+   "spread": 0.46,
+   "days": 344
+  },
+  {
+   "moon": "europa",
+   "vinf": 8,
+   "budget": 730,
+   "dv": 4.39,
+   "spread": 0.03,
+   "days": 718
+  },
+  {
+   "moon": "europa",
+   "vinf": 8,
+   "budget": "direct",
+   "dv": 6.15,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 8,
+   "budget": "single pass",
+   "dv": 5.81,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 9,
+   "budget": 120,
+   "dv": 6.35,
+   "spread": 0.3,
+   "days": 114
+  },
+  {
+   "moon": "europa",
+   "vinf": 9,
+   "budget": 240,
+   "dv": 6.13,
+   "spread": 0.01,
+   "days": 238
+  },
+  {
+   "moon": "europa",
+   "vinf": 9,
+   "budget": 365,
+   "dv": 5.69,
+   "spread": 0.46,
+   "days": 344
+  },
+  {
+   "moon": "europa",
+   "vinf": 9,
+   "budget": 730,
+   "dv": 4.8,
+   "spread": 0.03,
+   "days": 718
+  },
+  {
+   "moon": "europa",
+   "vinf": 9,
+   "budget": "direct",
+   "dv": 6.53,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "europa",
+   "vinf": 9,
+   "budget": "single pass",
+   "dv": 6.22,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 3,
+   "budget": 120,
+   "dv": 3.01,
+   "spread": 0.54,
+   "days": 108
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 3,
+   "budget": 240,
+   "dv": 2.91,
+   "spread": 0.03,
+   "days": 214
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 3,
+   "budget": 365,
+   "dv": 2.83,
+   "spread": 0.16,
+   "days": 349
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 3,
+   "budget": 730,
+   "dv": 2.37,
+   "spread": 0.01,
+   "days": 635
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 3,
+   "budget": "direct",
+   "dv": 3.6,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 3,
+   "budget": "single pass",
+   "dv": 3.35,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 4,
+   "budget": 120,
+   "dv": 3.22,
+   "spread": 0.54,
+   "days": 108
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 4,
+   "budget": 240,
+   "dv": 3.13,
+   "spread": 0.03,
+   "days": 214
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 4,
+   "budget": 365,
+   "dv": 3.08,
+   "spread": 0.12,
+   "days": 349
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 4,
+   "budget": 730,
+   "dv": 2.62,
+   "spread": 0.01,
+   "days": 635
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 4,
+   "budget": "direct",
+   "dv": 3.79,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 4,
+   "budget": "single pass",
+   "dv": 3.35,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 5,
+   "budget": 120,
+   "dv": 3.49,
+   "spread": 0.54,
+   "days": 108
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 5,
+   "budget": 240,
+   "dv": 3.4,
+   "spread": 0.03,
+   "days": 214
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 5,
+   "budget": 365,
+   "dv": 3.38,
+   "spread": 0.07,
+   "days": 349
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 5,
+   "budget": 730,
+   "dv": 2.94,
+   "spread": 0.01,
+   "days": 635
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 5,
+   "budget": "direct",
+   "dv": 4.04,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 5,
+   "budget": "single pass",
+   "dv": 3.61,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 6,
+   "budget": 120,
+   "dv": 3.82,
+   "spread": 0.54,
+   "days": 108
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 6,
+   "budget": 240,
+   "dv": 3.72,
+   "spread": 0.03,
+   "days": 214
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 6,
+   "budget": 365,
+   "dv": 3.71,
+   "spread": 0.74,
+   "days": 350
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 6,
+   "budget": 730,
+   "dv": 3.32,
+   "spread": 0.38,
+   "days": 635
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 6,
+   "budget": "direct",
+   "dv": 4.34,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 6,
+   "budget": "single pass",
+   "dv": 3.93,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 7,
+   "budget": 120,
+   "dv": 4.2,
+   "spread": 0.54,
+   "days": 108
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 7,
+   "budget": 240,
+   "dv": 4.1,
+   "spread": 0.03,
+   "days": 214
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 7,
+   "budget": 365,
+   "dv": 4.09,
+   "spread": 0.77,
+   "days": 335
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 7,
+   "budget": 730,
+   "dv": 3.24,
+   "spread": 0.02,
+   "days": 587
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 7,
+   "budget": "direct",
+   "dv": 4.7,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 7,
+   "budget": "single pass",
+   "dv": 4.3,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 8,
+   "budget": 120,
+   "dv": 4.62,
+   "spread": 0.54,
+   "days": 108
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 8,
+   "budget": 240,
+   "dv": 4.53,
+   "spread": 0.03,
+   "days": 214
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 8,
+   "budget": 365,
+   "dv": 4.51,
+   "spread": 0.77,
+   "days": 335
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 8,
+   "budget": 730,
+   "dv": 3.67,
+   "spread": 0.02,
+   "days": 587
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 8,
+   "budget": "direct",
+   "dv": 5.1,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 8,
+   "budget": "single pass",
+   "dv": 4.71,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 9,
+   "budget": 120,
+   "dv": 5.09,
+   "spread": 0.54,
+   "days": 108
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 9,
+   "budget": 240,
+   "dv": 5,
+   "spread": 0.03,
+   "days": 214
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 9,
+   "budget": 365,
+   "dv": 4.99,
+   "spread": 0.77,
+   "days": 335
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 9,
+   "budget": 730,
+   "dv": 4.14,
+   "spread": 0.02,
+   "days": 587
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 9,
+   "budget": "direct",
+   "dv": 5.55,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "ganymede",
+   "vinf": 9,
+   "budget": "single pass",
+   "dv": 5.18,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 3,
+   "budget": 120,
+   "dv": 3.04,
+   "spread": 0.51,
+   "days": 108
+  },
+  {
+   "moon": "callisto",
+   "vinf": 3,
+   "budget": 240,
+   "dv": 2.75,
+   "spread": 0.52,
+   "days": 205
+  },
+  {
+   "moon": "callisto",
+   "vinf": 3,
+   "budget": 365,
+   "dv": 2.19,
+   "spread": 0.04,
+   "days": 327
+  },
+  {
+   "moon": "callisto",
+   "vinf": 3,
+   "budget": 730,
+   "dv": 2.17,
+   "spread": 0.01,
+   "days": 529
+  },
+  {
+   "moon": "callisto",
+   "vinf": 3,
+   "budget": "direct",
+   "dv": 2.78,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 3,
+   "budget": "single pass",
+   "dv": 2.46,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 4,
+   "budget": 120,
+   "dv": 3.25,
+   "spread": 0.51,
+   "days": 108
+  },
+  {
+   "moon": "callisto",
+   "vinf": 4,
+   "budget": 240,
+   "dv": 2.96,
+   "spread": 0.52,
+   "days": 205
+  },
+  {
+   "moon": "callisto",
+   "vinf": 4,
+   "budget": 365,
+   "dv": 2.4,
+   "spread": 0.04,
+   "days": 327
+  },
+  {
+   "moon": "callisto",
+   "vinf": 4,
+   "budget": 730,
+   "dv": 2.38,
+   "spread": 0.01,
+   "days": 529
+  },
+  {
+   "moon": "callisto",
+   "vinf": 4,
+   "budget": "direct",
+   "dv": 3.03,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 4,
+   "budget": "single pass",
+   "dv": 2.46,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 5,
+   "budget": 120,
+   "dv": 3.52,
+   "spread": 0.51,
+   "days": 108
+  },
+  {
+   "moon": "callisto",
+   "vinf": 5,
+   "budget": 240,
+   "dv": 3.23,
+   "spread": 0.52,
+   "days": 205
+  },
+  {
+   "moon": "callisto",
+   "vinf": 5,
+   "budget": 365,
+   "dv": 2.67,
+   "spread": 0.04,
+   "days": 327
+  },
+  {
+   "moon": "callisto",
+   "vinf": 5,
+   "budget": 730,
+   "dv": 2.65,
+   "spread": 0.01,
+   "days": 529
+  },
+  {
+   "moon": "callisto",
+   "vinf": 5,
+   "budget": "direct",
+   "dv": 3.34,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 5,
+   "budget": "single pass",
+   "dv": 2.76,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 6,
+   "budget": 120,
+   "dv": 3.85,
+   "spread": 0.47,
+   "days": 104
+  },
+  {
+   "moon": "callisto",
+   "vinf": 6,
+   "budget": 240,
+   "dv": 3.56,
+   "spread": 0.52,
+   "days": 205
+  },
+  {
+   "moon": "callisto",
+   "vinf": 6,
+   "budget": 365,
+   "dv": 3,
+   "spread": 0.04,
+   "days": 327
+  },
+  {
+   "moon": "callisto",
+   "vinf": 6,
+   "budget": 730,
+   "dv": 2.98,
+   "spread": 0.01,
+   "days": 529
+  },
+  {
+   "moon": "callisto",
+   "vinf": 6,
+   "budget": "direct",
+   "dv": 3.72,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 6,
+   "budget": "single pass",
+   "dv": 3.17,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 7,
+   "budget": 120,
+   "dv": 4.23,
+   "spread": 0.42,
+   "days": 109
+  },
+  {
+   "moon": "callisto",
+   "vinf": 7,
+   "budget": 240,
+   "dv": 3.94,
+   "spread": 0.52,
+   "days": 205
+  },
+  {
+   "moon": "callisto",
+   "vinf": 7,
+   "budget": 365,
+   "dv": 3.38,
+   "spread": 0.04,
+   "days": 327
+  },
+  {
+   "moon": "callisto",
+   "vinf": 7,
+   "budget": 730,
+   "dv": 3.36,
+   "spread": 0.01,
+   "days": 529
+  },
+  {
+   "moon": "callisto",
+   "vinf": 7,
+   "budget": "direct",
+   "dv": 4.17,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 7,
+   "budget": "single pass",
+   "dv": 3.65,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 8,
+   "budget": 120,
+   "dv": 4.65,
+   "spread": 0.36,
+   "days": 109
+  },
+  {
+   "moon": "callisto",
+   "vinf": 8,
+   "budget": 240,
+   "dv": 4.36,
+   "spread": 0.52,
+   "days": 205
+  },
+  {
+   "moon": "callisto",
+   "vinf": 8,
+   "budget": 365,
+   "dv": 3.81,
+   "spread": 0.04,
+   "days": 327
+  },
+  {
+   "moon": "callisto",
+   "vinf": 8,
+   "budget": 730,
+   "dv": 3.78,
+   "spread": 0.01,
+   "days": 529
+  },
+  {
+   "moon": "callisto",
+   "vinf": 8,
+   "budget": "direct",
+   "dv": 4.66,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 8,
+   "budget": "single pass",
+   "dv": 4.19,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 9,
+   "budget": 120,
+   "dv": 5.13,
+   "spread": 0.3,
+   "days": 109
+  },
+  {
+   "moon": "callisto",
+   "vinf": 9,
+   "budget": 240,
+   "dv": 4.83,
+   "spread": 0.52,
+   "days": 205
+  },
+  {
+   "moon": "callisto",
+   "vinf": 9,
+   "budget": 365,
+   "dv": 4.28,
+   "spread": 0.04,
+   "days": 327
+  },
+  {
+   "moon": "callisto",
+   "vinf": 9,
+   "budget": 730,
+   "dv": 4.25,
+   "spread": 0.01,
+   "days": 529
+  },
+  {
+   "moon": "callisto",
+   "vinf": 9,
+   "budget": "direct",
+   "dv": 5.22,
+   "spread": 0,
+   "days": 0
+  },
+  {
+   "moon": "callisto",
+   "vinf": 9,
+   "budget": "single pass",
+   "dv": 4.77,
+   "spread": 0,
+   "days": 0
+  }
+ ],
+ "budgets": [
+  120,
+  240,
+  365,
+  730
+ ],
+ "beam": 600,
+ "depth": 18
+}
