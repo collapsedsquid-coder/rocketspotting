@@ -43,13 +43,14 @@ export const CARGO_TAGS: Record<string, string> = {
  * for structures too big to move (a torus, one day perhaps an O'Neill cylinder). Nothing with one has
  * a serious engine; that isn't enforced, it's just how they're built.
  */
-export type CouplerSize = 'extra_small' | 'small' | 'standard' | 'large' | 'extra_large';
+export type CouplerSize = 'extra_small' | 'small' | 'standard' | 'large' | 'extra_large' | 'aeroshell';
 export const COUPLER_SIZES: Record<CouplerSize, string> = {
   extra_small: 'probes and the modules and microtenders they carry',
   small: 'small craft (the Rockhopper and the Isopod) docked on a ship or station, and small tenders to fuel them or to fill the slot when no craft rides along',
   standard: 'nearly every ship and car',
   large: 'stations and the oversized cars they hold',
   extra_large: 'structures too big to move, held on a station\'s scaffold (the Acacia): none yet',
+  aeroshell: 'a modular aeroshell, which only a ship designed for it can take (the long-haulers, with one each, besides their other couplers; stations, to park them)',
 };
 
 /**
@@ -71,6 +72,10 @@ export interface CarType {
   equipment?: Id[];
   carries?: Id[]; // a small craft docked as a car (made by craftType): the mover class it is
   coupler?: CouplerSize; // default 'standard'
+  // An aeroshell's rating: the fastest entry it takes (km/s, at the top of the atmosphere) and the most
+  // mass it can shield, itself and everything behind it (t). A pass outside either can't use it.
+  max_entry_kms?: number;
+  max_protected_t?: number;
   scoop?: boolean; // can pick up loose ore away from a station
   hypothetical?: boolean;
   note?: string;

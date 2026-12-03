@@ -139,6 +139,8 @@ function CarEntry({ c, catalog }: { c: CarType; catalog: Catalog }) {
     c.capacity_t ? `holds ${tonnes(c.capacity_t)}` : '',
     c.holds?.length ? `of ${c.holds.join(', ')}` : '',
     carried ? `carries a ${carried}` : '',
+    c.max_entry_kms ? `entries up to ${c.max_entry_kms} km/s` : '',
+    c.max_protected_t ? `shields up to ${tonnes(c.max_protected_t)}` : '',
   ].filter(Boolean);
   return <tr><td>{c.name ?? c.id}</td><td className="muted">{c.kind}</td><td className="muted">{sizeLabel(c.coupler ?? 'standard')}</td><td>{bits.join(' · ')}</td></tr>;
 }

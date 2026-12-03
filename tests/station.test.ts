@@ -138,7 +138,7 @@ describe('stations in space are movers', () => {
     ]));
     expect(errs.join()).not.toContain('car_0007');
     for (let i = 0; i < 7; i++) g.snapshot.cars.push({ id: `extra_${i}`, type: 'station_hold_500', owner: 'player', at: { mover: 'l2_station_1' }, contents: {} });
-    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard, 6 small couplers and 12 hardpoints)");
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard, 6 small, 2 aeroshell couplers and 12 hardpoints)");
   });
 
   it('a station\'s cryogenic store is pooled across its cryo tanks, and a node with only a catcher stores nothing', () => {
@@ -215,9 +215,12 @@ describe('the planner at stations (phase 3)', () => {
   it('a Birch has large couplers for its own cars and standard ones for parking; each car takes a coupler of its size', () => {
     const g = starter();
     const birch = g.catalog.mover_classes.find(m => m.id === 'birch')!;
-    expect(couplersOf(birch)).toEqual({ large: 12, standard: 12, small: 6, extra_small: 12 });
-    expect(birch.max_cars).toBe(42);
-    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'liburna')!)).toEqual({ standard: 4, small: 1, extra_small: 4 });
+    expect(couplersOf(birch)).toEqual({ large: 12, standard: 12, small: 6, extra_small: 12, aeroshell: 2 });
+    expect(birch.max_cars).toBe(44);
+    // A long-hauler's aeroshell coupler comes on top of its others, and takes only an aeroshell.
+    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'liburna')!)).toEqual({ standard: 4, small: 1, extra_small: 4, aeroshell: 1 });
+    expect(check(g, at('leo', [couple('earth_aeroshell', 'sh'), ...Array.from({ length: 4 }, (_, i) => couple('tender_lh2_60', `t${i}`))])).hardwareProblems.join()).not.toContain('no free');
+    expect(check(g, at('leo', [couple('earth_aeroshell', 'sh'), couple('aeroshell', 'sh2')])).hardwareProblems.join()).toContain('no free aeroshell coupler');
     // Five 60 t tenders on a four-coupler Liburna: the fifth has no free coupler.
     const five = Array.from({ length: 5 }, (_, i) => couple('tender_lh2_60', `t${i}`));
     expect(check(g, at('leo', five)).hardwareProblems.join()).toContain('no free standard coupler for the 60 t LH2 tender: the movers have 4 that take it');
@@ -231,7 +234,7 @@ describe('the Spruce, a bootstrap station', () => {
     const g = starter();
     const spruce = g.catalog.mover_classes.find(m => m.id === 'spruce')!;
     expect(spruce).toMatchObject({ category: 'station', coupler: 'standard', equipment: ['cargo_shunter'] });
-    expect(couplersOf(spruce)).toEqual({ standard: 5, large: 1, small: 2, extra_small: 6 });
+    expect(couplersOf(spruce)).toEqual({ standard: 5, large: 1, small: 2, extra_small: 6, aeroshell: 1 });
     // The bootstrap yard builds the first Birch.
     expect(g.catalog.mover_classes.find(m => m.id === 'birch')!.build?.at).toBe('bootstrap_shipyard');
     const yard = g.catalog.car_types.find(c => c.id === 'bootstrap_yard_module')!;
@@ -255,7 +258,7 @@ describe('the Spruce, a bootstrap station', () => {
     put('b2', 'bulk_100');
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     put('b3', 'bulk_100');
-    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Spruce's couplers (5 standard, 1 large, 2 small couplers and 6 hardpoints)");
+    expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Spruce's couplers (5 standard, 1 large, 2 small, 1 aeroshell couplers and 6 hardpoints)");
     g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'b3');
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
   });
@@ -443,12 +446,13 @@ describe('light station modules', () => {
     const leo = g.snapshot.movers.find(m => m.id === 'leo_station_1')!;
     expect(ownCars(g, leo).map(c => c.type)).toContain('station_refit_module');
     expect(parkedCars(g, leo).map(c => c.type)).not.toContain('station_refit_module');
-    // It takes one of LEO's twelve standard couplers: eight ships' cars and the module leave three.
+    // It takes one of LEO's twelve standard couplers: seven ships' cars and the module leave four (the
+    // aeroshell parked there has a coupler of its own).
     const hw = (n: number) => check(g, voyage({ id: 'park_many', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: Array.from({ length: n }, (_, i) => couple('mail_10', `m${i}`)) }] },
       legs: [{ edge: 'luna_l2-leo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: Array.from({ length: n }, (_, i) => ({ op: 'decouple' as const, car: `m${i}` })) }] }] })).hardwareProblems.join();
-    expect(hw(3)).not.toContain('parking coupler');
-    expect(hw(4)).toContain('no free standard parking coupler');
+    expect(hw(4)).not.toContain('parking coupler');
+    expect(hw(5)).toContain('no free standard parking coupler');
     // A module can't be taken off like a parked car.
     expect(check(g, voyage({ id: 'take_module', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'couple', take: 'car_0044' }] }] },
@@ -525,8 +529,8 @@ describe('the Acacia', () => {
   it('is a Birch cut in half, six large and six standard couplers given way to one extra-large, and counts as large itself', () => {
     const g = starter();
     const acacia = g.catalog.mover_classes.find(m => m.id === 'acacia')!;
-    expect(acacia).toMatchObject({ category: 'station', coupler: 'large', max_cars: 31 });
-    expect(couplersOf(acacia)).toEqual({ large: 6, standard: 6, extra_large: 1, small: 6, extra_small: 12 });
+    expect(acacia).toMatchObject({ category: 'station', coupler: 'large', max_cars: 32 });
+    expect(couplersOf(acacia)).toEqual({ large: 6, standard: 6, extra_large: 1, small: 6, extra_small: 12, aeroshell: 1 });
     expect(validate(g).filter(i => i.where.includes('acacia') && i.level === 'error')).toEqual([]);
   });
 });

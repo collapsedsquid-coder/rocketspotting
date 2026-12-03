@@ -20,6 +20,7 @@ export const accepts = (slots: Slot[], size: CouplerSize) => slots.some(s => s.n
  * among a mover's couplers. ("Socket" is kept for a colony's selectable slots.)
  */
 export const sizeLabel = (size: string) => size === 'extra_small' ? 'hardpoint' : size.replace('_', '-');
+// (An "aeroshell" coupler reads as such: "aeroshell coupler".)
 
 /** "standard", or "standard-or-large" for a hybrid. */
 export const slotName = (key: string) => key.split('|').map(sizeLabel).join('-or-');

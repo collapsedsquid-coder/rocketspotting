@@ -57,7 +57,7 @@ export const deuteriumRun = (via: 'venus' | 'earth'): Voyage => {
     movers: ['liburna'],
     setup: { phases: [{ type: 'stay', node: 'iapetus_orbit', duration_d: 2, ops: [
       couple('cryo_tank_40', 'cryo'),
-      couple('aeroshell', 'shell'),
+      couple('earth_aeroshell', 'shell'),
       couple('tender_lh2_225', 'lh2'),
       { op: 'load', car: 'cryo', cargo: 'deuterium', qty: 5 },
       { op: 'refuel', target: 'tanks' },
@@ -116,7 +116,7 @@ export const iceHauler = (): Voyage => voyage({
       couple('tender_lh2_225', 'lh2'),
       couple('bulk_100', 'bulk'),
       couple('tender_lh2_225', 'lh2b'),
-      couple('aeroshell', 'shell'),
+      couple('earth_aeroshell', 'shell'),
       { op: 'refuel' },
     ] },
     { type: 'local', edge: 'leo-luna_l2', variant: 'direct' },
@@ -412,19 +412,19 @@ export const heronDrillerToEuropa = (): Voyage => voyage({
 /**
  * The ice hauler on a Galea: the liquid core makes the direct crossing to Callisto L2 (11.2 km/s) on
  * hydrogen alone, so it needs no second tender and no spiral, and carries the full 100 t both ways.
- * The Liburna has to go by the capture orbit and a spiral with two tenders; on this direct route it is 75 t of LH2 short.
+ * The Liburna has to go by the capture orbit and a spiral with two tenders; on this direct route it is about 90 t of LH2 short.
  */
 export const iceHaulerGalea = (): Voyage => voyage({
   id: 'callisto_ice_hauler_galea',
   operation: 'Operation Laelaps',
-  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna does this run by the Jupiter capture orbit and a microwave spiral with two 225 t LH2 tenders (callisto_ice_hauler), and flying direct it would be 75 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: one tender, no spiral, 100 t of metals out and 100 t of water back. It takes only the hydrogen the crossing needs, plus 5%, and arrives with about 13 t of it to spare. Galeas are scarce and dear, so this is the job to spend one on.',
+  notes: 'The Callisto ice hauler on a Galea, the liquid-core NTER. The Liburna does this run by the Jupiter capture orbit and a microwave spiral with two 225 t LH2 tenders (callisto_ice_hauler), and flying direct it would be about 90 t of LH2 short. The Galea flies direct from LEO to Callisto L2 on its liquid core: one tender, no spiral, 100 t of metals out and 100 t of water back. It takes only the hydrogen the crossing needs, plus 5%, and arrives with about 13 t of it to spare. Galeas are scarce and dear, so this is the job to spend one on.',
   repeatable: true,
   movers: ['galea'],
   setup: { phases: [
     { type: 'stay', node: 'leo', duration_d: 5, ops: [
       couple('tender_lh2_225', 'lh2'),
       couple('bulk_100', 'bulk'),
-      couple('aeroshell', 'shell'),
+      couple('earth_aeroshell', 'shell'),
       { op: 'refuel' },
     ] },
     { type: 'local', edge: 'leo-luna_l2', variant: 'direct' },

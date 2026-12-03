@@ -76,6 +76,9 @@ export function validate(g: Game): Issue[] {
       err(`catalog.car_types[${ct.id}].holds`, 'a tender must hold exactly one propellant');
     for (const e of ct.equipment ?? []) if (!facilities.has(e)) err(`catalog.car_types[${ct.id}].equipment`, `unknown facility type "${e}"`);
     if (ct.coupler !== undefined && !(ct.coupler in COUPLER_SIZES)) err(`catalog.car_types[${ct.id}].coupler`, `must be one of ${Object.keys(COUPLER_SIZES).join(', ')}`);
+    // Aeroshells, and only aeroshells, go on aeroshell couplers, and each carries its rating.
+    if ((ct.kind === 'aeroshell') !== (ct.coupler === 'aeroshell')) err(`catalog.car_types[${ct.id}].coupler`, ct.kind === 'aeroshell' ? 'an aeroshell goes on an aeroshell coupler ("coupler": "aeroshell")' : 'only an aeroshell goes on an aeroshell coupler');
+    if (ct.kind === 'aeroshell') for (const k of ['max_entry_kms', 'max_protected_t'] as const) if (!(typeof ct[k] === 'number' && ct[k]! > 0)) err(`catalog.car_types[${ct.id}].${k}`, 'an aeroshell needs its rating: a positive number');
   }
   for (const mc of c.mover_classes) {
     const prim = mc.modes.filter(m => m.primary).length;

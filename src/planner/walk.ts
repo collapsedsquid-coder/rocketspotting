@@ -7,7 +7,7 @@ import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
 import { liveTransfer } from '../model/live';
-import { PHYS } from '../model/l1';
+import { PARKING_ALT_KM, PHYS } from '../model/l1';
 import { routeCost } from './flybys';
 import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
 
@@ -133,6 +133,17 @@ export const cargoLabel = (catalog: Catalog, id: Id) => { const ct = catalog.car
 const fmtQty = (catalog: Catalog, id: Id, q: number) => (isCrew(catalog, id) ? `${Math.round(q)}\u00a0crew` : `${fmtMass(q)} ${cargoLabel(catalog, id)}`);
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
+
+/**
+ * The speed a train hits the atmosphere at when it aerocaptures into a parking orbit, from the burn it
+ * would otherwise make there (km/s): its speed at the orbit's height on the way in, close enough to the
+ * speed at the top of the atmosphere. Undefined where the body's size or the orbit's height isn't known.
+ */
+export function entrySpeed(w: World, node: Id, arrivalKms: number): number | undefined {
+  const body = w.nodes.find(n => n.id === node)?.body, p = body ? PHYS[body] : undefined, alt = PARKING_ALT_KM[node];
+  if (!p || alt === undefined) return undefined;
+  return arrivalKms + Math.sqrt(p.mu / (p.radius_km + alt));
+}
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 const rnd = (o: Record<Id, number>) => Object.fromEntries(Object.entries(o).map(([k, q]) => [k, r3(q)]));
 
@@ -300,6 +311,23 @@ class Stack {
     return c;
   }
   hasAeroshell() { return this.cars.some(c => c.type.kind === 'aeroshell') || this.movers.some(m => m.aeroshell) }
+  /**
+   * Whether an aeroshell aboard can take a pass: entering at entryKms (undefined: not known, not
+   * checked) with massT behind it, itself included. A shell built into a mover is fit for its own job.
+   * Why not, when there is a shell but none is rated for it.
+   */
+  aeroshellFor(entryKms: number | undefined, massT: number): { ok: boolean; why?: string } {
+    if (this.movers.some(m => m.aeroshell)) return { ok: true };
+    const shells = this.cars.filter(c => c.type.kind === 'aeroshell');
+    if (!shells.length) return { ok: false };
+    const fast = (t: CarType) => entryKms === undefined || entryKms <= (t.max_entry_kms ?? Infinity);
+    const big = (t: CarType) => massT <= (t.max_protected_t ?? Infinity);
+    if (shells.some(c => fast(c.type) && big(c.type))) return { ok: true };
+    const t = shells[0].type, why: string[] = [];
+    if (!fast(t)) why.push(`it enters at ${r1(entryKms!)} km/s, over its ${t.max_entry_kms} km/s rating`);
+    if (!big(t)) why.push(`it shields ${Math.round(massT)} t, over its ${t.max_protected_t} t`);
+    return { ok: false, why: `the ${t.name ?? t.id} can't take this pass: ${why.join(', and ')}` };
+  }
 }
 
 type StockMap = Record<Id, Record<Id, number>>; // Infinity = unlimited
@@ -1201,8 +1229,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (entry > 0) {
           const body = world.bodies.find(x => x.id === world.nodes.find(n => n.id === edge.to)?.body);
           if (!body?.atmosphere) hw(`leg ${legNo} (${edge.id}): an entry needs an atmosphere, and ${body?.name ?? edge.to} has none`);
-          if (stack.hasAeroshell()) entryExt = entry;
-          else hw(`leg ${legNo} (${edge.id}): entering at ${r1(entry)} km/s needs an aeroshell, a car or one built into a mover`);
+          const fit = stack.aeroshellFor(undefined, stack.mass());
+          if (fit.ok) entryExt = entry;
+          else hw(`leg ${legNo} (${edge.id}): ${fit.why ?? `entering at ${r1(entry)} km/s needs an aeroshell, a car or one built into a mover`}`);
         }
         const b = doBurn(`${edge.id} burn`, legNo, edge.id, cost.departureKms, modeId);
         if (mode === 'hardware' && entry <= 0) {
@@ -1259,7 +1288,13 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           scrubAt = edge.to;
           return;
         }
-        const aero = stack.hasAeroshell() ? Math.min(cost.aerocaptureKms, cost.arrivalKms) : 0;
+        // Aerocapture, with a shell rated for the pass: fast enough, and big enough for what it shields.
+        let aero = 0;
+        if (cost.aerocaptureKms > 0 && stack.hasAeroshell()) {
+          const fit = stack.aeroshellFor(entrySpeed(world, edge.to, cost.arrivalKms), stack.mass());
+          if (fit.ok) aero = Math.min(cost.aerocaptureKms, cost.arrivalKms);
+          else hw(`leg ${legNo} (${edge.id}): no aerocapture, so the whole arrival is burned: ${fit.why}`);
+        }
         const own = Math.max(0, cost.arrivalKms - aero);
         const b3 = doBurn(`${edge.id} arrival`, legNo, edge.id, own, modeId);
         const notes = [...(aero ? ['aerocapture'] : []), ...(b3.scrub ? ['cannot complete: insufficient propellant'] : [])];
