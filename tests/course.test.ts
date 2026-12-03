@@ -152,3 +152,17 @@ describe('leg planner sums', () => {
     expect(c.periodD).toBeGreaterThan(0);
   });
 });
+
+describe('the leg planner, live', () => {
+  const g = starter();
+  const live = livePlanner(g.world, new L0Model(g.world), g.catalog, undefined);
+  it('works out orbit to orbit of one body (LEO to GEO) itself, and every Luna Lagrange point from a stored edge', () => {
+    const geo = live('leo', 'geo', 0);
+    expect(geo.source).toBe('live');
+    expect(geo.dvKms).toBeGreaterThan(3.8); expect(geo.dvKms).toBeLessThan(4.0); // the textbook 3.9 km/s
+    for (const L of ['luna_l1', 'luna_l2', 'luna_l4', 'luna_l5']) {
+      const l = live('leo', L, 0);
+      expect([l.source, Number.isFinite(l.dvKms)]).toEqual(['stored', true]);
+    }
+  });
+});

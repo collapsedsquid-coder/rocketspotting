@@ -161,6 +161,8 @@ function where(w: World, nodeId: Id): Where {
     if (!parent || !a || !mu(parent.id)) return { kind: 'unknown', body, why: 'L-point without a parent orbit' };
     return { kind: 'l12', body, d: hillRadius(a, mu(body.id)!, mu(parent.id)!), point: k as 1 | 2 };
   }
+  // A circular orbit given by its shape (GEO) is a parking orbit like any other.
+  if (n.orbit_km && Math.abs(n.orbit_km.apoapsis - n.orbit_km.periapsis) < 1) return { kind: 'park', body, r: n.orbit_km.periapsis };
   if (n.orbit_km) return { kind: 'ellipse', body, rp: n.orbit_km.periapsis, ra: n.orbit_km.apoapsis };
   if (n.kind === 'atmosphere') return { kind: 'unknown', body, why: 'atmospheric node: not modelled' };
   return { kind: 'unknown', body, why: `${n.id}: orbit shape not in the data (an elliptical or loose orbit)` };
@@ -332,7 +334,15 @@ export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?
       out.dv_kms = fallDv(m, R, d);
       return out;
     }
-    return no('route to or from an L-point: three-body, kept as a stored edge');
+    if (A.kind === 'park' && B.kind === 'park') {
+      // Between two circular orbits of the same body (LEO to GEO): a plain Hohmann transfer.
+      const h = hohmann(m, A.r, B.r);
+      out.method = 'Hohmann between circular orbits, ideal';
+      out.dv_kms = h.dv1 + h.dv2; out.time_d = h.time_d;
+      return out;
+    }
+    if (A.kind === 'l12' || B.kind === 'l12' || A.kind === 'l45' || B.kind === 'l45') return no('route to or from an L-point: three-body, kept as a stored edge');
+    return no('between places of this body of a kind not modelled');
   }
 
   // Different bodies in one planet's system.
