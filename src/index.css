@@ -393,3 +393,7 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .lp-route tr.lp-waiting td:not(.lp-step) { opacity: 0.6; }
 .lp-route td.lp-step { white-space: nowrap; }
 .lp-route tr.lp-panel-row > td { background: var(--surface-2); padding: 10px 12px 14px; }
+/* The options under a leg: long "needs" and names wrap, so the tables fit the page. */
+.lp-route tr.lp-panel-row .lp-opts td { white-space: normal; }
+.lp-route tr.lp-panel-row .lp-opts td:nth-child(1) { max-width: 230px; }
+.lp-route tr.lp-panel-row .lp-opts td:nth-child(2) { max-width: 240px; }

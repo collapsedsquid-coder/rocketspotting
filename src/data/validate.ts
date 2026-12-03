@@ -213,6 +213,13 @@ export function validate(g: Game): Issue[] {
       else if (!cars.has(o.car_type) && !movers.has(o.car_type)) err(`plans.voyages[${v.id}]`, `couple at ${st.node}: unknown car type or mover class "${o.car_type}"`);
     }
     v.legs.forEach((leg, i) => {
+      // A crossing on fixed dates (the route optimizer's): a live leg, no flybys, a departure day and a positive trip time.
+      if (leg.tof_d !== undefined) {
+        if (leg.edge) err(`plans.voyages[${v.id}].legs[${i}].tof_d`, 'a crossing on fixed dates goes on a leg worked out live (from and to), not on a stored edge');
+        if (leg.via) err(`plans.voyages[${v.id}].legs[${i}].tof_d`, 'a flyby route gives its trip times in tofs_d');
+        if (!(leg.tof_d > 0)) err(`plans.voyages[${v.id}].legs[${i}].tof_d`, 'must be more than 0 days');
+        if (leg.depart_d === undefined) err(`plans.voyages[${v.id}].legs[${i}].depart_d`, 'a crossing on fixed dates needs its departure day');
+      }
       // An arrival in pieces (the route optimizer's): each a known kind, on a known kind of drive, Δv not negative.
       if (leg.arrival) {
         if (leg.via) err(`plans.voyages[${v.id}].legs[${i}].arrival`, 'a leg has a flyby route or an arrival in pieces, not both');

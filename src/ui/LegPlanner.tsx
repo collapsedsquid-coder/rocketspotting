@@ -14,8 +14,9 @@ import { calendarDate, days, fromToday, type RealMode } from './time';
 import { StatesView } from './StatesView';
 import { Timeline } from './Timeline';
 import { fmtMass } from '../format';
-import { isArrival, isLowThrust, type LegCost } from '../planner/course';
+import { isLowThrust, type LegCost } from '../planner/course';
 import { arrivalOptions, missing, needsText, type ArrivalOption } from '../planner/arrivals';
+import { crossingOptions, type CrossingOption } from '../planner/crossings';
 import { liveLeg } from '../model/live';
 import type { FlybyRoute } from '../planner/flybys';
 import { windowStats, type WindowStats } from '../planner/windows';
@@ -28,8 +29,10 @@ const FLYBY_NODE: Record<Id, Id> = { venus: 'venus_orbit', earth: 'leo', mars: '
 const passesOf = (r: FlybyRoute) => [...(r.moonOut ? [r.moonOut] : []), ...r.via, ...(r.moonIn ? [r.moonIn] : [])];
 
 /** A leg the route optimizer replaced (a flyby route, or an arrival in pieces) and the leg's ends, so a changed course drops it. */
-type Routed = (FlybyRoute | { arrival: ArrivalOption }) & { from: Id; to: Id };
-const flybyOf = (r: Routed | undefined): FlybyRoute | undefined => r && !isArrival(r) ? r : undefined;
+type Routed = (FlybyRoute | { arrival: ArrivalOption } | { crossing: CrossingOption; arrival?: ArrivalOption }) & { from: Id; to: Id };
+const flybyOf = (r: Routed | undefined): FlybyRoute | undefined => r && 'via' in r ? r : undefined;
+/** A route that isn't flybys: its crossing on fixed dates, its arrival in pieces (either or both). */
+const piecesOf = (r: Routed | undefined): { crossing?: CrossingOption; arrival?: ArrivalOption } | undefined => r && !('via' in r) ? r as { crossing?: CrossingOption; arrival?: ArrivalOption } : undefined;
 /** A search for one leg: which leg (by its ends), how far it has got, what it found. */
 interface Search { leg: number; from: Id; to: Id; id: number; total: number; tried: number; done: boolean; found: FlybyRoute[] }
 
@@ -103,6 +106,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   // The search runs in a worker, so the page stays responsive; one search at a time.
   const worker = useRef<Worker | null>(null);
   const searchId = useRef(0);
+  // Crossing options take a moment to work out (a grid of dates and trip times): kept by leg and dates.
+  const crossCache = useRef(new Map<string, CrossingOption[]>());
   useEffect(() => () => worker.current?.terminate(), []);
   const model = useMemo(() => new L0Model(w), [w]);
   const now = g.snapshot.now_d;
@@ -180,16 +185,18 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     {' '}<button className="fix-btn" onClick={() => fix(need)} title={cs.dvKms >= need ? 'Empty fuel down to just enough: tenders first, last one first, then the mover' : 'Fill the mover, then its tenders, then add tenders on free couplers'}>{cs.dvKms >= need ? 'trim fuel' : 'fuel up'}</button>
   </>;
   /** The course with each flyby route's planets put in, for the course map: stops, which are flybys, and each part's cost. */
-  function expanded(rows: Row[], costs: LegCost[], only?: number, preview?: FlybyRoute | ArrivalOption) {
+  function expanded(rows: Row[], costs: LegCost[], only?: number, preview?: FlybyRoute | ArrivalOption | CrossingOption) {
     const out: Id[] = [], flybys: number[] = [], aero: number[] = [], tours: TourMark[] = [], spirals: SpiralMark[] = [], parts: LegCost[] = [];
     const legsShown = only === undefined ? course.slice(1).map((_, i) => i) : [only];
     legsShown.forEach((i, k) => {
       if (k === 0) out.push(course[i]);
       const p = only === i && preview ? preview : routes[i];
       // An arrival in pieces: a pass on the way (an aerocapture, or a perigee burn), a tour's squiggle, a spiral.
-      const arr = p && 'option' in p ? p : p && isArrival(p as Routed) ? (p as { arrival: ArrivalOption }).arrival : undefined;
+      const cross = p && 'tofD' in p ? p as CrossingOption : piecesOf(p as Routed)?.crossing;
+      const arr = p && 'option' in p ? p as ArrivalOption : p && 'tofD' in p ? (p as CrossingOption).arrival : piecesOf(p as Routed)?.arrival;
+      if (cross && !arr) { parts.push({ dvKms: cross.dvKms, departureKms: cross.departureKms, arrivalKms: cross.arrivalKms }); out.push(course[i + 1]); return; }
       if (arr) {
-        const pic = arr.picture, dep = costs[i]?.departureKms ?? 0, mid = (costs[i]?.dvKms ?? 0) - (costs[i]?.departureKms ?? 0) - (costs[i]?.arrivalKms ?? 0);
+        const pic = arr.picture, dep = cross ? cross.departureKms : costs[i]?.departureKms ?? 0, mid = cross ? cross.transitKms : (costs[i]?.dvKms ?? 0) - (costs[i]?.departureKms ?? 0) - (costs[i]?.arrivalKms ?? 0);
         if (pic.pass || pic.via) {
           if (pic.pass) { (pic.pass.aero ? aero : flybys).push(out.length); out.push(pic.pass.node); parts.push({ dvKms: dep + Math.max(0, mid), departureKms: dep }); }
           if (pic.via) { flybys.push(out.length); out.push(pic.via); parts.push({ dvKms: 0 }); }
@@ -300,10 +307,26 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       });
     })();
     const baseDv = legSel !== undefined ? ownDv(rows, legSel) : 0;
-    const nFly = better.length;
+    // The other way: spending Δv to arrive sooner. Leave now (always shown, however bad), and the
+    // cheapest crossings arriving by a few earlier dates, by burn and, where a shell can take it, by
+    // aerocapture. Each walked as the voyage would fly it.
+    const crossings = (() => {
+      if (!sel || legSel === undefined || !arrivalsShown[legSel] || !between || sel.depart === undefined || sel.arrive === undefined) return [];
+      const ready = readyDay(rows, legSel), key = `${legSel}|${sel.from}|${sel.to}|${Math.round(ready)}|${Math.round(sel.depart)}|${Math.round(sel.arrive)}`;
+      if (!crossCache.current.has(key)) crossCache.current.set(key, crossingOptions(w, g.catalog, sel.from, sel.to, ready, sel.depart, sel.arrive));
+      return crossCache.current.get(key)!.map(c => {
+        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { crossing: c, ...(c.arrival ? { arrival: c.arrival } : {}), from: sel.from, to: sel.to } } as Record<number, Routed>).result;
+        const own = res.rows.filter(x => x.leg === legSel && x.kind !== 'stay'), lastRow = own[own.length - 1];
+        const lack = [...(consist && cs.mode && isLowThrust(cs.mode) ? ['needs an impulsive (high-thrust) drive'] : []), ...(c.arrival ? missing(g.catalog, c.arrival, consist) ?? [] : [])];
+        return { c, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), arrive: lastRow ? lastRow.day + lastRow.durationD : c.arriveDay,
+          depart: own[0]?.day ?? c.departDay, lack: consist ? lack : undefined, short: own.some(x => x.short || x.scrub) };
+      });
+    })();
+    const nFly = better.length, nArr = arrivals.length;
     const opt = optSel !== undefined && optSel < nFly ? better[optSel] : undefined;
-    const arrOpt = optSel !== undefined && optSel >= nFly ? arrivals[optSel - nFly] : undefined;
-    const shown = sel && legSel !== undefined ? expanded(rows, costs, legSel, opt ?? arrOpt?.o) : undefined;
+    const arrOpt = optSel !== undefined && optSel >= nFly && optSel < nFly + nArr ? arrivals[optSel - nFly] : undefined;
+    const crossOpt = optSel !== undefined && optSel >= nFly + nArr ? crossings[optSel - nFly - nArr] : undefined;
+    const shown = sel && legSel !== undefined ? expanded(rows, costs, legSel, opt ?? arrOpt?.o ?? crossOpt?.c) : undefined;
     // Voyage totals: from setting out to the end of the last leg.
     const open = rows.findIndex(x => x.prep);
     const t0 = rows.find((x, k) => k > open && x.kind !== 'stay')?.day ?? now;
@@ -326,7 +349,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
             : i === done ? <button className="primary" onClick={() => { setLegSel(i); if (legBetween(i)) optimize(i); }} title={legBetween(i) ? 'Optimize this leg next, or keep it as it is' : 'Inside one planet\'s system: nothing to optimize, keep it as it is'}>{legBetween(i) ? 'Optimize' : 'Next'}</button>
             : <button disabled title={`Optimize or keep leg ${done + 1} first: each leg's dates follow from the ones before`}>Optimize</button>}</td>
           <td>{name(l.from)}{flybyOf(l.route) ? passesOf(flybyOf(l.route)!).map((p, k) => <span key={k} className="flyby-text"> → {planetName(p)}</span>) : null} → {name(l.to)}</td>
-          <td>{l.route && isArrival(l.route) ? <span title={l.route.arrival.pieces.map(p => `${p.label}: ${p.dv_kms.toFixed(2)} km/s${p.thrust === 'low' ? ' (traction)' : p.thrust === 'none' ? (p.ext_kms ? ` (${p.ext_kms.toFixed(2)} km/s by the air)` : '') : ''}`).join('\n')}><span className="live-tag">arrival</span> <span className="muted">{l.route.arrival.name}</span></span>
+          <td>{piecesOf(l.route) ? (() => { const pr = piecesOf(l.route)!; return <span title={(pr.arrival?.pieces ?? []).map(p => `${p.label}: ${p.dv_kms.toFixed(2)} km/s${p.thrust === 'low' ? ' (traction)' : p.thrust === 'none' ? (p.ext_kms ? ` (${p.ext_kms.toFixed(2)} km/s by the air)` : '') : ''}`).join('\n')}>
+              {pr.crossing && <><span className="live-tag">fixed dates</span> <span className="muted">{pr.crossing.name}</span></>}{!pr.crossing && pr.arrival && <><span className="live-tag">arrival</span> <span className="muted">{pr.arrival.name}</span></>}</span>; })()
             : flybyOf(l.route) ? <span><span className="live-tag">flybys</span> <span className="muted">{routeWords(flybyOf(l.route)!)}</span></span>
             : !l.plan.variant ? <span className="warn">no way to fly it</span> : l.plan.source === 'live'
             ? <span title={[l.plan.method, ...(l.plan.notes ?? [])].filter(Boolean).join('\n')}><span className="live-tag">live</span> <span className="muted">{l.plan.method}</span></span>
@@ -387,8 +411,30 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
               })}</tbody>
             </table>
           </>}
+          {crossings.length > 0 && <>
+            <p className="muted small">Sooner, for more Δv: leaving the day the train is ready, or the cheapest crossing arriving by a few earlier dates (on fixed dates, without waiting for a window){crossings.some(x => x.c.arrival) ? '; with aerocapture where a shell can take the faster entry' : ''}. Leave now is shown however bad it is:</p>
+            <table className="lp-route lp-opts">
+              <thead><tr><th>Crossing</th><th>Needs</th><th>Leaves</th><th>Arrives</th><th>Trip</th><th title="The ship's own burns: leaving, on the way, arriving">Δv</th>{fuel && <th>Propellant</th>}<th>Change</th><th /></tr></thead>
+              <tbody>{crossings.map((x, j) => {
+                const k = nFly + nArr + j, c = x.c, bad = !!x.lack?.length;
+                const dDv = x.dv - baseDv, dT = sel.arrive !== undefined ? x.arrive - sel.arrive : NaN;
+                return <tr key={c.id} className={[k === optSel ? 'selected' : '', bad || x.short ? 'runs-short' : ''].join(' ')} onClick={() => setOptSel(k === optSel ? undefined : k)}
+                  title={`Leaving ${c.departureKms.toFixed(2)} km/s, on the way ${c.transitKms.toFixed(2)}, arriving ${c.arrivalKms.toFixed(2)}${c.arrival ? ` (${c.arrival.name}, entering at ${c.arrival.needs.aeroshellKms?.toFixed(1)} km/s)` : ''}; arriving at ${c.vinfIn.toFixed(1)} km/s`}>
+                  <td>{c.name}</td>
+                  <td>{x.lack ? (bad ? <span className="bad">can't: {x.lack.join('; ')}</span> : x.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">{c.arrival ? needsText(c.arrival) : 'needs an impulsive drive'}</span>}</td>
+                  <td>{when(x.depart)}</td>
+                  <td>{when(x.arrive)}</td>
+                  <td>{days(x.arrive - x.depart)}</td>
+                  <td>{x.dv.toFixed(2)}</td>
+                  {fuel && <td>{bad ? '—' : fmtMass(x.prop)}</td>}
+                  <td><span className={dDv < 0 ? 'good' : 'warn'}>{sign(dDv)} km/s</span>{Number.isFinite(dT) ? <> · {Math.abs(dT) < 0.5 ? <span className="muted">same day</span> : <span className={dT > 0 ? 'warn' : 'good'}>{dT > 0 ? `${days(dT)} later` : `${days(-dT)} sooner`}</span>}</> : ''}</td>
+                  <td>{k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); commit(legSel, { crossing: c, ...(c.arrival ? { arrival: c.arrival } : {}), from: sel.from, to: sel.to }); }} title="Put this crossing in the table in place of the leg's">Replace</button>}</td>
+                </tr>;
+              })}</tbody>
+            </table>
+          </>}
         </div>}
-        {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} aero={shown.aero} tours={shown.tours} spirals={shown.spirals} costs={shown.costs} fuel={fuel && !opt && !arrOpt} title={opt ? routeWords(opt).replace(/^./, c => c.toUpperCase()) : arrOpt ? arrOpt.o.name : 'This leg'} />}
+        {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} aero={shown.aero} tours={shown.tours} spirals={shown.spirals} costs={shown.costs} fuel={fuel && !opt && !arrOpt && !crossOpt} title={opt ? routeWords(opt).replace(/^./, c => c.toUpperCase()) : arrOpt ? arrOpt.o.name : crossOpt ? crossOpt.c.name : 'This leg'} />}
         </td></tr>}</Fragment>)}</tbody>
       </table>
       <p className="lp-totals"><strong>Voyage:</strong> Δv {km(r.totals.dvOwn + r.totals.dvExt)}{fuel ? <> · propellant {fmtMass(r.totals.propUsed)}</> : null} · <strong className="key-stat">{days(end - t0)}</strong> from setting out to the last arrival</p>

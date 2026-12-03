@@ -6,7 +6,7 @@ import type { PhysicsModel, TransferCost } from '../model/model';
 import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
-import { liveTransfer } from '../model/live';
+import { fixedTransfer, liveTransfer } from '../model/live';
 import { PARKING_ALT_KM, PHYS } from '../model/l1';
 import { routeCost } from './flybys';
 import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
@@ -1488,6 +1488,21 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       const md = movers.flatMap(m => m.modes).find(m => m.id === modeId);
       const n = Math.max(1, movers.filter(m => m.modes.some(x => x.id === modeId)).length);
       const drive = (massT: number) => ({ low: !!md && LOW_THRUST_KINDS.includes(md.kind), thrustKn: md?.thrust_kn ? md.thrust_kn * n : undefined, ispS: md?.isp_s, massT: massT || undefined });
+      // A crossing on fixed dates (the route optimizer's): leaves when asked (or when ready), takes tof_d days.
+      if (anyLeg.tof_d !== undefined) {
+        const tof = anyLeg.tof_d, at = (d: Day) => fixedTransfer(world, from, to, d, tof);
+        const f0 = at(Math.max(day, anyLeg.depart_d ?? day));
+        if (!f0) {
+          hw(`leg ${li + 1}: no crossing from ${from} to ${to} taking ${Math.round(tof)} d on these dates`);
+          push('local', `${from} → ${to}`, 0, 0, 0, 0, ['no crossing on these dates']);
+          for (const ph of anyLeg.phases ?? []) if (ph.type === 'stay') runStay(ph, `stay ${ph.node}`);
+          return;
+        }
+        if (anyLeg.depart_d !== undefined && day > anyLeg.depart_d + 0.5) advise(`leg ${li + 1}: the train is ready on day ${r1(day)}, after the crossing's planned departure on day ${r1(anyLeg.depart_d)}; it leaves then, on the same trip time`);
+        liveMethod = `on fixed dates: ${Math.round(tof)} d, Lambert on real orbits, level 2`;
+        edge = { id: `${from}-${to}`, from, to, kind: 'interplanetary', variants: [{ id: 'live', time_d: tof }] };
+        costAt = d => at(d)?.cost ?? f0.cost;
+      } else {
       const first = liveTransfer(world, from, to, Math.max(day, anyLeg.depart_d ?? day), drive(stack.mass()));
       if ('unsupported' in first) {
         // Shown as a row with nothing flown, so the table still reads stop to stop; its stays still run.
@@ -1499,6 +1514,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       liveMethod = first.method;
       edge = { id: `${from}-${to}`, from, to, kind: first.cost.kind, variants: [{ id: 'live', time_d: first.cost.tripDays, ...(first.cost.thrust === 'low' ? { thrust: 'low' as const } : {}) }] };
       costAt = d => { const r = liveTransfer(world, from, to, d, drive(stack.mass())); return 'unsupported' in r ? first.cost : r.cost; };
+      }
     } else {
       edge = world.edges.find(e => e.id === leg.edge);
       if (!edge) { hw(`leg ${li + 1}: unknown edge ${leg.edge}`); return; }

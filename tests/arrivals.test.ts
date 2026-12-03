@@ -66,3 +66,27 @@ describe('the walk flies an arrival in pieces', () => {
     expect(rows).toContain('into low lunar orbit');
   });
 });
+
+describe('crossing options: sooner, for more Δv', () => {
+  it('always offers leaving now, and faster crossings, by burn and by aerocapture where a shell can take it', async () => {
+    const { crossingOptions } = await import('../src/planner/crossings');
+    const g = starter();
+    const titan = crossingOptions(g.world, g.catalog, 'leo', 'titan_orbit', 1, 136, 2350);
+    expect(titan[0].name).toBe('Leave now');
+    expect(titan[0].dvKms).toBeGreaterThan(20); // leaving now is terrible, and shown anyway
+    const aero = titan.filter(o => o.arrival);
+    expect(aero.length).toBeGreaterThan(0);
+    expect(aero.every(o => o.arrivalKms < 0.2)).toBe(true); // Titan's air does the arriving
+    expect(titan.filter(o => o.name.startsWith('Arrive')).every(o => o.arriveDay < 2350)).toBe(true);
+  });
+  it('flies a crossing on fixed dates: leaves the day asked, no wait for a window, taking its trip time', async () => {
+    const { crossingOptions } = await import('../src/planner/crossings');
+    const g = starter(), m = new L0Model(g.world), c: Consist = { mover: 'galea', cars: [] }, plan = livePlanner(g.world, m, g.catalog, c);
+    const now = crossingOptions(g.world, g.catalog, 'leo', 'callisto_orbit', 1, 292, 1388)[0];
+    const r = walkCourse(g, m, ['leo', 'callisto_orbit'], plan, c, undefined, 'planner-course', { 0: { crossing: now } }).result;
+    const dep = r.rows.find(x => x.kind === 'departure')!;
+    expect(dep.day).toBeLessThan(5);
+    expect(dep.dvOwn).toBeCloseTo(now.departureKms, 1);
+    expect(r.rows.find(x => x.kind === 'transit')!.durationD).toBe(now.tofD);
+  });
+});

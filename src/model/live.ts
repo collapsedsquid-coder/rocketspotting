@@ -142,3 +142,19 @@ export function liveTransfer(w: World, from: Id, to: Id, day: Day, drive: { low:
   return out({ ...base, kind: 'interplanetary', departureKms: got.departureKms, transitKms: got.transitKms ?? 0,
     arrivalKms: got.arrivalKms ?? Math.max(0, got.dvKms - got.departureKms - (got.transitKms ?? 0)) });
 }
+
+/**
+ * A crossing on fixed dates: leaving on `day` exactly (no waiting for a window) and taking `tofD` days,
+ * on the planets' real orbits (level 2, the cheaper of a single arc and a broken-plane one). For the
+ * route optimizer's "leave now" and faster crossings. Undefined where the leg isn't between planets
+ * or no arc fits.
+ */
+export function fixedTransfer(w: World, from: Id, to: Id, day: Day, tofD: number): { cost: TransferCost; vinfIn: number; vinfOut: number } | undefined {
+  const pa = planetOfNode(w, from), pb = planetOfNode(w, to);
+  if (!pa || !pb || pa.id === pb.id) return undefined;
+  const t = transfer(w, synthetic(from, to, 'interplanetary', { id: 'fixed', time_d: tofD }), { id: 'fixed', time_d: tofD }, julianDay(w.epoch ?? '2000-01-01'), day, tofD);
+  if (!t || t.arr === null || !Number.isFinite(t.dep)) return undefined;
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  return { vinfIn: t.vinf2, vinfOut: t.vinf1, cost: { kind: 'interplanetary', departureKms: r2(t.dep), transitKms: r2(t.midKms), arrivalKms: r2(t.arr), aerocaptureKms: 0,
+    tripDays: Math.round(tofD), departDay: day, offOptimumDays: 0, thrust: 'high', flyby: false } };
+}

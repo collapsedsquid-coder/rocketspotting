@@ -467,6 +467,10 @@ export interface Leg {
   // passed on the way in, before the burn there (each lowers that burn).
   moon_out?: Id;
   moon_in?: Id;
+  // On a live leg with no flybys: a crossing on fixed dates, as the route optimizer chose it ("leave now",
+  // or a faster crossing): it leaves on depart_d (or as soon as the train is ready, if later) and takes
+  // tof_d days, without waiting for a window.
+  tof_d?: number;
   // On a leg into an orbit trains pass through: the pods a stream threw onto it are met and coupled on
   // the way, full. The stream must be timed to meet this voyage. `as` names the first pod (then as2, as3).
   pickup?: { stream: Id; as?: string };
