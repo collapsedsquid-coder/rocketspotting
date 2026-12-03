@@ -40,8 +40,13 @@ export function candidates(w: World, from: Id, to: Id): Id[][] {
     .filter(s => s[0] !== a && s[s.length - 1] !== b && s.every(near));
   // Straight there, but past a moon at either end.
   const moonsAtEnds = bigMoons(w, a).length > 0 || bigMoons(w, b).some(m => m !== moonOfNode(w, to));
-  return [...(moonsAtEnds ? [[]] : []), ...singles, ...chains];
+  // Planetary flybys are irregular (they need three planets lined up, which recurs only now and then)
+  // and long, where the game is about regular runs: switched off, kept for a sandbox or calculator.
+  return [...(moonsAtEnds ? [[]] : []), ...(PLANETARY_FLYBYS ? [...singles, ...chains] : [])];
 }
+
+/** Planetary flybys in the optimizer: off (see candidates). */
+export const PLANETARY_FLYBYS = false;
 
 // ---------- moon flybys at either end ----------
 

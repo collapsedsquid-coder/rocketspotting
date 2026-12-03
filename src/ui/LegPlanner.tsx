@@ -265,12 +265,12 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       {sel && legSel !== undefined ? <>
         <div className="lp-leg-head">
           <h3 className="lp-leg-title">Leg {legSel + 1}: {name(sel.from)}{sel.route ? passesOf(sel.route).map(p => ` → ${planetName(p)}`).join('') : ''} → {name(sel.to)}</h3>
-          <button className="primary" onClick={() => optimize(legSel)} disabled={!!why || (search && !search.done)} title={why ?? 'Search for flybys that make this leg cheaper'}>{search && !search.done ? 'Optimizing…' : search ? 'Optimize again' : 'Optimize'}</button>
+          <button className="primary" onClick={() => optimize(legSel)} disabled={!!why || (search && !search.done)} title={why ?? 'Search for moon flybys at either end that make this leg cheaper'}>{search && !search.done ? 'Optimizing…' : search ? 'Optimize again' : 'Optimize'}</button>
           {sel.route && <button onClick={() => setRoutes(rs => { const n = { ...rs }; delete n[legSel]; return n; })} title="Back to the leg as the Planner first had it">Back to direct</button>}
           {why && <span className="muted small">{why}.</span>}
         </div>
         {search && <div className="lp-options">
-          <p className="muted small">{search.done ? `Searched ${search.tried} flyby sequence${search.tried === 1 ? '' : 's'}` : `Searching flyby sequences: ${search.tried} of ${search.total || '…'}`}, leaving from {when(readyDay(rows, legSel))} on; compared with the leg as it stands.{search.done && !better.length ? ' Nothing beat it.' : ''}</p>
+          <p className="muted small">{search.done ? 'Searched for moon flybys' : 'Searching for moon flybys…'}, leaving from {when(readyDay(rows, legSel))} on; compared with the leg as it stands.{search.done && !better.length ? ' Nothing beat it.' : ''}</p>
           {better.length > 0 && <table className="lp-route lp-opts">
             <thead><tr><th>Route</th><th>Leaves</th><th>Arrives</th><th>Trip</th><th>Δv</th><th>Change</th><th /></tr></thead>
             <tbody>{better.map((o, k) => {
@@ -289,7 +289,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         </div>}
         {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} costs={shown.costs} fuel={fuel && !opt} title={opt ? routeWords(opt).replace(/^./, c => c.toUpperCase()) : 'This leg'} />}
       </> : <p className="muted">Pick a leg to see it on the map, and to optimize it.</p>}
-      <p className="muted small">Each leg as the voyage would fly it: the simplest course on the main drive, leaving at its next window, or the flyby route put in its place. Optimize searches flyby sequences for the picked leg alone (patched conics on the planets' real orbits; a short search, so promising routes, not the best possible). A flyby route is tied to its dates: if an earlier leg changes and the train is late for it, optimize the leg again.</p>
+      <p className="muted small">Each leg as the voyage would fly it: the simplest course on the main drive, leaving at its next window, or the flyby route put in its place. Optimize searches the picked leg alone for moon flybys at either end (a big moon passed on the way out or in, lowering the burn there): regular, since moons go round in days. Planetary flybys are switched off, being irregular and long. A route found is tied to its dates: if an earlier leg changes and the train is late for it, optimize the leg again.</p>
     </>;
   }
 

@@ -8,13 +8,12 @@ import { validate } from '../src/data/validate';
 
 describe('route optimizer: flybys', () => {
   const g = starter(), m = new L0Model(g.world);
-  it('tries flybys only between planets, of planets not far beyond the ends', () => {
+  it('tries only moon flybys at the ends, between planets (planetary flybys are switched off)', () => {
     expect(candidates(g.world, 'leo', 'llo')).toEqual([]);
-    const c = candidates(g.world, 'leo', 'mars_orbit').map(x => x.join('-'));
-    expect(c).toContain('venus');
-    expect(c).not.toContain('jupiter');
+    expect(candidates(g.world, 'leo', 'mars_orbit')).toEqual([[]]);
+    expect(candidates(g.world, 'mars_orbit', 'venus_orbit')).toEqual([]); // no big moon at either end
   });
-  it('a route found is walked on its dates, flyby by flyby, and the voyage it makes validates', () => {
+  it('a planetary flyby route (kept for a sandbox) is walked on its dates, flyby by flyby, and the voyage it makes validates', () => {
     const r = searchRoute(g.world, 'leo', 'mars_orbit', ['venus'], 0, 0.5)!;
     expect(r).not.toBeNull();
     const c = { mover: 'liburna', cars: [] };
