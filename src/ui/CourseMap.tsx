@@ -97,6 +97,8 @@ function CostText({ x, y, text, anchor = 'middle' }: { x: number; y: number; tex
 interface CostX { a: Pt; b: Pt; r0: number; r1: number; cost?: number; from: string; to: string;
   /** Swing round the centre's orbits rather than cut through them: their radius (see crossingGeom). */
   clear?: number;
+  /** In a moon's space: a spiral, turning prograde (counterclockwise), from one place to the next. */
+  spiral?: Spiral;
   /** A flyby: the line swings round this body instead of stopping at it. */
   via?: Pt;
   /** One end (a or b) is a Lagrange point beside the body m, L1 inside it or L2 beyond (beyond): the line doglegs to it. */
@@ -132,7 +134,25 @@ function doglegGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number, m: Pt, at: 'a' 
   const c2 = beyond ? pass : mid3(c1, b), e0 = add(b, u(b, c2), r1);
   return { d: `M${s0.x},${s0.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${e0.x},${e0.y}`, mid: cubicMid(s0, c1, c2, e0) };
 }
-const legGeom = (x: CostX, c: Pt) => x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1)
+/** A place in a moon's space by its turn round the moon (degrees, counterclockwise from the right, not
+ *  wrapped: a second time round is 360 more) and its distance (as the orbit's half-height). */
+interface Polar { phi: number; r: number }
+interface Spiral { a: Polar; b: Polar; c: Pt }
+const polarPt = (p: Polar, c: Pt): Pt => ({ x: c.x + p.r * 1.75 * Math.cos(p.phi * Math.PI / 180), y: c.y - p.r * Math.sin(p.phi * Math.PI / 180) });
+/**
+ * A spiral from one place to the next: turning counterclockwise all the way, its distance from the
+ * moon changing steadily, so a trip outward only ever moves outward (and inward only inward). Trimmed at
+ * each end by r0 and r1, the room a stop's marker takes.
+ */
+function spiralGeom(s: Spiral, r0: number, r1: number) {
+  const N = 40, pts = Array.from({ length: N + 1 }, (_, i) => polarPt({ phi: s.a.phi + (s.b.phi - s.a.phi) * i / N, r: s.a.r + (s.b.r - s.a.r) * i / N }, s.c));
+  const A = pts[0], B = pts[N];
+  const kept = pts.filter(p => Math.hypot(p.x - A.x, p.y - A.y) >= r0 && Math.hypot(p.x - B.x, p.y - B.y) >= r1);
+  const use = kept.length >= 2 ? kept : [A, B];
+  const m = polarPt({ phi: (s.a.phi + s.b.phi) / 2, r: (s.a.r + s.b.r) / 2 + 9 }, s.c);
+  return { d: 'M' + use.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L'), mid: m };
+}
+const legGeom = (x: CostX, c: Pt) => x.spiral ? spiralGeom(x.spiral, x.r0, x.r1) : x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1)
   : x.around ? doglegGeom(x.a, x.b, c, x.r0, x.r1, x.around.m, x.around.at, x.around.beyond) : crossingGeom(x.a, x.b, c, x.r0, x.r1, x.clear);
 
 /**
@@ -174,7 +194,7 @@ function CostLabels({ xs, c, fmt }: { xs: CostX[]; c: Pt; fmt: (v: number) => st
   for (let k = 0; k < xs.length; k++) {
     const x = xs[k], y = xs[k + 1];
     const m = legGeom(x, c).mid;
-    if (y && !x.via && !y.via && !x.around && !y.around && y.from === x.to && y.to === x.from) {
+    if (y && !x.via && !y.via && !x.around && !y.around && !x.spiral && !y.spiral && y.from === x.to && y.to === x.from) {
       const m2 = legGeom(y, c).mid, mm = { x: (m.x + m2.x) / 2, y: (m.y + m2.y) / 2 };
       if (x.cost !== undefined || y.cost !== undefined) {
         const t1 = x.cost !== undefined ? fmt(x.cost) : '—', t2 = y.cost !== undefined ? fmt(y.cost) : '—';
@@ -222,7 +242,7 @@ type CostShown = 'dv' | 'prop' | 'none';
  * that opens the moon's. (One day a planet's own orbits may get a step of their own, for hops between
  * LEO and GEO; frames don't care what kind of body they hold.)
  */
-interface Frame { body: Id; stops: Id[]; offset: number; from?: string; to?: string; ghost: boolean }
+interface Frame { body: Id; stops: Id[]; offset: number; from?: string; to?: string; ghost: boolean; page?: number }
 
 export function CourseMap({ world, course, costs, fuel, flybys }: { world: World; course: Id[]; costs?: LegCost[]; fuel?: boolean; flybys?: number[] }) {
   // The steps zoomed into, for this course: a new course starts from the whole course again.
@@ -265,7 +285,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       {costs && <span className="cm-show small"> · lines show{([['dv', 'Δv (km/s)'], ...(fuel ? [['prop', 'propellant']] : []), ['none', 'nothing']] as [CostShown, string][]).map(([k, t]) =>
         <button key={k} className={'link' + (shown === k ? ' sel' : '')} onClick={() => setShown(k)}>{t}</button>)}</span>}
     </div>
-    {!top ? outer() : systemView(top.body, top.stops, top.offset, top.from, top.to, f => setFrames([...frames, f]))}
+    {!top ? outer() : systemView(top.body, top.stops, top.offset, top.from, top.to, f => setFrames([...frames, f]), top.page ?? 0, pg => setFrames([...frames.slice(0, -1), { ...top, page: pg }]))}
     <p className="muted small">{top && isMoon(top.body)
       ? <>Inside {bodyName(world, top.body)}'s space, not to scale: its own orbits are bands; L1 is towards {bodyName(world, world.bodies.find(b => b.id === top.body)!.parent!)} (up), L2 away from it (down). The course comes in from outside and leaves the same way; to L2 it swings round {bodyName(world, top.body)}.</>
       : !top && o.centre !== 'sun'
@@ -320,7 +340,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
    * Lagrange points the course uses as halos where they sit: L1 just inside the moon, L2 just
    * outside, L4 ahead and L5 behind along its orbit, L3 opposite (drawn far behind).
    */
-  function systemView(body: Id, stops: Id[], offset: number, fromLabel?: string, toLabel?: string, open?: (f: Frame) => void) {
+  function systemView(body: Id, stops: Id[], offset: number, fromLabel?: string, toLabel?: string, open?: (f: Frame) => void, page = 0, setPage?: (p: number) => void) {
     const zm = visitZoom(world, body, stops);
     // A moon's own space: its orbits as bands round it, its L1 towards the planet (up) and L2 away
     // (down), where the planet's view only shows the moon.
@@ -351,7 +371,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       const lpAt = (key: Id) => lNum(key) === 1 ? { x: cx, y: cy - lr } : lNum(key) === 2 ? { x: cx, y: cy + lr } : { x: cx + lr * 1.75, y: cy };
       const pos = zm.visits.map((s, k) => s.atCentre ? { x: cx, y: cy } : lpKey(s.key) ? lpAt(s.key) : { x: cx + g.rx(s.key) * Math.cos(ang[k]), y: cy + g.ry(s.key) * Math.sin(ang[k]) });
       const labelled = pos.filter((_, k) => !zm.visits[k].atCentre && !isBand(zm.visits[k].key) && !lpKey(zm.visits[k].key));
-      return { VH, cx, cy, g, ang, pos, gap: closest(labelled) };
+      return { VH, cx, cy, g, ang, pos, lr, gap: closest(labelled) };
     };
     let G = geom(false, Math.min(80, 28 * (n - 1)));
     // Going further round: a set step per visit, squeezing only once that would go all the way round.
@@ -365,7 +385,56 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       const cap = Math.min(fullCap(n, ends), 360 - room);
       for (let spread = Math.min(cap, fullSpread(n, ends)); ; spread += 10) { G = geom(true, Math.min(spread, cap)); if (G.gap >= MIN_GAP || spread >= cap) break; }
     }
-    const { VH, cx, cy, g, ang, pos } = G;
+    const { VH, cx, cy, g, ang, pos, lr } = G;
+    // In a moon's space the course flows one way round, prograde (counterclockwise), the stops laid out
+    // by that flow: L1 and L2 have fixed places (up and down), so reaching one means carrying on round
+    // to it; a stay in an orbit takes the next place along, its spot on the orbit meaning nothing. Lines
+    // between them are spirals along the flow. If the flow would come back over itself (more than about
+    // a full turn), the visit is split into pages at its stays in an orbit: excursions, each starting
+    // its own turn.
+    const DW = 6, STEP = 45;
+    const bandVisit = (k: number) => !zm.visits[k].atCentre && isBand(zm.visits[k].key);
+    const flow = (s: number, e: number) => {
+      const phi: number[] = []; let cur: number | undefined;
+      for (let k = s; k <= e; k++) {
+        const v = zm.visits[k];
+        if (v.atCentre) { phi[k] = NaN; continue; }
+        const L = lpKey(v.key) ? lNum(v.key) : 0;
+        let p: number;
+        if (cur === undefined) p = L === 1 ? 90 : L === 2 ? 270 : 40;
+        else if (L === 1 || L === 2) { const t = L === 1 ? 90 : 270; p = t + 360 * Math.ceil((cur + 20 - t) / 360); }
+        // The last stay, when the course leaves from it for the planet: on the right side, where the flow
+        // turns upward, towards the planet.
+        else if (k === n - 1 && toLabel) p = 330 + 360 * Math.ceil((cur + 30 - 330) / 360);
+        else p = cur + STEP;
+        phi[k] = p; cur = p;
+      }
+      return phi;
+    };
+    const ranges: [number, number][] = [];
+    if (moonView) {
+      for (let s = 0; ;) {
+        const phi = flow(s, n - 1), first = phi.slice(s).find(x => Number.isFinite(x));
+        let cut = -1;
+        // Where the flow first comes back over itself: break at the last stay in an orbit before it, or,
+        // if this excursion is itself that long, at the stay that ends it.
+        if (first !== undefined) for (let k = s + 1; k < n; k++) if (phi[k] - first > 320) {
+          for (let b = k - 1; b > s; b--) if (bandVisit(b)) { cut = b; break; }
+          if (cut < 0) for (let b = k; b < n - 1; b++) if (bandVisit(b)) { cut = b; break; }
+          break;
+        }
+        if (cut < 0) { ranges.push([s, n - 1]); break; }
+        ranges.push([s, cut]); s = cut;
+      }
+    } else ranges.push([0, n - 1]);
+    const pageCount = ranges.length, pg = Math.min(page, pageCount - 1), [pageFrom, pageTo] = ranges[pg];
+    const vis = (k: number) => k >= pageFrom && k <= pageTo;
+    const phiOf = moonView ? flow(pageFrom, pageTo) : [];
+    if (moonView) for (let k = pageFrom; k <= pageTo; k++) if (bandVisit(k)) {
+      ang[k] = -phiOf[k] * Math.PI / 180;
+      pos[k] = polarPt({ phi: phiOf[k], r: g.ry(zm.visits[k].key) }, { x: cx, y: cy });
+    }
+    const polarOf = (k: number, end: 'in' | 'out'): Polar => bandVisit(k) ? { phi: phiOf[k] + (end === 'in' ? -DW : DW), r: g.ry(zm.visits[k].key) } : { phi: phiOf[k], r: lr };
     // A body visited three times or more is named once, at its last visit; the earlier ones just numbered.
     const quiet = (s: typeof zm.visits[number]) => s.ghost && zm.visits.filter(x => x.key === s.key).length >= 3;
     const c = { x: cx, y: cy };
@@ -395,7 +464,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     // arrives a little behind the visit's place and leaves a little ahead, the dwell between. It keeps a
     // line coming in from crossing the next one going out.
     const stepDeg = n > 1 ? Math.abs(ang[0] - ang[n - 1]) * 180 / Math.PI / (n - 1) : 0;
-    const DWELL = n > 1 ? Math.min(4, stepDeg * 0.3) : 10; // a lone stay has the room to itself
+    const DWELL = moonView ? DW : n > 1 ? Math.min(4, stepDeg * 0.3) : 10; // a lone stay has the room to itself
     // An L-point's name on the line from the planet through it: beyond it (away: 1), or short of it (-1, L1's).
     const lpLabel = (q: Pt, away: 1 | -1) => {
       const ox = (q.x - cx) / g.rx(zm.rings[zm.rings.length - 1] ?? body), oy = (q.y - cy) / g.ry(zm.rings[zm.rings.length - 1] ?? body);
@@ -428,7 +497,9 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
         // From or to the planet's side (up). To L1, straight down onto it; to L2, past the moon's side and
         // in side-on, the last stretch straight so the curve meets the arrowhead's base. In from the left,
         // out to the right, so the two don't cross.
-        const side = dir === 'in' ? -1 : 1, anchor = (side < 0 ? 'start' : 'end') as 'start' | 'end';
+        // Prograde: at the top (L1) the flow runs leftward, so in from the right, out to the left; at the
+        // bottom (L2) rightward, in from the left, out to the right.
+        const side = (dir === 'in' ? -1 : 1) * (lNum(s.key) === 1 ? -1 : 1), anchor = (side < 0 ? 'start' : 'end') as 'start' | 'end';
         if (lNum(s.key) === 1) {
           const far = { x: p.x + side * 110, y: 14 }, u = { x: (p.x - far.x), y: (p.y - far.y) }, ul = Math.hypot(u.x, u.y) || 1;
           const near = { x: p.x - (u.x / ul) * r, y: p.y - (u.y / ul) * r };
@@ -466,7 +537,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       }
       return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - (l.label.y > VH - 40 ? 20 : 10), textAnchor: l.anchor };
     };
-    const inLine = fromLabel ? lineFor(0, 'in') : undefined, outLine = toLabel ? lineFor(n - 1, 'out') : undefined;
+    const inLine = fromLabel && pageFrom === 0 ? lineFor(0, 'in') : undefined, outLine = toLabel && pageTo === n - 1 ? lineFor(n - 1, 'out') : undefined;
     // Zooming into visit k (a moon): its space, coming from the stop before and going on to the next.
     const frameFor = (k: number): Frame => {
       const v = zm.visits[k], prev = zm.visits[k - 1], next = zm.visits[k + 1];
@@ -477,17 +548,22 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     };
     const fly = (k: number) => k > 0 && k < n - 1 && !zm.visits[k].atCentre && allFlyby(zStarts[k], zm.visits[k].stops.length);
     const xs: CostX[] = withFlybys(zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
+      spiral: moonView && !sa.atCentre && !s.atCentre ? { a: polarOf(k, 'out'), b: polarOf(k + 1, 'in'), c: { x: cx, y: cy } } : undefined,
       r0: gap(k, sa.stops[sa.stops.length - 1]), r1: gap(k + 1, s.stops[0]) + 2, cost: wholeLeg(zStarts[k + 1] - 1),
       from: sa.stops[sa.stops.length - 1], to: s.stops[0],
       clear: moonView && !sa.atCentre && !s.atCentre ? (ownKeys.length ? g.ry(ownKeys[ownKeys.length - 1]) : 30) + 18 : undefined,
       // (The dogleg round a moon to its L1 or L2 belongs to the step further in, inside the moon's space.)
-      around: undefined }; }), fly, k => pos[k]);
+      around: undefined } as CostX; }).filter((_, k) => vis(k) && vis(k + 1)), j => fly(j + pageFrom), j => pos[j + pageFrom]);
     // Only what is burned in this picture: stopping on the way in, starting on the way out.
     const inCost = fromLabel ? arriving(offset - 1) : undefined, outCost = toLabel ? leaving(offset + stops.length - 1) : undefined;
     const above = (k: number) => (k > 0 && pos[k - 1].y > pos[k].y + 8) || (k === 0 && n > 1 && pos[1].y > pos[0].y + 8);
-    const centreStops = zm.visits.filter(s => s.atCentre);
+    const centreStops = zm.visits.filter((s, k) => s.atCentre && vis(k));
     const bands = new Set(zm.visits.filter(s => !s.atCentre && isBand(s.key)).map(s => s.key));
-    return <svg viewBox={`0 0 ${W} ${VH}`} role="img" aria-label={`Inside ${bodyName(world, body)}'s space: ${zm.visits.map(s => s.label).join(' to ')}`}>
+    return <>{pageCount > 1 && <div className="cm-pager small">
+      <button className="link" disabled={pg === 0} onClick={() => setPage?.(pg - 1)}>‹ earlier</button>
+      <span> excursion {pg + 1} of {pageCount}: stops {pageFrom + 1}–{pageTo + 1} </span>
+      <button className="link" disabled={pg === pageCount - 1} onClick={() => setPage?.(pg + 1)}>later ›</button>
+    </div>}<svg viewBox={`0 0 ${W} ${VH}`} role="img" aria-label={`Inside ${bodyName(world, body)}'s space: ${zm.visits.map(s => s.label).join(' to ')}`}>
       <Defs />
       {ringKeys.map(k => bands.has(k)
         ? <ellipse key={k} className="cm-band" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />
@@ -495,7 +571,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       {/* Named just inside the band, below the body: the course's lines only meet it from outside. */}
       {/* Each stay in a band: the stretch of it between arriving and leaving. */}
       {zm.visits.map((s, k) => {
-        if (!dwell(k)) return null;
+        if (!dwell(k) || !vis(k)) return null;
         const p0 = firstAt(k), p1 = lastAt(k);
         return <path key={'dw' + k} className="cm-dwell" d={`M${p0.x},${p0.y} A${g.rx(s.key)},${g.ry(s.key)} 0 0 0 ${p1.x},${p1.y}`} />;
       })}
@@ -510,15 +586,20 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       {xs.map((x, k) => <Leg key={k} x={x} c={c} />)}
       {moonView && <text className="cm-sub" x={12} y={VH - 12}>↑ {bodyName(world, world.bodies.find(b => b.id === body)?.parent ?? '')} this way</text>}
       {zm.visits.map((s, k) => {
-        if (s.atCentre || isBand(s.key)) return null;
+        if (s.atCentre || isBand(s.key) || !vis(k)) return null;
         // A moon's own L1 or L2, in its space: a halo where it sits, named beside it.
-        if (lpKey(s.key)) { const q = pos[k]; return <g key={k} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
+        if (lpKey(s.key)) {
+          // One halo for each point on this page, numbered with every visit to it.
+          const same = zm.visits.map((_x, j) => j).filter(j => vis(j) && zm.visits[j].key === s.key);
+          if (same[0] !== k) return null;
+          const nums = same.map(j => j + 1).join(', ');
+          const q = pos[k]; return <g key={k} className="cm-lpoint">
           <title>{nodeName(world, s.key)}</title>
           <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />
           <circle className="cm-halo-dot" cx={q.x} cy={q.y} r={1.6} />
           {/* L1's name up and to the left (lines reach it from below and the right), L2's below right. */}
-          {lNum(s.key) === 1 ? <text className="cm-sub" x={q.x - 16} y={q.y - 6} textAnchor="end">{k + 1}. L1</text>
-            : <text className="cm-sub" x={q.x + 18} y={q.y + 18} textAnchor="start">{k + 1}. L{lNum(s.key)}</text>}
+          {lNum(s.key) === 1 ? <text className="cm-sub" x={q.x - 16} y={q.y - 6} textAnchor="end">{nums}. L1</text>
+            : <text className="cm-sub" x={q.x + 18} y={q.y + 18} textAnchor="start">{nums}. L{lNum(s.key)}</text>}
         </g>; }
         // Halos only for the points away from the moon (L3, L4, L5); L1 and L2 count as the moon itself.
         const lps = s.stops.filter(id => lNum(id) >= 3);
@@ -541,6 +622,6 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
         </g>;
       })}
       <CostLabels xs={xs} c={c} fmt={fmt} />
-    </svg>;
+    </svg></>;
   }
 }

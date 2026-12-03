@@ -35,10 +35,16 @@ export function Sandbox() {
     course.forEach((id, i) => { if (id === 'luna_l3') { c[i - 1] = { dvKms: 0 }; c[i] = { dvKms: 0 }; } });
     return c;
   }, [g.catalog, w, course, flybys, g.snapshot.now_d]);
-  const moonRun: Id[] = ['leo', 'llo', 'luna_l2', 'luna_l1', 'llo', 'luna_surface', 'llo', 'leo'];
+  // Runs round the Moon between two stays in LEO: the worst case for direction (up to L1, round to L2,
+  // back to LLO), a run with a landing, and one long enough to need several pages.
+  const moonRuns: { title: string; course: Id[] }[] = [
+    { title: 'LLO, L1, L2, LLO', course: ['leo', 'llo', 'luna_l1', 'luna_l2', 'llo', 'leo'] },
+    { title: 'LLO, L2, L1, LLO, surface, LLO', course: ['leo', 'llo', 'luna_l2', 'luna_l1', 'llo', 'luna_surface', 'llo', 'leo'] },
+    { title: 'A long run: L2, L1 and L2 again, a landing, L2 again', course: ['leo', 'llo', 'luna_l2', 'llo', 'luna_l1', 'luna_l2', 'luna_l1', 'llo', 'luna_surface', 'llo', 'luna_l2', 'llo', 'leo'] },
+  ];
   const moonCosts = useMemo(() => {
     const plan = livePlanner(g.world, new L0Model(g.world), g.catalog, undefined);
-    return legCosts(tripPhases(g.catalog, g.world, moonRun, g.snapshot.now_d, plan, undefined), moonRun.length - 1);
+    return moonRuns.map(r => legCosts(tripPhases(g.catalog, g.world, r.course, g.snapshot.now_d, plan, undefined), r.course.length - 1));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.catalog, g.world, g.snapshot.now_d]);
   return <section className="sandbox">
@@ -46,7 +52,7 @@ export function Sandbox() {
     <p className="muted">A made-up course: Low Callisto orbit, then LEO and the Moon back and forth (stops {flybys.map(i => i + 1).join(', ')} are flybys of the Moon; one trip to each of its Lagrange points, L3 made up for the picture; flybys and L3 cost nothing), then Iapetus orbit. Nothing plans a flyby yet.</p>
     <CourseMap world={w} course={course} costs={costs} flybys={flybys} />
     <h3>Inside the Moon's space</h3>
-    <p className="muted">A run round the Moon between two stays in LEO: click Luna in the Earth view to see its orbits and L1 and L2.</p>
-    <CourseMap world={w} course={moonRun} costs={moonCosts} />
+    <p className="muted">Runs round the Moon between two stays in LEO: click Luna in the Earth view to see its orbits and L1 and L2.</p>
+    {moonRuns.map((r, i) => <div key={i}><h4>{r.title}</h4><CourseMap world={w} course={r.course} costs={moonCosts[i]} /></div>)}
   </section>;
 }
