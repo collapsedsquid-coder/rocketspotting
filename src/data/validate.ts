@@ -121,6 +121,11 @@ export function validate(g: Game): Issue[] {
   for (const st of w.structures) if (st.heading && !HEADINGS.includes(st.heading)) err(`world.structures[${st.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
   for (const m of g.catalog.mover_classes) for (const md of m.modes) for (const t of md.tags ?? []) if (!(t in DRIVE_TAGS)) warn(`catalog.mover_classes[${m.id}].modes[${md.id}].tags`, `unknown drive tag '${t}' (known: ${Object.keys(DRIVE_TAGS).join(', ')})`);
   for (const c of g.catalog.cargo_types) for (const t of c.tags ?? []) if (!(t in CARGO_TAGS)) warn(`catalog.cargo_types[${c.id}].tags`, `unknown cargo tag '${t}' (known: ${Object.keys(CARGO_TAGS).join(', ')})`);
+  // A notional L-point is never a stop: an L-point, and with no edges to or from it.
+  for (const n of w.nodes) if (n.notional) {
+    if (n.kind !== 'lpoint') err(`world.nodes[${n.id}]`, 'only a Lagrange point can be notional');
+    for (const e of w.edges) if (e.from === n.id || e.to === n.id) err(`world.edges[${e.id}]`, `${n.id} is notional: no edges to or from it`);
+  }
   for (const n of w.nodes) if (n.pass_through && !n.orbit_km) warn(`world.nodes[${n.id}]`, 'a pass-through node is an orbit: give it orbit_km so the calculators know its shape');
   for (const e of w.edges) for (const v of e.variants) if (v.lunar_window && !(v.window ?? e.window)) err(`world.edges[${e.id}].variants[${v.id}].lunar_window`, 'an inner window needs an outer one (the edge or variant window) to sit inside');
   for (const e of w.edges) for (const v of e.variants) if (v.heading && !HEADINGS.includes(v.heading)) err(`world.edges[${e.id}].variants[${v.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);

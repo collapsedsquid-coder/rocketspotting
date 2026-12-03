@@ -204,3 +204,19 @@ describe('mover categories', () => {
     expect(w).toEqual(expect.arrayContaining(['catalog.mover_classes[liburna].category', 'catalog.mover_classes[galea].category']));
   });
 });
+
+describe('notional L-points', () => {
+  it('are L-points with no edges, shown but never a stop: no live sums to or from them', async () => {
+    const { L0Model } = await import('../src/model/l0');
+    const { livePlanner } = await import('../src/planner/course');
+    const g = starter();
+    const notional = g.world.nodes.filter(n => n.notional);
+    expect(notional.map(n => n.id)).toEqual(expect.arrayContaining(['janus_l1', 'epimetheus_l2', 'hyperion_l1']));
+    expect(notional.every(n => n.kind === 'lpoint')).toBe(true);
+    expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
+    const live = livePlanner(g.world, new L0Model(g.world), g.catalog, undefined);
+    expect(live('titan_orbit', 'hyperion_l1', 0).variant).toBeUndefined();
+    g.world.edges.push({ id: 'x', from: 'titan_orbit', to: 'hyperion_l1', kind: 'local', variants: [{ id: 'direct', dv_kms: 1, time_d: 1 }] });
+    expect(validate(g).map(i => i.message)).toContain('hyperion_l1 is notional: no edges to or from it');
+  });
+});

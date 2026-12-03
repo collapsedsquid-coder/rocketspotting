@@ -2,6 +2,7 @@ import { carsOn } from '../data/stations';
 import type { ReactNode } from 'react';
 import { bodyName, groupOf, groups, KIND_WORDS, nodeContents, nodeName, nodesOf, onSurface, tally, type Group, type Tally } from '../atlas';
 import type { Body, Game, WorldNode } from '../data/schema';
+import { NOTIONAL_REASON } from '../data/schema';
 import { fmtMass } from '../format';
 import { useGame } from './game';
 import { stockText } from './NodeLink';
@@ -74,6 +75,7 @@ function NodeRows({ g, nodes }: { g: Game; nodes: WorldNode[] }) {
     return <li key={n.id} className={n.hypothetical ? 'hypo' : ''}>
       <a href={atlasHref('node', n.id)} className="atlas-name">{nodeName(g.world, n.id)}</a>
       <span className="muted"> · {KIND_WORDS[n.kind] ?? pretty(n.kind)}</span> <Hypo on={n.hypothetical} />
+      {n.notional && <span className="muted" title={NOTIONAL_REASON}> · <em>notional</em></span>}
       <div><TallyLine g={g} nodes={[n]} />{store.length > 0 && <span className="muted"> · {store.join(', ')}{real.length > 4 ? ', …' : ''}</span>}
         {hyp.length > 0 && <span className="hypo"> · hypothetical stock: {hyp.map(l => stockText(g, l.cargo, l.qty)).join(', ')}</span>}
         {c.unlimited && <span className="hypo"> · hypothetical stock: unlimited</span>}</div>
@@ -126,6 +128,7 @@ function NodePage({ g, n }: { g: Game; n: WorldNode }) {
     <p className="muted">{KIND_WORDS[n.kind] ?? pretty(n.kind)} · <a href={atlasHref('body', n.body)}>{bodyName(g.world, n.body)}</a> <Hypo on={n.hypothetical} /></p>
     {n.hypothetical && <p className="hypo">This place is hypothetical: it, and everything listed here, exists only for planning.</p>}
     {n.note && <p>{n.note}</p>}
+    {n.notional && <p className="muted"><em>{NOTIONAL_REASON}</em> It can't be a stop.</p>}
 
     <h3>Structures</h3>
     {c.structures.length ? <ul className="atlas-list">{c.structures.map(s => {

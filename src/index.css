@@ -266,6 +266,9 @@ button.primary { border-color: var(--accent); background: var(--accent); color: 
 .schematic .place .mark { fill: var(--surface); stroke: var(--text-2); stroke-width: 2; }
 .schematic .place.reach .mark { stroke: var(--good); stroke-width: 3; }
 .schematic .place.here .mark { fill: var(--accent); stroke: var(--accent); }
+.schematic .place.notional { opacity: .45; cursor: help; }
+.schematic .place.notional .mark { fill: none; stroke-dasharray: 2 2; }
+.schematic .place.notional .label { font-style: italic; }
 .schematic .place .sel-ring { fill: none; stroke: var(--accent); stroke-width: 3; }
 .schematic .place.click:hover .mark, .schematic .place.click:focus .mark { stroke: var(--accent); }
 .schematic .place.selected .label, .schematic .place.here .label { font-weight: 600; }

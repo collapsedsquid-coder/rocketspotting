@@ -252,6 +252,11 @@ export interface WorldNode {
   // An orbit trains only pass through, like the fall from the Moon to a low perigee: nothing can stay
   // there or wait there, so any wait for the next leg's window happens at the stay before it.
   pass_through?: boolean;
+  // A Lagrange point that exists in the maths but not as a place: other bodies' pull swamps it (moons
+  // sharing an orbit, a heavy neighbour), so nothing can hold station there. Shown, so it isn't thought
+  // forgotten, but never a stop; it has no edges. The value is why, for this one in particular: kept in
+  // the data, not shown (the game shows the general NOTIONAL_REASON).
+  notional?: string;
   hypothetical?: boolean;
   note?: string;
 }
@@ -596,3 +601,6 @@ export function craftType(cat: { mover_classes: MoverClass[] }, id: Id): CarType
 /** A car type by id, or a mover class carried as a car. */
 export const carTypeOf = (cat: { car_types: CarType[]; mover_classes: MoverClass[] }, id: Id): CarType | undefined =>
   cat.car_types.find(x => x.id === id) ?? craftType(cat, id);
+
+/** What the game says of every notional L-point (each one's own reason is kept in its notional field). */
+export const NOTIONAL_REASON = 'A notional point: other bodies pull on it too strongly for anything to hold station there.';

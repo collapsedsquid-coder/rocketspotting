@@ -1,5 +1,6 @@
 import type { Id, World } from '../data/schema';
 import { bodyName, groups, nodeName, nodesOf } from '../atlas';
+import { NOTIONAL_REASON } from '../data/schema';
 import { groupView, nodesIn, trail, type SchematicView } from '../schematic';
 
 // One pane of the schematic map. Not to scale: clarity first. Sized so two fit side by side.
@@ -164,6 +165,8 @@ function LagrangeInset(p: SchematicProps & { body: Id; lpoints: { id: Id }[]; pi
   };
   const num = (id: Id) => Number(/l([1-5])\b/i.exec(nodeName(p.world, id))?.[1] ?? /l([1-5])$/i.exec(id)?.[1] ?? 0);
   const placed = p.lpoints.filter(n => at[num(n.id)]);
+  // A notional point is shown, dimmed, so it isn't thought forgotten, but can't be picked.
+  const notional = (id: Id) => !!p.world.nodes.find(x => x.id === id)?.notional;
   const other = p.lpoints.filter(n => !at[num(n.id)]);
   return <g className="inset">
     <rect className="inset-box" x={cx - R - 34} y={cy - R - 40} width={2 * R + 80} height={2 * R + 74} rx={8} />
@@ -177,19 +180,19 @@ function LagrangeInset(p: SchematicProps & { body: Id; lpoints: { id: Id }[]; pi
     <defs><marker id="arrow" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L6,3 L0,6 z" className="dir-head" /></marker></defs>
     {placed.map(n => { const k = num(n.id); const [x, y] = at[k];
       return <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} label={`L${k}`} x={x} y={y} size={5}
-        onClick={p.pick(n.id)} diamond labelAbove={k === 2} labelBelow={k === 1} labelLeft={k === 3} />; })}
-    {other.map((n, i) => <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} x={cx - R - 20} y={cy + R + 20 + i * 18} size={5} onClick={p.pick(n.id)} diamond />)}
+        onClick={notional(n.id) ? undefined : p.pick(n.id)} notional={notional(n.id)} diamond labelAbove={k === 2} labelBelow={k === 1} labelLeft={k === 3} />; })}
+    {other.map((n, i) => <Place key={n.id} {...p} id={n.id} name={nodeName(p.world, n.id)} x={cx - R - 20} y={cy + R + 20 + i * 18} size={5} onClick={notional(n.id) ? undefined : p.pick(n.id)} notional={notional(n.id)} diamond />)}
   </g>;
 }
 
 /** A place you can pick: a marker and its name. */
-function Place(p: SchematicProps & { id: Id; name: string; x: number; y: number; onClick?: () => void; label?: string; size?: number; labelLeft?: boolean; labelAbove?: boolean; labelBelow?: boolean; square?: boolean; diamond?: boolean }) {
+function Place(p: SchematicProps & { id: Id; name: string; x: number; y: number; onClick?: () => void; label?: string; size?: number; labelLeft?: boolean; labelAbove?: boolean; labelBelow?: boolean; square?: boolean; diamond?: boolean; notional?: boolean }) {
   const here = p.here === p.id, sel = p.selected === p.id, reach = p.reachable?.has(p.id);
-  const cls = ['place', p.onClick ? 'click' : '', here ? 'here' : '', sel ? 'selected' : '', reach ? 'reach' : ''].join(' ');
+  const cls = ['place', p.onClick ? 'click' : '', here ? 'here' : '', sel ? 'selected' : '', reach ? 'reach' : '', p.notional ? 'notional' : ''].join(' ');
   const s = p.size ?? 7;
   return <g className={cls} onClick={p.onClick} tabIndex={p.onClick ? 0 : undefined} aria-label={p.name}
     onKeyDown={e => { if (p.onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); p.onClick(); } }}>
-    <title>{p.name}</title>
+    <title>{p.notional ? `${p.name}. ${NOTIONAL_REASON}` : p.name}</title>
     <circle cx={p.x} cy={p.y} r={p.size ? 12 : 18} fill="transparent" />
     {sel && <circle className="sel-ring" cx={p.x} cy={p.y} r={s + 5} />}
     {p.diamond ? <rect className="mark" x={p.x - s} y={p.y - s} width={s * 2} height={s * 2} transform={`rotate(45 ${p.x} ${p.y})`} />

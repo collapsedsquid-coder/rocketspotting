@@ -152,6 +152,7 @@ function where(w: World, nodeId: Id): Where {
   const body = n ? w.bodies.find(b => b.id === n.body) : undefined;
   if (!n || !body) return { kind: 'unknown', why: `unknown node ${nodeId}` };
   if (!PHYS[body.id]) return { kind: 'unknown', body, why: `no constants for ${body.id}` };
+  if (n.notional) return { kind: 'unknown', body, why: `${n.name ?? n.id} is notional: not a place` };
   if (n.kind === 'surface') return { kind: 'surface', body, r: radius(body.id)! };
   if (PARKING_ALT_KM[n.id] !== undefined) return { kind: 'park', body, r: radius(body.id)! + PARKING_ALT_KM[n.id] };
   const lp = n.kind === 'lpoint' ? /_l([1-5])$/.exec(n.id) : null;
