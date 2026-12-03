@@ -166,3 +166,17 @@ describe('the leg planner, live', () => {
     }
   });
 });
+
+describe('L-points, live', () => {
+  const g = starter();
+  const live = livePlanner(g.world, new L0Model(g.world), g.catalog, undefined);
+  it('hops between a moon and another moon\'s L-point by patched conics, with no stored edge', () => {
+    const hop = live('ganymede_orbit', 'callisto_l2', 0);
+    expect(hop.source).toBe('live'); expect(hop.dvKms).toBeGreaterThan(0.5); expect(hop.dvKms).toBeLessThan(4);
+    expect(hop.notes?.join()).toContain('three-body');
+    expect(live('callisto_orbit', 'callisto_l2', 0).source).toBe('live');
+  });
+  it('takes a stored edge over the stand-in inside a planet\'s system', () => {
+    expect(live('leo', 'luna_l2', 0)).toMatchObject({ source: 'stored', dvKms: 3.8 });
+  });
+});

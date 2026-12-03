@@ -199,7 +199,14 @@ export function livePlanner(w: World, model: PhysicsModel, cat: Catalog, c: Cons
   const st = consistStats(cat, c);
   const main = st.mode;
   const drive = { low: !!main && isLowThrust(main), thrustKn: main?.thrust_kn, ispS: main?.isp_s, massT: st.fullT || undefined };
+  const isLpoint = (id: Id) => w.nodes.find(n => n.id === id)?.kind === 'lpoint';
   return (from, to, day) => {
+    // To or from an L-point inside a planet's system, a stored edge (three-body figures) beats the
+    // patched-conic stand-in. Between planets the live sums stand.
+    if (isLpoint(from) || isLpoint(to)) {
+      const s = legPlan(w, model, from, to, day, st.mover);
+      if (s.kind === 'local' && s.variant && isFinite(s.dvKms)) return { ...s, notes: ['stored: three-body route, better than the patched-conic estimate'] };
+    }
     const got = liveLeg(w, from, to, day, drive);
     const r = 'unsupported' in got || isFinite(got.dvKms) ? got : { unsupported: 'an orbit whose shape level 1 can\'t use' };
     if ('unsupported' in r) {

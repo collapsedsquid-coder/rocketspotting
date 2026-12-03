@@ -46,11 +46,18 @@ describe('level 1 against level 0', () => {
     expect(Math.round(est.time_d!)).toBe(s.variants[0].time_d);
   });
 
-  it('leaves three-body and atmospheric routes to the stored edges, and says why', () => {
+  it('leaves atmospheric routes to the stored edges, and says why; gives L-points a rough patched-conic stand-in', () => {
     const g = starter();
-    const why = (id: string) => { const e = g.world.edges.find(x => x.id === id)!; return estimate(g.world, e, e.variants[0]).unsupported; };
-    expect(why('leo-luna_l2')).toContain('three-body');
-    expect(why('saturn_aerostat-saturn_orbit')).toContain('atmospheric');
+    const est = (id: string) => { const e = g.world.edges.find(x => x.id === id)!; return estimate(g.world, e, e.variants[0]); };
+    expect(est('saturn_aerostat-saturn_orbit').unsupported).toContain('atmospheric');
+    // LEO to Luna L2: out to L2, co-rotating with the Moon past its orbit. A little dear against the stored 3.8.
+    const l2 = est('leo-luna_l2');
+    expect(l2.unsupported).toBeUndefined(); expect(l2.dv_kms).toBeGreaterThan(3.8); expect(l2.dv_kms).toBeLessThan(4.4);
+    expect(l2.notes.join()).toContain('three-body');
+    // LEO to L4: out to the Moon's orbit and match it, about the published 4.0.
+    expect(est('leo-luna_l4').dv_kms).toBeCloseTo(3.96, 1);
+    // LLO to L2: out to rest at the Hill radius, about the stored 0.8.
+    expect(est('llo-luna_l2').dv_kms).toBeGreaterThan(0.6); expect(est('llo-luna_l2').dv_kms).toBeLessThan(0.85);
   });
 });
 

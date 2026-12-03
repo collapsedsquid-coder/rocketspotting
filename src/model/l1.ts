@@ -7,9 +7,11 @@ import type { Body, Edge, Id, Variant, World, WorldNode } from '../data/schema';
 // What it does: Hohmann transfers between circular orbits, synodic periods, escapes and captures
 // from and to circular parking orbits in one burn (so the Oberth effect is in), ideal landings and
 // ascents (no atmosphere, no gravity losses, no rotation), low-thrust spirals (Edelbaum: the
-// difference of circular speeds), and two Lagrange-point approximations: falling to or from rest
-// at a Hill-radius L1/L2, and drifting along the moon's orbit to L4/L5. Everything three-body
-// beyond that (transfers between L-points and orbits, low-energy routes) is left to the stored edges.
+// difference of circular speeds), and rough Lagrange-point stand-ins: L1/L2 as rest at the edge of
+// the moon's pull (the Hill radius), or, seen from the planet, a point co-rotating with the moon just
+// inside or outside its orbit; L3/L4/L5 as a place on the moon's orbit, reached by drifting along it.
+// Real three-body routes (low-energy ones above all) are cheaper: where a stored edge has better
+// figures, the leg planner takes it.
 
 export const AU_KM = 149597870.7;
 const DAY_S = 86400;
@@ -141,7 +143,7 @@ type Where =
   | { kind: 'park'; body: Body; r: number }
   | { kind: 'surface'; body: Body; r: number }
   | { kind: 'l12'; body: Body; d: number; point: 1 | 2 }
-  | { kind: 'l45'; body: Body; point: 4 | 5 }
+  | { kind: 'l45'; body: Body; point: 3 | 4 | 5 } // on the body's own orbit: ahead, behind, or opposite
   | { kind: 'ellipse'; body: Body; rp: number; ra: number }
   | { kind: 'unknown'; body?: Body; why: string };
 
@@ -155,7 +157,7 @@ function where(w: World, nodeId: Id): Where {
   const lp = n.kind === 'lpoint' ? /_l([1-5])$/.exec(n.id) : null;
   if (lp) {
     const k = Number(lp[1]);
-    if (k === 4 || k === 5) return { kind: 'l45', body, point: k };
+    if (k >= 3) return { kind: 'l45', body, point: k as 3 | 4 | 5 };
     const parent = body.parent ? w.bodies.find(b => b.id === body.parent) : undefined;
     const a = orbitRadiusKm(body);
     if (!parent || !a || !mu(parent.id)) return { kind: 'unknown', body, why: 'L-point without a parent orbit' };
@@ -341,7 +343,35 @@ export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?
       out.dv_kms = h.dv1 + h.dv2; out.time_d = h.time_d;
       return out;
     }
-    if (A.kind === 'l12' || B.kind === 'l12' || A.kind === 'l45' || B.kind === 'l45') return no('route to or from an L-point: three-body, kept as a stored edge');
+    // Between an orbit of the body and its own L-points: rough, patched-conic stand-ins for three-body
+    // routes, a little dear (real routes are cheaper). A stored edge, where there is one, does better.
+    const parkEnd = A.kind === 'park' ? A : B.kind === 'park' ? B : undefined;
+    const lEnd = A.kind === 'l12' || A.kind === 'l45' ? A : B.kind === 'l12' || B.kind === 'l45' ? B : undefined;
+    if (parkEnd && lEnd?.kind === 'l12') {
+      // L1/L2: at rest at the edge of the body's pull (the Hill radius), ignoring the planet. A Hohmann
+      // transfer out to there, and the burn to stop (or start).
+      const a = (parkEnd.r + lEnd.d) / 2, low = Math.abs(visViva(m, parkEnd.r, a) - vCirc(m, parkEnd.r)), high = visViva(m, lEnd.d, a);
+      out.method = 'Hohmann out to rest at the Hill radius (ignores the planet), a rough stand-in for a three-body route';
+      out.departure_kms = A === parkEnd ? low : high; out.arrival_kms = A === parkEnd ? high : low;
+      out.dv_kms = low + high; out.time_d = (Math.PI * Math.sqrt(a ** 3 / m)) / DAY_S;
+      out.notes.push('L1/L2 by patched conics: real three-body routes are cheaper');
+      return out;
+    }
+    if (parkEnd && lEnd?.kind === 'l45') {
+      // L3/L4/L5: on the body's own orbit round the planet. Escape just barely, then drift along the
+      // orbit to the point (over two of the body's orbits), and stop the drift there.
+      const parent = w.bodies.find(b => b.id === lEnd.body.parent);
+      const rB = orbitRadiusKm(lEnd.body), pB = periodD(lEnd.body);
+      if (!parent || !rB || !mu(parent.id) || !pB) return no('an L-point without its body\'s orbit');
+      const months = 2, drift = coOrbitalDriftDv(vCirc(mu(parent.id)!, rB), months) * (lEnd.point === 3 ? 3 : 1);
+      const esc = escapeDv(m, parkEnd.r, drift);
+      out.method = `escape, then drift along ${lEnd.body.id}'s orbit to L${lEnd.point} over two of its orbits`;
+      out.departure_kms = A === parkEnd ? esc : drift; out.arrival_kms = A === parkEnd ? drift : esc;
+      out.dv_kms = esc + drift; out.time_d = months * pB;
+      out.notes.push(`L${lEnd.point} by patched conics: a rough stand-in for a three-body route`);
+      return out;
+    }
+    if (A.kind === 'l12' || B.kind === 'l12' || A.kind === 'l45' || B.kind === 'l45') return no('route to or from an L-point of a kind not modelled, kept as a stored edge');
     return no('between places of this body of a kind not modelled');
   }
 
@@ -349,16 +379,28 @@ export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?
   const pa = planetOf(w, A.body)!, pb = planetOf(w, B.body)!;
   if (pa.id !== pb.id) return no('local edge between planets');
   const P = pa, muP = mu(P.id)!;
-  const rIn = (p: Exclude<Where, { kind: 'unknown' }>) => (p.body.id === P.id ? (p as { r: number }).r : orbitRadiusKm(p.body)!);
   if ((A.kind === 'l12' || A.kind === 'l45') && A.body.id === P.id || (B.kind === 'l12' || B.kind === 'l45') && B.body.id === P.id) return no('L-point of the planet');
-  if (A.kind === 'l45' || B.kind === 'l45' || (A.kind === 'l12' && A.body.parent === B.body.id) || (B.kind === 'l12' && B.body.parent === A.body.id)) return no('route between an L-point and its planet: three-body, kept as a stored edge');
-  const r1 = rIn(A), r2 = rIn(B);
-  const h = hohmann(muP, r1, r2);
+  // Where each end sits round the planet. A moon's L1/L2 is a point co-rotating with the moon just
+  // inside or outside its orbit (by the Hill radius), moving at the moon's angular rate, not at its
+  // own circular speed; its L3/L4/L5 is a place on the moon's orbit, moving with it. Patched conics:
+  // a rough stand-in for three-body routes (real ones are cheaper); a stored edge does better.
+  type Placed = Exclude<Where, { kind: 'unknown' }>;
+  const rMoon = (p: Placed) => orbitRadiusKm(p.body)!;
+  const rOf = (p: Placed) => p.body.id === P.id ? (p as { r: number }).r
+    : p.kind === 'l12' ? rMoon(p) + (p.point === 2 ? p.d : -p.d) : rMoon(p);
+  const r1 = rOf(A), r2 = rOf(B), a = (r1 + r2) / 2;
+  const burn = (p: Placed, r: number): number | null => {
+    const vt = visViva(muP, r, a);
+    if (p.body.id === P.id) return Math.abs(vt - vCirc(muP, r));
+    if (p.kind === 'l12') return Math.abs(vt - vCirc(muP, rMoon(p)) / rMoon(p) * r);
+    if (p.kind === 'l45') return Math.abs(vt - vCirc(muP, r));
+    return atBody(p, Math.abs(vt - vCirc(muP, rMoon(p))));
+  };
   out.method = `Hohmann in ${P.id}'s system, patched conics`;
-  out.time_d = h.time_d;
-  const dep = A.body.id === P.id ? h.dv1 : atBody(A, h.dv1);
-  const arr = B.body.id === P.id ? h.dv2 : atBody(B, h.dv2);
+  out.time_d = (Math.PI * Math.sqrt(a ** 3 / muP)) / DAY_S;
+  const dep = burn(A, r1), arr = burn(B, r2);
   if (dep === null || arr === null) return no('a place along the way is not modelled');
+  if ([A, B].some(p => p.kind === 'l12' || p.kind === 'l45')) out.notes.push('L-points by patched conics: real three-body routes are cheaper');
   out.departure_kms = dep; out.arrival_kms = arr; out.dv_kms = dep + arr;
   return out;
 }

@@ -322,7 +322,9 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const bodyAt = (k: number): Pt => only(k, 4) ? along(k, -5) : only(k, 5) ? along(k, 5) : pos[k];
     const stopPos = (k: number, stop: Id): Pt => {
       const s = zm.visits[k], L = lNum(stop);
-      if (!L || s.atCentre) return pos[k];
+      // L1 and L2 sit at the edge of the moon's own pull: at this level, a visit to the moon (the step
+      // further in tells them apart, as it does LLO from a higher lunar orbit).
+      if (!L || L <= 2 || s.atCentre) return pos[k];
       const p = pos[k], out = { x: p.x - cx, y: p.y - cy }, ol = Math.hypot(out.x, out.y) || 1;
       if ((L === 4 || L === 5) && only(k, L)) return p;
       const along1 = (deg: number) => along(k, deg);
@@ -398,8 +400,8 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const xs: CostX[] = withFlybys(zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
       r0: gap(k, sa.stops[sa.stops.length - 1]), r1: gap(k + 1, s.stops[0]) + 2, cost: wholeLeg(zStarts[k + 1] - 1),
       from: sa.stops[sa.stops.length - 1], to: s.stops[0],
-      around: !s.atCentre && [1, 2].includes(lNum(s.stops[0])) ? { m: pos[k + 1], at: 'b' as const, beyond: lNum(s.stops[0]) === 2 }
-        : !sa.atCentre && [1, 2].includes(lNum(sa.stops[sa.stops.length - 1])) ? { m: pos[k], at: 'a' as const, beyond: lNum(sa.stops[sa.stops.length - 1]) === 2 } : undefined }; }), fly, k => pos[k]);
+      // (The dogleg round a moon to its L1 or L2 belongs to the step further in, inside the moon's space.)
+      around: undefined }; }), fly, k => pos[k]);
     // Only what is burned in this picture: stopping on the way in, starting on the way out.
     const inCost = fromLabel ? arriving(offset - 1) : undefined, outCost = toLabel ? leaving(offset + stops.length - 1) : undefined;
     const above = (k: number) => (k > 0 && pos[k - 1].y > pos[k].y + 8) || (k === 0 && n > 1 && pos[1].y > pos[0].y + 8);
@@ -427,8 +429,9 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       {xs.map((x, k) => <Leg key={k} x={x} c={c} />)}
       {zm.visits.map((s, k) => {
         if (s.atCentre || isBand(s.key)) return null;
-        const lps = s.stops.filter(id => lNum(id));
-        const rest = s.stops.filter(id => !lNum(id));
+        // Halos only for the points away from the moon (L3, L4, L5); L1 and L2 count as the moon itself.
+        const lps = s.stops.filter(id => lNum(id) >= 3);
+        const rest = s.stops.filter(id => lNum(id) < 3);
         // L3 alone: just the point, named for its body, which is on the far side of the planet.
         if (lps.length && lps.every(id => lNum(id) === 3)) { const q = pos[k]; return <g key={k} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
           <title>{nodeName(world, lps[0])}</title>
