@@ -58,7 +58,9 @@ export function Sandbox() {
       course: ['leo', 'titan_orbit', 'iapetus_orbit'], aero: [1], arrive: [0], after: [0.69] },
     { title: 'LEO to low Titan orbit, aerocapture', note: 'Captured by Titan\'s atmosphere into its own orbit: in Saturn\'s space Titan wears its atmosphere; zoom in to see the dip into low orbit. The number is the burn left, 0.13 km/s.',
       course: ['leo', 'titan_orbit'], aero: [1], arrive: [0.13] },
-    { title: 'LEO to Titania orbit, aerocapture at Uranus', note: 'A planet\'s aerocapture, not a moon\'s: in Uranus\'s space the line dips through Uranus itself, at the centre, and climbs out to Titania. No numbers: nothing works this one out yet.',
+    { title: 'Low Uranus orbit and Titania, back and forth, with aerocaptures', note: 'A planet\'s atmosphere is its lowest orbit, a thin band just outside it: a trip down from Titania by aerocapture touches it, as an orbit\'s low point, and climbs back out to low Uranus orbit, each pass its own step round, like any other stop. Stops 5 and 10 are aerocaptures. No numbers: nothing works these out yet.',
+      course: ['uranus_orbit', 'titania_orbit', 'uranus_orbit', 'titania_orbit', 'uranus_orbit', 'uranus_orbit', 'titania_orbit', 'uranus_orbit', 'titania_orbit', 'uranus_orbit', 'uranus_orbit'], aero: [4, 9] },
+    { title: 'LEO to Titania orbit, aerocapture at Uranus', note: 'Coming in from outside: the line touches Uranus\'s atmosphere and climbs out to Titania.',
       course: ['leo', 'uranus_orbit', 'titania_orbit'], aero: [1] },
   ];
   const surCosts = useMemo(() => {

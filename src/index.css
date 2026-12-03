@@ -357,6 +357,8 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 [data-theme='dark'] .course-map .cm-ring { stroke: #50566a; }
 [data-theme='dark'] .course-map .ghost, [data-theme='dark'] .course-map .cm-lpoint.ghost { opacity: .6; }
 .course-map .cm-atmo { fill: var(--accent); fill-opacity: 0.2; stroke: var(--accent); stroke-opacity: 0.55; stroke-width: 1; }
+.course-map .cm-atmo-band { fill: var(--accent); fill-opacity: .14; stroke: var(--accent); stroke-opacity: .5; stroke-width: 1; stroke-dasharray: 2 3; }
+.course-map .cm-aero-dot { fill: var(--accent); }
 .course-map .cm-tour { font-style: italic; }
 .course-map .cm-halo { fill: none; stroke: var(--text-2); stroke-width: 1.8; }
 .course-map .cm-halo-dot { fill: var(--text-2); }

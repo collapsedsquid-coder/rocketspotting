@@ -95,6 +95,9 @@ export function courseOutline(w: World, course: Id[]): CourseOutline | undefined
 
 // ---------- one visit, zoomed in ----------
 
+/** The key of a body's atmosphere as a place in its space, for aerocapture passes (not a node). */
+export const atmoKey = (body: Id) => `${body}~atmosphere`;
+
 export interface ZoomStop {
   key: Id; // a moon, or one of the centre's own places (an orbit of it)
   label: string; stops: Id[];
@@ -108,17 +111,20 @@ export interface VisitZoom { centre: Id; visits: ZoomStop[]; rings: Id[] }
  * its moons the course touches as outer rings, and the stops as visits along them in order, the same
  * timeline as the outline. Stops at one moon in a row are one visit (Low Callisto orbit, Callisto L2).
  */
-export function visitZoom(w: World, centre: Id, stops: Id[]): VisitZoom {
+export function visitZoom(w: World, centre: Id, stops: Id[], aeroPass?: boolean[]): VisitZoom {
   const visits: ZoomStop[] = [];
   const nodeOf = (id: Id) => w.nodes.find(n => n.id === id);
-  for (const stop of stops) {
+  for (const [j, stop] of stops.entries()) {
     const n = nodeOf(stop);
     if (!n) continue;
     const chain = chainOf(w, n.body);
     const k = chain.indexOf(centre);
     const own = n.body === centre;
-    const key = own ? (n.kind === 'surface' || n.kind === 'atmosphere' ? centre : stop) : k > 0 ? chain[k - 1] : n.body;
-    const label = own ? (key === centre ? n.name ?? stop : n.name ?? stop) : w.bodies.find(b => b.id === key)?.name ?? key;
+    // An aerocapture pass through the centre's own atmosphere: a visit to the atmosphere, drawn as the
+    // centre's lowest orbit, its own place in the run of visits.
+    const atmo = own && !!aeroPass?.[j] && n.kind !== 'surface' && n.kind !== 'atmosphere';
+    const key = atmo ? atmoKey(centre) : own ? (n.kind === 'surface' || n.kind === 'atmosphere' ? centre : stop) : k > 0 ? chain[k - 1] : n.body;
+    const label = atmo ? 'Aerocapture' : own ? (key === centre ? n.name ?? stop : n.name ?? stop) : w.bodies.find(b => b.id === key)?.name ?? key;
     const last = visits[visits.length - 1];
     if (last && last.key === key) last.stops.push(stop);
     else visits.push({ key, label, stops: [stop], atCentre: key === centre, ghost: false, step: visits.length });
@@ -128,6 +134,6 @@ export function visitZoom(w: World, centre: Id, stops: Id[]): VisitZoom {
   const dist = (id: Id) => { const p = w.bodies.find(b => b.id === id)?.position as { orbit_km?: number } | undefined; return p?.orbit_km ?? 0; };
   const keys = [...new Set(visits.filter(v => !v.atCentre).map(v => v.key))];
   const own = keys.filter(k => w.nodes.some(n => n.id === k)).sort((a, b) => ownOrder(a) - ownOrder(b));
-  const moons = keys.filter(k => !own.includes(k)).sort((a, b) => dist(a) - dist(b));
-  return { centre, visits, rings: [...own, ...moons] };
+  const moons = keys.filter(k => !own.includes(k) && k !== atmoKey(centre)).sort((a, b) => dist(a) - dist(b));
+  return { centre, visits, rings: [...keys.filter(k => k === atmoKey(centre)), ...own, ...moons] };
 }
