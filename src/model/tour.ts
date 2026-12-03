@@ -6,6 +6,7 @@
 // time budget) depends on where the moons start. An experiment: nothing in the game uses it yet.
 
 import type { Id } from '../data/schema';
+import { spiralDownAt, spiralToCircle } from './spiral';
 
 export interface TourMoon { id: Id; r: number; mu: number; R: number; n: number; P: number; vM: number; /** Closest pass allowed, km up (over the default; Titan's haze). */ passAlt?: number }
 export interface Orbit { a: number; e: number; w: number; tp: number }
@@ -23,8 +24,15 @@ export interface TourOpts {
   budgetsD: number[]; beam?: number; depth?: number;
   /** Where the moons are at capture (radians, by moon). */
   phase0: Record<Id, number>;
+  /**
+   * How a tour ends: 'burn' (the default) meets the target and burns into low orbit round it; 'spiral'
+   * stops after any flyby (or none: straight after capture) and hands over to a traction drive, which
+   * spirals to the target moon's orbit, then down to the low orbit (the stretched-orbit surrogate).
+   */
+  finish?: 'burn' | 'spiral';
 }
 
+/** final: the burn into low orbit (finish 'burn'), or the traction drive's Δv (finish 'spiral'). */
 export interface TourResult { budgetD: number; dv: number; days: number; path: string[]; capture: number; final: number; trims: number }
 
 const DAY = 86400;
@@ -107,12 +115,17 @@ export function bestTours(vinf: number, o: TourOpts): TourResult[] {
   const horizon = Math.max(...o.budgetsD) * DAY;
   const rLow = T.R + o.lowAltKm;
   const lowBurn = (u: number) => Math.sqrt(u * u + (2 * T.mu) / rLow) - Math.sqrt(T.mu / rLow);
+  const spiral = o.finish === 'spiral';
+  // The traction drive's part, from an orbit round the planet: to the target's orbit, then down to low orbit.
+  const traction = (orb: Orbit) => spiralToCircle(muP, orb.a * (1 - orb.e), orb.a * (1 + orb.e), T.r) + spiralDownAt(T.mu, rLow);
   const ends: { t: number; dv: number; path: string[]; capture: number; final: number; trims: number }[] = [];
   let frontier: State[] = [];
   // Capture at the planet; the first moon met is free to time (the arrival can be aimed to meet it).
   for (const rpN of o.capRp) for (const raN of o.capRa) {
     const rp = rpN * RP, ra = raN * RP, a = (rp + ra) / 2, e = (ra - rp) / (ra + rp);
     const capture = Math.sqrt(vinf * vinf + (2 * muP) / rp) - Math.sqrt((2 * muP * ra) / (rp * (rp + ra)));
+    // No tour at all: the traction drive takes over straight after the capture.
+    if (spiral) { const fin = traction({ a, e, w: 0, tp: 0 }); ends.push({ t: 0, dv: capture + fin, path: [`capture ${rpN}×${raN} R`, 'spiral'], capture, final: fin, trims: 0 }); }
     for (const m of moons) {
       const cr = crossing(muP, { a, e, w: 0, tp: 0 }, m.r);
       if (!cr) continue;
@@ -126,7 +139,7 @@ export function bestTours(vinf: number, o: TourOpts): TourResult[] {
     const next: State[] = [];
     for (const s of frontier) for (const m of moons) for (const enc of encounters(muP, s, m, o.phase0[m.id], trimMax, horizon - s.t)) next.push(...expand(s, m, enc));
     // Keep the most promising: cheapest so far plus what it would cost to stop at the target from here.
-    const score = (s: State) => { const cr = crossing(muP, s.orb, T.r); if (!cr) return s.dv + 5; const v = stateAt(muP, s.orb, cr.nu); const u = Math.hypot(v.vx + T.vM * Math.sin(v.ang), v.vy - T.vM * Math.cos(v.ang)); return s.dv + lowBurn(u); };
+    const score = (s: State) => { if (spiral) return s.dv + traction(s.orb); const cr = crossing(muP, s.orb, T.r); if (!cr) return s.dv + 5; const v = stateAt(muP, s.orb, cr.nu); const u = Math.hypot(v.vx + T.vM * Math.sin(v.ang), v.vy - T.vM * Math.cos(v.ang)); return s.dv + lowBurn(u); };
     next.sort((x, y) => score(x) - score(y));
     frontier = next.slice(0, o.beam ?? 120);
   }
@@ -144,7 +157,7 @@ export function bestTours(vinf: number, o: TourOpts): TourResult[] {
     const ux = v.vx - mx, uy = v.vy - my, u = Math.hypot(ux, uy);
     const dv = s.dv + enc.trim, trims = s.trims + enc.trim;
     const out: State[] = [];
-    if (m.id === target) {
+    if (m.id === target && !spiral) {
       const final = lowBurn(u);
       ends.push({ t: enc.t, dv: dv + final, path: [...s.path, `${m.id} (stop, v∞ ${u.toFixed(2)})`], capture: s.capture, final, trims });
     }
@@ -155,6 +168,7 @@ export function bestTours(vinf: number, o: TourOpts): TourResult[] {
       const orb = orbitOf(muP, v.x, v.y, nx, ny, enc.t);
       if (!orb || orb.a * (1 - orb.e) < minRp || orb.a * (1 + orb.e) > maxRa) continue;
       out.push({ orb, t: enc.t, dv, capture: s.capture, trims, path: [...s.path, `${m.id} (v∞ ${u.toFixed(2)})`] });
+      if (spiral) { const fin = traction(orb); ends.push({ t: enc.t, dv: dv + fin, path: [...s.path, `${m.id} (v∞ ${u.toFixed(2)})`, 'spiral'], capture: s.capture, final: fin, trims }); }
     }
     return out;
   }

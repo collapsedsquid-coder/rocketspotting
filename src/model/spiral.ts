@@ -42,3 +42,23 @@ export function stretchedSpiral(mu: number, rp: number, ra: number, dir: 'inward
   const thrustDays = dv * 1000 / accelMs2 / 86400;
   return { dvKms: dv, impulsiveKms: impulsive, duty, thrustDays, days: thrustDays / duty };
 }
+
+/**
+ * A traction drive from an ellipse rp × ra (km) to a circle of radius r anywhere (round a body of GM mu):
+ * two pieces, as two burns would do it (at one end of the ellipse, move the other end to r; then
+ * circularise at r), each the single burn times its multiple: thrusting near the low point (1.15) or near
+ * the high point (1.10). The cheaper order. Δv only; the time depends on the drive (see spiralDuty).
+ */
+export function spiralToCircle(mu: number, rp: number, ra: number, r: number): number {
+  const vAt = (A: number, B: number, at: number) => Math.sqrt(mu * (2 / at - 2 / (A + B)));
+  const mult = (at: number, other: number) => at <= other ? SPIRAL_MULTIPLE.inward : SPIRAL_MULTIPLE.outward;
+  const order = (A: number, B: number) => {
+    const first = Math.abs(vAt(A, B, A) - vAt(A, r, A)) * mult(A, B);
+    const second = Math.abs(Math.sqrt(mu / r) - vAt(A, r, r)) * mult(r, A);
+    return first + second;
+  };
+  return Math.min(order(rp, ra), order(ra, rp));
+}
+
+/** A traction drive spiralling down from a moon's edge (a slow approach, matched to its orbit) to a low circular orbit round it. */
+export const spiralDownAt = (muMoon: number, rLow: number) => Math.sqrt(muMoon / rLow);
