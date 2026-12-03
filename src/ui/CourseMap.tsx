@@ -287,7 +287,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     </div>
     {!top ? outer() : systemView(top.body, top.stops, top.offset, top.from, top.to, f => setFrames([...frames, f]), top.page ?? 0, pg => setFrames([...frames.slice(0, -1), { ...top, page: pg }]))}
     <p className="muted small">{top && isMoon(top.body)
-      ? <>Inside {bodyName(world, top.body)}'s space, not to scale: its own orbits are bands; L1 is towards {bodyName(world, world.bodies.find(b => b.id === top.body)!.parent!)} (up), L2 away from it (down). The course comes in from outside and leaves the same way; to L2 it swings round {bodyName(world, top.body)}.</>
+      ? <>Inside {bodyName(world, top.body)}'s space, not to scale: its own orbits are bands; L1 is towards {bodyName(world, world.bodies.find(b => b.id === top.body)!.parent!)} (up), L2 away from it (down). Everything turns one way round, prograde, each line a spiral from one stop to the next; the lines in and out run tangent to where they meet, off into the planet's space. A run that would come round over itself is split into excursions.</>
       : !top && o.centre !== 'sun'
       ? <>Inside {bodyName(world, o.centre)}'s space, not to scale: its own orbits the course uses are bands, a place all the way round; moons are discs, and Lagrange points small halos beside them, as ships there circle them.</>
       : !top
@@ -403,9 +403,6 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
         let p: number;
         if (cur === undefined) p = L === 1 ? 90 : L === 2 ? 270 : 40;
         else if (L === 1 || L === 2) { const t = L === 1 ? 90 : 270; p = t + 360 * Math.ceil((cur + 20 - t) / 360); }
-        // The last stay, when the course leaves from it for the planet: on the right side, where the flow
-        // turns upward, towards the planet.
-        else if (k === n - 1 && toLabel) p = 330 + 360 * Math.ceil((cur + 30 - 330) / 360);
         else p = cur + STEP;
         phi[k] = p; cur = p;
       }
@@ -430,9 +427,9 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const pageCount = ranges.length, pg = Math.min(page, pageCount - 1), [pageFrom, pageTo] = ranges[pg];
     const vis = (k: number) => k >= pageFrom && k <= pageTo;
     const phiOf = moonView ? flow(pageFrom, pageTo) : [];
-    if (moonView) for (let k = pageFrom; k <= pageTo; k++) if (bandVisit(k)) {
+    if (moonView) for (let k = pageFrom; k <= pageTo; k++) if (!zm.visits[k].atCentre) {
       ang[k] = -phiOf[k] * Math.PI / 180;
-      pos[k] = polarPt({ phi: phiOf[k], r: g.ry(zm.visits[k].key) }, { x: cx, y: cy });
+      if (bandVisit(k)) pos[k] = polarPt({ phi: phiOf[k], r: g.ry(zm.visits[k].key) }, { x: cx, y: cy });
     }
     const polarOf = (k: number, end: 'in' | 'out'): Polar => bandVisit(k) ? { phi: phiOf[k] + (end === 'in' ? -DW : DW), r: g.ry(zm.visits[k].key) } : { phi: phiOf[k], r: lr };
     // A body visited three times or more is named once, at its last visit; the earlier ones just numbered.
@@ -493,27 +490,14 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const lineFor = (k: number, dir: 'in' | 'out') => {
       const s = zm.visits[k], stop = dir === 'in' ? s.stops[0] : s.stops[s.stops.length - 1];
       const p = dir === 'in' ? firstAt(k) : lastAt(k), r = gap(k, stop);
-      if (lpKey(s.key)) {
-        // From or to the planet's side (up). To L1, straight down onto it; to L2, past the moon's side and
-        // in side-on, the last stretch straight so the curve meets the arrowhead's base. In from the left,
-        // out to the right, so the two don't cross.
-        // Prograde: at the top (L1) the flow runs leftward, so in from the right, out to the left; at the
-        // bottom (L2) rightward, in from the left, out to the right.
-        const side = (dir === 'in' ? -1 : 1) * (lNum(s.key) === 1 ? -1 : 1), anchor = (side < 0 ? 'start' : 'end') as 'start' | 'end';
-        if (lNum(s.key) === 1) {
-          const far = { x: p.x + side * 110, y: 14 }, u = { x: (p.x - far.x), y: (p.y - far.y) }, ul = Math.hypot(u.x, u.y) || 1;
-          const near = { x: p.x - (u.x / ul) * r, y: p.y - (u.y / ul) * r };
-          return dir === 'in' ? { d: `M${far.x},${far.y} L${near.x},${near.y}`, label: far, anchor } : { d: `M${near.x},${near.y} L${far.x},${far.y}`, label: far, anchor };
-        }
-        const far = { x: cx + side * 300, y: 14 }, end = { x: p.x + side * r, y: p.y }, pre = { x: p.x + side * (r + 18), y: p.y };
-        const c1 = { x: far.x, y: cy }, c2 = { x: p.x + side * 120, y: p.y };
-        return dir === 'in' ? { d: `M${far.x},${far.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${pre.x},${pre.y} L${end.x},${end.y}`, label: far, anchor }
-          : { d: `M${end.x},${end.y} L${pre.x},${pre.y} C${c2.x},${c2.y} ${c1.x},${c1.y} ${far.x},${far.y}`, label: far, anchor };
-      }
       let d: Pt;
       if (s.atCentre) d = dir === 'in' ? { x: 0.8, y: -0.6 } : { x: 0.8, y: 0.6 };
       else {
-        const a = ang[k] + (dir === 'in' ? 1 : -1) * dwell(k) * Math.PI / 180, tx = g.rx(s.key) * Math.sin(a), ty = -g.ry(s.key) * Math.cos(a), tl = Math.hypot(tx, ty) || 1;
+        // Tangent to the orbit met: a band's, or, for a moon's L1 or L2, the turn of the flow through it.
+        // In a moon's space the lines in and out go wherever that tangent points, off into the planet's
+        // space: they keep the orbital look and give up pointing at the planet.
+        const rxk = lpKey(s.key) ? lr * 1.75 : g.rx(s.key), ryk = lpKey(s.key) ? lr : g.ry(s.key);
+        const a = ang[k] + (dir === 'in' ? 1 : -1) * dwell(k) * Math.PI / 180, tx = rxk * Math.sin(a), ty = -ryk * Math.cos(a), tl = Math.hypot(tx, ty) || 1;
         const T = { x: tx / tl, y: ty / tl };
         const out = { x: p.x - cx, y: p.y - cy };
         const plus = rot(T, TURN), minus = rot(T, -TURN);
@@ -584,7 +568,6 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       {outLine && <><path className="cm-leg" d={outLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(outLine)}>{toLabel}</text>
         {outCost !== undefined && (() => { const l = labelAt(outLine); return <CostText x={l.x} y={outLine.label.y < 40 ? l.y + 15 : l.y - 15} anchor={l.textAnchor} text={fmt(outCost)} />; })()}</>}
       {xs.map((x, k) => <Leg key={k} x={x} c={c} />)}
-      {moonView && <text className="cm-sub" x={12} y={VH - 12}>↑ {bodyName(world, world.bodies.find(b => b.id === body)?.parent ?? '')} this way</text>}
       {zm.visits.map((s, k) => {
         if (s.atCentre || isBand(s.key) || !vis(k)) return null;
         // A moon's own L1 or L2, in its space: a halo where it sits, named beside it.
