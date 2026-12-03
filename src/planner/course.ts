@@ -336,6 +336,10 @@ export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
 
 // ---------- a course as a voyage ----------
 
+/** What the route optimizer put in place of a leg: a flyby route, or an arrival in pieces. */
+export type LegRoute = FlybyRoute | { arrival: ArrivalPlan };
+export const isArrival = (r: LegRoute | undefined): r is { arrival: ArrivalPlan } => !!r && 'arrival' in r;
+
 /**
  * The Planner's course as a draft voyage: what the Planner walks for its breakdown, and what it
  * sends to Voyages. Each leg names the stored edge and variant the Planner flew it on, or, where it
@@ -344,10 +348,6 @@ export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
  * is a stay of no time (the walk adds waits for windows). With no consist it is a pseudovoyage: no
  * movers, a course kept to try consists on.
  */
-/** What the route optimizer put in place of a leg: a flyby route, or an arrival in pieces. */
-export type LegRoute = FlybyRoute | { arrival: ArrivalPlan };
-export const isArrival = (r: LegRoute | undefined): r is { arrival: ArrivalPlan } => !!r && 'arrival' in r;
-
 export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}): Voyage {
   const ops: Op[] = [];
   if (consist) {
@@ -371,7 +371,10 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     // A leg the route optimizer replaced with flybys: its planets and dates.
     const r = routes[i];
     // An arrival in pieces: the leg as planned, arriving its own way.
-    if (isArrival(r)) return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, arrival: r.arrival, phases: [stay] } : { from, to, arrival: r.arrival, phases: [stay] };
+    if (isArrival(r)) {
+      const { option, name: nm, vinf_kms, pieces } = r.arrival, arrival = { option, name: nm, vinf_kms, pieces }; // the plan alone, not the optimizer's extras
+      return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, arrival, phases: [stay] } : { from, to, arrival, phases: [stay] };
+    }
     if (r) return { from, to, via: r.via, ...(r.moonOut ? { moon_out: r.moonOut } : {}), ...(r.moonIn ? { moon_in: r.moonIn } : {}), depart_d: Math.round(r.departDay * 10) / 10, tofs_d: r.tofs.map(t => Math.round(t * 10) / 10), phases: [stay] };
     return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, phases: [stay] } : { from, to, phases: [stay] };
   });

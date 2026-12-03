@@ -44,6 +44,8 @@ export interface Row {
   closing?: boolean; // the closing stay, run in full at the end of the first run
   marker?: boolean; // a later run's last row: back to the start, where the closing stay begins the next run
   kind: RowKind;
+  /** A piece of an arrival the route optimizer chose (ArrivalPiece's kind): a tour, a spiral, an aerocapture… */
+  piece?: string;
   label: string;
   day: number; // day the phase starts
   durationD: number;
@@ -1213,6 +1215,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           notes.push(`aerocapture, entering at ${r1(p.entry_kms ?? 0)} km/s${p.peak_g ? `; peak deceleration about ${r1(p.peak_g)} g` : ''}`);
         }
         push(p.days ? 'transit' : 'arrival', p.label, p.days ?? 0, 0, p.ext_kms ?? 0, 0, notes);
+        rows[rows.length - 1].piece = p.kind;
         day += p.days ?? 0;
         continue;
       }
@@ -1237,6 +1240,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       } else if (m) notes.push(`on ${m.id}`);
       if (b.scrub) notes.push('cannot complete: insufficient propellant');
       push(dur > 0 ? 'transit' : 'arrival', p.label, dur, p.dv_kms, 0, b, notes, undefined, b.scrub);
+      rows[rows.length - 1].piece = p.kind;
       day += dur;
     }
   };

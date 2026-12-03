@@ -232,7 +232,8 @@ function withFlybys(xs: CostX[], isFlyby: (visit: number) => boolean, at: (visit
   const out: CostX[] = [];
   for (let j = 0; j < xs.length; j++) {
     const x = xs[j], y = xs[j + 1];
-    if (y && isFlyby(j + 1)) {
+    // (A spiral either side keeps its own line: the pass is where it starts or ends.)
+    if (y && isFlyby(j + 1) && !x.spiral && !y.spiral) {
       const sum = x.cost === undefined && y.cost === undefined ? undefined : (x.cost ?? 0) + (y.cost ?? 0);
       out.push({ a: x.a, b: y.b, r0: x.r0, r1: y.r1, cost: sum, from: x.from, to: y.to, via: at(j + 1), dip: isDip(j + 1) || undefined });
       j++;
@@ -680,7 +681,8 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, spi
       around: undefined, noArrow: k + 1 === n - 1 && flyEnd(n - 1) } as CostX; }).filter((_, k) => vis(k) && vis(k + 1)), j => fly(j + pageFrom), j => pos[j + pageFrom], j => aeroVisit(j + pageFrom));
     // Passing through a moon's atmosphere on the way in from outside: the line in and the one on from the
     // moon become one, dipping through it.
-    const dipIn = !!inLine && !moonView && n > 1 && flyEnd(0) && aeroVisit(0) && xs.length > 0;
+    // (Not when a spiral leaves the moon: the line in ends at it, and the spiral starts there.)
+    const dipIn = !!inLine && !moonView && n > 1 && flyEnd(0) && aeroVisit(0) && xs.length > 0 && !xs[0].spiral;
     if (dipIn && inLine) xs[0] = { ...xs[0], a: inLine.p0, via: xs[0].a, dip: true, r0: 0 };
     // Through the planet's atmosphere: the line touches it, as at the low point of an orbit, turning
     // round the planet, and climbs back out.
