@@ -91,13 +91,15 @@ export function Sandbox() {
         course: ['leo', 'europa_orbit'], tours: [{ stop: 1, dir: 'in' as const, note: 'moon tour' }], spirals: [{ stop: 1, dir: 'in' as const, dv: toEuropa }] },
       { title: 'Europa to Callisto and back, by spiral', note: `Out to Callisto (sky blue: outward) and back in (blue), both turning counterclockwise with the course, so the two are mirror images,, ${circ.toFixed(2)} km/s each way round Jupiter, circle to circle.`,
         course: ['europa_orbit', 'callisto_orbit', 'europa_orbit'], spirals: [{ stop: 1, dir: 'out' as const, dv: circ }, { stop: 2, dir: 'in' as const, dv: circ }] },
+      { title: 'LEO to Iapetus orbit: Titan-aided capture, then a spiral', note: 'The route optimizer\'s picture: aerocapture in Titan\'s atmosphere onto a transfer orbit, then the traction drive spirals out to Iapetus\'s orbit and down into low orbit round it.',
+        course: ['leo', 'titan_orbit', 'iapetus_orbit'], spirals: [{ stop: 2, dir: 'out' as const, dv: 1.4 }], aero: [1] },
     ];
   }, [g.world]);
   const spiralCosts = useMemo(() => spiralRuns.map(r => r.course.slice(1).map(() => ({ dvKms: 0 }))), [spiralRuns]);
   return <section className="sandbox">
     <h2>Sandbox: traction-drive spirals on the course map</h2>
     {spiralRuns.map((r, i) => <div key={'p' + i}><h4>{r.title}</h4><p className="muted">{r.note}</p>
-      <CourseMap world={g.world} course={r.course} costs={spiralCosts[i]} tours={r.tours} spirals={r.spirals} /></div>)}
+      <CourseMap world={g.world} course={r.course} costs={spiralCosts[i]} tours={'tours' in r ? r.tours : undefined} spirals={r.spirals} aero={'aero' in r ? r.aero : undefined} /></div>)}
     <h2>Sandbox: surrogates on the course map</h2>
     {surrogates.map((r, i) => <div key={'s' + i}><h4>{r.title}</h4><p className="muted">{r.note}</p>
       <CourseMap world={g.world} course={r.course} costs={surCosts[i]} tours={r.tours} aero={r.aero} /></div>)}
