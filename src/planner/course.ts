@@ -316,6 +316,8 @@ export interface TripPhase {
   short?: boolean; note?: string;
   /** Which leg of the course it belongs to: 0 for the first stop to the second. */
   leg?: number;
+  /** A local hop made of two burns: the one leaving and the one arriving (Δv, and propellant with a consist). */
+  split?: { departureKms: number; arrivalKms: number; departurePropT?: number; arrivalPropT?: number };
 }
 
 /** One leg's cost, whole and, where it splits, the burns at each end (Δv in km/s, propellant in t). */
@@ -334,6 +336,7 @@ export function legCosts(phases: TripPhase[], legs: number): LegCost[] {
     c.dvKms += p.dvKms;
     if (p.propT !== undefined) c.propT = (c.propT ?? 0) + p.propT;
     if (p.kind === 'departure') { c.departureKms = p.dvKms; c.departurePropT = p.propT; }
+    if (p.split) Object.assign(c, p.split);
     if (p.kind === 'arrival') { c.arrivalKms = p.dvKms; c.arrivalPropT = p.propT; }
   }
   return out;
@@ -382,7 +385,12 @@ export function tripPhases(cat: Catalog, w: World, course: Id[], now: Day, plan:
     } else if (l.kind === 'interplanetary') {
       push('transit', `spiral to ${name(b)}`, trip, l.dvKms, 'low thrust: one long burn');
     } else {
+      const before = mass;
       push('local', `${name(a)} → ${name(b)}`, trip, l.dvKms, l.thrust === 'low' ? 'spiral' : undefined);
+      if (l.thrust !== 'low' && l.departureKms !== undefined && l.arrivalKms !== undefined) {
+        const ph = out[out.length - 1], depProp = fuel ? before * (1 - Math.exp(-l.departureKms / ve)) : undefined;
+        ph.split = { departureKms: l.departureKms, arrivalKms: l.arrivalKms, departurePropT: depProp, arrivalPropT: depProp !== undefined && ph.propT !== undefined ? ph.propT - depProp : undefined };
+      }
     }
   }
   return out;

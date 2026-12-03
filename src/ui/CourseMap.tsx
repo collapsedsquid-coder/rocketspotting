@@ -44,11 +44,35 @@ const fullCap = (n: number, ends = 0) => (360 * (n - 1)) / (n + ends);
 const fullSpread = (n: number, ends = 0) => Math.min(fullCap(n, ends), Math.max(FULL_MIN, FULL_STEP * (n - 1)));
 
 /** A crossing between two points: a gentle bow away from the centre, like a transfer arc. */
-function crossingGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number) {
+function crossingGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number, clear?: number) {
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
   const dx = mx - c.x, dy = my - c.y, d = Math.hypot(dx, dy) || 1;
   const bow = Math.min(40, Math.hypot(b.x - a.x, b.y - a.y) * 0.18);
-  const qx = mx + (dx / d) * bow, qy = my + (dy / d) * bow;
+  let qx = mx + (dx / d) * bow, qy = my + (dy / d) * bow;
+  // Bowing outward would carry a line past the further end and back (out, then in): the wrong way for
+  // a trip inward or outward. Then bow to the side instead, so it heads one way all along.
+  const far = Math.max(Math.hypot(a.x - c.x, a.y - c.y), Math.hypot(b.x - c.x, b.y - c.y));
+  if (Math.hypot(qx - c.x, qy - c.y) > far - 4) {
+    const ul = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    qx = mx - ((b.y - a.y) / ul) * bow; qy = my + ((b.x - a.x) / ul) * bow;
+  }
+  if (clear) {
+    // Kept clear of the centre's orbits (radius clear, in the picture's slanted view: x stretched by 1.75):
+    // a line that would pass through them swings round the side instead.
+    const S = 1.75, A = { x: (a.x - c.x) / S, y: a.y - c.y }, B = { x: (b.x - c.x) / S, y: b.y - c.y };
+    const ux = B.x - A.x, uy = B.y - A.y, ul = Math.hypot(ux, uy) || 1;
+    const t = Math.max(0, Math.min(1, -(A.x * ux + A.y * uy) / (ul * ul)));
+    const P = { x: A.x + ux * t, y: A.y + uy * t }, pd = Math.hypot(P.x, P.y);
+    // Only for a line that would cut inside them (clear is their radius plus a margin of 18): a line that
+    // just meets an orbit from outside is left alone.
+    if (pd < clear - 22) {
+      let n = pd > 1 ? { x: P.x / pd, y: P.y / pd } : { x: -uy / ul, y: ux / ul };
+      if (pd <= 1 && n.x < 0) n = { x: -n.x, y: -n.y }; // straight through the middle: round the right
+      const apex = { x: P.x + n.x * (clear - pd) + n.x * pd, y: P.y + n.y * (clear - pd) + n.y * pd };
+      const Q = { x: 2 * apex.x - (A.x + B.x) / 2, y: 2 * apex.y - (A.y + B.y) / 2 };
+      qx = c.x + Q.x * S; qy = c.y + Q.y;
+    }
+  }
   const t0 = Math.hypot(qx - a.x, qy - a.y) || 1, t1 = Math.hypot(b.x - qx, b.y - qy) || 1;
   const sx = a.x + ((qx - a.x) / t0) * r0, sy = a.y + ((qy - a.y) / t0) * r0;
   const ex = b.x - ((b.x - qx) / t1) * r1, ey = b.y - ((b.y - qy) / t1) * r1;
@@ -71,6 +95,8 @@ function CostText({ x, y, text, anchor = 'middle' }: { x: number; y: number; tex
 }
 
 interface CostX { a: Pt; b: Pt; r0: number; r1: number; cost?: number; from: string; to: string;
+  /** Swing round the centre's orbits rather than cut through them: their radius (see crossingGeom). */
+  clear?: number;
   /** A flyby: the line swings round this body instead of stopping at it. */
   via?: Pt;
   /** One end (a or b) is a Lagrange point beside the body m, L1 inside it or L2 beyond (beyond): the line doglegs to it. */
@@ -107,7 +133,7 @@ function doglegGeom(a: Pt, b: Pt, c: Pt, r0: number, r1: number, m: Pt, at: 'a' 
   return { d: `M${s0.x},${s0.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${e0.x},${e0.y}`, mid: cubicMid(s0, c1, c2, e0) };
 }
 const legGeom = (x: CostX, c: Pt) => x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1)
-  : x.around ? doglegGeom(x.a, x.b, c, x.r0, x.r1, x.around.m, x.around.at, x.around.beyond) : crossingGeom(x.a, x.b, c, x.r0, x.r1);
+  : x.around ? doglegGeom(x.a, x.b, c, x.r0, x.r1, x.around.m, x.around.at, x.around.beyond) : crossingGeom(x.a, x.b, c, x.r0, x.r1, x.clear);
 
 /**
  * A flyby: no arrowhead at the body, the line just curves round its far side and carries on. One
@@ -166,10 +192,10 @@ function Defs() {
 }
 
 /** A visited body on its ring: a numbered disc, its name and the stops made there. */
-function Visit({ p, step, name, sub, ghost, labelAbove, onClick }: { p: Pt; step?: number; name: string; sub: string; ghost: boolean; labelAbove: boolean; onClick?: () => void }) {
+function Visit({ p, step, name, sub, ghost, labelAbove, onClick, body }: { p: Pt; step?: number; name: string; sub: string; ghost: boolean; labelAbove: boolean; onClick?: () => void; body?: string }) {
   return <g className={'cm-visit' + (ghost ? ' ghost' : '') + (onClick ? ' click' : '')} onClick={onClick} tabIndex={onClick ? 0 : undefined}
     onKeyDown={e => { if (onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(); } }}>
-    {onClick && <title>Zoom into {name}</title>}
+    {onClick && <title>Zoom into {body ?? name}</title>}
     <rect x={p.x - 50} y={p.y - (labelAbove ? 50 : 18)} width={100} height={70} fill="transparent" />
     <circle className="cm-body" cx={p.x} cy={p.y} r={13} />
     {step !== undefined && <text className="cm-step" x={p.x} y={p.y + 4} textAnchor="middle">{step + 1}</text>}
@@ -189,8 +215,21 @@ type CostShown = 'dv' | 'prop' | 'none';
  * flybys: the course's stops (by index) that are flybys, passed rather than stopped at. Nothing plans
  * a flyby yet; the picture is ready for them.
  */
+/**
+ * One step in: a body's space and the run of the course inside it (its stops, from course index
+ * offset), with where the course comes from and goes to outside it. The whole course, around the Sun
+ * or a planet, is the picture with no frame; a planet visit opens a planet's space, and a moon visit in
+ * that opens the moon's. (One day a planet's own orbits may get a step of their own, for hops between
+ * LEO and GEO; frames don't care what kind of body they hold.)
+ */
+interface Frame { body: Id; stops: Id[]; offset: number; from?: string; to?: string; ghost: boolean }
+
 export function CourseMap({ world, course, costs, fuel, flybys }: { world: World; course: Id[]; costs?: LegCost[]; fuel?: boolean; flybys?: number[] }) {
-  const [zoom, setZoom] = useState<number | undefined>();
+  // The steps zoomed into, for this course: a new course starts from the whole course again.
+  const courseKey = course.join('>');
+  const [zoomState, setZoomState] = useState<{ key: string; frames: Frame[] }>({ key: '', frames: [] });
+  const frames = zoomState.key === courseKey ? zoomState.frames : [];
+  const setFrames = (f: Frame[]) => setZoomState({ key: courseKey, frames: f });
   const [shownPick, setShown] = useState<CostShown>('dv');
   const o = courseOutline(world, course);
   if (!o || o.visits.length === 0) return null;
@@ -212,27 +251,32 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const s = stops.filter(id => id !== skip);
     return s.length > 2 ? `${nodeName(world, s[0])} … ${nodeName(world, s[s.length - 1])}` : s.map(id => nodeName(world, id)).join(', ');
   };
-  const z = zoom !== undefined && o.visits[zoom] ? zoom : undefined;
+  const top = frames[frames.length - 1];
+  const isMoon = (b: Id) => { const p = world.bodies.find(x => x.id === b)?.parent; return !!p && p !== 'sun'; };
   return <div className="course-map">
     <div className="cm-crumbs">
-      {z === undefined ? <strong>The whole course</strong> : <>
-        <button className="link" onClick={() => setZoom(undefined)}>The whole course</button>
-        <span className="muted"> › </span><strong>{bodyName(world, o.visits[z].body)}{o.visits[z].ghost ? ' (earlier)' : ''}</strong>
+      {!top ? <strong>The whole course</strong> : <>
+        <button className="link" onClick={() => setFrames([])}>The whole course</button>
+        {frames.map((f, i) => <span key={i}><span className="muted"> › </span>{i === frames.length - 1
+          ? <strong>{bodyName(world, f.body)}{f.ghost ? ' (earlier)' : ''}</strong>
+          : <button className="link" onClick={() => setFrames(frames.slice(0, i + 1))}>{bodyName(world, f.body)}{f.ghost ? ' (earlier)' : ''}</button>}</span>)}
       </>}
-      <span className="muted small"> · {z === undefined ? (o.centre === 'sun' ? 'click a body to zoom in' : `inside ${bodyName(world, o.centre)}'s space`) : 'what happens there'}</span>
+      <span className="muted small"> · {!top ? (o.centre === 'sun' ? 'click a body to zoom in' : `inside ${bodyName(world, o.centre)}'s space`) : isMoon(top.body) ? 'what happens there' : 'what happens there; click a moon to zoom in'}</span>
       {costs && <span className="cm-show small"> · lines show{([['dv', 'Δv (km/s)'], ...(fuel ? [['prop', 'propellant']] : []), ['none', 'nothing']] as [CostShown, string][]).map(([k, t]) =>
         <button key={k} className={'link' + (shown === k ? ' sel' : '')} onClick={() => setShown(k)}>{t}</button>)}</span>}
     </div>
-    {z === undefined ? outer() : zoomed(z)}
-    <p className="muted small">{z === undefined && o.centre !== 'sun'
+    {!top ? outer() : systemView(top.body, top.stops, top.offset, top.from, top.to, f => setFrames([...frames, f]))}
+    <p className="muted small">{top && isMoon(top.body)
+      ? <>Inside {bodyName(world, top.body)}'s space, not to scale: its own orbits are bands; L1 is towards {bodyName(world, world.bodies.find(b => b.id === top.body)!.parent!)} (up), L2 away from it (down). The course comes in from outside and leaves the same way; to L2 it swings round {bodyName(world, top.body)}.</>
+      : !top && o.centre !== 'sun'
       ? <>Inside {bodyName(world, o.centre)}'s space, not to scale: its own orbits the course uses are bands, a place all the way round; moons are discs, and Lagrange points small halos beside them, as ships there circle them.</>
-      : z === undefined
+      : !top
       ? <>The course around {around(o.centre)}, not to scale: each stop sits a little further along its orbit than the one before, so it reads left to right; a body visited again is drawn again further on, the earlier one faded.</>
-      : <>Inside {bodyName(world, o.visits[z].body)}'s space, not to scale: its own orbits are bands, moons discs, Lagrange points halos. The course comes in from outside along the orbit it's bound for, touching it from outside where it meets the body (it's moving faster than the orbit there), and leaves the same way.</>}</p>
+      : <>Inside {bodyName(world, top.body)}'s space, not to scale: its own orbits are bands, moons discs, Lagrange points halos. The course comes in from outside along the orbit it's bound for, touching it from outside where it meets the body (it's moving faster than the orbit there), and leaves the same way.</>}</p>
   </div>;
 
   function outer() {
-    if (o!.centre !== 'sun') return systemView(o!.centre, course, 0);
+    if (o!.centre !== 'sun') return systemView(o!.centre, course, 0, undefined, undefined, f => setFrames([f]));
     const n = o!.visits.length;
     // The near half when the course fits; the whole orbits, centred, when the names would collide.
     const geom = (full: boolean, spread: number) => {
@@ -255,17 +299,18 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       <text className="cm-centre-name" x={cx + 26} y={cy + 5}>{bodyName(world, o!.centre)}</text>
       {xs.map((x, i) => <Leg key={i} x={x} c={c} />)}
       {o!.visits.map((v, i) => v.atCentre
-        ? <text key={i} className="cm-sub click-text" x={cx - 26} y={cy + 5 + (i === 0 ? 0 : 14)} textAnchor="end" onClick={() => setZoom(i)}>{i + 1}. {stopsText(v.stops)}</text>
-        : <Visit key={i} p={pos[i]} step={i} name={v.ghost && repeats(v.body) >= 3 ? '' : bodyName(world, v.body)} sub={fly(i) ? 'flyby' : v.ghost && repeats(v.body) >= 3 ? '' : stopsText(v.stops, `${v.body}_orbit`)} ghost={v.ghost} labelAbove={above(i)} onClick={() => setZoom(i)} />)}
+        ? <text key={i} className="cm-sub click-text" x={cx - 26} y={cy + 5 + (i === 0 ? 0 : 14)} textAnchor="end" onClick={() => setFrames([zoomInto(i)])}>{i + 1}. {stopsText(v.stops)}</text>
+        : <Visit key={i} p={pos[i]} step={i} name={v.ghost && repeats(v.body) >= 3 ? '' : bodyName(world, v.body)} sub={fly(i) ? 'flyby' : v.ghost && repeats(v.body) >= 3 ? '' : stopsText(v.stops, `${v.body}_orbit`)} ghost={v.ghost} labelAbove={above(i)} onClick={() => setFrames([zoomInto(i)])} />)}
       <CostLabels xs={xs} c={c} fmt={fmt} />
     </svg>;
   }
 
-  function zoomed(i: number) {
+  /** The frame for outline visit i: that body's space. */
+  function zoomInto(i: number): Frame {
     const v = o!.visits[i];
     const prev = i > 0 ? o!.visits[i - 1] : undefined, next = i < o!.visits.length - 1 ? o!.visits[i + 1] : undefined;
     const outName = (x: typeof prev) => x ? (x.body === o!.centre ? stopsText(x.stops) : bodyName(world, x.body)) : '';
-    return systemView(v.body, v.stops, starts[i], prev && `from ${outName(prev)}`, next && `to ${outName(next)}`);
+    return { body: v.body, stops: v.stops, offset: starts[i], from: prev && `from ${outName(prev)}`, to: next && `to ${outName(next)}`, ghost: v.ghost };
   }
 
   /**
@@ -275,25 +320,37 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
    * Lagrange points the course uses as halos where they sit: L1 just inside the moon, L2 just
    * outside, L4 ahead and L5 behind along its orbit, L3 opposite (drawn far behind).
    */
-  function systemView(body: Id, stops: Id[], offset: number, fromLabel?: string, toLabel?: string) {
+  function systemView(body: Id, stops: Id[], offset: number, fromLabel?: string, toLabel?: string, open?: (f: Frame) => void) {
     const zm = visitZoom(world, body, stops);
+    // A moon's own space: its orbits as bands round it, its L1 towards the planet (up) and L2 away
+    // (down), where the planet's view only shows the moon.
+    const moonView = isMoon(body);
     // Where each of these visits starts in the course.
     const zStarts = zm.visits.reduce<number[]>((a, _v, k) => [...a, k === 0 ? offset : a[k - 1] + zm.visits[k - 1].stops.length], []);
     const isBand = (key: Id) => world.nodes.some(nd => nd.id === key && nd.kind !== 'lpoint');
-    const ownKeys = zm.rings.filter(isBand), moonKeys = zm.rings.filter(k => !isBand(k));
+    // Which Lagrange point a node is (0: none).
+    const lNum = (id: Id) => { const nd = world.nodes.find(x => x.id === id); return nd?.kind === 'lpoint' ? Number(/L([1-5])\b/.exec(nd.name ?? '')?.[1] ?? /l([1-5])$/.exec(id)?.[1] ?? 0) : 0; };
+    // In a moon's space, its L-points are fixed spots, not orbits: L1 up (towards the planet), L2 down.
+    const lpKey = (key: Id) => moonView && lNum(key) > 0;
+    const ringKeys = zm.rings.filter(k => !lpKey(k));
+    const ownKeys = ringKeys.filter(isBand), moonKeys = ringKeys.filter(k => !isBand(k));
     const n = zm.visits.length, ends = (fromLabel ? 1 : 0) + (toLabel ? 1 : 0);
     // The near half of the orbits when the course fits there; the whole orbits, centred, when the names
     // would collide (a busy course, such as many trips back and forth).
-    const geom = (full: boolean, spread: number) => {
+    const geom = (fullAsked: boolean, spread: number) => {
+      const full = fullAsked || moonView; // a moon's space always centred: L1 needs the room above
       const VH = full ? FULL_H : H, cx = W / 2, cy = full ? VH / 2 : 40;
       // The body's own orbits hug it; its moons spread out beyond.
       const ownRy = (k: Id) => 62 + ownKeys.indexOf(k) * 24;
       const moonInner = ownKeys.length ? ownRy(ownKeys[ownKeys.length - 1]) + 70 : 110, moonOuter = full ? VH / 2 - 55 : H - 80;
       const moonRy = (k: Id) => { const i = moonKeys.indexOf(k); return moonKeys.length > 1 ? moonInner + (i * (moonOuter - moonInner)) / (moonKeys.length - 1) : moonKeys.length ? Math.max(moonInner, (moonInner + moonOuter) / 2) : moonInner; };
       const g = { ry: (k: Id) => isBand(k) ? ownRy(k) : moonRy(k), rx: (k: Id) => (isBand(k) ? ownRy(k) : moonRy(k)) * 1.75 };
-      const ang = zm.visits.map(s => spreadAngle(s.step, n, spread));
-      const pos = zm.visits.map((s, k) => s.atCentre ? { x: cx, y: cy } : { x: cx + g.rx(s.key) * Math.cos(ang[k]), y: cy + g.ry(s.key) * Math.sin(ang[k]) });
-      const labelled = pos.filter((_, k) => !zm.visits[k].atCentre && !isBand(zm.visits[k].key));
+      // In a moon's space the course comes and goes on the planet's side (up): its visits on the top half.
+      const ang = zm.visits.map(s => (moonView ? -1 : 1) * spreadAngle(s.step, n, spread));
+      const lr = (ownKeys.length ? ownRy(ownKeys[ownKeys.length - 1]) : 40) + 70;
+      const lpAt = (key: Id) => lNum(key) === 1 ? { x: cx, y: cy - lr } : lNum(key) === 2 ? { x: cx, y: cy + lr } : { x: cx + lr * 1.75, y: cy };
+      const pos = zm.visits.map((s, k) => s.atCentre ? { x: cx, y: cy } : lpKey(s.key) ? lpAt(s.key) : { x: cx + g.rx(s.key) * Math.cos(ang[k]), y: cy + g.ry(s.key) * Math.sin(ang[k]) });
+      const labelled = pos.filter((_, k) => !zm.visits[k].atCentre && !isBand(zm.visits[k].key) && !lpKey(zm.visits[k].key));
       return { VH, cx, cy, g, ang, pos, gap: closest(labelled) };
     };
     let G = geom(false, Math.min(80, 28 * (n - 1)));
@@ -302,7 +359,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       // The lines in and out run tangent to the orbit they meet, so they cross the outermost orbit some
       // way along from where they touch: leave a gap that wide (and a little more) for them to pass through
       // without cutting across the visits.
-      const g0 = geom(true, 0).g, outerRy = Math.max(...zm.rings.map(g0.ry));
+      const g0 = geom(true, 0).g, outerRy = Math.max(...ringKeys.map(g0.ry));
       const reach = (k: number) => zm.visits[k].atCentre ? 0 : Math.acos(Math.min(1, g0.ry(zm.visits[k].key) / outerRy)) * 180 / Math.PI + 20;
       const room = Math.max(fromLabel ? reach(0) : 0, toLabel ? reach(n - 1) : 0);
       const cap = Math.min(fullCap(n, ends), 360 - room);
@@ -313,7 +370,6 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const quiet = (s: typeof zm.visits[number]) => s.ghost && zm.visits.filter(x => x.key === s.key).length >= 3;
     const c = { x: cx, y: cy };
     // Where on its visit a stop is: the moon itself, or one of its Lagrange points beside it.
-    const lNum = (id: Id) => { const nd = world.nodes.find(x => x.id === id); return nd?.kind === 'lpoint' ? Number(/L([1-5])\b/.exec(nd.name ?? '')?.[1] ?? /l([1-5])$/.exec(id)?.[1] ?? 0) : 0; };
     // A point on visit k's orbit, deg further along it (ahead) from the visit's place.
     const along = (k: number, deg: number): Pt => { const a = ang[k] - deg * Math.PI / 180, key = zm.visits[k].key; return { x: cx + g.rx(key) * Math.cos(a), y: cy + g.ry(key) * Math.sin(a) }; };
     // A visit only to its body's L4 or L5 has the point in the visit's place, and the body beside it:
@@ -324,7 +380,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       const s = zm.visits[k], L = lNum(stop);
       // L1 and L2 sit at the edge of the moon's own pull: at this level, a visit to the moon (the step
       // further in tells them apart, as it does LLO from a higher lunar orbit).
-      if (!L || L <= 2 || s.atCentre) return pos[k];
+      if (!L || L <= 2 || s.atCentre || lpKey(s.key)) return pos[k];
       const p = pos[k], out = { x: p.x - cx, y: p.y - cy }, ol = Math.hypot(out.x, out.y) || 1;
       if ((L === 4 || L === 5) && only(k, L)) return p;
       const along1 = (deg: number) => along(k, deg);
@@ -339,7 +395,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     // arrives a little behind the visit's place and leaves a little ahead, the dwell between. It keeps a
     // line coming in from crossing the next one going out.
     const stepDeg = n > 1 ? Math.abs(ang[0] - ang[n - 1]) * 180 / Math.PI / (n - 1) : 0;
-    const DWELL = Math.min(4, stepDeg * 0.3);
+    const DWELL = n > 1 ? Math.min(4, stepDeg * 0.3) : 10; // a lone stay has the room to itself
     // An L-point's name on the line from the planet through it: beyond it (away: 1), or short of it (-1, L1's).
     const lpLabel = (q: Pt, away: 1 | -1) => {
       const ox = (q.x - cx) / g.rx(zm.rings[zm.rings.length - 1] ?? body), oy = (q.y - cy) / g.ry(zm.rings[zm.rings.length - 1] ?? body);
@@ -368,6 +424,21 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const lineFor = (k: number, dir: 'in' | 'out') => {
       const s = zm.visits[k], stop = dir === 'in' ? s.stops[0] : s.stops[s.stops.length - 1];
       const p = dir === 'in' ? firstAt(k) : lastAt(k), r = gap(k, stop);
+      if (lpKey(s.key)) {
+        // From or to the planet's side (up). To L1, straight down onto it; to L2, past the moon's side and
+        // in side-on, the last stretch straight so the curve meets the arrowhead's base. In from the left,
+        // out to the right, so the two don't cross.
+        const side = dir === 'in' ? -1 : 1, anchor = (side < 0 ? 'start' : 'end') as 'start' | 'end';
+        if (lNum(s.key) === 1) {
+          const far = { x: p.x + side * 110, y: 14 }, u = { x: (p.x - far.x), y: (p.y - far.y) }, ul = Math.hypot(u.x, u.y) || 1;
+          const near = { x: p.x - (u.x / ul) * r, y: p.y - (u.y / ul) * r };
+          return dir === 'in' ? { d: `M${far.x},${far.y} L${near.x},${near.y}`, label: far, anchor } : { d: `M${near.x},${near.y} L${far.x},${far.y}`, label: far, anchor };
+        }
+        const far = { x: cx + side * 300, y: 14 }, end = { x: p.x + side * r, y: p.y }, pre = { x: p.x + side * (r + 18), y: p.y };
+        const c1 = { x: far.x, y: cy }, c2 = { x: p.x + side * 120, y: p.y };
+        return dir === 'in' ? { d: `M${far.x},${far.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${pre.x},${pre.y} L${end.x},${end.y}`, label: far, anchor }
+          : { d: `M${end.x},${end.y} L${pre.x},${pre.y} C${c2.x},${c2.y} ${c1.x},${c1.y} ${far.x},${far.y}`, label: far, anchor };
+      }
       let d: Pt;
       if (s.atCentre) d = dir === 'in' ? { x: 0.8, y: -0.6 } : { x: 0.8, y: 0.6 };
       else {
@@ -396,10 +467,19 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - (l.label.y > VH - 40 ? 20 : 10), textAnchor: l.anchor };
     };
     const inLine = fromLabel ? lineFor(0, 'in') : undefined, outLine = toLabel ? lineFor(n - 1, 'out') : undefined;
+    // Zooming into visit k (a moon): its space, coming from the stop before and going on to the next.
+    const frameFor = (k: number): Frame => {
+      const v = zm.visits[k], prev = zm.visits[k - 1], next = zm.visits[k + 1];
+      const nameOf = (x: typeof v, stop: Id) => x.atCentre || isBand(x.key) ? nodeName(world, stop) : x.label;
+      return { body: v.key, stops: v.stops, offset: zStarts[k], ghost: v.ghost,
+        from: prev ? `from ${nameOf(prev, prev.stops[prev.stops.length - 1])}` : fromLabel,
+        to: next ? `to ${nameOf(next, next.stops[0])}` : toLabel };
+    };
     const fly = (k: number) => k > 0 && k < n - 1 && !zm.visits[k].atCentre && allFlyby(zStarts[k], zm.visits[k].stops.length);
     const xs: CostX[] = withFlybys(zm.visits.slice(1).map((s, k) => { const sa = zm.visits[k]; return { a: lastAt(k), b: firstAt(k + 1),
       r0: gap(k, sa.stops[sa.stops.length - 1]), r1: gap(k + 1, s.stops[0]) + 2, cost: wholeLeg(zStarts[k + 1] - 1),
       from: sa.stops[sa.stops.length - 1], to: s.stops[0],
+      clear: moonView && !sa.atCentre && !s.atCentre ? (ownKeys.length ? g.ry(ownKeys[ownKeys.length - 1]) : 30) + 18 : undefined,
       // (The dogleg round a moon to its L1 or L2 belongs to the step further in, inside the moon's space.)
       around: undefined }; }), fly, k => pos[k]);
     // Only what is burned in this picture: stopping on the way in, starting on the way out.
@@ -409,7 +489,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
     const bands = new Set(zm.visits.filter(s => !s.atCentre && isBand(s.key)).map(s => s.key));
     return <svg viewBox={`0 0 ${W} ${VH}`} role="img" aria-label={`Inside ${bodyName(world, body)}'s space: ${zm.visits.map(s => s.label).join(' to ')}`}>
       <Defs />
-      {zm.rings.map(k => bands.has(k)
+      {ringKeys.map(k => bands.has(k)
         ? <ellipse key={k} className="cm-band" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />
         : <ellipse key={k} className="cm-ring" cx={cx} cy={cy} rx={g.rx(k)} ry={g.ry(k)} />)}
       {/* Named just inside the band, below the body: the course's lines only meet it from outside. */}
@@ -421,14 +501,25 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
       })}
       {[...bands].map(k => <text key={k} className="cm-band-name" x={cx} y={cy + g.ry(k) - 12} textAnchor="middle">{nodeName(world, k)}</text>)}
       <circle className={body === 'sun' ? 'cm-sun' : 'cm-centre'} cx={cx} cy={cy} r={22} />
-      <text className="cm-centre-name" x={cx + 30} y={cy + 5}>{bodyName(world, body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}</text>
+      {/* In a moon's space lines pass on either side, so its name goes under it. */}
+      <text className="cm-centre-name" x={moonView ? cx : cx + 30} y={moonView ? cy + 38 : cy + 5} textAnchor={moonView ? 'middle' : 'start'}>{bodyName(world, body)}{centreStops.length ? ` · ${centreStops.map(s => stopsText(s.stops)).join(', ')}` : ''}</text>
       {inLine && <><path className="cm-leg" d={inLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(inLine)}>{fromLabel}</text>
-        {inCost !== undefined && (() => { const l = labelAt(inLine); return <CostText x={l.x} y={l.y + 15} anchor={l.textAnchor} text={fmt(inCost)} />; })()}</>}
+        {inCost !== undefined && (() => { const l = labelAt(inLine); return <CostText x={l.x} y={inLine.label.y < 40 ? l.y + 15 : l.y - 15} anchor={l.textAnchor} text={fmt(inCost)} />; })()}</>}
       {outLine && <><path className="cm-leg" d={outLine.d} markerEnd="url(#cm-arrow)" /><text className="cm-sub" {...labelAt(outLine)}>{toLabel}</text>
-        {outCost !== undefined && (() => { const l = labelAt(outLine); return <CostText x={l.x} y={l.y + 15} anchor={l.textAnchor} text={fmt(outCost)} />; })()}</>}
+        {outCost !== undefined && (() => { const l = labelAt(outLine); return <CostText x={l.x} y={outLine.label.y < 40 ? l.y + 15 : l.y - 15} anchor={l.textAnchor} text={fmt(outCost)} />; })()}</>}
       {xs.map((x, k) => <Leg key={k} x={x} c={c} />)}
+      {moonView && <text className="cm-sub" x={12} y={VH - 12}>↑ {bodyName(world, world.bodies.find(b => b.id === body)?.parent ?? '')} this way</text>}
       {zm.visits.map((s, k) => {
         if (s.atCentre || isBand(s.key)) return null;
+        // A moon's own L1 or L2, in its space: a halo where it sits, named beside it.
+        if (lpKey(s.key)) { const q = pos[k]; return <g key={k} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
+          <title>{nodeName(world, s.key)}</title>
+          <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />
+          <circle className="cm-halo-dot" cx={q.x} cy={q.y} r={1.6} />
+          {/* L1's name up and to the left (lines reach it from below and the right), L2's below right. */}
+          {lNum(s.key) === 1 ? <text className="cm-sub" x={q.x - 16} y={q.y - 6} textAnchor="end">{k + 1}. L1</text>
+            : <text className="cm-sub" x={q.x + 18} y={q.y + 18} textAnchor="start">{k + 1}. L{lNum(s.key)}</text>}
+        </g>; }
         // Halos only for the points away from the moon (L3, L4, L5); L1 and L2 count as the moon itself.
         const lps = s.stops.filter(id => lNum(id) >= 3);
         const rest = s.stops.filter(id => lNum(id) < 3);
@@ -440,7 +531,7 @@ export function CourseMap({ world, course, costs, fuel, flybys }: { world: World
           <text className="cm-sub" {...lpLabel(q, 1)}>{quiet(s) ? 'L3' : `${s.label} L3`}</text>
         </g>; }
         return <g key={k}>
-          <Visit p={bodyAt(k)} step={rest.length ? k : undefined} name={quiet(s) ? '' : s.label} sub={fly(k) ? 'flyby' : quiet(s) ? '' : stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
+          <Visit p={bodyAt(k)} step={rest.length ? k : undefined} onClick={open && !moonView && rest.length && !fly(k) ? () => open(frameFor(k)) : undefined} body={s.label} name={quiet(s) ? '' : s.label} sub={fly(k) ? 'flyby' : quiet(s) ? '' : stopsText(rest, `${s.key}_orbit`)} ghost={s.ghost} labelAbove={above(k) || lps.some(id => [2, 5].includes(lNum(id)) || lNum(id) === 3)} />
           {lps.map(id => { const q = stopPos(k, id), L = lNum(id); return <g key={id} className={'cm-lpoint' + (s.ghost ? ' ghost' : '')}>
             <title>{nodeName(world, id)}</title>
             <ellipse className="cm-halo" cx={q.x} cy={q.y} rx={11} ry={6} />

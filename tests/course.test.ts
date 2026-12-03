@@ -104,7 +104,7 @@ describe('leg planner sums', () => {
     // Each leg's cost, for the course map: the whole leg, and the burns at each end where it splits.
     expect(ph.map(p => p.leg)).toEqual([0, 1, 1, 1, 1]);
     const lc = legCosts(ph, 2);
-    expect(lc[0].dvKms).toBeCloseTo(ph[0].dvKms); expect(lc[0].departureKms).toBeUndefined();
+    expect(lc[0].dvKms).toBeCloseTo(ph[0].dvKms); expect(lc[0].departureKms! + lc[0].arrivalKms!).toBeCloseTo(lc[0].dvKms); // a local hop keeps its two burns, for the moon's view
     expect(lc[1].dvKms).toBeCloseTo(ph[2].dvKms + ph[3].dvKms + ph[4].dvKms);
     expect([lc[1].departureKms, lc[1].arrivalKms]).toEqual([ph[2].dvKms, ph[4].dvKms]);
     expect(legCosts(pc, 2)[1].arrivalPropT).toBe(pc[4].propT);

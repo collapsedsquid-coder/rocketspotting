@@ -105,5 +105,8 @@ export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: bool
   if (est.unsupported || est.dv_kms === undefined) return { unsupported: est.unsupported ?? 'not modelled' };
   let days = est.time_d ?? 0; // a landing or ascent: hours
   if (drive.low) days = drive.thrustKn && drive.ispS && drive.massT ? lowThrustDays(est.dv_kms, drive.thrustKn, drive.ispS, drive.massT) : NaN;
-  return { dvKms: est.dv_kms, tripDays: days, kind: 'local', method: `${est.method}, level 1`, notes: est.notes };
+  // A high-thrust hop that splits (two burns: leave one place, arrive at the other) keeps the split,
+  // for the course map's view inside a moon's space, which shows only the burn at that end.
+  const split = !drive.low && est.departure_kms !== undefined && est.arrival_kms !== undefined ? { departureKms: est.departure_kms, arrivalKms: est.arrival_kms } : {};
+  return { dvKms: est.dv_kms, tripDays: days, kind: 'local', method: `${est.method}, level 1`, notes: est.notes, ...split };
 }
