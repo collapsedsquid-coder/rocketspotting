@@ -358,3 +358,8 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 [data-theme='dark'] .course-map .ghost, [data-theme='dark'] .course-map .cm-lpoint.ghost { opacity: .6; }
 .course-map .cm-halo { fill: none; stroke: var(--text-2); stroke-width: 1.8; }
 .course-map .cm-halo-dot { fill: var(--text-2); }
+
+/* Buttons for what isn't built yet: their place kept, plainly not working. */
+button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5; cursor: not-allowed; }
+.voyage-now { border: 1px dashed var(--border); border-radius: 6px; padding: 4px 12px; margin: 8px 0; }
+.voyage-now h3 { margin: 6px 0 2px; }

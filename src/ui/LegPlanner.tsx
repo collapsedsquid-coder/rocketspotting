@@ -170,8 +170,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     <div className="lp-head">
       <h2>Planner</h2>
       <button onClick={() => setPicking(!picking)} aria-expanded={picking}>{consist && cs.mover ? <>Consist: <strong>{cs.mover.name}</strong>{consist.cars.length ? ` + ${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : ''} · Δv {cs.dvKms.toFixed(2)} km/s</> : 'Select consist'}</button>
-      {onSaveVoyage && course.length >= 2 && <button onClick={saveVoyage} title={consist ? 'Save this course and consist as a draft voyage, to open in Voyages' : 'Save this course as a pseudovoyage: a draft with no consist, kept to try consists on'}>
-        Save as {consist ? 'draft voyage' : 'pseudovoyage'}</button>}
+      {onSaveVoyage && course.length >= 2 && <button onClick={saveVoyage} title={consist ? 'Save this course and consist as a draft voyage in Voyages' : 'Save this course as a pseudovoyage in Voyages: a draft with no consist, kept to try consists on'}>
+        Send to Voyages{consist ? '' : ' (no consist)'}</button>}
     </div>
     {picking && <ConsistPicker catalog={g.catalog} value={consist} onChange={setConsist} onClose={() => setPicking(false)} />}
     {stage === 'phases' ? phaseView() : <>

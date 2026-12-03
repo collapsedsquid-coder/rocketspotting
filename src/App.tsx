@@ -291,6 +291,11 @@ export default function App() {
               <VoyageOperation operation={v.operation} description={v.operation ? opDefs.get(v.operation)?.description : undefined} known={operations} readOnly={!canManipulate(v)}
                 onSave={op => saveOperation(v, op)} onSaveDescription={d => v.operation && saveOperationDescription(v.operation, d)} />
               <VoyageNotes notes={v.notes} onSave={text => saveNotes(v, text)} readOnly={!canManipulate(v)} />
+              {/* Reserved: where a voyage under way is followed, once time runs in the game. */}
+              <div className="voyage-now">
+                <h3>Now</h3>
+                <p className="muted">{v.status === 'draft' ? 'Not under way: a draft.' : 'Under way.'} Once time runs in the game, this is where you follow a voyage: where the train is, what it carries, how much propellant is left and what comes next. Nothing is tracked yet.</p>
+              </div>
               {check.hardwareProblems.length > 0 && <><h3>Can't fly (blocks activation)</h3><ul className="issues">{check.hardwareProblems.map((p, k) => <li key={k} className="error"><Linkify text={p} /></li>)}</ul></>}
               {check.fuelWarnings.length > 0 && <><h3>Will scrub with today's stock</h3><ul className="issues">{check.fuelWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
               {check.lossWarnings.length > 0 && <><h3>Cargo at risk</h3><ul className="issues">{check.lossWarnings.map((p, k) => <li key={k} className="warning"><Linkify text={p} /></li>)}</ul></>}
@@ -301,6 +306,9 @@ export default function App() {
                 {v.status === 'draft' ? <>
                 <button disabled={!canManipulate(v)} onClick={() => store(v, 'draft')}>Save as draft</button>
                 <button disabled={!check.activatable || !canManipulate(v)} onClick={() => activate(v)} title={!canManipulate(v) ? `Owned by ${ownerOf(v)}` : check.activatable ? '' : check.status === 'blocked' ? 'Fix the problems first' : 'Uses hypothetical entities'}>Activate</button>
+                {/* Reserved, not working yet: sending a draft back to the Planner, and setting it going. */}
+                <button className="reserved" disabled title="Not yet: the Planner can't open a voyage yet">Edit in Planner</button>
+                <button className="reserved" disabled title="Not yet: nothing sets a voyage going until time runs in the game">Go</button>
                 </> : <>
                 {/* Once under way a voyage is out of your hands: the only order left is not to go out again. */}
                 {v.status === 'active' && v.repeatable && <button disabled={!canManipulate(v)} onClick={() => store(v, 'suspended')} title="Finish the current run, then park at the closing stay">Don't repeat</button>}
