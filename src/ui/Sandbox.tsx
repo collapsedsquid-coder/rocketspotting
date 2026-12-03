@@ -48,7 +48,30 @@ export function Sandbox() {
     return moonRuns.map(r => legCosts(walkCourse(g, m, r.course, plan, undefined).result.rows, r.course.length - 1, false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.catalog, g.world, g.snapshot.now_d]);
+  // Surrogates on the map: a moon tour into Ganymede orbit, and Titan's atmosphere doing the braking,
+  // on the way to Iapetus or into low Titan orbit. The arrival numbers are the surrogates' (median at
+  // v∞ 5.5, a two-year budget, for the tour; the Titan formulas for aerocapture), not planned.
+  const surrogates: { title: string; note: string; course: Id[]; tours?: { stop: number; dir: 'in' | 'out'; note?: string }[]; aero?: number[]; arrive: number[]; after?: number[] }[] = [
+    { title: 'LEO to Ganymede orbit, with a moon tour', note: 'A squiggle on the line into Jupiter\'s space: a tour of its moons brings the ship down, about 22 months. The arrival burn is the tour\'s median, all the burns in it together.',
+      course: ['leo', 'ganymede_orbit'], tours: [{ stop: 1, dir: 'in', note: 'moon tour · ~22 mo' }], arrive: [3.13] },
+    { title: 'LEO to Iapetus orbit, aerocapture at Titan', note: 'The line dips through Titan\'s atmosphere, which does the braking, and climbs on to Iapetus: the number on the climb is the burn left (raising the low point and matching Iapetus).',
+      course: ['leo', 'titan_orbit', 'iapetus_orbit'], aero: [1], arrive: [0], after: [0.69] },
+    { title: 'LEO to low Titan orbit, aerocapture', note: 'Captured by Titan\'s atmosphere into its own orbit: in Saturn\'s space Titan wears its atmosphere; zoom in to see the dip into low orbit. The number is the burn left, 0.13 km/s.',
+      course: ['leo', 'titan_orbit'], aero: [1], arrive: [0.13] },
+  ];
+  const surCosts = useMemo(() => {
+    const m = new L0Model(g.world), plan = livePlanner(g.world, m, g.catalog, undefined);
+    return surrogates.map(r => {
+      const first = legCosts(walkCourse(g, m, r.course.slice(0, 2), plan, undefined).result.rows, 1, false)[0];
+      const dep = first.departureKms ?? 0;
+      return [{ ...first, arrivalKms: r.arrive[0], arrivalPropT: undefined, dvKms: dep + r.arrive[0] }, ...(r.after ?? []).map(dv => ({ dvKms: dv }))];
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g.catalog, g.world, g.snapshot.now_d]);
   return <section className="sandbox">
+    <h2>Sandbox: surrogates on the course map</h2>
+    {surrogates.map((r, i) => <div key={'s' + i}><h4>{r.title}</h4><p className="muted">{r.note}</p>
+      <CourseMap world={g.world} course={r.course} costs={surCosts[i]} tours={r.tours} aero={r.aero} /></div>)}
     <h2>Sandbox: flybys and Lagrange points on the course map</h2>
     <p className="muted">A made-up course: Low Callisto orbit, then LEO and the Moon back and forth (stops {flybys.map(i => i + 1).join(', ')} are flybys of the Moon; one trip to each of its Lagrange points, L3 made up for the picture; flybys and L3 cost nothing), then Iapetus orbit. Nothing plans a flyby yet.</p>
     <CourseMap world={w} course={course} costs={costs} flybys={flybys} />
