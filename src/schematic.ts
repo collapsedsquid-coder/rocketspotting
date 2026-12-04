@@ -11,6 +11,17 @@ export type SchematicView = { level: 'system' } | { level: 'group'; group: Id } 
 
 export const SYSTEM: SchematicView = { level: 'system' };
 
+/**
+ * A pass, as the course plotter offers it: an orbit not stopped at but passed through (burning there),
+ * picked as a place of its own beside the orbit. Only the plotter has these: a course keeps the orbit,
+ * and the leg into it is flown as a pass.
+ */
+const PASS = 'pass:';
+export const passId = (node: Id) => PASS + node;
+export const isPassId = (id: Id | undefined): id is Id => !!id && id.startsWith(PASS);
+/** The orbit a pick is at: itself, or the one a pass goes through. */
+export const nodeOfPick = (id: Id) => (isPassId(id) ? id.slice(PASS.length) : id);
+
 /** The view a group opens to: its own, or its only body's. */
 export function groupView(w: World, group: Id): SchematicView {
   const g = groups(w).find(x => x.id === group);
@@ -19,7 +30,7 @@ export function groupView(w: World, group: Id): SchematicView {
 
 /** The view that shows a node: its body's. */
 export function viewOf(w: World, node: Id): SchematicView {
-  const n = w.nodes.find(x => x.id === node);
+  const n = w.nodes.find(x => x.id === nodeOfPick(node));
   return n ? { level: 'body', body: n.body } : SYSTEM;
 }
 

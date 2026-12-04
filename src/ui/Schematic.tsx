@@ -1,7 +1,7 @@
 import type { Id, World } from '../data/schema';
 import { bodyName, groups, nodeName, nodesOf } from '../atlas';
 import { NOTIONAL_REASON } from '../data/schema';
-import { groupView, nodesIn, trail, type SchematicView } from '../schematic';
+import { groupView, nodesIn, passId, trail, type SchematicView } from '../schematic';
 
 // One pane of the schematic map. Not to scale: clarity first. Sized so two fit side by side.
 //   here:      where the course is now (filled, tagged "here")
@@ -18,6 +18,9 @@ export interface SchematicProps {
   /** Left out: read-only. */
   onView?: (v: SchematicView) => void;
   onPick?: (node: Id) => void;
+  /** Passes offered beside the orbits: for an orbit, whether it can be passed here (and why not), or
+   *  undefined for no pass marker. A pass is picked as passId(orbit). */
+  passes?: (node: Id) => { ok: boolean; why: string } | undefined;
 }
 
 export function Schematic(p: SchematicProps) {
@@ -158,9 +161,13 @@ function BodyView(p: SchematicProps & { body: Id }) {
     {rings.map((n, i) => {
       const rr = r + gap * (i + 1);
       const a = (inset ? -62 - 14 * i : -35 - 18 * i) * Math.PI / 180;
+      // Its pass, on the same ring further round (below right): a hollow marker, picked as a place of its own.
+      const ps = p.passes?.(n.id), pa = (inset ? 50 + 14 * i : 35 + 18 * i) * Math.PI / 180;
       return <g key={n.id}>
         <circle className="ring" cx={cx} cy={cy} r={rr} />
         <Place {...p} id={n.id} name={nodeName(p.world, n.id)} x={cx + rr * Math.cos(a)} y={cy + rr * Math.sin(a)} onClick={pick(n.id)} />
+        {ps && <Place {...p} id={passId(n.id)} name={`${nodeName(p.world, n.id)} pass`} label="pass" x={cx + rr * Math.cos(pa)} y={cy + rr * Math.sin(pa)} size={5}
+          pass blocked={ps.ok ? undefined : ps.why} onClick={ps.ok ? pick(passId(n.id)) : undefined} />}
       </g>;
     })}
     {ground.map((n, i) => {
@@ -209,13 +216,15 @@ function LagrangeInset(p: SchematicProps & { body: Id; lpoints: { id: Id }[]; pi
 }
 
 /** A place you can pick: a marker and its name. */
-function Place(p: SchematicProps & { id: Id; name: string; x: number; y: number; onClick?: () => void; label?: string; size?: number; labelLeft?: boolean; labelAbove?: boolean; labelBelow?: boolean; square?: boolean; diamond?: boolean; notional?: boolean }) {
+function Place(p: SchematicProps & { id: Id; name: string; x: number; y: number; onClick?: () => void; label?: string; size?: number; labelLeft?: boolean; labelAbove?: boolean; labelBelow?: boolean; square?: boolean; diamond?: boolean; notional?: boolean;
+  /** A pass marker (hollow); with blocked, why it can't be picked here (dimmed). */
+  pass?: boolean; blocked?: string }) {
   const here = p.here === p.id, sel = p.selected === p.id, reach = p.reachable?.has(p.id);
-  const cls = ['place', p.onClick ? 'click' : '', here ? 'here' : '', sel ? 'selected' : '', reach ? 'reach' : '', p.notional ? 'notional' : ''].join(' ');
+  const cls = ['place', p.onClick ? 'click' : '', here ? 'here' : '', sel ? 'selected' : '', reach ? 'reach' : '', p.notional || p.blocked ? 'notional' : '', p.pass ? 'pass' : ''].join(' ');
   const s = p.size ?? 7;
   return <g className={cls} onClick={p.onClick} tabIndex={p.onClick ? 0 : undefined} aria-label={p.name}
     onKeyDown={e => { if (p.onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); p.onClick(); } }}>
-    <title>{p.notional ? `${p.name}. ${NOTIONAL_REASON}` : p.name}</title>
+    <title>{p.notional ? `${p.name}. ${NOTIONAL_REASON}` : p.blocked ? `${p.name}: ${p.blocked}` : p.pass ? `${p.name}: don't stop here, pass through (burning at this height)` : p.name}</title>
     <circle cx={p.x} cy={p.y} r={p.size ? 12 : 18} fill="transparent" />
     {sel && <circle className="sel-ring" cx={p.x} cy={p.y} r={s + 5} />}
     {p.diamond ? <rect className="mark" x={p.x - s} y={p.y - s} width={s * 2} height={s * 2} transform={`rotate(45 ${p.x} ${p.y})`} />

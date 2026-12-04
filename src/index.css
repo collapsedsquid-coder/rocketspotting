@@ -269,6 +269,9 @@ button.primary { border-color: var(--accent); background: var(--accent); color: 
 .schematic .place.notional { opacity: .45; cursor: help; }
 .schematic .place.notional .mark { fill: none; stroke-dasharray: 2 2; }
 .schematic .place.notional .label { font-style: italic; }
+.schematic .place.pass .mark { fill: none; stroke-dasharray: 3 2; }
+.schematic .place.pass .label { font-size: 11px; }
+.schematic .place.pass.here .mark { fill: none; stroke: var(--accent); stroke-dasharray: none; }
 .schematic .place .sel-ring { fill: none; stroke: var(--accent); stroke-width: 3; }
 .schematic .place.click:hover .mark, .schematic .place.click:focus .mark { stroke: var(--accent); }
 .schematic .place.selected .label, .schematic .place.here .label { font-weight: 600; }
@@ -408,3 +411,5 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .lp-route tr.lp-panel-row .lp-opts td { white-space: normal; }
 .lp-route tr.lp-panel-row .lp-opts td:nth-child(1) { max-width: 230px; }
 .lp-route tr.lp-panel-row .lp-opts td:nth-child(2) { max-width: 240px; }
+.lp-summary .chip.chip-pass { border-style: dashed; }
+.lp-invalid { margin: 4px 0; }

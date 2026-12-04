@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Id, Voyage } from '../data/schema';
 import { nodeName } from '../atlas';
-import { SYSTEM, viewOf, type SchematicView } from '../schematic';
+import { SYSTEM, isPassId, nodeOfPick, passId, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
@@ -81,6 +81,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   const g = useGame();
   const w = g.world;
   const [course, setCourse] = useState<Id[]>([]);
+  // The stops (by index in the course) plotted as passes: orbits passed through, not stopped at.
+  const [passAt, setPassAt] = useState<number[]>([]);
   const [view, setView] = useState<SchematicView>(SYSTEM);
   const [pick, setPick] = useState<Id | undefined>();
   const [consist, setConsist] = useState<Consist | undefined>();
@@ -161,18 +163,44 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   const last = course[course.length - 1];
   const name = (id: Id) => nodeName(w, id);
   const order = course.length + 1;
+  const pickName = (id: Id) => isPassId(id) ? `${name(nodeOfPick(id))} (pass)` : name(id);
+  const lastIsPass = course.length > 0 && passAt.includes(course.length - 1);
+  const lastPick = last && lastIsPass ? passId(last) : last;
   const title = !last ? `Order ${order}: pick where the course starts`
-    : pick ? `Order ${order}: from ${name(last)} to ${name(pick)}` : `Order ${order}: from ${name(last)}, pick the next stop`;
+    : pick ? `Order ${order}: from ${pickName(lastPick)} to ${pickName(pick)}` : `Order ${order}: from ${pickName(lastPick)}, pick the next ${lastIsPass ? 'stop (a pass needs a stop after it)' : 'stop or pass'}`;
 
-  const confirm = () => { if (!pick || pick === last) return; setCourse([...course, pick]); setPick(undefined); };
+  // The pass offered beside an orbit in the plotter: whether it can be picked after the course so far.
+  const passOffer = (node: Id): { ok: boolean; why: string } | undefined => {
+    const n = w.nodes.find(x => x.id === node);
+    if (!n || n.kind !== 'orbit' || n.close_approach || n.pass_through) return undefined;
+    if (!course.length) return { ok: false, why: 'a course can\'t start with a pass' };
+    if (lastIsPass) return { ok: false, why: 'two passes in a row: after a pass the course has to stop somewhere' };
+    if (last === node) return { ok: false, why: 'the course is here already' };
+    const r = passCheck(last!, node);
+    return { ok: r.ok, why: r.text };
+  };
+  // Whether the stop picked can follow a pass (the pass's rule, now its far side is known).
+  const afterPass = pick && lastIsPass ? passCheck(course[course.length - 2], last!, nodeOfPick(pick)) : undefined;
+  const pickBlocked = !pick || nodeOfPick(pick) === last || (afterPass && !afterPass.ok) || (isPassId(pick) && !passOffer(nodeOfPick(pick))?.ok);
+  const confirm = () => {
+    if (!pick || pickBlocked) return;
+    if (isPassId(pick)) setPassAt([...passAt, course.length]);
+    setCourse([...course, nodeOfPick(pick)]); setPick(undefined);
+  };
   const back = () => {
     if (!course.length) return;
-    const undone = course[course.length - 1];
+    const k = course.length - 1, undone = course[k];
     setCourse(course.slice(0, -1));
-    setPick(undone);
+    setPick(passAt.includes(k) ? passId(undone) : undone);
+    setPassAt(passAt.filter(x => x !== k));
     setView(viewOf(w, undone));
   };
-  const reset = () => { setCourse([]); setPick(undefined); setView(SYSTEM); };
+  const reset = () => { setCourse([]); setPassAt([]); setPick(undefined); setView(SYSTEM); };
+  // What stops the course going on to the leg optimizer: a pass at the end, or a pass that can't be flown.
+  const courseProblems = [
+    ...(lastIsPass ? ['a course can\'t end with a pass: pick where it goes after it'] : []),
+    ...passAt.filter(k => k < course.length - 1).map(k => passRule(k)).filter(r => !r.ok).map(r => r.text),
+  ];
   // F confirms, unless you're typing somewhere.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -268,13 +296,15 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
    * is the lunar fall at LEO, between LLO and a far planet. A pass can be entered from another planet's
    * system or left for one, but not both: that would be a planetary flyby (irregular, switched off).
    */
-  function passRule(k: number): { ok: boolean; dir?: 'out' | 'in'; text: string } {
-    const a = course[k - 1], p = course[k], b = course[k + 1], P = planetOfId(p), A = planetOfId(a), B = planetOfId(b);
-    if (A !== P && B !== P) return { ok: false, text: `can't pass: it would be entered from one planet's system and left for another's, a planetary flyby` };
+  function passRule(k: number): { ok: boolean; dir?: 'out' | 'in'; text: string } { return passCheck(course[k - 1], course[k], course[k + 1]); }
+  /** Whether a pass at p works between a and b (b not picked yet: whether it still can). */
+  function passCheck(a: Id, p: Id, b?: Id): { ok: boolean; dir?: 'out' | 'in'; text: string } {
+    const P = planetOfId(p), A = planetOfId(a), B = b ? planetOfId(b) : undefined;
+    if (b && A !== P && B !== P) return { ok: false, text: `can't pass: it would be entered from one planet's system and left for another's, a planetary flyby` };
     if (p !== 'leo') return { ok: false, text: 'passing here isn\'t modelled yet: the first kind of pass is the lunar fall, at LEO' };
-    if (a === 'llo' && B !== P) return { ok: true, dir: 'out', text: `pass: leave ${name(a)} onto the lunar fall, and at its perigee, at LEO's height, burn for ${name(b)}` };
-    if (A !== P && b === 'llo') return { ok: true, dir: 'in', text: `pass: at LEO's height, burn down onto the lunar fall, which climbs to the Moon in five days` };
-    return { ok: false, text: 'passing LEO here isn\'t modelled yet: the lunar fall runs between low lunar orbit and a far planet' };
+    if (a === 'llo' && (!b || B !== P)) return { ok: true, dir: 'out', text: b ? `pass: leave ${name(a)} onto the lunar fall, and at its perigee, at LEO's height, burn for ${name(b)}` : 'pass: onto the lunar fall from low lunar orbit, burning at LEO\'s height for another planet (pick it next)' };
+    if (A !== P && (!b || b === 'llo')) return { ok: true, dir: 'in', text: b ? `pass: at LEO's height, burn down onto the lunar fall, which climbs to the Moon in five days` : 'pass: at LEO\'s height, burn onto the lunar fall to the Moon (pick low lunar orbit next)' };
+    return { ok: false, text: a === 'llo' ? 'the lunar fall from low lunar orbit goes on to another planet, not somewhere around Earth' : A !== P ? 'from another planet, the lunar fall at LEO goes on to low lunar orbit' : 'passing LEO here isn\'t modelled yet: the lunar fall runs between low lunar orbit and a far planet' };
   }
   function planetOfId(id: Id): string | undefined { let b = w.bodies.find(x => x.id === w.nodes.find(n => n.id === id)?.body); while (b && b.parent && b.parent !== 'sun') b = w.bodies.find(x => x.id === b!.parent); return b?.id; }
 
@@ -300,6 +330,17 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     passCache.current.set(key, found);
     return found;
   }
+  // The passes plotted: each made a pass (the cheapest lineup) once the legs before it are settled.
+  useEffect(() => {
+    if (stage !== 'route' || !walked) return;
+    for (const k of [...passAt].sort((a, b) => a - b)) {
+      if (k >= course.length - 1 || isPass(routes[k - 1])) continue;
+      if (done < k - 1) return;
+      setPass(k, true);
+      return;
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, walked, passAt, routes, done]);
   /** Make course[k] a pass (the cheapest lineup), merging legs k-1 and k into one to settle; or a stop again. */
   function setPass(k: number, on: boolean) {
     if (!walked) return;
@@ -310,7 +351,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       return;
     }
     const ls = passLineups(k, walked.result.rows);
-    if (!ls.length) { setPassMsg({ k, text: 'The Moon never lines up for this pass around the window.' }); return; }
+    if (!ls.length) { setPassMsg({ k, text: 'Can\'t be flown: the Moon never lines up for this pass around the window. Go back to the course plotter and make it a stop.' }); return; }
     const best = ls.reduce((x, y) => (passTotal(x) <= passTotal(y) ? x : y));
     setRoutes(rs => ({ ...keep(rs), [k - 1]: { pass: best, from: course[k - 1], to: course[k] } }));
     setSearches(x => keep(x)); setArrivalsShown(x => ({ ...keep(x), [k - 1]: true }));
@@ -423,12 +464,11 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     const passOwn = (rs: Row[], i: number) => rs.filter(x => (x.leg === i || x.leg === i + 1) && x.kind !== 'stay');
     // The stop between two legs: a stop, or a pass, and the switch between them where a pass is possible.
     const nodeCell = (k: number) => {
-      const isP = isPass(routes[k - 1]), rule = passRule(k), ready = done >= k - 1;
+      // Passes are plotted in the course plotter: here they're shown, not switched.
+      const isP = isPass(routes[k - 1]), plotted = passAt.includes(k);
       return <span className="lp-node-cell">
-        <span className="lp-node-name">{name(course[k])}</span> <span className={isP ? 'live-tag' : 'muted small'}>{isP ? 'pass' : 'stop'}</span>
-        {isP ? <> <button className="link" onClick={() => setPass(k, false)} title={`Stop at ${name(course[k])} again: two legs, each settled on its own (resets the legs from leg ${k} on)`}>stop here instead</button> <span className="muted small">{rule.text}</span></>
-          : rule.ok ? <> <button className="link" onClick={() => setPass(k, true)} disabled={!ready} title={ready ? `Don't stop at ${name(course[k])}: pass through it, burning there (merges legs ${k} and ${k + 1} into one; resets the legs from leg ${k} on)` : `Settle leg ${k - 1} first`}>pass instead</button> <span className="muted small">{rule.text}</span></>
-          : <span className="muted small" title={rule.text}> · {rule.text}</span>}
+        <span className="lp-node-name">{name(course[k])}</span> <span className={plotted ? 'live-tag' : 'muted small'}>{plotted ? 'pass' : 'stop'}</span>
+        {plotted && <span className="muted small"> {isP ? passRule(k).text : done < k - 1 ? `a pass, worked out once leg ${k} is reached` : ''}</span>}
         {passMsg?.k === k && <span className="warn small"> {passMsg.text}</span>}
       </span>;
     };
@@ -719,13 +759,14 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   function courseSummary() {
     if (course.length === 0) return <div className="lp-summary muted">Confirm a first stop, then the next: each leg's cost appears here.</div>;
     return <div className="lp-summary">
+      {(courseProblems.length > 0 || (afterPass && !afterPass.ok)) && <p className="warn small lp-invalid">{afterPass && !afterPass.ok ? `Can't go to ${pickName(pick!)} after the pass: ${afterPass.text}. ` : ''}{courseProblems.length ? `Course invalid: ${courseProblems.join('; ')}.` : ''}</p>}
       <p className="course">{course.map((id, i) => <span key={i}>
         {i > 0 && <span className={legs[i - 1].variant ? 'muted' : 'warn'}>{legs[i - 1].variant ? ' → ' : ' ⇢ '}</span>}
-        <span className="chip">{name(id)}</span></span>)}</p>
+        <span className={'chip' + (passAt.includes(i) ? ' chip-pass' : '')}>{name(id)}{passAt.includes(i) ? ' · pass' : ''}</span></span>)}</p>
       {legs.length > 0 && <table className="lp-legs">
         <thead><tr><th>Leg</th><th>Way</th><th>Δv</th><th>Trip</th><th>Window</th></tr></thead>
         <tbody>{legs.map((l, i) => <tr key={i}>
-          <td>{name(l.from)} → {name(l.to)}</td>
+          <td>{name(l.from)} → {name(l.to)}{passAt.includes(i + 1) ? <div className="muted small">into the pass: flown with the next leg as one, worked out in the leg optimizer</div> : null}</td>
           {l.variant ? <>
             {l.source === 'live'
               ? <td title={[l.method, ...(l.notes ?? [])].filter(Boolean).join('\n')}><span className="live-tag">live</span> <span className="muted">{l.method}</span>{l.notes?.length ? <div className="muted small">{l.notes.join('; ')}</div> : null}</td>
@@ -758,7 +799,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     <div className="lp-head">
       <h2>Planner</h2>
       <button onClick={() => setPicking(!picking)} aria-expanded={picking}>{consist && cs.mover ? <>Consist: <strong>{cs.mover.name}</strong>{consist.cars.length ? ` + ${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : ''} · Δv {cs.dvKms.toFixed(2)} km/s</> : 'Select consist'}</button>
-      {onSaveVoyage && course.length >= 2 && <button onClick={saveVoyage} title={consist ? 'Save this course and consist as a draft voyage in Voyages' : 'Save this course as a pseudovoyage in Voyages: a draft with no consist, kept to try consists on'}>
+      {onSaveVoyage && course.length >= 2 && <button onClick={saveVoyage} disabled={courseProblems.length > 0 || passAt.some(k => !isPass(routes[k - 1]))} title={passAt.some(k => !isPass(routes[k - 1])) ? 'The course has passes: settle them in the leg optimizer first' : consist ? 'Save this course and consist as a draft voyage in Voyages' : 'Save this course as a pseudovoyage in Voyages: a draft with no consist, kept to try consists on'}>
         Send to Voyages{consist ? '' : ' (no consist)'}</button>}
     </div>
     {picking && <ConsistPicker catalog={g.catalog} value={consist} onChange={setConsist} onClose={() => setPicking(false)} />}
@@ -766,13 +807,13 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     <p className="order-title"><strong>Course plotter</strong> <span className="muted">· {title}</span></p>
     <div className="panes">
       <div className="pane">
-        <h3>Previous {last ? <span className="muted">· {name(last)}</span> : <span className="muted">· none yet</span>}</h3>
-        {last ? <Schematic world={w} view={viewOf(w, last)} here={last} />
+        <h3>Previous {last ? <span className="muted">· {pickName(lastPick)}</span> : <span className="muted">· none yet</span>}</h3>
+        {last ? <Schematic world={w} view={viewOf(w, last)} here={lastPick} passes={lastIsPass ? n => n === last ? { ok: true, why: '' } : undefined : undefined} />
           : <div className="schematic read-only empty"><p className="muted">The course starts wherever you confirm first.</p></div>}
       </div>
       <div className="pane current">
-        <h3>Current {pick && <span className="muted">· {name(pick)}</span>}</h3>
-        <Schematic world={w} view={view} here={last} selected={pick} onView={setView} onPick={id => setPick(id === pick ? undefined : id)} />
+        <h3>Current {pick && <span className="muted">· {pickName(pick)}</span>}</h3>
+        <Schematic world={w} view={view} here={lastPick} selected={pick} onView={setView} onPick={id => setPick(id === pick ? undefined : id)} passes={passOffer} />
         <p className="reach-list"><span className="muted">Common destinations: </span>{COMMON.filter(id => w.nodes.some(n => n.id === id)).map(id => <button key={id} className={'chip-btn' + (id === pick ? ' sel' : '')} onClick={() => { setView(viewOf(w, id)); setPick(id); }}>{name(id)}</button>)}</p>
       </div>
     </div>
@@ -783,8 +824,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         <span className="buttons">
           <button onClick={reset} disabled={!course.length && !pick && view.level === 'system'}>Reset</button>
           <button onClick={back} disabled={!course.length}>Back</button>
-          <button onClick={confirm} disabled={!pick || pick === last} className="primary" title="Confirm (F)">Confirm <kbd>F</kbd></button>
-          <button onClick={() => setStage('route')} disabled={course.length < 2} title="On to the leg optimizer: each leg of the course">Next: leg optimizer →</button>
+          <button onClick={confirm} disabled={pickBlocked} className="primary" title={afterPass && !afterPass.ok ? `Can't go there after the pass: ${afterPass.text}` : 'Confirm (F)'}>Confirm <kbd>F</kbd></button>
+          <button onClick={() => setStage('route')} disabled={course.length < 2 || courseProblems.length > 0} title={courseProblems.length ? `Course invalid: ${courseProblems.join('; ')}` : 'On to the leg optimizer: each leg of the course'}>Next: leg optimizer →</button>
         </span>
       </div>
     </div>
