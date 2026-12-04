@@ -374,7 +374,7 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .voyage-now { border: 1px dashed var(--border); border-radius: 6px; padding: 4px 12px; margin: 8px 0; }
 .voyage-now h3 { margin: 6px 0 2px; }
 
-/* The route optimizer: a row per leg; the picked one opens on the map below. */
+/* The leg optimizer: a row per leg; the picked one opens on the map below. */
 .lp-route { width: 100%; border-collapse: collapse; margin: 8px 0; }
 .lp-route th, .lp-route td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); }
 .lp-route tbody tr { cursor: pointer; }
@@ -389,7 +389,7 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .lp-options { margin: 4px 0 8px; }
 .lp-opts td:last-child { width: 1%; white-space: nowrap; }
 
-/* Route optimizer: legs settle in order; the ones still waiting their turn are dimmed, and the picked leg's options open under its row. */
+/* Leg optimizer: legs settle in order; the ones still waiting their turn are dimmed, and the picked leg's options open under its row. */
 .lp-route tr.lp-waiting td:not(.lp-step) { opacity: 0.6; }
 .lp-route td.lp-step { white-space: nowrap; }
 .lp-route tr.lp-panel-row > td { background: var(--surface-2); padding: 10px 12px 14px; }

@@ -146,7 +146,7 @@ export function liveTransfer(w: World, from: Id, to: Id, day: Day, drive: { low:
 /**
  * A crossing on fixed dates: leaving on `day` exactly (no waiting for a window) and taking `tofD` days,
  * on the planets' real orbits (level 2, the cheaper of a single arc and a broken-plane one). For the
- * route optimizer's "leave now" and faster crossings. Undefined where the leg isn't between planets
+ * leg optimizer's "leave now" and faster crossings. Undefined where the leg isn't between planets
  * or no arc fits.
  */
 export function fixedTransfer(w: World, from: Id, to: Id, day: Day, tofD: number): { cost: TransferCost; vinfIn: number; vinfOut: number } | undefined {

@@ -337,7 +337,7 @@ export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
 // ---------- a course as a voyage ----------
 
 /**
- * What the route optimizer put in place of a leg: a flyby route; an arrival in pieces; or a crossing on
+ * What the leg optimizer put in place of a leg: a flyby route; an arrival in pieces; or a crossing on
  * fixed dates (leave now, or a faster one), perhaps with an arrival in pieces (an aerocapture).
  */
 export type Crossing = { name: string; departDay: number; tofD: number };
@@ -374,7 +374,7 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
   const legs: Leg[] = course.slice(1).map((to, i) => {
     const from = course[i], l = plan(from, to, now);
     const stay: StayPhase = { type: 'stay', node: to, duration_d: 0 };
-    // A leg the route optimizer replaced with flybys: its planets and dates.
+    // A leg the leg optimizer replaced with flybys: its planets and dates.
     const r = routes[i];
     // An arrival in pieces: the leg as planned, arriving its own way.
     if (isArrival(r)) {

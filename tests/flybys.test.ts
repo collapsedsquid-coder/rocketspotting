@@ -6,7 +6,7 @@ import { walkCourse } from '../src/planner/courseWalk';
 import { bigMoons, candidates, routeCost, searchRoute } from '../src/planner/flybys';
 import { validate } from '../src/data/validate';
 
-describe('route optimizer: flybys', () => {
+describe('leg optimizer: flybys', () => {
   const g = starter(), m = new L0Model(g.world);
   it('tries only moon flybys at the ends, between planets (planetary flybys are switched off)', () => {
     expect(candidates(g.world, 'leo', 'llo')).toEqual([]);

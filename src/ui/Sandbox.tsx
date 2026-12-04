@@ -91,7 +91,7 @@ export function Sandbox() {
         course: ['leo', 'europa_orbit'], tours: [{ stop: 1, dir: 'in' as const, note: 'moon tour' }], spirals: [{ stop: 1, dir: 'in' as const, dv: toEuropa }] },
       { title: 'Europa to Callisto and back, by spiral', note: `Out to Callisto (sky blue: outward) and back in (blue), both turning counterclockwise with the course, so the two are mirror images,, ${circ.toFixed(2)} km/s each way round Jupiter, circle to circle.`,
         course: ['europa_orbit', 'callisto_orbit', 'europa_orbit'], spirals: [{ stop: 1, dir: 'out' as const, dv: circ }, { stop: 2, dir: 'in' as const, dv: circ }] },
-      { title: 'LEO to Iapetus orbit: Titan-aided capture, then a spiral', note: 'The route optimizer\'s picture: aerocapture in Titan\'s atmosphere onto a transfer orbit, then the traction drive spirals out to Iapetus\'s orbit and down into low orbit round it.',
+      { title: 'LEO to Iapetus orbit: Titan-aided capture, then a spiral', note: 'The leg optimizer\'s picture: aerocapture in Titan\'s atmosphere onto a transfer orbit, then the traction drive spirals out to Iapetus\'s orbit and down into low orbit round it.',
         course: ['leo', 'titan_orbit', 'iapetus_orbit'], spirals: [{ stop: 2, dir: 'out' as const, dv: 1.4 }], aero: [1] },
     ];
   }, [g.world]);

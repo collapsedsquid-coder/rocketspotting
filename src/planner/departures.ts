@@ -1,5 +1,5 @@
 /**
- * Departure options for the route optimizer: assists at a leg's first stop that can throw a departing
+ * Departure options for the leg optimizer: assists at a leg's first stop that can throw a departing
  * train, taking up to their Δv off its departure burn (the ship burns the rest). For now, the LEO
  * momentum-exchange tether, a hypothetical test construct with no mass limit. Mass drivers serve their
  * own edges (whole throws, launch_assist) and catchers catch arrivals, so neither is offered here.

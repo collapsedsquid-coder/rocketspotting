@@ -44,7 +44,7 @@ export interface Row {
   closing?: boolean; // the closing stay, run in full at the end of the first run
   marker?: boolean; // a later run's last row: back to the start, where the closing stay begins the next run
   kind: RowKind;
-  /** A piece of an arrival the route optimizer chose (ArrivalPiece's kind): a tour, a spiral, an aerocapture… */
+  /** A piece of an arrival the leg optimizer chose (ArrivalPiece's kind): a tour, a spiral, an aerocapture… */
   piece?: string;
   label: string;
   day: number; // day the phase starts
@@ -1358,7 +1358,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           scrubAt = edge.to;
           return;
         }
-        // An arrival the route optimizer chose: its pieces, in place of the capture burn.
+        // An arrival the leg optimizer chose: its pieces, in place of the capture burn.
         if (leg.arrival) { flyArrival(leg.arrival, edge.id, legNo, modeId); scrubAt = edge.to; return; }
         // Aerocapture, with a shell rated for the pass: fast enough, and big enough for what it shields.
         let aero = 0;
@@ -1376,7 +1376,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   };
 
   /**
-   * Flies a route with flybys, as the Planner's route optimizer found it: it leaves on its day (the
+   * Flies a route with flybys, as the Planner's leg optimizer found it: it leaves on its day (the
    * route is tied to its dates), burns to leave, passes each planet (a burn at closest approach where
    * the pass alone can't turn it), and burns to arrive.
    */
@@ -1507,7 +1507,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       const md = movers.flatMap(m => m.modes).find(m => m.id === modeId);
       const n = Math.max(1, movers.filter(m => m.modes.some(x => x.id === modeId)).length);
       const drive = (massT: number) => ({ low: !!md && LOW_THRUST_KINDS.includes(md.kind), thrustKn: md?.thrust_kn ? md.thrust_kn * n : undefined, ispS: md?.isp_s, massT: massT || undefined });
-      // A crossing on fixed dates (the route optimizer's): leaves when asked (or when ready), takes tof_d days.
+      // A crossing on fixed dates (the leg optimizer's): leaves when asked (or when ready), takes tof_d days.
       if (anyLeg.tof_d !== undefined) {
         const tof = anyLeg.tof_d, at = (d: Day) => fixedTransfer(world, from, to, d, tof);
         const f0 = at(Math.max(day, anyLeg.depart_d ?? day));

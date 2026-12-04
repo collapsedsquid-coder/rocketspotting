@@ -459,7 +459,7 @@ export interface Leg {
   correction_mode?: Id; // drive for transit corrections; default: the most accurate drive with enough propellant
   depart_d?: Day; // requested departure; otherwise as soon as possible
   // On a live leg (from/to): the planets flown past on the way, in order, and the days each part of the
-  // trip takes (one more than the flybys), as the Planner's route optimizer found them. The route is
+  // trip takes (one more than the flybys), as the Planner's leg optimizer found them. The route is
   // tied to its dates: depart_d is when it leaves.
   via?: Id[];
   tofs_d?: number[];
@@ -467,7 +467,7 @@ export interface Leg {
   // passed on the way in, before the burn there (each lowers that burn).
   moon_out?: Id;
   moon_in?: Id;
-  // On a live leg with no flybys: a crossing on fixed dates, as the route optimizer chose it ("leave now",
+  // On a live leg with no flybys: a crossing on fixed dates, as the leg optimizer chose it ("leave now",
   // or a faster crossing): it leaves on depart_d (or as soon as the train is ready, if later) and takes
   // tof_d days, without waiting for a window.
   tof_d?: number;
@@ -477,11 +477,11 @@ export interface Leg {
   // On an engineless variant: the assist that throws the whole train (a mass driver), and its mode.
   launch_assist?: Id;
   launch_mode?: Id;
-  // How the leg departs, as the Planner's route optimizer chose it: an assist at the first stop (a
+  // How the leg departs, as the Planner's leg optimizer chose it: an assist at the first stop (a
   // momentum-exchange tether) throws the train, taking up to its dv_kms off the departure burn; the
   // ship burns the rest. (A whole throw, with no burn of the ship's own, is launch_assist.)
   departure?: DeparturePlan;
-  // How the leg arrives, in place of the plain capture burn, as the Planner's route optimizer chose it:
+  // How the leg arrives, in place of the plain capture burn, as the Planner's leg optimizer chose it:
   // pieces flown in order, each on its own kind of drive (see ArrivalPlan).
   arrival?: ArrivalPlan;
   phases?: LegPhase[];

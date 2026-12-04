@@ -1,5 +1,5 @@
 /**
- * Arrival options for the route optimizer: the ways to finish a leg into a planet's system that the
+ * Arrival options for the leg optimizer: the ways to finish a leg into a planet's system that the
  * surrogate models cover (Science Document), in place of the plain capture burn. Each is a list of
  * pieces, each on its own kind of drive: a burn on an impulsive (high-thrust) drive, a spiral on a
  * traction drive, or nothing of the ship's own (an aerocapture, a coast). The leg's departure and

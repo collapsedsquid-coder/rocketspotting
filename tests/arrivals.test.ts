@@ -7,7 +7,7 @@ import { starter } from './helpers';
 
 const opt = (node: string, vinf: number, id: string) => arrivalOptions(starter().world, node, vinf).find(o => o.option === id)!;
 
-describe('arrival options for the route optimizer', () => {
+describe('arrival options for the leg optimizer', () => {
   it('offers tours, a spiral, and a tour with a spiral at the Galilean moons', () => {
     const ids = arrivalOptions(starter().world, 'ganymede_orbit', 5.6).map(o => o.option);
     expect(ids).toEqual(['tour-365', 'tour-730', 'capture-spiral', 'tour-spiral']);

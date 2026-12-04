@@ -1,4 +1,4 @@
-// The route optimizer's flyby search: for one leg between planets, sequences of planets that might
+// The leg optimizer's flyby search: for one leg between planets, sequences of planets that might
 // be worth flying past, each searched for its cheapest dates; and a found route costed again (for the
 // walk) on its dates. Patched conics on level 2's planetary orbits (src/model/mga.ts).
 

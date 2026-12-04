@@ -1,5 +1,5 @@
 /**
- * Crossing options for the route optimizer: the other direction from the arrival options, spending Δv
+ * Crossing options for the leg optimizer: the other direction from the arrival options, spending Δv
  * to arrive sooner. Every departure day from when the train is ready to the leg's own window, every trip
  * time from well under to a little over the leg's: the cheapest crossing arriving by each of a few
  * dates. "Leave now" (the cheapest trip leaving the day the train is ready) is always offered, however
