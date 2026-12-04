@@ -5,7 +5,8 @@ import { SYSTEM, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { consistStats, courseToVoyage, cycleEstimate, fixFuel, legCosts, livePlanner, type Consist } from '../planner/course';
+import { consistStats, courseToVoyage, cycleEstimate, fixFuel, isPass, legCosts, livePlanner, type Consist, type PassRoute } from '../planner/course';
+import { fallLineups, lunarFall, passTotal, type FallPass } from '../model/pass';
 import { walkCourse, PLANNER_DEFAULTS, type WalkFlags } from '../planner/courseWalk';
 import { cargoLabel } from '../planner/walk';
 import { CourseMap, type SpiralMark, type TourMark } from './CourseMap';
@@ -31,10 +32,10 @@ const passesOf = (r: FlybyRoute) => [...(r.moonOut ? [r.moonOut] : []), ...r.via
 
 /** A leg the leg optimizer replaced (a flyby route, or an arrival in pieces) and the leg's ends, so a changed course drops it. */
 type Pieces = { crossing?: CrossingOption; arrival?: ArrivalOption; departure?: DepartureOption };
-type Routed = (FlybyRoute | Pieces) & { from: Id; to: Id };
+type Routed = (FlybyRoute | Pieces | PassRoute) & { from: Id; to: Id };
 const flybyOf = (r: Routed | undefined): FlybyRoute | undefined => r && 'via' in r ? r : undefined;
 /** A route that isn't flybys: its crossing on fixed dates, its arrival in pieces (either or both). */
-const piecesOf = (r: Routed | undefined): Pieces | undefined => r && !('via' in r) ? r as Pieces : undefined;
+const piecesOf = (r: Routed | undefined): Pieces | undefined => r && !('via' in r) && !('pass' in r) ? r as Pieces : undefined;
 /** A search for one leg: which leg (by its ends), how far it has got, what it found. */
 interface Search { leg: number; from: Id; to: Id; id: number; total: number; tried: number; done: boolean; found: FlybyRoute[] }
 
@@ -89,6 +90,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   const [routes, setRoutes] = useState<Record<number, Routed>>({});
   const [searches, setSearches] = useState<Record<number, Search>>({});
   const [optSel, setOptSel] = useState<number | undefined>();
+  // Why a stop couldn't be made a pass, for the stop it was tried on.
+  const [passMsg, setPassMsg] = useState<{ k: number; text: string } | undefined>();
   // What Rebalance leg last said, for the leg it was pressed on.
   const [rebalMsg, setRebalMsg] = useState<{ leg: number; text: string } | undefined>();
   // Legs whose arrival options are shown (Optimize pressed), by leg index.
@@ -144,6 +147,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     return course.slice(1).map((to, i) => {
       const r = flybyOf(routes[i]);
       if (r && r.via.length) return null; // a planetary flyby route (sandbox only): tied to its window
+      if (isPass(routes[i]) || (i > 0 && isPass(routes[i - 1]))) return null; // a pass: tied to the Moon's lineup
       return windowStats(w, course[i], to, readyDay(walked.result.rows, i), N_WINDOWS, !!r);
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,7 +183,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   });
 
   const epoch = w.epoch;
-  const when = (d: number) => `${fromToday(d, now)} (${calendarDate(d, epoch)})`;
+  const when = (d: number) => `${fromToday(Math.round(d), now)} (${calendarDate(d, epoch)})`;
   const km = (x: number) => Number.isFinite(x) ? `${x.toFixed(2)} km/s` : '—';
   const totalDv = legs.reduce((a, l) => a + l.dvKms, 0);
   const totalD = legs.reduce((a, l) => a + l.tripDays, 0);
@@ -196,12 +200,14 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     {' '}<button className="fix-btn" onClick={() => fix(need)} title={cs.dvKms >= need ? 'Empty fuel down to just enough: tenders first, last one first, then the mover' : 'Fill the mover, then its tenders, then add tenders on free couplers'}>{cs.dvKms >= need ? 'trim fuel' : 'fuel up'}</button>
   </>;
   /** The course with each flyby route's planets put in, for the course map: stops, which are flybys, and each part's cost. */
-  function expanded(rows: Row[], costs: LegCost[], only?: number, preview?: FlybyRoute | ArrivalOption | CrossingOption) {
+  function expanded(rows: Row[], costs: LegCost[], only?: number | number[], preview?: FlybyRoute | ArrivalOption | CrossingOption) {
     const out: Id[] = [], flybys: number[] = [], aero: number[] = [], tours: TourMark[] = [], spirals: SpiralMark[] = [], parts: LegCost[] = [];
-    const legsShown = only === undefined ? course.slice(1).map((_, i) => i) : [only];
+    const legsShown = only === undefined ? course.slice(1).map((_, i) => i) : Array.isArray(only) ? only : [only];
     legsShown.forEach((i, k) => {
       if (k === 0) out.push(course[i]);
       const p = only === i && preview ? preview : routes[i];
+      // Into a pass: the stop drawn as passed, not stopped at.
+      if (isPass(p as Routed | undefined)) { parts.push(costs[i]); flybys.push(out.length); out.push(course[i + 1]); return; }
       // An arrival in pieces: a pass on the way (an aerocapture, or a perigee burn), a tour's squiggle, a spiral.
       const cross = p && 'tofD' in p ? p as CrossingOption : piecesOf(p as Routed)?.crossing;
       const arr = p && 'option' in p ? p as ArrivalOption : p && 'tofD' in p ? (p as CrossingOption).arrival : piecesOf(p as Routed)?.arrival;
@@ -244,9 +250,64 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     setRoutes(rs => { const n = after(rs) as Record<number, Routed>; if (route === undefined) delete n[i]; else if (route !== 'keep') n[i] = route; return n; });
     setSearches(s => after(s) as Record<number, Search>);
     setArrivalsShown(a => after(a) as Record<number, boolean>);
-    setDone(i + 1);
+    // A leg into a pass is settled with the leg out of it: one leg, two rows.
+    setDone(i + ((route === 'keep' ? isPass(routes[i]) : !!route && isPass(route)) ? 2 : 1));
     setOptSel(undefined);
     setLegSel(undefined);
+  }
+
+  /**
+   * Whether the stop between legs k-1 and k (course[k]) can be passed, and how. For now the one kind
+   * is the lunar fall at LEO, between LLO and a far planet. A pass can be entered from another planet's
+   * system or left for one, but not both: that would be a planetary flyby (irregular, switched off).
+   */
+  function passRule(k: number): { ok: boolean; dir?: 'out' | 'in'; text: string } {
+    const a = course[k - 1], p = course[k], b = course[k + 1], P = planetOfId(p), A = planetOfId(a), B = planetOfId(b);
+    if (A !== P && B !== P) return { ok: false, text: `can't pass: it would be entered from one planet's system and left for another's, a planetary flyby` };
+    if (p !== 'leo') return { ok: false, text: 'passing here isn\'t modelled yet: the first kind of pass is the lunar fall, at LEO' };
+    if (a === 'llo' && B !== P) return { ok: true, dir: 'out', text: `pass: leave ${name(a)} onto the lunar fall, and at its perigee, at LEO's height, burn for ${name(b)}` };
+    if (A !== P && b === 'llo') return { ok: true, dir: 'in', text: `pass: at LEO's height, burn down onto the lunar fall, which climbs to the Moon in five days` };
+    return { ok: false, text: 'passing LEO here isn\'t modelled yet: the lunar fall runs between low lunar orbit and a far planet' };
+  }
+  function planetOfId(id: Id): string | undefined { let b = w.bodies.find(x => x.id === w.nodes.find(n => n.id === id)?.body); while (b && b.parent && b.parent !== 'sun') b = w.bodies.find(x => x.id === b!.parent); return b?.id; }
+
+  /** The days the Moon lines up for a pass at course[k], from when the train is ready, around the crossing's window. */
+  const passCache = useRef(new Map<string, FallPass[]>());
+  function passLineups(k: number, rows: Row[]): FallPass[] {
+    const rule = passRule(k);
+    if (!rule.ok || !rule.dir) return [];
+    const ready = readyDay(rows, k - 1), a = course[k - 1], b = course[k + 1], f = lunarFall(w);
+    const key = `${k}|${a}|${b}|${Math.round(ready * 10)}`;
+    if (passCache.current.has(key)) return passCache.current.get(key)!;
+    let found: FallPass[] = [];
+    if (rule.dir === 'out') {
+      const win = liveLeg(w, 'leo', b, ready + f.days, { low: false });
+      if (!('unsupported' in win) && win.departDay !== undefined) found = fallLineups(w, 'out', b, Math.max(ready + f.days, win.departDay - 60), win.departDay + 60, win.tripDays);
+    } else {
+      const win = liveLeg(w, a, 'leo', ready, { low: false });
+      if (!('unsupported' in win) && win.departDay !== undefined) {
+        const at = win.departDay + win.tripDays;
+        found = fallLineups(w, 'in', a, Math.max(ready + win.tripDays * 0.8, at - 60), at + 60, win.tripDays).filter(x => x.burnDay - x.tofD >= ready - 0.25);
+      }
+    }
+    passCache.current.set(key, found);
+    return found;
+  }
+  /** Make course[k] a pass (the cheapest lineup), merging legs k-1 and k into one to settle; or a stop again. */
+  function setPass(k: number, on: boolean) {
+    if (!walked) return;
+    const keep = <T,>(x: Record<number, T>) => Object.fromEntries(Object.entries(x).filter(([j]) => +j < k - 1)) as Record<number, T>;
+    if (!on) {
+      setRoutes(rs => keep(rs)); setSearches(x => keep(x)); setArrivalsShown(x => keep(x));
+      setDone(d => Math.min(d, k - 1)); setOptSel(undefined); setLegSel(undefined); setPassMsg(undefined);
+      return;
+    }
+    const ls = passLineups(k, walked.result.rows);
+    if (!ls.length) { setPassMsg({ k, text: 'The Moon never lines up for this pass around the window.' }); return; }
+    const best = ls.reduce((x, y) => (passTotal(x) <= passTotal(y) ? x : y));
+    setRoutes(rs => ({ ...keep(rs), [k - 1]: { pass: best, from: course[k - 1], to: course[k] } }));
+    setSearches(x => keep(x)); setArrivalsShown(x => ({ ...keep(x), [k - 1]: true }));
+    setDone(d => Math.min(d, k - 1)); setOptSel(undefined); setLegSel(k - 1); setPassMsg(undefined);
   }
 
   /**
@@ -336,7 +397,67 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       const ends = [r.moonOut && `${planetName(r.moonOut)} leaving`, r.moonIn && `${planetName(r.moonIn)} arriving`].filter(Boolean).join(' and ');
       return [r.via.length ? `by way of ${r.via.map(planetName).join(', ')}` : 'direct', ends && `past ${ends}`].filter(Boolean).join('; ');
     };
-    const between = legSel !== undefined && legBetween(legSel);
+    // A leg into a pass is optimized with the leg out of it, as one: its pass dates, for now.
+    const passSel = legSel !== undefined && isPass(routes[legSel]);
+    const between = legSel !== undefined && !passSel && legBetween(legSel);
+    const second = (i: number) => i > 0 && isPass(routes[i - 1]);
+    const cols = fuel ? 9 : 8;
+    // Each lineup for the pass picked, walked as the voyage would fly it (both legs).
+    const passDates = (() => {
+      if (legSel === undefined || !passSel || !arrivalsShown[legSel]) return [];
+      const cur = (routes[legSel] as PassRoute).pass;
+      return passLineups(legSel + 1, rows).map(p => {
+        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { pass: p, from: course[legSel], to: course[legSel + 1] } } as Record<number, Routed>).result;
+        const own = res.rows.filter(x => (x.leg === legSel || x.leg === legSel + 1) && x.kind !== 'stay'), lastRow = own[own.length - 1];
+        return { p, dv: own.reduce((a, x) => a + x.dvOwn, 0), prop: own.reduce((a, x) => a + x.propUsed, 0), depart: own[0]?.day ?? p.burnDay, arrive: lastRow ? lastRow.day + lastRow.durationD : p.burnDay,
+          short: own.some(x => x.short || x.scrub), chosen: Math.abs(p.burnDay - cur.burnDay) < 0.5 };
+      }).sort((a, b) => a.p.burnDay - b.p.burnDay);
+    })();
+    const passOwn = (rs: Row[], i: number) => rs.filter(x => (x.leg === i || x.leg === i + 1) && x.kind !== 'stay');
+    // The stop between two legs: a stop, or a pass, and the switch between them where a pass is possible.
+    const nodeCell = (k: number) => {
+      const isP = isPass(routes[k - 1]), rule = passRule(k), ready = done >= k - 1;
+      return <span className="lp-node-cell">
+        <span className="lp-node-name">{name(course[k])}</span> <span className={isP ? 'live-tag' : 'muted small'}>{isP ? 'pass' : 'stop'}</span>
+        {isP ? <> <button className="link" onClick={() => setPass(k, false)} title={`Stop at ${name(course[k])} again: two legs, each settled on its own (resets the legs from leg ${k} on)`}>stop here instead</button> <span className="muted small">{rule.text}</span></>
+          : rule.ok ? <> <button className="link" onClick={() => setPass(k, true)} disabled={!ready} title={ready ? `Don't stop at ${name(course[k])}: pass through it, burning there (merges legs ${k} and ${k + 1} into one; resets the legs from leg ${k} on)` : `Settle leg ${k - 1} first`}>pass instead</button> <span className="muted small">{rule.text}</span></>
+          : <span className="muted small" title={rule.text}> · {rule.text}</span>}
+        {passMsg?.k === k && <span className="warn small"> {passMsg.text}</span>}
+      </span>;
+    };
+    // The leg through a pass: its dates (each day the Moon lines up), against the dates as they stand.
+    const passPanel = () => {
+      const i = legSel!, cur = passOwn(rows, i), curProp = cur.reduce((a, x) => a + x.propUsed, 0), curDv = cur.reduce((a, x) => a + x.dvOwn, 0);
+      const curEnd = cur.length ? cur[cur.length - 1].day + cur[cur.length - 1].durationD : NaN;
+      return <tr className="lp-panel-row"><td colSpan={fuel ? 10 : 9}>
+        <div className="lp-leg-head">
+          <h3 className="lp-leg-title">Leg {i + 1}: {name(course[i])} → {name(course[i + 1])} (pass) → {name(course[i + 2])}</h3>
+          {i === done && <button className="primary" onClick={() => commit(i, 'keep')} title="Keep the pass on these dates and go on to the next leg">Keep as is</button>}
+          {i > done && <span className="muted small">Settle leg {done + 1} first.</span>}
+        </div>
+        <div className="lp-options">
+          <p className="muted small"><strong>Pass dates:</strong> the Moon lines up for the pass about once a lunar month, for a few hours: each day it does around the crossing's window, from when the train is ready, walked as the voyage would fly it (both rows). The perigee burn can't be split over orbits, so it costs a finite burn at the train's thrust. Cheaper and faster ways to finish a leg through a pass come later.</p>
+          {passDates.length ? <table className="lp-route lp-opts">
+            <thead><tr><th>Perigee burn</th><th>Needs</th><th>Sets out</th><th>Arrives</th><th>Trip</th><th title="The ship's own burns, over both rows">Δv</th>{fuel && <th>Propellant</th>}<th>Change</th><th /></tr></thead>
+            <tbody>{passDates.map((x, j) => <tr key={j} className={[j === optSel ? 'selected' : '', x.short ? 'runs-short' : ''].join(' ')} onClick={() => setOptSel(j === optSel ? undefined : j)}
+              title={`Perigee burn ${x.p.perigeeKms.toFixed(2)} km/s impulsive (${x.p.planeKms.toFixed(2)} of it turning the plane), mid-course ${x.p.midKms.toFixed(2)}, at ${name(x.p.other)} ${x.p.otherKms.toFixed(2)}; v∞ at Earth ${x.p.vinf.toFixed(2)} km/s; the Moon ${Math.abs(x.p.missDeg).toFixed(2)}° off its lineup`}>
+              <td>{when(x.p.burnDay)}{x.chosen ? <span className="muted small"> · as it stands</span> : null}</td>
+              <td>{consist ? (x.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">needs an impulsive drive</span>}</td>
+              <td>{when(x.depart)}</td>
+              <td>{when(x.arrive)}</td>
+              <td>{days(Math.round(x.arrive - x.depart))}</td>
+              <td>{x.dv.toFixed(2)}</td>
+              {fuel && <td>{fmtMass(x.prop)}</td>}
+              <td>{consist && !x.short && !cur.some(r => r.short || r.scrub) ? <><span className={x.prop - curProp < 0 ? 'good' : x.prop - curProp > 0 ? 'warn' : 'muted'}>{x.prop - curProp > 0 ? '+' : x.prop - curProp < 0 ? '−' : '±'}{fmtMass(Math.abs(x.prop - curProp))}</span> · </> : null}
+                <span className="muted">{x.dv - curDv > 0 ? '+' : x.dv - curDv < 0 ? '−' : '±'}{Math.abs(x.dv - curDv).toFixed(2)} km/s</span>
+                {Number.isFinite(curEnd) ? <> · {Math.abs(x.arrive - curEnd) < 0.5 ? <span className="muted">same day</span> : <span className={x.arrive > curEnd ? 'warn' : 'good'}>{x.arrive > curEnd ? `${days(Math.round(x.arrive - curEnd))} later` : `${days(Math.round(curEnd - x.arrive))} sooner`}</span>}</> : ''}</td>
+              <td>{j === optSel && !x.chosen && i <= done && <button className="primary" onClick={e => { e.stopPropagation(); commit(i, { pass: x.p, from: course[i], to: course[i + 1] }); }} title="Pass on these dates">Replace</button>}</td>
+            </tr>)}</tbody>
+          </table> : <p className="warn small">The Moon doesn't line up for this pass around the window.</p>}
+        </div>
+        {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} aero={shown.aero} tours={shown.tours} spirals={shown.spirals} costs={shown.costs} fuel={fuel} title="This leg, through the pass" />}
+      </td></tr>;
+    };
     const why = !between ? 'Optimizing is for legs between planets, for now' : undefined;
     // The options, best first; compared with the leg as it stands in the table.
     const options = search ? [...search.found].sort((x, y) => x.dvKms - y.dvKms) : [];
@@ -407,7 +528,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     const opt = optSel !== undefined && optSel < nFly ? better[optSel] : undefined;
     const arrOpt = optSel !== undefined && optSel >= nFly && optSel < nFly + nArr ? arrivals[optSel - nFly] : undefined;
     const crossOpt = optSel !== undefined && optSel >= nFly + nArr && optSel < nFly + nArr + nCross ? crossings[optSel - nFly - nArr] : undefined;
-    const shown = sel && legSel !== undefined ? expanded(rows, costs, legSel, opt ?? arrOpt?.o ?? crossOpt?.c) : undefined;
+    const shown = sel && legSel !== undefined ? (passSel ? expanded(rows, costs, [legSel, legSel + 1]) : expanded(rows, costs, legSel, opt ?? arrOpt?.o ?? crossOpt?.c)) : undefined;
     // Voyage totals: from setting out to the end of the last leg.
     const open = rows.findIndex(x => x.prep);
     const t0 = rows.find((x, k) => k > open && x.kind !== 'stay')?.day ?? now;
@@ -422,16 +543,22 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       </div>
       <table className="lp-route">
         <thead><tr><th>#</th><th title="Legs are optimized in order: each one's dates follow from the ones before">Step</th><th>Leg</th><th>Way</th><th>Departs</th><th>Trip</th><th>Δv</th>{fuel && <th>Propellant</th>}<th title={`The leg over its next ${N_WINDOWS} windows: the median Δv, and the range`}>Over {N_WINDOWS} windows</th></tr></thead>
-        <tbody>{legRows.map((l, i) => <Fragment key={i}><tr className={[i === legSel ? 'selected' : '', l.short ? 'runs-short' : '', i > done ? 'lp-waiting' : ''].join(' ')} onClick={() => setLegSel(i === legSel ? undefined : i)} tabIndex={0}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLegSel(i === legSel ? undefined : i); } }}>
+        <tbody>{legRows.map((l, i) => { const li = second(i) ? i - 1 : i, into = isPass(l.route) ? (l.route as PassRoute).pass : undefined, outOf = second(i) ? (routes[i - 1] as PassRoute).pass : undefined; return <Fragment key={i}><tr className={[li === legSel ? 'selected' : '', l.short ? 'runs-short' : '', li > done ? 'lp-waiting' : '', into ? 'lp-pass-top' : '', outOf ? 'lp-pass-bottom' : ''].join(' ')} onClick={() => setLegSel(li === legSel ? undefined : li)} tabIndex={0}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLegSel(li === legSel ? undefined : li); } }}>
           <td>{i + 1}</td>
-          <td className="lp-step" onClick={e => e.stopPropagation()}>{i < done
+          <td className="lp-step" onClick={e => e.stopPropagation()}>{outOf ? <span className="muted small">with leg {i}, through the pass</span>
+            : into ? (i < done ? <><span className="good" title="Settled with the pass, both rows">✓ pass</span> <button className="link" onClick={() => { setLegSel(i); setArrivalsShown(a => ({ ...a, [i]: true })); }} title="Change this leg (resets the legs after it)">change</button></>
+              : i === done ? <button className="primary" onClick={() => { setLegSel(i); setArrivalsShown(a => ({ ...a, [i]: true })); }} title="Pick the pass's dates (when the Moon lines up), or keep the cheapest">Optimize</button>
+              : <button disabled title={`Optimize or keep leg ${done + 1} first: each leg's dates follow from the ones before`}>Optimize</button>)
+            : i < done
             ? <><span className="good" title={l.route ? 'Optimized' : 'Kept as it was'}>✓ {l.route ? 'optimized' : 'kept'}</span> <button className="link" onClick={() => { setLegSel(i); }} title="Change this leg (resets the legs after it)">change</button>
               {consist && cs.mode && !isLowThrust(cs.mode) && legBetween(i) && <> <button className="link" onClick={() => doRebalance(i)} title="Re-pick the crossing for the least propellant, keeping how the leg departs and arrives (resets the legs after it)">rebalance</button></>}</>
             : i === done ? <button className="primary" onClick={() => { setLegSel(i); if (legBetween(i)) optimize(i); }} title={legBetween(i) ? 'Optimize this leg next, or keep it as it is' : 'Inside one planet\'s system: nothing to optimize, keep it as it is'}>{legBetween(i) ? 'Optimize' : 'Next'}</button>
             : <button disabled title={`Optimize or keep leg ${done + 1} first: each leg's dates follow from the ones before`}>Optimize</button>}</td>
           <td>{name(l.from)}{flybyOf(l.route) ? passesOf(flybyOf(l.route)!).map((p, k) => <span key={k} className="flyby-text"> → {planetName(p)}</span>) : null} → {name(l.to)}</td>
-          <td>{piecesOf(l.route) ? (() => { const pr = piecesOf(l.route)!; return <span title={(pr.arrival?.pieces ?? []).map(p => `${p.label}: ${p.dv_kms.toFixed(2)} km/s${p.thrust === 'low' ? ' (traction)' : p.thrust === 'none' ? (p.ext_kms ? ` (${p.ext_kms.toFixed(2)} km/s by the air)` : '') : ''}`).join('\n')}>
+          <td>{into ? <span><span className="live-tag">pass</span> <span className="muted">{into.dir === 'out' ? `onto the lunar fall: leaves ${calendarDate(into.moonDay, epoch)}` : `burns at perigee onto the lunar fall ${calendarDate(into.burnDay, epoch)}`}</span></span>
+            : outOf ? <span><span className="live-tag">pass</span> <span className="muted">{outOf.dir === 'out' ? `burns at perigee ${calendarDate(outOf.burnDay, epoch)}, ${days(Math.round(outOf.tofD))} crossing` : `climbs the fall to the Moon`}</span></span>
+            : piecesOf(l.route) ? (() => { const pr = piecesOf(l.route)!; return <span title={(pr.arrival?.pieces ?? []).map(p => `${p.label}: ${p.dv_kms.toFixed(2)} km/s${p.thrust === 'low' ? ' (traction)' : p.thrust === 'none' ? (p.ext_kms ? ` (${p.ext_kms.toFixed(2)} km/s by the air)` : '') : ''}`).join('\n')}>
               {pr.departure && <><span className="live-tag">departure</span> <span className="muted">{pr.departure.name}</span> </>}
               {pr.crossing && <><span className="live-tag">{pr.crossing.id === 'rebalanced' ? 'rebalanced' : 'faster'}</span> <span className="muted">{pr.crossing.id === 'rebalanced' ? `leaves ${calendarDate(pr.crossing.departDay, epoch)}` : pr.crossing.name}</span> </>}
               {pr.arrival && <><span className="live-tag">cheaper</span> <span className="muted">{pr.arrival.name}</span></>}</span>; })()
@@ -440,15 +567,15 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
             ? <span title={[l.plan.method, ...(l.plan.notes ?? [])].filter(Boolean).join('\n')}><span className="live-tag">live</span> <span className="muted">{l.plan.method}</span></span>
             : <span>{l.plan.variant}<span className="muted"> · stored edge</span></span>}</td>
           <td>{l.depart !== undefined ? when(l.depart) : '—'}</td>
-          <td>{l.depart !== undefined ? days(l.trip) : '—'}</td>
+          <td>{l.depart !== undefined ? days(Math.round(l.trip)) : '—'}</td>
           <td>{l.cost.dvKms.toFixed(2)}{!l.route && l.cost.departureKms !== undefined && l.cost.arrivalKms !== undefined ? <span className="muted small"> ({l.cost.departureKms.toFixed(2)} + {l.cost.arrivalKms.toFixed(2)})</span> : null}</td>
           {fuel && <td>{l.cost.propT !== undefined ? fmtMass(l.cost.propT) : ''}{l.short ? <span className="bad"> · runs short</span> : null}</td>}
-          <td>{(() => { const st = windowsByLeg[i]; return st
+          <td>{(() => { const st = windowsByLeg[i]; if (into || outOf) return <span className="muted">on the Moon's lineup</span>; return st
             ? <span title={`Δv over the next ${st.n} windows${l.route ? ', with the best moon pass at each end on each' : ''}:\n${st.dvs.map((d, k) => `${calendarDate(st.departs[k], epoch)}: ${d.toFixed(2)} km/s`).join('\n')}`}>
               median {st.median.toFixed(2)} <span className="muted small">({st.min.toFixed(2)}–{st.max.toFixed(2)})</span></span>
             : <span className="muted">{l.plan.kind === 'local' ? 'no windows' : '—'}</span>; })()}</td>
         </tr>
-        {i === legSel && sel && <tr className="lp-panel-row"><td colSpan={fuel ? 10 : 9}>
+        {i === legSel && sel && !passSel && <tr className="lp-panel-row"><td colSpan={fuel ? 10 : 9}>
         <div className="lp-leg-head">
           <h3 className="lp-leg-title">Leg {legSel + 1}: {name(sel.from)}{flybyOf(sel.route) ? passesOf(flybyOf(sel.route)!).map(p => ` → ${planetName(p)}`).join('') : ''} → {name(sel.to)}</h3>
           {legSel <= done && <button onClick={() => optimize(legSel)} disabled={!!why || (search && !search.done)} title={why ?? 'Show the cheaper ways (moon tours, spirals, aerocaptures) and the faster ones, and search for moon flybys at either end'}>{search && !search.done ? 'Optimizing…' : search ? 'Optimize again' : 'Optimize'}</button>}
@@ -538,7 +665,9 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           </>}
         </div>}
         {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} aero={shown.aero} tours={shown.tours} spirals={shown.spirals} costs={shown.costs} fuel={fuel && !opt && !arrOpt && !crossOpt} title={opt ? routeWords(opt).replace(/^./, c => c.toUpperCase()) : arrOpt ? arrOpt.o.name : crossOpt ? crossOpt.c.name : 'This leg'} />}
-        </td></tr>}</Fragment>)}</tbody>
+        </td></tr>}
+        {legSel !== undefined && passSel && i === legSel + 1 && sel && passPanel()}
+        {i < legRows.length - 1 && <tr className="lp-node"><td colSpan={cols}>{nodeCell(i + 1)}</td></tr>}</Fragment>; })}</tbody>
       </table>
       <p className="lp-totals"><strong>Voyage:</strong> Δv {km(r.totals.dvOwn + r.totals.dvExt)}{fuel ? <> · propellant {fmtMass(r.totals.propUsed)}</> : null} · <strong className="key-stat">{days(end - t0)}</strong> from setting out to the last arrival</p>
       {legSel === undefined && <p className="muted">{done < course.length - 1 ? `Next: leg ${done + 1}. Optimize it, or keep it as it is.` : 'Every leg is settled: on to the phases, or change a leg (the legs after it reset).'} Click a leg to see it on the map.</p>}

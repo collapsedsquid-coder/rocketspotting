@@ -11,14 +11,14 @@ import { brokenPlane, julianDay, lambert, planetState } from './l2';
 
 const RAD = Math.PI / 180, DAY = 86400, G0 = 9.80665e-3;
 const norm = (v: number[]) => Math.hypot(v[0], v[1], v[2]);
-const wrap = (d: number) => ((d % 360) + 540) % 360 - 180;
-const moonLon = (jd: number) => ((218.3165 + 13.17639648 * (jd - 2451545)) % 360 + 360) % 360; // mean longitude, deg
+export const wrap = (d: number) => ((d % 360) + 540) % 360 - 180;
+export const moonLon = (jd: number) => ((218.3165 + 13.17639648 * (jd - 2451545)) % 360 + 360) % 360; // mean longitude, deg
 // The Moon's orbit is tilted 5.145° to the ecliptic, and its node slides backwards once in 18.6 years.
-const moonPole = (jd: number): number[] => {
+export const moonPole = (jd: number): number[] => {
   const node = (125.0445 - 0.0529538083 * (jd - 2451545)) * RAD, i = 5.145 * RAD;
   return [Math.sin(i) * Math.sin(node), -Math.sin(i) * Math.cos(node), Math.cos(i)];
 };
-const cross3 = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const cross3 = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 export interface OberthInput {
   target: Id; // an interplanetary edge from LEO, e.g. 'leo-callisto_l2' (its window and flight time are used)

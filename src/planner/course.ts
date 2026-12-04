@@ -9,6 +9,7 @@ import { canPlace, slotsOf } from '../data/couplers';
 import { holdsCargo, type Row } from './walk';
 import type { FlybyRoute } from './flybys';
 import { liveLeg } from '../model/live';
+import type { FallPass } from '../model/pass';
 
 const G0 = 9.80665;
 
@@ -341,10 +342,13 @@ export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
  * fixed dates (leave now, or a faster one), perhaps with an arrival in pieces (an aerocapture).
  */
 export type Crossing = { name: string; departDay: number; tofD: number };
-export type LegRoute = FlybyRoute | { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan };
+export type LegRoute = FlybyRoute | { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan } | PassRoute;
+/** The leg doesn't stop at its end: it passes through, on the lunar fall (see the model's FallPass). */
+export type PassRoute = { pass: FallPass };
 /** Not a flyby route: an arrival in pieces, a crossing on fixed dates, or both. */
 export type PiecesRoute = { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan };
-export const isArrival = (r: LegRoute | undefined): r is LegRoute & PiecesRoute => !!r && !('via' in r);
+export const isArrival = (r: LegRoute | undefined): r is PiecesRoute => !!r && !('via' in r) && !('pass' in r);
+export const isPass = (r: LegRoute | undefined): r is PassRoute => !!r && 'pass' in r;
 
 /**
  * The Planner's course as a draft voyage: what the Planner walks for its breakdown, and what it
@@ -376,6 +380,10 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     const stay: StayPhase = { type: 'stay', node: to, duration_d: 0 };
     // A leg the leg optimizer replaced with flybys: its planets and dates.
     const r = routes[i];
+    // Into a pass: no stay there; on the pass's dates. Out of one: worked out live from it.
+    const r1 = (x: number) => Math.round(x * 10) / 10;
+    if (isPass(r)) return { from, to, pass: { kind: 'lunar-fall' as const, burn_d: r1(r.pass.burnDay), tof_d: r1(r.pass.tofD) }, phases: [] };
+    if (i > 0 && isPass(routes[i - 1])) return { from, to, ...(isArrival(r) && r.arrival ? { arrival: { option: r.arrival.option, name: r.arrival.name, vinf_kms: r.arrival.vinf_kms, pieces: r.arrival.pieces } } : {}), phases: [stay] };
     // An arrival in pieces: the leg as planned, arriving its own way.
     if (isArrival(r)) {
       // The plan alone, not the optimizer's extras.

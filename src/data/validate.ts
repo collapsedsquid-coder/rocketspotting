@@ -219,6 +219,19 @@ export function validate(g: Game): Issue[] {
         if (!st) err(`plans.voyages[${v.id}].legs[${i}].departure.assist`, `unknown structure "${leg.departure.assist}"`);
         else if (f?.kind !== 'assist' || !f.dv_kms) err(`plans.voyages[${v.id}].legs[${i}].departure.assist`, `${st.id} (${st.type}) isn't an assist that throws`);
       }
+      // A pass (the leg optimizer's): a live leg into LEO, nothing done there, and a leg after it to leave from it.
+      if (leg.pass) {
+        const at = `plans.voyages[${v.id}].legs[${i}].pass`;
+        if (leg.pass.kind !== 'lunar-fall') err(at, `unknown kind "${leg.pass.kind}"`);
+        if (leg.edge || leg.via) err(at, 'a pass goes on a leg worked out live (from and to), not a stored edge or a flyby route');
+        if (leg.to !== 'leo') err(at, 'the lunar fall passes LEO, not ' + leg.to);
+        if ((leg.phases ?? []).length) err(at, "a pass has no stay: the train can't stop there, so nothing is done there");
+        if (!(leg.pass.tof_d > 0)) err(at, 'tof_d must be more than 0 days');
+        const next = v.legs[i + 1];
+        if (!next) err(at, 'a pass needs a leg after it, leaving from it');
+        else if (next.pass) err(at, 'two passes in a row');
+        else if (next.edge || next.via || next.tof_d !== undefined) err(at, 'the leg after a pass is worked out live from it (from and to only)');
+      }
       // A crossing on fixed dates (the leg optimizer's): a live leg, no flybys, a departure day and a positive trip time.
       if (leg.tof_d !== undefined) {
         if (leg.edge) err(`plans.voyages[${v.id}].legs[${i}].tof_d`, 'a crossing on fixed dates goes on a leg worked out live (from and to), not on a stored edge');

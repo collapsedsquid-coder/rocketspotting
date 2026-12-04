@@ -41,7 +41,7 @@ describe('operations', () => {
   it('the Europa drilling voyages belong to Operation Laelaps', async () => {
     const { demoVoyages } = await import('../src/demo');
     const laelaps = demoVoyages().filter(v => v.operation === 'Operation Laelaps').map(v => v.id).sort();
-    expect(laelaps).toEqual(['callisto_ice_hauler', 'callisto_ice_hauler_galea', 'deuterium_via_earth', 'deuterium_via_venus', 'europa_crew_rotation', 'heron_delivery', 'heron_driller_to_europa', 'heron_hydrolox_to_europa_orbit', 'heron_metals_europa', 'heron_metals_via_europa_orbit', 'kestrel_delivery', 'oberth_to_callisto']);
+    expect(laelaps).toEqual(['callisto_ice_hauler', 'callisto_ice_hauler_galea', 'deuterium_via_earth', 'deuterium_via_venus', 'europa_crew_rotation', 'heron_delivery', 'heron_driller_to_europa', 'heron_hydrolox_to_europa_orbit', 'heron_metals_europa', 'heron_metals_via_europa_orbit', 'kestrel_delivery']);
   });
 });
 

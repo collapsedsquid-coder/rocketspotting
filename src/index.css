@@ -392,6 +392,15 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 /* Leg optimizer: legs settle in order; the ones still waiting their turn are dimmed, and the picked leg's options open under its row. */
 .lp-route tr.lp-waiting td:not(.lp-step) { opacity: 0.6; }
 .lp-route td.lp-step { white-space: nowrap; }
+/* The stops between legs: a thin row each, a stop or a pass. A leg through a pass keeps its two rows,
+   with the pass between them, and reads as one: no rule between the halves, a bar down the side. */
+.lp-route tr.lp-node { cursor: default; }
+.lp-route tr.lp-node:hover { background: none; }
+.lp-route tr.lp-node > td { padding: 1px 8px 1px 44px; font-size: 0.85em; border-bottom: 1px dashed var(--border); color: var(--muted, #888); }
+.lp-node-name { color: var(--text, inherit); font-weight: 600; }
+.lp-route tr.lp-pass-top > td { border-bottom: none; }
+.lp-route tr.lp-pass-top > td:first-child, .lp-route tr.lp-pass-bottom > td:first-child { box-shadow: inset 3px 0 0 var(--accent, #7c6cf0); }
+.lp-route tr.lp-pass-top + tr.lp-node > td { border-bottom: none; box-shadow: inset 3px 0 0 var(--accent, #7c6cf0); }
 .lp-route tr.lp-panel-row > td { background: var(--surface-2); padding: 10px 12px 14px; }
 /* The options under a leg: long "needs" and names wrap, so the tables fit the page. */
 .lp-route tr.lp-panel-row .lp-opts td { white-space: normal; }

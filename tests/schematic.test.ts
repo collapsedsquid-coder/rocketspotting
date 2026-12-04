@@ -12,7 +12,7 @@ describe('the schematic map', () => {
     expect(nodesIn(w, { level: 'group', group: 'earth' }).map(n => n.id)).toContain('llo');
   });
   it('knows where one leg goes', () => {
-    expect([...nextStops(w, 'llo')].sort()).toEqual(['earth_lunar_fall', 'leo', 'luna_l1', 'luna_l2', 'luna_l4', 'luna_l5', 'luna_surface']);
+    expect([...nextStops(w, 'llo')].sort()).toEqual(['leo', 'luna_l1', 'luna_l2', 'luna_l4', 'luna_l5', 'luna_surface']);
     expect(nextStops(w, undefined).size).toBe(0);
   });
   it('outlines a course from its outermost level, a revisited body drawn again with the earlier one a ghost', () => {

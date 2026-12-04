@@ -451,47 +451,6 @@ export const iceHaulerGalea = (): Voyage => voyage({
 });
 
 /**
- * The mass-driver Oberth route to Callisto, flown by a Liburna: out of LLO onto the fall, where it meets
- * a pod of metals the retrograde driver threw down the same path, and the departure burn at a 400 km
- * perigee, timed to the Moon's lineup inside the Jupiter window.
- */
-export const oberthToCallisto = (): Voyage => voyage({
-  id: 'oberth_to_callisto',
-  operation: 'Operation Laelaps',
-  notes: 'The mass-driver Oberth route to Callisto L2: a Liburna leaves LLO onto the fall from the Moon, meets the pod of metals the retrograde driver threw down the same path (stream oberth_pods_to_callisto), and burns for Jupiter at a 400 km perigee, where the burn buys the most. It has to leave when the Moon lines up inside the Jupiter window, about once every 26 days and for only a few hours. The empty pod is left at Callisto L2.',
-  movers: ['liburna'],
-  setup: { phases: [
-    { type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
-      couple('tender_lh2_225', 'lh2'),
-      { op: 'refuel' },
-    ] },
-    { type: 'local', edge: 'luna_l2-llo', variant: 'transfer' },
-    { type: 'stay', node: 'llo', duration_d: 1, ops: [] },
-  ] },
-  legs: [
-    { edge: 'llo-earth_lunar_fall', variant: 'fall', pickup: { stream: 'oberth_pods_to_callisto', as: 'pod' } },
-    { edge: 'earth_lunar_fall-callisto_l2', variant: 'perigee', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 5, ops: [
-      { op: 'unload', car: 'pod', cargo: 'metals', qty: 'all' },
-      { op: 'decouple', car: 'pod' },
-    ] }] },
-  ],
-});
-
-/** The pods for oberth_to_callisto: thrown retrograde onto the fall, one a pass, to meet the Liburna. */
-export const oberthPodsToCallisto = (): Stream => ({
-  id: 'oberth_pods_to_callisto',
-  operation: 'Operation Laelaps',
-  notes: 'A retrograde mass driver on the Moon throws an 18 t pod of metals onto the fall to a low Earth perigee, timed so the Liburna of oberth_to_callisto, leaving LLO the same day, meets it on the way down. Nothing catches the pod: if the voyage misses it, it is lost. It takes the long retrograde driver (2.52 km/s), not the farside one that throws to L2 (2.4).',
-  edge: 'luna_surface-earth_lunar_fall',
-  variant: 'driver',
-  pod: 'driver_pod_18',
-  load: { cargo: 'metals', qty: 18 },
-  meets: 'oberth_to_callisto',
-  pods_per_pass: 1,
-  launch_assist: 'luna_driver_retro_1',
-});
-
-/**
  * Project Phlogiston's carbon run: two Cherts, one with a 40 t cryo tank and one with an argon
  * tender, from the Luna L2 station to Ryugu, where the Blue Dragon refines carbonaceous ore into
  * liquid methane, and back with a full tank: 40 t of methane, 30 t of carbon. Thrust sets the pace:
@@ -605,7 +564,6 @@ export const demoVoyages = (): Voyage[] => [
   jupiterProbe('flyby'),
   iceHauler(),
   iceHaulerGalea(),
-  oberthToCallisto(),
   phlogistonRyuguCarbon(),
   montgolfiereMethaneRun(),
   limaxRigToRyugu(),
@@ -734,4 +692,4 @@ export const rebisPelicanToGeo = (): Voyage => voyage({
   ],
 });
 
-export const demoStreams = (): Stream[] => [lunaDriverMetalsToL2(), lunaDriverSpsToL2(), oberthPodsToCallisto()];
+export const demoStreams = (): Stream[] => [lunaDriverMetalsToL2(), lunaDriverSpsToL2()];

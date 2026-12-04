@@ -484,8 +484,19 @@ export interface Leg {
   // How the leg arrives, in place of the plain capture burn, as the Planner's leg optimizer chose it:
   // pieces flown in order, each on its own kind of drive (see ArrivalPlan).
   arrival?: ArrivalPlan;
+  // The leg doesn't stop at its `to`: the train passes through it, burning there (see PassPlan), and
+  // the next leg starts from the pass. It has no stay there: its phases are empty.
+  pass?: PassPlan;
   phases?: LegPhase[];
 }
+
+/**
+ * A pass, as the Planner's leg optimizer chose it. 'lunar-fall': at LEO's height, between low lunar
+ * orbit and a far planet, the train burns at the perigee of the fall from the Moon. burn_d is the
+ * perigee burn's day, tof_d the crossing's trip time (to the far planet leaving, from it arriving).
+ * The Moon has to be lined up on burn_d; a train late for it can't make the pass.
+ */
+export interface PassPlan { kind: 'lunar-fall'; burn_d: number; tof_d: number }
 
 /**
  * One piece of an arrival. thrust: 'high' is a burn on an impulsive drive (the leg's mode, unless it
