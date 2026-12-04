@@ -13,9 +13,10 @@ describe('crew rotation to Europa with a rockhopper', () => {
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     const r = checkPlan(g, new L0Model(g.world), europaCrewRotation());
     // It used to land the whole train on Luna: one Liburna against about 195 t on the surface, T/W 0.8.
-    expect(r.hardwareProblems).toEqual([]);
+    // Not viable since Europa's landing and climb were worked out properly (1.64 and 1.56 km/s, were 1.4).
+    expect(r.hardwareProblems.map(sp)).toEqual(['stay europa_orbit: the Rockhopper runs 1.4 t of methalox short over 3 trips (needs 24.2 t)']);
     expect(r.hardware.rows.some(x => x.label.includes('luna_surface') && x.kind !== 'stay')).toBe(false);
-    expect(r.status).toBe('confirm');
+    expect(r.status).not.toBe('ok');
     expect(r.fuelWarnings.some(w => w.includes('callisto_l2'))).toBe(true);
     const llo = r.hardware.rows.filter(x => x.label === 'stay llo').map(x => sp(x.notes.join('; ')));
     expect(llo[0]).toContain('24 crew up from luna_surface in 3 trips');
@@ -58,7 +59,7 @@ describe('crew rates on a rotation', () => {
     expect(e.perCycle).toBe(24);
     expect(Math.round(e.tourD)).toBe(170); // down at the start of the Europa orbit stay, up at its end
     expect(e.posts).toBeCloseTo(24 * 170 / r.later!.hardware.totals.days, 6);
-    expect(c.stretches.map(Math.round)).toEqual([1277, 1040]); // out (a long wait at LEO for the window), back
+    expect(c.stretches.map(Math.round)).toEqual([1278, 1040]); // out (a long wait at LEO for the window), back
     expect(Math.round(c.underwayD)).toBe(2317);
   });
 });

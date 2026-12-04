@@ -334,8 +334,8 @@ describe('a Heron hauling hydrolox to the hypothetical Europa orbit depot', () =
     const notes = stay.notes.join('; ').replace(/ /g, ' ');
     expect(notes).toContain('unload 25 t H2/O2');
     const back = Number(/refuel ([\d.]+) t/.exec(notes)![1]);
-    expect(25 - back).toBeGreaterThan(0); // a net gain, if a small one
-    expect(25 - back).toBeLessThan(5);
+    expect(25 - back).toBeGreaterThan(5); // a net gain of about 7.5 t, since the crossing past Callisto (3.2 km/s, was 4.1)
+    expect(25 - back).toBeLessThan(10);
     expect(Object.keys(stay.propLeft)).toEqual(['hydrolox']); // the cryo tank's hydrolox was cargo, never voyage propellant
   });
 });
@@ -345,7 +345,7 @@ describe('unlimited hypothetical stations', () => {
     const { heronHydroloxToEuropaOrbit, deuteriumRun, withHypotheticalDumps } = await import('../src/demo');
     const g = withHypotheticalDumps(starter());
     const later = checkPlan(g, new L0Model(g.world), heronHydroloxToEuropaOrbit()).later!.hardware;
-    expect(later.flows.europa_orbit).toEqual({ takes: { hydrolox: 24 }, gives: { hydrolox: 25 } });
+    expect(later.flows.europa_orbit).toEqual({ takes: { hydrolox: 17.505 }, gives: { hydrolox: 25 } });
     const venus = checkPlan(g, new L0Model(g.world), deuteriumRun('venus'));
     expect(Object.keys(venus.stock.flows).sort()).toEqual(['iapetus_orbit', 'venus_orbit']);
     expect(venus.stock.flows.iapetus_orbit.takes.deuterium).toBe(5);
@@ -357,7 +357,9 @@ describe('unlimited hypothetical stations', () => {
     g.world.structures.find(s => s.id === 'europa_orbit_dump')!.unlimited = false; // and no stock there
     const r = checkPlan(g, new L0Model(g.world), heronHydroloxToEuropaOrbit());
     expect(r.stock.flows).toEqual({});
-    expect(r.fuelWarnings.some(w => w.includes('europa_orbit'))).toBe(true); // nothing to refuel from for the way home
+    // Nothing taken from it, and none needed: since the crossing went past Callisto (3.2 km/s), the Heron
+    // gets home on what it kept back.
+    expect(r.fuelWarnings).toEqual([]);
   });
 });
 
@@ -414,7 +416,7 @@ describe('cycle rates', () => {
     const g = withHypotheticalDumps(starter());
     const w = checkPlan(g, new L0Model(g.world), heronMetalsViaEuropaOrbit()).later!.hardware;
     expect(w.ledger.europa_surface.gives.metals).toBe(20);
-    expect(w.flows.europa_orbit.takes.hydrolox).toBeGreaterThan(55); // the hypothetical depot's share, also reported on its own
+    expect(w.flows.europa_orbit.takes.hydrolox).toBeGreaterThan(50); // the hypothetical depot's share, also reported on its own
   });
 });
 
@@ -461,16 +463,15 @@ describe('where a scrub shows', () => {
 });
 
 describe('the Heron landing the ice shaft driller', () => {
-  it('is a thrust problem, not a fuel one: one Heron with its tender has the fuel but T/W 0.61; two Herons land at 1.27', async () => {
+  it('is a thrust problem, not a fuel one: one Heron with its tender has the fuel but T/W 0.64; two Herons land at 1.33', async () => {
     const { heronDrillerToEuropa } = await import('../src/demo');
     const g = withHypotheticalDumps();
     const r = checkPlan(g, new L0Model(g.world), heronDrillerToEuropa());
-    expect(r.hardwareProblems).toEqual([]);
+    // Not viable since Europa's climb was worked out properly (1.56 km/s, was 1.4): short for the climb back.
+    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['europa_surface-europa_orbit burn: short by 2.6 t of H2/O2 even with full tanks and tenders (needs 11 t)']);
     expect(r.hypotheticals).toEqual(['structure europa_orbit_dump']);
     const land = r.hardware.rows.find(x => x.label === 'europa_orbit → europa_surface')!;
-    expect(200 / (land.massAfter * 1.315)).toBeCloseTo(1.27, 2); // 1.26 filled to the brim
-    const up = r.hardware.rows.find(x => x.label === 'europa_surface → europa_orbit')!;
-    expect(up.propLeft.hydrolox).toBeCloseTo(2.8, 1);
+    expect(200 / (land.massAfter * 1.315)).toBeCloseTo(1.33, 2); // lighter on the ground since the landing burns more
     expect(r.hardware.ledger.europa_surface.gives.ice_shaft_driller).toBe(80);
     // One Heron with a full tender: enough fuel, not enough thrust.
     const v = heronDrillerToEuropa();
@@ -478,7 +479,7 @@ describe('the Heron landing the ice shaft driller', () => {
     const st = v.setup!.phases[0];
     if (st.type === 'stay') st.ops = [couple('tender_hx_40', 'hx'), ...st.ops!];
     const one = checkPlan(g, new L0Model(g.world), v);
-    expect(one.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(["europa_orbit-europa_surface burn: can't land on Europa: thrust-to-weight 0.61 with 124.9 t on the ground (100 kN against 164 kN of weight), needs 1.2"]);
+    expect(one.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(["europa_orbit-europa_surface burn: can't land on Europa: thrust-to-weight 0.64 with 118.3 t on the ground (100 kN against 156 kN of weight), needs 1.2"]);
     const row = one.hardware.rows.find(x => x.label === 'europa_orbit → europa_surface')!;
     expect(row.short).toBe(true);
   });
@@ -486,23 +487,23 @@ describe('the Heron landing the ice shaft driller', () => {
   it('the world sets the margin', async () => {
     const { heronDrillerToEuropa } = await import('../src/demo');
     const g = withHypotheticalDumps();
-    g.world.rules = { min_surface_twr: 1.3 };
-    expect(checkPlan(g, new L0Model(g.world), heronDrillerToEuropa()).hardwareProblems[0]).toMatch(/thrust-to-weight 1\.26 .* needs 1\.3$/);
+    g.world.rules = { min_surface_twr: 1.4 };
+    expect(checkPlan(g, new L0Model(g.world), heronDrillerToEuropa()).hardwareProblems[0]).toMatch(/thrust-to-weight 1\.33 .* needs 1\.4$/);
   });
 });
 
 describe('the Kestrel shuttle between Luna L2 and the surface', () => {
-  it('cannot carry 20 t each way (thrust and fuel), but can carry 3 t', async () => {
+  it('cannot carry 20 t each way (thrust and fuel), nor now 3 t', async () => {
     const { demoVoyages } = await import('../src/demo');
     const g = starter();
     const v = (id: string) => demoVoyages().find(x => x.id === id)!;
     const big = checkPlan(g, new L0Model(g.world), v('kestrel_luna_shuttle'));
     const p = big.hardwareProblems.map(x => x.replace(/ /g, ' '));
-    expect(p.some(x => x.startsWith("luna_l2-luna_surface burn: can't land on Luna: thrust-to-weight 1.03"))).toBe(true);
-    expect(p.some(x => x.startsWith('luna_surface-luna_l2 burn: short by 25.5 t of methalox'))).toBe(true);
+    expect(p.some(x => x.startsWith("luna_l2-luna_surface burn: can't land on Luna: thrust-to-weight 1.09"))).toBe(true);
+    expect(p.some(x => x.startsWith('luna_surface-luna_l2 burn: short by 29.8 t of methalox'))).toBe(true);
     const small = checkPlan(g, new L0Model(g.world), v('kestrel_luna_shuttle_3t'));
-    expect(small.hardwareProblems).toEqual([]);
-    expect(small.later!.hardware.ledger.luna_surface).toEqual({ takes: { metals: 3 }, gives: { water: 3 } });
+    // Not viable since the climb to L2 was worked out properly (2.58 km/s, was 2.5).
+    expect(small.hardwareProblems.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['luna_surface-luna_l2 burn: short by 2.5 t of methalox even with full tanks and tenders (needs 23.7 t)']);
   });
 });
 

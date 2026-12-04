@@ -5,22 +5,23 @@
 //
 //   npx tsx scripts/landing-table.ts [--out reports/landing-table.md]
 //
-// The climb: about 1.1 × the circular speed at the surface, the ratio the Moon's 1.9 km/s gives (gravity
-// and steering losses at a thrust-to-weight of a few; the stored routes are the game's own figures).
-// Thrust-to-weight on the ground at least 1.2 (the world's min_surface_twr), at touchdown loaded and at
-// liftoff. One tank, full at the top, the payload left on the ground.
+// The climb: src/model/surface.ts, the ideal climb to the body's low orbit with gravity and steering
+// losses at each mover's own thrust-to-weight (at touchdown for the landing, plus the landing margin;
+// at liftoff for the climb). Thrust-to-weight on the ground at least 1.2 (the world's min_surface_twr),
+// at touchdown loaded and at liftoff. One tank, full at the top, the payload left on the ground.
 // Orbiting: a stable orbit lies inside about half the body's Hill radius (where its gravity, not the
 // planet's or the Sun's, holds a craft); it must clear the surface. And where escape speed is a few m/s,
 // gravity is weaker than the push of sunlight on a craft a few km out, the field is lumpy, and orbits
 // are fragile: real missions hover there.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { PHYS } from '../src/model/l1';
+import { PARKING_ALT_KM, PHYS } from '../src/model/l1';
+import { DESIGN_TWR, HOVER_S, idealClimb, landingMargin, withLosses } from '../src/model/surface';
 import type { Catalog, World } from '../src/data/schema';
 
 const w = JSON.parse(readFileSync('scenarios/starter/world.json', 'utf8')) as World;
 const cat = JSON.parse(readFileSync('scenarios/starter/catalog.json', 'utf8')) as Catalog;
 const args = process.argv.slice(2), out = args.includes('--out') ? args[args.indexOf('--out') + 1] : undefined;
-const G0 = 9.80665e-3, AU = 1.495978707e8, TWR = w.rules?.min_surface_twr ?? 1.2, CLIMB = 1.1;
+const G0 = 9.80665e-3, AU = 1.495978707e8, TWR = w.rules?.min_surface_twr ?? 1.2;
 
 // The movers: fitted to land (tugs and landers), and the rest (only with a slipway's help).
 const FITTED = new Set(['kestrel', 'heron', 'isopod', 'rockhopper']);
@@ -42,24 +43,29 @@ const rows: Row[] = bodies.map(b => {
   const host = b.parent && b.parent !== 'sun' ? b.parent : 'sun';
   const a = pos.orbit_km ?? (pos.orbit_au ?? 0) * AU;
   const hill = a * Math.cbrt(mu / (3 * PHYS[host].mu));
-  const g = mu / R / R * 1000, vesc = Math.sqrt(2 * mu / R), vc = Math.sqrt(mu / R), climb = CLIMB * vc;
+  const h = PARKING_ALT_KM[b.id === 'luna' ? 'llo' : `${b.id}_orbit`] ?? 100, ideal = idealClimb(mu, R, h);
+  const g = mu / R / R * 1000, vesc = Math.sqrt(2 * mu / R), climb = withLosses(ideal, DESIGN_TWR);
   // Orbiting: room for one (half the Hill radius beyond the surface), and gravity worth orbiting in.
   const room = hill / 2 / R;
   const regime = room < 1.5 ? 'no room: close approach' : vesc < 0.02 ? 'too weak: close approach' : room < 2.5 ? 'tight orbit' : 'orbit';
   const cells = movers.map(m => {
-    const x = Math.exp(climb / m.ve), mMax = m.thrust / (TWR * g * 1e-3) / 1000 * 1000 / 1000; // t, at T/W 1.2: kN / (m/s²) = t
-    const lim = m.thrust / (TWR * g); // t
-    // Propellant: (dry + tank + P)/x − P ≥ dry·x  →  P ≤ ((dry + tank)/x − dry·x) / (1 − 1/x)
-    const pProp = ((m.dry + m.tank) / x - m.dry * x) / (1 - 1 / x);
-    // Thrust: touchdown (dry + tank + P)/x ≤ lim, and liftoff empty (dry + tank)/x ≤ lim.
-    const pThrust = lim * x - m.dry - m.tank, liftsEmpty = (m.dry + m.tank) / x <= lim;
-    void mMax;
-    if (!liftsEmpty) return 'too heavy to lift off';
-    if (pProp < 0) return 'not on one tank';
-    const p = Math.min(pProp, pThrust);
-    if (p < 0) return 'too heavy to land full';
-    const big = p >= 1000;
-    return `${big ? '1,000+' : p >= 10 ? Math.round(p) : p.toFixed(1)} t${pThrust < pProp && !big ? ' (thrust)' : ''}`;
+    // Can it land P and climb back up empty? The losses at its own thrust-to-weight each way.
+    const gk = g, marg = landingMargin(g), ok = (P: number) => {
+      const m0 = m.dry + m.tank + P;
+      let m1 = m0 / Math.exp((withLosses(ideal, DESIGN_TWR) + marg) / m.ve);
+      for (let k = 0; k < 4; k++) m1 = m0 / Math.exp((withLosses(ideal, m.thrust / (m1 * gk)) + marg) / m.ve);
+      if (m.thrust / (m1 * gk) < TWR) return 'thrust';
+      const mL = m1 - P, twrUp = m.thrust / (mL * gk);
+      if (twrUp < TWR) return 'thrust';
+      return mL >= m.dry * Math.exp(withLosses(ideal, twrUp) / m.ve) ? 'ok' : 'fuel';
+    };
+    const empty = ok(0);
+    if (empty !== 'ok') return empty === 'thrust' ? 'too heavy to lift off' : 'not on one tank';
+    let lo = 0, hi = 1000;
+    if (ok(hi) === 'ok') return '1,000+ t';
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (ok(mid) === 'ok') lo = mid; else hi = mid; }
+    const why = ok(lo + 0.01);
+    return `${lo >= 10 ? Math.round(lo) : lo.toFixed(1)} t${why === 'thrust' ? ' (thrust)' : ''}`;
   });
   const where = b.parent === 'sun' ? (b.group === 'kuiper_belt' ? 'Kuiper belt' : b.group === 'near_earth' ? 'near-Earth' : 'main belt') : (w.bodies.find(x => x.id === b.parent)?.name ?? b.parent!);
   return { id: b.id, name: b.name ?? b.id, where, g, vesc, climb, hill, R, regime, cells };
@@ -68,7 +74,7 @@ const rows: Row[] = bodies.map(b => {
 const f = (x: number, d = 2) => x.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 const speed = (kms: number) => kms < 0.1 ? `${f(kms * 1000, kms < 0.01 ? 2 : 1)} m/s` : `${f(kms)} km/s`;
 const lines: string[] = [];
-lines.push(`# What can land on what`, '', `Most payload landed from a low orbit and the mover back up empty, on one full tank of its own; T/W at least ${TWR} on the ground. Climb ≈ ${CLIMB} × circular speed at the surface.`, '');
+lines.push(`# What can land on what`, '', `Most payload landed from a low orbit and the mover back up empty, on one full tank of its own; T/W at least ${TWR} on the ground. The climb column is at T/W ${DESIGN_TWR}; each mover pays the losses at its own T/W, and a minute's hover (${HOVER_S} s × g) more to land.`, '');
 lines.push(`| Body | Around | g (m/s²) | Escape | Climb to orbit | Orbit? | ${movers.map(m => `${m.name}${m.fitted ? '' : '*'}`).join(' | ')} |`);
 lines.push(`|${'---|'.repeat(6 + movers.length)}`);
 for (const r of rows) lines.push(`| ${r.name} | ${r.where} | ${f(r.g, r.g < 0.01 ? 4 : 2)} | ${speed(r.vesc)} | ${speed(r.climb)} | ${r.regime} | ${r.cells.join(' | ')} |`);
