@@ -323,7 +323,9 @@ class Stack {
    * Why not, when there is a shell but none is rated for it.
    */
   aeroshellFor(entryKms: number | undefined, massT: number): { ok: boolean; why?: string } {
-    if (this.movers.some(m => m.aeroshell)) return { ok: true };
+    const built = this.movers.filter(m => m.aeroshell);
+    if (built.some(m => entryKms === undefined || entryKms <= (m.aeroshell_max_entry_kms ?? Infinity))) return { ok: true };
+    if (built.length && !this.cars.some(c => c.type.kind === 'aeroshell')) return { ok: false, why: `the ${built[0].name ?? built[0].id}'s shell can't take this pass: it enters at ${r1(entryKms!)} km/s, over its ${built[0].aeroshell_max_entry_kms} km/s rating` };
     const shells = this.cars.filter(c => c.type.kind === 'aeroshell');
     if (!shells.length) return { ok: false };
     const fast = (t: CarType) => entryKms === undefined || entryKms <= (t.max_entry_kms ?? Infinity);

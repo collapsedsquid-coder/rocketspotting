@@ -53,4 +53,11 @@ describe('low-thrust crossings between planets', () => {
     const lc = legCosts(res.rows, 1);
     expect(lc[0].departureKms).toBeCloseTo(out.dvOwn); expect(lc[0].arrivalKms).toBeCloseTo(into.dvOwn);
   });
+
+  it('the Frigatebird: twice the Pelican\'s thrust on its drive, and a tank to go far on', () => {
+    const g = starter(), fb = g.catalog.mover_classes.find(m => m.id === 'frigatebird')!, pe = g.catalog.mover_classes.find(m => m.id === 'pelican')!;
+    expect(fb.modes[0].thrust_kn).toBeCloseTo(2 * pe.modes[0].thrust_kn!, 6);
+    expect(fb.modes[0].isp_s).toBe(pe.modes[0].isp_s);
+    expect(fb.max_cars).toBe(16);
+  });
 });

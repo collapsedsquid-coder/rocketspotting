@@ -82,7 +82,7 @@ describe('leg planner sums', () => {
   it('lists movers in the progression order, then by name', () => {
     const ids = (cat: string) => sortMovers(g.catalog, g.catalog.mover_classes.filter(x => x.category === cat)).map(x => x.id);
     expect(ids('long-haul')).toEqual(['liburna', 'galea']);
-    expect(ids('tug')).toEqual(['kestrel', 'pelican', 'heron']);
+    expect(ids('tug')).toEqual(['kestrel', 'pelican', 'heron', 'frigatebird']);
     expect(MOVER_GROUPS.map(x => x.key).slice(0, 4)).toEqual(['long-haul', 'tug', 'probe', 'lander']);
   });
   it('breaks a course into phases with the walk: stays for windows, local hops, departure, transit and arrival', () => {

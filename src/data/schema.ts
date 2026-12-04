@@ -150,6 +150,8 @@ export interface MoverClass {
   // Without it, all max_cars couplers are `coupler`.
   couplers?: Record<string, number>;
   aeroshell?: boolean; // an entry shell built in, as an aeroshell car would be (the Arion's)
+  // The built-in shell's rating: the fastest entry it takes (km/s, at the top of the atmosphere). Unrated: any.
+  aeroshell_max_entry_kms?: number;
   note?: string;
   hypothetical?: boolean;
 }
