@@ -570,7 +570,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
               {pr.arrival && <><span className="live-tag">cheaper</span> <span className="muted">{pr.arrival.name}</span></>}</span>; })()
             : flybyOf(l.route) ? <span><span className="live-tag">flybys</span> <span className="muted">{routeWords(flybyOf(l.route)!)}</span></span>
             : !l.plan.variant ? <span className="warn">no way to fly it</span> : l.plan.source === 'live'
-            ? <span title={[l.plan.method, ...(l.plan.notes ?? [])].filter(Boolean).join('\n')}><span className="live-tag">live</span> <span className="muted">{l.plan.method}</span></span>
+            ? (() => { const flown = rows.find(x => x.leg === i && x.kind === 'departure')?.notes.find(n => n.startsWith('worked out live: '))?.slice(17), m = flown ?? l.plan.method; return <span title={[m, ...(l.plan.notes ?? [])].filter(Boolean).join('\n')}><span className="live-tag">live</span> <span className="muted">{m}</span></span>; })()
             : <span>{l.plan.variant}<span className="muted"> · stored edge</span></span>}</td>
           <td>{l.depart !== undefined ? when(l.depart) : '—'}</td>
           <td>{l.depart !== undefined ? days(Math.round(l.trip)) : '—'}</td>

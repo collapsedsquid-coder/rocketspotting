@@ -341,7 +341,7 @@ export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
  * What the leg optimizer put in place of a leg: a flyby route; an arrival in pieces; or a crossing on
  * fixed dates (leave now, or a faster one), perhaps with an arrival in pieces (an aerocapture).
  */
-export type Crossing = { name: string; departDay: number; tofD: number };
+export type Crossing = { name: string; departDay: number; tofD: number; revs?: number };
 export type LegRoute = FlybyRoute | { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan } | PassRoute;
 /** The leg doesn't stop at its end: it passes through, on the lunar fall (see the model's FallPass). */
 export type PassRoute = { pass: FallPass };
@@ -391,7 +391,7 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
       const departure = r.departure ? { option: r.departure.option, name: r.departure.name, assist: r.departure.assist } : undefined;
       const extra = { ...(arrival ? { arrival } : {}), ...(departure ? { departure } : {}) };
       // A crossing on fixed dates is a live leg with its departure and trip time.
-      if (r.crossing) return { from, to, depart_d: r.crossing.departDay, tof_d: r.crossing.tofD, ...extra, phases: [stay] };
+      if (r.crossing) return { from, to, depart_d: r.crossing.departDay, tof_d: r.crossing.tofD, ...(r.crossing.revs ? { revs: r.crossing.revs } : {}), ...extra, phases: [stay] };
       return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, ...extra, phases: [stay] } : { from, to, ...extra, phases: [stay] };
     }
     if (r && 'via' in r) return { from, to, via: r.via, ...(r.moonOut ? { moon_out: r.moonOut } : {}), ...(r.moonIn ? { moon_in: r.moonIn } : {}), depart_d: Math.round(r.departDay * 10) / 10, tofs_d: r.tofs.map(t => Math.round(t * 10) / 10), phases: [stay] };

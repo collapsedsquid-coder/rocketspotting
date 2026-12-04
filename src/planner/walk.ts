@@ -1608,7 +1608,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       const drive = (massT: number) => ({ low: !!md && LOW_THRUST_KINDS.includes(md.kind), thrustKn: md?.thrust_kn ? md.thrust_kn * n : undefined, ispS: md?.isp_s, massT: massT || undefined });
       // A crossing on fixed dates (the leg optimizer's): leaves when asked (or when ready), takes tof_d days.
       if (anyLeg.tof_d !== undefined) {
-        const tof = anyLeg.tof_d, at = (d: Day) => fixedTransfer(world, from, to, d, tof);
+        const tof = anyLeg.tof_d, revs = anyLeg.revs ?? 0, at = (d: Day) => fixedTransfer(world, from, to, d, tof, revs);
         const f0 = at(Math.max(day, anyLeg.depart_d ?? day));
         if (!f0) {
           hw(`leg ${li + 1}: no crossing from ${from} to ${to} taking ${Math.round(tof)} d on these dates`);
@@ -1617,7 +1617,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           return;
         }
         if (anyLeg.depart_d !== undefined && day > anyLeg.depart_d + 0.5) advise(`leg ${li + 1}: the train is ready on day ${r1(day)}, after the crossing's planned departure on day ${r1(anyLeg.depart_d)}; it leaves then, on the same trip time`);
-        liveMethod = `on fixed dates: ${Math.round(tof)} d, Lambert on real orbits, level 2`;
+        liveMethod = `on fixed dates: ${Math.round(tof)} d${revs ? `, looping the Sun ${revs} time${revs > 1 ? 's' : ''} on the way (phasing)` : ''}, Lambert on real orbits, level 2`;
         edge = { id: `${from}-${to}`, from, to, kind: 'interplanetary', variants: [{ id: 'live', time_d: tof }] };
         costAt = d => at(d)?.cost ?? f0.cost;
       } else {

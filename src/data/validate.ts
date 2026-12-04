@@ -239,6 +239,10 @@ export function validate(g: Game): Issue[] {
         if (!(leg.tof_d > 0)) err(`plans.voyages[${v.id}].legs[${i}].tof_d`, 'must be more than 0 days');
         if (leg.depart_d === undefined) err(`plans.voyages[${v.id}].legs[${i}].depart_d`, 'a crossing on fixed dates needs its departure day');
       }
+      if (leg.revs !== undefined) {
+        if (leg.tof_d === undefined) err(`plans.voyages[${v.id}].legs[${i}].revs`, 'phasing loops go with a crossing on fixed dates (tof_d)');
+        if (!Number.isInteger(leg.revs) || leg.revs < 0 || leg.revs > 10) err(`plans.voyages[${v.id}].legs[${i}].revs`, 'must be a whole number of loops, 0 to 10');
+      }
       // An arrival in pieces (the leg optimizer's): each a known kind, on a known kind of drive, Δv not negative.
       if (leg.arrival) {
         if (leg.via) err(`plans.voyages[${v.id}].legs[${i}].arrival`, 'a leg has a flyby route or an arrival in pieces, not both');

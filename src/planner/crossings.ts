@@ -8,7 +8,8 @@
  * arrival affordable.
  */
 import type { Catalog, Day, Id, World } from '../data/schema';
-import { fixedTransfer } from '../model/live';
+import { fixedTransfer, phased, SLOW_SYNODIC_D } from '../model/live';
+import { planetOfNode } from '../model/l1';
 import { arrivalOptions, type ArrivalOption } from './arrivals';
 
 export interface CrossingOption {
@@ -20,6 +21,8 @@ export interface CrossingOption {
   dvKms: number;
   /** The aerocapture it arrives by, if any (its pieces replace the arrival burn). */
   arrival?: ArrivalOption;
+  /** Phasing loops: whole loops round the Sun on the way. */
+  revs?: number;
 }
 
 interface Point { d: Day; tof: number; arrive: Day; dep: number; mid: number; arr: number; vinf: number; aero?: ArrivalOption; aeroDv?: number }
@@ -99,6 +102,34 @@ export function crossingOptions(w: World, cat: Catalog, from: Id, to: Id, ready:
     }
     // With aerocapture, on the leg's own dates too: no sooner, but the arrival burn mostly gone.
     if (aero) { const own = cheapest(pts.filter(p => Math.abs(p.arrive - baseArrive) < baseTof * 0.05), true); if (own) out.push(make('own-aero', 'On its own dates, with aerocapture', own, true)); }
+  }
+  return [...out, ...phasingOptions(w, from, to, ready, baseDepart, baseArrive)];
+}
+
+/**
+ * Phasing loops, for pairs on orbits close together (Ceres and Psyche) whose windows come decades
+ * apart: rather than wait for the two to line up, the train leaves within the coming year onto an orbit
+ * a little faster or slower than its own, loops the Sun a few times gaining or losing angle on the
+ * target, and arrives (live.ts's phased). For each number of loops (1–4), the cheapest arriving before
+ * the leg as it stands.
+ */
+export function phasingOptions(w: World, from: Id, to: Id, ready: Day, baseDepart: Day, baseArrive: Day): CrossingOption[] {
+  const pa = planetOfNode(w, from), pb = planetOfNode(w, to);
+  const period = (id?: Id) => (w.bodies.find(b => b.id === id)?.position as { period_d?: number } | undefined)?.period_d;
+  const p1 = period(pa?.id), p2 = period(pb?.id);
+  if (!pa || !pb || pa.id === pb.id || !p1 || !p2) return [];
+  // Only for slow pairs; each must arrive before the leg as it stands (so none where it already leaves soon).
+  if (1 / Math.abs(1 / p1 - 1 / p2) <= SLOW_SYNODIC_D) return [];
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  // Nothing far dearer than the leg as it stands (half as much again): a loop squeezed in just ahead of it is no option.
+  const base = fixedTransfer(w, from, to, baseDepart, baseArrive - baseDepart);
+  const cap = base ? 1.5 * (base.cost.departureKms + base.cost.transitKms + base.cost.arrivalKms) : Infinity;
+  const out: CrossingOption[] = [];
+  for (let n = 1; n <= 4; n++) {
+    const b = phased(w, from, to, ready, n, baseArrive);
+    if (!b || b.dv > cap) continue;
+    out.push({ id: `phase-${n}`, name: `Phase over ${n} loop${n > 1 ? 's' : ''} round the Sun`, departDay: Math.round(b.departDay), tofD: Math.round(b.tofD), arriveDay: Math.round(b.departDay) + Math.round(b.tofD),
+      vinfIn: r2(b.vinf2), departureKms: b.dep, transitKms: b.mid, arrivalKms: b.arr, dvKms: r2(b.dv), revs: n });
   }
   return out;
 }

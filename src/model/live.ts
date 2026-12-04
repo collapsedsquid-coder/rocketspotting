@@ -19,6 +19,8 @@ export interface LiveLeg {
   periodD?: number; departDay?: Day;
   /** Excess speed leaving the first planet and arriving at the second (level 2 windows only). */
   vinfOut?: number; vinfIn?: number;
+  /** Phasing loops: whole loops round the Sun on the way. */
+  revs?: number;
   method: string; notes: string[];
 }
 
@@ -28,7 +30,7 @@ const bodyPeriod = (w: World, id: Id) => (w.bodies.find(b => b.id === id)?.posit
 
 // ---------- interplanetary windows (level 2), cached per world and pair ----------
 
-interface Win { departDay: Day; tofD: number; dv: number; dep: number; arr: number; mid: number; vinf1: number; vinf2: number }
+interface Win { departDay: Day; tofD: number; dv: number; dep: number; arr: number; mid: number; vinf1: number; vinf2: number; revs?: number }
 const cache = new WeakMap<World, Map<string, { from: Day; until: Day; wins: Win[] }>>();
 
 // Trip times tried round each window, as fractions of Hohmann's. Planets' windows are sharp and near
@@ -37,7 +39,7 @@ const cache = new WeakMap<World, Map<string, { from: Day; until: Day; wins: Win[
 // well off Hohmann's time: those get a wide spread.
 const TOF_NARROW = [0.9, 0.95, 1, 1.05, 1.1];
 const TOF_WIDE = Array.from({ length: 19 }, (_, k) => 0.7 + 0.05 * k); // 0.7–1.6
-const SLOW_SYNODIC_D = 3650;
+export const SLOW_SYNODIC_D = 3650;
 const tofFactors = (syn: number) => (syn > SLOW_SYNODIC_D ? TOF_WIDE : TOF_NARROW);
 
 function winsFor(w: World, from: Id, to: Id, hohD: number, syn: number, need: Day, start: Day): Win[] {
@@ -60,6 +62,7 @@ function winsFor(w: World, from: Id, to: Id, hohD: number, syn: number, need: Da
     const grid1 = syn > SLOW_SYNODIC_D ? TOF_WIDE.filter((_, k) => k % 2 === 0) : [1];
     const atBest = (d: number) => Math.min(...grid1.map(f => cost(d, hohD * f)?.cost ?? Infinity));
     for (let d = s0 - step; d <= s1 + step; d += step) grid.push({ d, c: atBest(d) });
+    const found: Win[] = [];
     for (let k = 1; k < grid.length - 1; k++) {
       if (!(grid[k].c <= grid[k - 1].c && grid[k].c < grid[k + 1].c) || !isFinite(grid[k].c)) continue;
       let best: Win | null = null;
@@ -67,16 +70,44 @@ function winsFor(w: World, from: Id, to: Id, hohD: number, syn: number, need: Da
         const t = cost(d, hohD * f);
         if (t && (!best || t.cost < best.dv)) best = { departDay: d, tofD: t.tofD, dv: t.cost, dep: t.dep, arr: t.arr ?? 0, mid: t.midKms, vinf1: t.vinf1, vinf2: t.vinf2 };
       }
-      if (best && best.departDay >= s0 && best.departDay < s1 && c.wins.every(x => Math.abs(x.departDay - best!.departDay) > syn / 2)) c.wins.push(best);
+      if (best && best.departDay >= s0 && best.departDay < s1) found.push(best);
     }
-    // A dip in a long stretch of dear crossings is no window: keep those within 30% of the stretch's best.
-    const fresh = c.wins.filter(x => x.departDay >= s0 && x.departDay < s1);
+    // One window per half synodic period, the cheapest first (a dear dip met first mustn't crowd out a
+    // cheaper one beside it); and a dip in a long stretch of dear crossings is no window: keep those
+    // within 30% of the stretch's best.
+    const fresh: Win[] = [];
+    for (const x of found.sort((a, b) => a.dv - b.dv)) if ([...c.wins, ...fresh].every(y => Math.abs(y.departDay - x.departDay) > syn / 2)) fresh.push(x);
     const floor = Math.min(...fresh.map(x => x.dv));
-    c.wins = c.wins.filter(x => x.departDay < s0 || x.departDay >= s1 || x.dv <= floor * 1.3);
+    c.wins.push(...fresh.filter(x => x.dv <= floor * 1.3));
     c.wins.sort((a, b) => a.departDay - b.departDay);
     c.until = s1;
   }
   return c.wins;
+}
+
+/**
+ * Phasing loops, for pairs on orbits close together whose windows come decades apart: leaving within
+ * the coming year (every 30 days) onto an orbit a little faster or slower than the first body's, looping
+ * the Sun `n` times and arriving. The cheapest such crossing arriving before `arriveBefore`, its trip
+ * times across the loops' span, then refined; multi-revolution Lambert on real orbits.
+ */
+export function phased(w: World, from: Id, to: Id, ready: Day, n: number, arriveBefore = Infinity): (Win & { revs: number }) | null {
+  const pa = planetOfNode(w, from), pb = planetOfNode(w, to);
+  const p1 = pa && bodyPeriod(w, pa.id), p2 = pb && bodyPeriod(w, pb.id);
+  if (!pa || !pb || !p1 || !p2) return null;
+  const pLo = Math.min(p1, p2), pHi = Math.max(p1, p2), tLo = n * pLo * 0.75, tHi = (n + 1) * pHi * 1.05, tStep = pLo / 12;
+  const e = synthetic(from, to, 'interplanetary', { id: 'phased', time_d: tLo }), v = e.variants[0], epochJd = julianDay(w.epoch ?? '2000-01-01');
+  let best: (Win & { revs: number }) | null = null;
+  const tryAt = (d: Day, tof: number) => {
+    if (d < ready || d + tof >= arriveBefore) return;
+    const t = transfer(w, e, v, epochJd, d, tof, n);
+    if (t && t.arr !== null && (!best || t.cost < best.dv)) best = { departDay: d, tofD: tof, dv: t.cost, dep: t.dep, arr: t.arr, mid: t.midKms, vinf1: t.vinf1, vinf2: t.vinf2, revs: n };
+  };
+  for (let d = ready; d <= ready + 365; d += 30) for (let tof = tLo; tof <= tHi; tof += tStep) tryAt(d, tof);
+  const b0 = best as (Win & { revs: number }) | null;
+  if (!b0) return null;
+  for (let d = b0.departDay - 30; d <= b0.departDay + 30; d += 5) for (let tof = b0.tofD - tStep; tof <= b0.tofD + tStep; tof += tStep / 6) tryAt(d, tof);
+  return best;
 }
 
 /** The cheapest crossing leaving within the coming year (every ten days), over a wide spread of trip times. */
@@ -127,11 +158,15 @@ export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: bool
       // Pairs whose windows come decades apart (Ceres and Psyche) are near their best for years at a
       // stretch: where the next window is years off, and a crossing within the coming year costs little
       // more (within 15%), take that.
+      // Or loop the Sun a few times on the way (phasing): the earliest arrival within 15% of the window.
       if (next && syn > SLOW_SYNODIC_D && next.departDay - day > 365) {
-        const soon = soonWin(w, from, to, h.time_d, day);
-        if (soon && soon.dv <= next.dv * 1.15) next = soon;
+        const nextArrive = next.departDay + next.tofD;
+        const soon = [soonWin(w, from, to, h.time_d, day), ...[1, 2, 3].map(n => phased(w, from, to, day, n, nextArrive))]
+          .filter((x): x is Win => !!x && x.dv <= next!.dv * 1.15)
+          .sort((a, b) => a.departDay + a.tofD - (b.departDay + b.tofD))[0];
+        if (soon) next = soon;
       }
-      if (next) return { dvKms: next.dv, tripDays: next.tofD, kind: 'interplanetary', departureKms: next.dep, transitKms: next.mid, arrivalKms: next.arr, periodD: syn, departDay: next.departDay, vinfOut: next.vinf1, vinfIn: next.vinf2, method: 'Lambert on real orbits, level 2', notes: next.mid > 0.005 ? [`includes a ${next.mid.toFixed(2)} km/s mid-course plane change`] : [] };
+      if (next) return { dvKms: next.dv, tripDays: next.tofD, kind: 'interplanetary', departureKms: next.dep, transitKms: next.mid, arrivalKms: next.arr, periodD: syn, departDay: next.departDay, vinfOut: next.vinf1, vinfIn: next.vinf2, ...(next.revs ? { revs: next.revs } : {}), method: next.revs ? `phasing: ${next.revs} loop${next.revs > 1 ? 's' : ''} round the Sun on the way, multi-revolution Lambert on real orbits, level 2` : 'Lambert on real orbits, level 2', notes: [...(next.mid > 0.005 ? [`includes a ${next.mid.toFixed(2)} km/s mid-course plane change`] : []), ...(next.revs ? ['the two line up only once in decades: rather than wait, it loops the Sun, gaining or losing angle on the target'] : [])] };
     }
     const est = estimate(w, synthetic(from, to, 'interplanetary', { id: 'hohmann', time_d: 1e9 }), { id: 'hohmann', time_d: 1e9 });
     if (est.unsupported || est.dv_kms === undefined) return { unsupported: est.unsupported ?? 'not modelled' };
@@ -185,10 +220,10 @@ export function liveTransfer(w: World, from: Id, to: Id, day: Day, drive: { low:
  * leg optimizer's "leave now" and faster crossings. Undefined where the leg isn't between planets
  * or no arc fits.
  */
-export function fixedTransfer(w: World, from: Id, to: Id, day: Day, tofD: number): { cost: TransferCost; vinfIn: number; vinfOut: number } | undefined {
+export function fixedTransfer(w: World, from: Id, to: Id, day: Day, tofD: number, revs = 0): { cost: TransferCost; vinfIn: number; vinfOut: number } | undefined {
   const pa = planetOfNode(w, from), pb = planetOfNode(w, to);
   if (!pa || !pb || pa.id === pb.id) return undefined;
-  const t = transfer(w, synthetic(from, to, 'interplanetary', { id: 'fixed', time_d: tofD }), { id: 'fixed', time_d: tofD }, julianDay(w.epoch ?? '2000-01-01'), day, tofD);
+  const t = transfer(w, synthetic(from, to, 'interplanetary', { id: 'fixed', time_d: tofD }), { id: 'fixed', time_d: tofD }, julianDay(w.epoch ?? '2000-01-01'), day, tofD, revs);
   if (!t || t.arr === null || !Number.isFinite(t.dep)) return undefined;
   const r2 = (x: number) => Math.round(x * 100) / 100;
   return { vinfIn: t.vinf2, vinfOut: t.vinf1, cost: { kind: 'interplanetary', departureKms: r2(t.dep), transitKms: r2(t.midKms), arrivalKms: r2(t.arr), aerocaptureKms: 0,

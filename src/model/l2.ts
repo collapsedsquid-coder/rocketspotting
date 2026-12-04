@@ -148,6 +148,48 @@ export function lambert(r1: V3, r2: V3, dt: number, mu = MU_SUN): { v1: V3; v2: 
   return { v1: mul(sub(r2, mul(r1, f)), 1 / g), v2: mul(sub(mul(r2, gdot), r1), 1 / g) };
 }
 
+/**
+ * The prograde transfers from r1 to r2 in dt seconds that loop the Sun `revs` whole times on the way
+ * (revs ≥ 1): phasing loops. Universal variables again, z now between (2πN)² and (2π(N+1))², where the
+ * trip time has a single low point: none if dt is under it, else two, a long-period loop (z below the
+ * low point) and a short-period one (above). Each by bisection.
+ */
+export function lambertRevs(r1: V3, r2: V3, dt: number, revs: number, mu = MU_SUN): { v1: V3; v2: V3 }[] {
+  if (revs < 1) { const l = lambert(r1, r2, dt, mu); return l ? [l] : []; }
+  const r1n = norm(r1), r2n = norm(r2);
+  const c = cross(r1, r2);
+  let dth = Math.acos(Math.max(-1, Math.min(1, dot(r1, r2) / (r1n * r2n))));
+  if (c[2] < 0) dth = 2 * Math.PI - dth;
+  const A = Math.sin(dth) * Math.sqrt((r1n * r2n) / (1 - Math.cos(dth)));
+  if (!isFinite(A) || Math.abs(A) < 1e-9) return [];
+  const y = (z: number) => r1n + r2n + (A * (z * stumpffS(z) - 1)) / Math.sqrt(stumpffC(z));
+  const T = (z: number) => { const yz = y(z); return yz > 0 ? ((yz / stumpffC(z)) ** 1.5 * stumpffS(z) + A * Math.sqrt(yz)) / Math.sqrt(mu) : NaN; };
+  const lo0 = (2 * Math.PI * revs) ** 2, hi0 = (2 * Math.PI * (revs + 1)) ** 2, pad = (hi0 - lo0) * 1e-6;
+  // The low point of the trip time, by golden section (where y > 0; NaN counts as dear).
+  const Tm = (z: number) => { const t = T(z); return Number.isFinite(t) ? t : Infinity; };
+  let a = lo0 + pad, b = hi0 - pad;
+  const gr = (Math.sqrt(5) - 1) / 2;
+  let x1 = b - gr * (b - a), x2 = a + gr * (b - a), f1 = Tm(x1), f2 = Tm(x2);
+  for (let k = 0; k < 100 && b - a > 1e-9; k++) {
+    if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = b - gr * (b - a); f1 = Tm(x1); }
+    else { a = x1; x1 = x2; f1 = f2; x2 = a + gr * (b - a); f2 = Tm(x2); }
+  }
+  const zMin = (a + b) / 2;
+  if (!(Tm(zMin) < dt)) return [];
+  const solve = (lo: number, hi: number, falling: boolean) => {
+    // T falls from lo to zMin and rises from zMin to hi.
+    for (let k = 0; k < 200 && hi - lo > 1e-12; k++) {
+      const mid = (lo + hi) / 2, t = Tm(mid);
+      if ((t > dt) === falling) lo = mid; else hi = mid;
+    }
+    const z = (lo + hi) / 2, yz = y(z);
+    if (!(yz > 0) || Math.abs(Tm(z) - dt) > dt * 1e-6) return null;
+    const f = 1 - yz / r1n, g = A * Math.sqrt(yz / mu), gdot = 1 - yz / r2n;
+    return { v1: mul(sub(r2, mul(r1, f)), 1 / g), v2: mul(sub(mul(r2, gdot), r1), 1 / g) };
+  };
+  return [solve(lo0 + pad, zMin, true), solve(zMin, hi0 - pad, false)].filter((x): x is { v1: V3; v2: V3 } => !!x);
+}
+
 // ---------- broken-plane transfers ----------
 
 const rotate = (v: V3, k: V3, a: number): V3 => {
@@ -208,12 +250,13 @@ export interface Transfer { departDay: number; tofD: number; vinf1: number; vinf
 
 /** One transfer for an edge, departing on game day `day` (days from the world's epoch): the single arc
  *  or the broken-plane one, whichever costs less in all. */
-export function transfer(w: World, e: Edge, v: Variant, epochJd: number, day: number, tofD: number): Transfer | null {
+export function transfer(w: World, e: Edge, v: Variant, epochJd: number, day: number, tofD: number, revs = 0): Transfer | null {
   const pa = planetOfNode(w, e.from), pb = planetOfNode(w, e.to);
   if (!pa || !pb) return null;
   const s1 = planetState(pa.id, epochJd + day), s2 = planetState(pb.id, epochJd + day + tofD);
   if (!s1 || !s2) return null;
-  const arcs = [lambert(s1.r, s2.r, tofD * DAY_S), brokenPlane(s1.r, s2.r, tofD * DAY_S, cross(s1.r, s1.v))];
+  // With phasing loops: both multi-revolution arcs (no broken plane: a long loop has room to turn).
+  const arcs = revs > 0 ? lambertRevs(s1.r, s2.r, tofD * DAY_S, revs) : [lambert(s1.r, s2.r, tofD * DAY_S), brokenPlane(s1.r, s2.r, tofD * DAY_S, cross(s1.r, s1.v))];
   let best: Transfer | null = null;
   for (const l of arcs) {
     if (!l) continue;

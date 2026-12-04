@@ -478,6 +478,9 @@ export interface Leg {
   // or a faster crossing): it leaves on depart_d (or as soon as the train is ready, if later) and takes
   // tof_d days, without waiting for a window.
   tof_d?: number;
+  // With tof_d: loops round the Sun this many whole times on the way (phasing loops, for pairs on orbits
+  // close together whose windows come decades apart). Default 0: under one loop.
+  revs?: number;
   // On a leg into an orbit trains pass through: the pods a stream threw onto it are met and coupled on
   // the way, full. The stream must be timed to meet this voyage. `as` names the first pod (then as2, as3).
   pickup?: { stream: Id; as?: string };
