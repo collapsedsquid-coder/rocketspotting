@@ -7,7 +7,7 @@ import { closingStay, placeTransfer, structureProblems } from '../data/voyage';
 import { fmtMass } from '../format';
 import { unlimitedAt } from '../data/hypothetical';
 import { fixedTransfer, liveTransfer } from '../model/live';
-import { PARKING_ALT_KM, PHYS } from '../model/l1';
+import { floatRadius, PARKING_ALT_KM, PHYS } from '../model/l1';
 import { routeCost } from './flybys';
 import { fallPassAt, lunarFall, LINEUP_TOLERANCE_DEG, PASS_ALT_KM } from '../model/pass';
 import { finiteBurn } from '../model/oberth';
@@ -534,8 +534,11 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const minTwr = world.rules?.min_surface_twr ?? 1.2;
   const surfaceOf = (nodeId: Id) => {
     const n = world.nodes.find(x => x.id === nodeId);
+    const b = n && world.bodies.find(x => x.id === n.body);
+    // A float zone: the weight a craft lifts off with is the gravity at the float level.
+    const fr = n?.kind === 'atmosphere' && b ? floatRadius(b.id) : undefined;
+    if (fr && b) return { g: PHYS[b.id].mu / (fr * fr) * 1000, name: n!.name ?? b.name ?? b.id };
     if (n?.kind !== 'surface') return undefined;
-    const b = world.bodies.find(x => x.id === n.body);
     return b?.surface_g_ms2 ? { g: b.surface_g_ms2, name: b.name ?? b.id } : undefined;
   };
   /** A message if thrustKn can't land or lift massT at nodeId, else null. */

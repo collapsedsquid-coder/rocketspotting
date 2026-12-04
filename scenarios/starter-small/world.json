@@ -45,7 +45,7 @@
     {"id": "jupiter_capture", "name": "Jupiter capture orbit", "body": "jupiter", "kind": "orbit", "orbit_km": {"periapsis": 1000000, "apoapsis": 20000000}, "note": "A loose, highly elliptical orbit around Jupiter that costs little to enter: its low point between Europa and Ganymede, outside the worst of the radiation belts, its high point 20 million km out. Low-thrust ships spiral down to the moons from here."},
     {"id": "jupiter_low_orbit", "name": "Low Jupiter orbit", "body": "jupiter", "kind": "orbit", "orbit_km": {"periapsis": 76500, "apoapsis": 20000000}, "note": "A capture orbit with its low point 5,000 km above the cloud tops, deep in the radiation belts, and its high point 20 million km out. Inserting into it costs far less than a circular low orbit."},
     {"id": "europa_surface", "name": "Europa surface", "body": "europa", "kind": "surface"},
-    {"id": "saturn_aerostat", "name": "Saturn aerostat", "body": "saturn", "kind": "atmosphere"},
+    {"id": "saturn_float_zone", "name": "Saturn float zone", "body": "saturn", "kind": "atmosphere"},
     {"id": "saturn_orbit", "name": "Saturn orbit", "body": "saturn", "kind": "orbit"},
     {"id": "iapetus_orbit", "name": "Iapetus orbit", "body": "iapetus", "kind": "orbit"}
   ],
@@ -77,8 +77,8 @@
     {"id": "callisto_l2-callisto_surface", "from": "callisto_l2", "to": "callisto_surface", "kind": "local", "variants": [{"id": "landing", "dv_kms": 2.0, "time_d": 1}]},
     {"id": "callisto_l2-europa_surface", "from": "callisto_l2", "to": "europa_surface", "kind": "local", "variants": [{"id": "transfer_landing", "dv_kms": 5.5, "time_d": 6}]},
     {"id": "europa_surface-callisto_l2", "from": "europa_surface", "to": "callisto_l2", "kind": "local", "variants": [{"id": "ascent_transfer", "dv_kms": 5.5, "time_d": 6}]},
-    {"id": "saturn_aerostat-saturn_orbit", "from": "saturn_aerostat", "to": "saturn_orbit", "kind": "local", "variants": [{"id": "lift", "dv_kms": 26.0, "time_d": 1}]},
-    {"id": "saturn_orbit-saturn_aerostat", "from": "saturn_orbit", "to": "saturn_aerostat", "kind": "local", "variants": [{"id": "entry", "dv_kms": 0.5, "time_d": 2}]},
+    {"id": "saturn_float_zone-saturn_orbit", "from": "saturn_float_zone", "to": "saturn_orbit", "kind": "local", "variants": [{"id": "lift", "dv_kms": 26.0, "time_d": 1}]},
+    {"id": "saturn_orbit-saturn_float_zone", "from": "saturn_orbit", "to": "saturn_float_zone", "kind": "local", "variants": [{"id": "entry", "dv_kms": 0.5, "time_d": 2}]},
     {"id": "saturn_orbit-iapetus_orbit", "from": "saturn_orbit", "to": "iapetus_orbit", "kind": "local", "variants": [{"id": "transfer", "dv_kms": 12.3, "time_d": 14}]},
     {"id": "iapetus_orbit-saturn_orbit", "from": "iapetus_orbit", "to": "saturn_orbit", "kind": "local", "variants": [{"id": "transfer", "dv_kms": 12.3, "time_d": 14}]},
     {"id": "iapetus_orbit-callisto_l2", "from": "iapetus_orbit", "to": "callisto_l2", "kind": "interplanetary", "window": {"period_d": 7253, "first_optimum_d": 2597, "half_width_d": 120, "dv_slope_kms_per_d": 0.001}, "variants": [{"id": "hohmann", "departure_kms": 1.3, "arrival_kms": 3.6, "time_d": 3660}]},
@@ -132,15 +132,15 @@
     {"id": "psyche_mine_1", "type": "ore_mine", "node": "psyche_orbit"},
     {"id": "callisto_ice_1", "type": "ice_mine", "node": "callisto_surface"},
     {"id": "europa_shafthead_1", "type": "shafthead", "node": "europa_surface"},
-    {"id": "cassini_lifter_1", "type": "gas_giant_lifter", "node": "saturn_aerostat", "to": "saturn_orbit"},
-    {"id": "cassini_harvester_1", "type": "deuterium_harvester", "node": "saturn_aerostat"},
-    {"id": "cassini_depot_1", "type": "depot", "node": "saturn_aerostat"}
+    {"id": "cassini_lifter_1", "type": "gas_giant_lifter", "node": "saturn_float_zone", "to": "saturn_orbit"},
+    {"id": "cassini_harvester_1", "type": "deuterium_harvester", "node": "saturn_float_zone"},
+    {"id": "cassini_depot_1", "type": "depot", "node": "saturn_float_zone"}
   ],
   "colonies": [
     {"id": "luna_base", "node": "luna_surface", "crew_needed": 20, "upkeep_per_d": {"food": 0.5}},
     {"id": "psyche_station", "node": "psyche_orbit", "crew_needed": 12, "upkeep_per_d": {"food": 0.3}},
     {"id": "callisto_ice_camp", "node": "callisto_surface", "crew_needed": 6, "upkeep_per_d": {"food": 0.2}},
     {"id": "callisto_l2_station", "node": "callisto_l2", "crew_needed": 4, "upkeep_per_d": {"food": 0.2}},
-    {"id": "cassini_aerostat", "node": "saturn_aerostat", "crew_needed": 10, "upkeep_per_d": {"food": 0.2}}
+    {"id": "cassini_aerostat", "node": "saturn_float_zone", "crew_needed": 10, "upkeep_per_d": {"food": 0.2}}
   ]
 }

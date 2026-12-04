@@ -40,7 +40,7 @@ export const moonRun = (tenders: number, id = 'moon_run', notes?: string): Voyag
 };
 
 /**
- * Deuterium for the Europa request: load at Iapetus (tugged up from the aerostat to a fuel dump),
+ * Deuterium for the Europa request: load at Iapetus (tugged up from the Saturn float zone to a fuel dump),
  * Iapetus → Venus or Earth → Callisto, aerocapturing and refuelling at the middle stop.
  * The Liburna fills its own tanks at Iapetus; the 225 t tender stays empty, except that on the Earth route it takes 10 t.
  */
@@ -594,7 +594,7 @@ export function withHypotheticalDumps(g: Game): Game {
     if (out.world.structures.some(s => s.id === `${node}_dump`)) return;
     out.world.structures.push({ id: `${node}_dump`, type: 'depot', node, hypothetical: true, note });
   };
-  add('iapetus_orbit', 'fuel dump (hypothetical): LH2, and deuterium tugged up from the aerostat');
+  add('iapetus_orbit', 'fuel dump (hypothetical): LH2, and deuterium tugged up from the Saturn float zone');
   add('venus_orbit', 'fuel dump (hypothetical): LH2');
   add('europa_orbit', 'fuel dump (hypothetical): hydrolox');
   return out;

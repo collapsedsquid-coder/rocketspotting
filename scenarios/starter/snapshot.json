@@ -88,7 +88,7 @@
     "ryugu_orbit": {"c_ore": 80},
     "callisto_surface": {"water": 40, "food": 6, "crew": 6},
     "europa_surface": {},
-    "saturn_aerostat": {"deuterium": 30, "lh2": 100, "food": 900, "crew": 14}
+    "saturn_float_zone": {"deuterium": 30, "lh2": 100, "food": 900, "crew": 14}
   },
   "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_driver_retro_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_chewer_1": {"active": true}, "luna_arion_works_1": {"active": true}, "luna_nuclear_kiln_1": {"active": true}, "luna_regolith_mine_1": {"active": true}, "luna_fibre_kiln_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_methalox_1": {"active": true}, "luna_sps_works_1": {"active": true}, "earth_rectenna_1": {"active": true}, "luna_depot_1": {"active": true}, "luna_l2_catcher_1": {"active": true}, "leo_tug_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
   "feeders": {},

@@ -168,10 +168,28 @@ const periodD = (b: Body) => (b.position as { period_d?: number } | undefined)?.
 export type Where =
   | { kind: 'park'; body: Body; r: number }
   | { kind: 'surface'; body: Body; r: number }
+  | { kind: 'float'; body: Body; r: number } // a float zone: the level in a deep atmosphere a balloon rides at
   | { kind: 'l12'; body: Body; d: number; point: 1 | 2 }
   | { kind: 'l45'; body: Body; point: 3 | 4 | 5 } // on the body's own orbit: ahead, behind, or opposite
   | { kind: 'ellipse'; body: Body; rp: number; ra: number }
   | { kind: 'unknown'; body?: Body; why: string };
+
+/**
+ * Float zones: the level a balloon city or a skimmer's base rides at in a deep atmosphere. For the giant
+ * planets that's the 1-bar level, which is what their radii are measured to; for Venus it's 52 km up,
+ * where the air is at 1 bar and about room temperature. rot_kms is what the air there carries a craft
+ * round at, eastward: the planet's spin at the equator for the giants, the super-rotating winds for Venus
+ * (the planet itself turns once in 243 days, backwards). A climb to orbit starts with that much.
+ */
+export const FLOAT_ZONES: Record<Id, { alt_km: number; rot_kms: number }> = {
+  venus: { alt_km: 52, rot_kms: 0.1 },
+  jupiter: { alt_km: 0, rot_kms: 2 * Math.PI * 71492 / (9.925 * 3600) },
+  saturn: { alt_km: 0, rot_kms: 2 * Math.PI * 60268 / (10.56 * 3600) },
+  uranus: { alt_km: 0, rot_kms: 2 * Math.PI * 25559 / (17.24 * 3600) },
+  neptune: { alt_km: 0, rot_kms: 2 * Math.PI * 24622 / (16.11 * 3600) },
+};
+/** The radius (km) of a body's float zone, if it has one. */
+export const floatRadius = (bodyId: Id) => FLOAT_ZONES[bodyId] && PHYS[bodyId] ? PHYS[bodyId].radius_km + FLOAT_ZONES[bodyId].alt_km : undefined;
 
 export function where(w: World, nodeId: Id): Where {
   const n: WorldNode | undefined = w.nodes.find(x => x.id === nodeId);
@@ -193,7 +211,10 @@ export function where(w: World, nodeId: Id): Where {
   // A circular orbit given by its shape (GEO) is a parking orbit like any other.
   if (n.orbit_km && Math.abs(n.orbit_km.apoapsis - n.orbit_km.periapsis) < 1) return { kind: 'park', body, r: n.orbit_km.periapsis };
   if (n.orbit_km) return { kind: 'ellipse', body, rp: n.orbit_km.periapsis, ra: n.orbit_km.apoapsis };
-  if (n.kind === 'atmosphere') return { kind: 'unknown', body, why: 'atmospheric node: not modelled' };
+  if (n.kind === 'atmosphere') {
+    const r = floatRadius(body.id);
+    return r ? { kind: 'float', body, r } : { kind: 'unknown', body, why: 'atmospheric node: not modelled' };
+  }
   return { kind: 'unknown', body, why: `${n.id}: orbit shape not in the data (an elliptical or loose orbit)` };
 }
 
@@ -358,6 +379,24 @@ export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?
       out.method = `Hohmann ${down ? 'descent' : 'ascent'} with gravity and steering losses at T/W ${DESIGN_TWR}${down ? ', and a minute\'s hover' : ''}`;
       out.dv_kms = withLosses(landingDv(m, r, R)) + (down ? landingMargin(g) : 0);
       if (A.body.atmosphere) out.notes.push('no drag or gravity losses: a real launch through an atmosphere needs much more');
+      return out;
+    }
+    if ((A.kind === 'park' && B.kind === 'float') || (A.kind === 'float' && B.kind === 'park')) {
+      const r = A.kind === 'park' ? A.r : (B as { r: number }).r, R = A.kind === 'float' ? A.r : (B as { r: number }).r;
+      const z = FLOAT_ZONES[A.body.id];
+      if (B.kind === 'float') {
+        // Down: lower the orbit's low point into the air, which takes off the rest. A heat shield's job.
+        const a = (r + R) / 2;
+        out.method = 'deorbit burn into the atmosphere; the air does the braking';
+        out.dv_kms = vCirc(m, r) - visViva(m, r, a);
+        out.notes.push('needs a heat shield; entry heating and the ride down to the float level not modelled');
+      } else {
+        // Up: the climb from the float level as from a surface at that radius, with the losses at a
+        // lander's design thrust-to-weight, less what the air's eastward motion gives for free.
+        out.method = `Hohmann ascent from the float level with gravity and steering losses at T/W ${DESIGN_TWR}, less ${z.rot_kms.toFixed(1)} km/s of the air's eastward motion`;
+        out.dv_kms = Math.max(0, withLosses(landingDv(m, r, R)) - z.rot_kms);
+        out.notes.push('drag not modelled: a rough floor; a real climb out of a deep atmosphere costs more');
+      }
       return out;
     }
     if ((A.kind === 'l12' && B.kind === 'surface') || (A.kind === 'surface' && B.kind === 'l12')) {

@@ -6,7 +6,7 @@
 // stands in, and says so.
 
 import type { Day, Edge, Id, Variant, World } from '../data/schema';
-import { estimate, hohmann, lowThrustDays, orbitRadiusKm, PHYS, planetOfNode, synodic, vCirc, PARKING_ALT_KM } from './l1';
+import { estimate, hohmann, lowThrustDays, orbitRadiusKm, PHYS, planetOfNode, synodic, vCirc, PARKING_ALT_KM, floatRadius } from './l1';
 import { julianDay, planetState, transfer } from './l2';
 import type { TransferCost } from './model';
 
@@ -130,7 +130,11 @@ export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: bool
   const bodyOf = (id: Id) => w.bodies.find(b => b.id === nodeOf(id).body)!;
   // Down to or up from a surface under an atmosphere: drag and losses aren't modelled.
   for (const id of [from, to]) if (nodeOf(id).kind === 'surface' && bodyOf(id).atmosphere) return { unsupported: `${nodeOf(id).name ?? id} is under an atmosphere: not modelled` };
-  if (nodeOf(from).kind === 'atmosphere' || nodeOf(to).kind === 'atmosphere') return { unsupported: 'in an atmosphere: not modelled' };
+  // A float zone is reached from its planet's orbits (level 1 has the sums); not straight from another planet.
+  if (nodeOf(from).kind === 'atmosphere' || nodeOf(to).kind === 'atmosphere') {
+    if (pa.id !== pb.id) return { unsupported: 'to or from a float zone straight from another planet: go by an orbit' };
+    for (const id of [from, to]) if (nodeOf(id).kind === 'atmosphere' && !floatRadius(bodyOf(id).id)) return { unsupported: 'in an atmosphere: not modelled' };
+  }
 
   if (pa.id !== pb.id) {
     const r1 = orbitRadiusKm(pa), r2 = orbitRadiusKm(pb);

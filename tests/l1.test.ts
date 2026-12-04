@@ -46,10 +46,24 @@ describe('level 1 against level 0', () => {
     expect(Math.round(est.time_d!)).toBe(s.variants[0].time_d);
   });
 
-  it('leaves atmospheric routes to the stored edges, and says why; gives L-points a rough patched-conic stand-in', () => {
+  it('works out float zones: a cheap entry, and a climb with losses less the air\'s spin', () => {
     const g = starter();
     const est = (id: string) => { const e = g.world.edges.find(x => x.id === id)!; return estimate(g.world, e, e.variants[0]); };
-    expect(est('saturn_aerostat-saturn_orbit').unsupported).toContain('atmospheric');
+    const lift = (b: string, o: string) => est(`${b}_float_zone-${o}`).dv_kms!;
+    // Jupiter dearest, then Saturn, Neptune, Uranus; Venus, from 52 km up and at 1 bar, by far the cheapest.
+    expect(lift('jupiter', 'jupiter_low_orbit')).toBeGreaterThan(30);
+    expect(lift('saturn', 'saturn_orbit')).toBeGreaterThan(15); expect(lift('saturn', 'saturn_orbit')).toBeLessThan(18);
+    expect(lift('neptune', 'neptune_orbit')).toBeGreaterThan(lift('uranus', 'uranus_orbit'));
+    expect(lift('venus', 'venus_orbit')).toBeGreaterThan(7); expect(lift('venus', 'venus_orbit')).toBeLessThan(8.5);
+    expect(est('saturn_float_zone-saturn_orbit').notes.join()).toContain('drag not modelled');
+    for (const b of ['venus', 'saturn', 'uranus', 'neptune']) expect(est(`${b}_orbit-${b}_float_zone`).dv_kms).toBeLessThan(0.3);
+    // Every float edge's stored figure is the live one.
+    for (const e of g.world.edges.filter(x => /float_zone/.test(x.id))) expect(Math.abs(estimate(g.world, e, e.variants[0]).dv_kms! - e.variants[0].dv_kms!)).toBeLessThan(0.06);
+  });
+
+  it('gives L-points a rough patched-conic stand-in', () => {
+    const g = starter();
+    const est = (id: string) => { const e = g.world.edges.find(x => x.id === id)!; return estimate(g.world, e, e.variants[0]); };
     // LEO to Luna L2: out to L2, co-rotating with the Moon past its orbit. A little dear against the stored 3.8.
     const l2 = est('leo-luna_l2');
     expect(l2.unsupported).toBeUndefined(); expect(l2.dv_kms).toBeGreaterThan(3.8); expect(l2.dv_kms).toBeLessThan(4.4);
