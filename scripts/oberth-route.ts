@@ -2,7 +2,8 @@
 // 20 t pod, one Liburna with a 225 t tender. Run:
 //   npx tsx scripts/oberth-route.ts [--target leo-europa_orbit] [--alt 400] [--pod 20] [--mover liburna]
 //     [--tender tender_lh2_225|none] [--movers 1] [--perigee-mode lcntr_boost] [--windows 3] [--out reports/oberth-route.md] [--fill]
-// --fill writes what it finds into the world file: the lunar-fall edges' costs and times, and the
+// (--fill, which wrote the lunar-fall edges' costs, times and lunar window into the world file, is retired.)
+// Formerly: --fill wrote
 // lunar window (searching 6 windows unless --windows says otherwise).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +12,7 @@ import { oberthThrow } from '../src/model/oberth';
 import type { Edge, World } from '../src/data/schema';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce<[string, string][]>((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1]?.startsWith('--') ? '' : all[i + 1] ?? '']] : a), []));
-const filling = 'fill' in args;
+const filling = false; // --fill is retired: the stored lunar-fall routes it filled are gone (the leg optimizer's pass works the fall out live)
 const dir = join(import.meta.dirname, '..', 'scenarios', 'starter');
 const g = loadGame(['catalog', 'world', 'plans', 'snapshot'].map(n => ({ name: `${n}.json`, text: readFileSync(join(dir, `${n}.json`), 'utf8') })));
 if (!isComplete(g)) throw new Error('starter incomplete');
@@ -96,34 +97,3 @@ instant burn would, which is counted above. It can't be split: the fall passes p
 ${r.problems.length ? `## Problems\n\n${r.problems.map(p => `- ${p}`).join('\n')}` : ''}
 `;
 if (args.out) writeFileSync(args.out, md); else process.stdout.write(md);
-
-if (filling && L) {
-  const file = join(dir, 'world.json');
-  let text = readFileSync(file, 'utf8');
-  const w = JSON.parse(text) as World;
-  const fmt = (v: unknown, key = ''): string => Array.isArray(v) ? `[${v.map(x => fmt(x)).join(', ')}]`
-    : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${fmt(x, k)}`).join(', ')}}`
-    : typeof v === 'number' && Number.isInteger(v) && v !== 0 && /(_kms|_au)$/.test(key) ? `${v}.0`
-    : JSON.stringify(v);
-  const put = (e: Edge | undefined) => {
-    if (!e) return;
-    const re = new RegExp(`^(\\s*)\\{"id": "${e.id}",.*?\\}(,?)$`, 'm');
-    text = text.replace(re, (_m, indent, comma) => `${indent}${fmt(e)}${comma}`);
-  };
-  const leoEdge = w.edges.find(e => e.id === input.target)!;
-  const leoV = leoEdge.variants.find(v => v.id === 'hohmann') ?? leoEdge.variants[0];
-  const perigee = w.edges.find(e => e.id === `earth_lunar_fall-${leoEdge.to}`);
-  const pv = perigee?.variants.find(v => v.id === 'perigee');
-  if (perigee && pv) {
-    if (leoEdge.window) perigee.window = { ...leoEdge.window };
-    Object.assign(pv, { departure_kms: L.departureKms, arrival_kms: L.arrivalKms, time_d: leoV.time_d, lunar_window: L.lunarWindow });
-  } else process.stderr.write(`no earth_lunar_fall-${leoEdge.to} edge with a perigee variant to fill\n`);
-  const llo = w.edges.find(e => e.id === 'llo-earth_lunar_fall');
-  const fv = llo?.variants.find(v => v.id === 'fall');
-  if (fv) Object.assign(fv, { dv_kms: L.lloKms, time_d: L.fallDays });
-  const thrown = w.edges.find(e => e.id === 'luna_surface-earth_lunar_fall');
-  const tv = thrown?.variants.find(v => v.id === 'driver');
-  if (tv) Object.assign(tv, { dv_kms: Math.round(F.throwKms * 100) / 100, departure_kms: Math.round(F.throwKms * 100) / 100, time_d: L.fallDays });
-  [perigee, llo, thrown].forEach(put);
-  writeFileSync(file, text);
-}

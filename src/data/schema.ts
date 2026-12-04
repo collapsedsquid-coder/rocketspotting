@@ -295,6 +295,9 @@ export interface Variant {
   // Engineless pods in a stream fly it, and so can a voyage whose leg names its launch_assist.
   engineless?: boolean;
   heading?: Heading; // for an engineless variant: the way the launcher must point
+  // For an engineless variant flown by a voyage: what the thrown train burns of its own on the way
+  // (corrections, steering through an entry). With entry_kms it also comes down through an atmosphere.
+  own_kms?: number;
   window?: Window | null; // null = always open, overrides the edge window
   lunar_window?: InnerWindow; // inside the window: when the Moon is in the right place (a mass-driver Oberth throw)
   // local edges

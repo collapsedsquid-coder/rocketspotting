@@ -535,8 +535,8 @@ export const limaxRigToRyugu = (): Voyage => voyage({
 });
 
 /**
- * Precious metals to Earth: an Arion, loaded on the Moon, thrown retrograde by the long driver onto
- * the fall, and down through the atmosphere to a landing zone. One-way: the Arion is spent.
+ * Precious metals to Earth: an Arion, loaded on the Moon, thrown retrograde by the long driver towards
+ * Earth, and down through the atmosphere to a landing zone. One-way: the Arion is spent.
  */
 export const arionPreciousMetals = (): Voyage => voyage({
   id: 'arion_precious_metals',
@@ -548,8 +548,7 @@ export const arionPreciousMetals = (): Voyage => voyage({
     { op: 'refuel', qty: 'fill' },
   ] }] },
   legs: [
-    { edge: 'luna_surface-earth_lunar_fall', variant: 'driver', launch_assist: 'luna_driver_retro_1' },
-    { edge: 'earth_lunar_fall-earth_surface', variant: 'entry', phases: [{ type: 'stay', node: 'earth_surface', duration_d: 1, ops: [
+    { edge: 'luna_surface-earth_surface', variant: 'driver_entry', launch_assist: 'luna_driver_retro_1', phases: [{ type: 'stay', node: 'earth_surface', duration_d: 1, ops: [
       { op: 'unload', car: 'hold', cargo: 'precious_metals', qty: 'all' },
     ] }] },
   ],

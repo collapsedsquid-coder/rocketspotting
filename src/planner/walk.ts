@@ -1193,7 +1193,21 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       }
     }
     const cost: TransferCost = model.transfer(edge.id, leg.variant, day);
-    push('local', `${edge.from} → ${edge.to}`, cost.tripDays, 0, need, 0, [`thrown by ${leg.launch_assist}${how}`]);
+    // Thrown down through an atmosphere: the air takes off entry_kms, given a shell, and a parachute lands it.
+    const entry = v.entry_kms ?? 0, notes = [`thrown by ${leg.launch_assist}${how}`];
+    let entryExt = 0;
+    if (entry > 0) {
+      const body = world.bodies.find(x => x.id === world.nodes.find(n => n.id === edge.to)?.body);
+      if (!body?.atmosphere) hw(`${label}: an entry needs an atmosphere, and ${body?.name ?? edge.to} has none`);
+      const fit = stack.aeroshellFor(undefined, stack.mass());
+      if (fit.ok) { entryExt = entry; notes.push(`atmospheric entry at ${r1(entry)} km/s, landing under a parachute`); }
+      else hw(`${label}: ${fit.why ?? `entering at ${r1(entry)} km/s needs an aeroshell, a car or one built into a mover`}`);
+    }
+    // What the train burns of its own on the way: corrections, steering through the entry.
+    const own = v.own_kms ?? 0;
+    const b = own > 0 ? doBurn(`${edge.id} corrections`, legNo, edge.id, own, primary!) : undefined;
+    if (own > 0) notes.push(`${Math.round(own * 1000)} m/s of its own: corrections${entry > 0 ? ' and steering through the entry' : ''}`);
+    push('local', `${edge.from} → ${edge.to}`, cost.tripDays, own, need + entryExt, b ?? 0, b?.scrub ? [...notes, 'cannot complete: insufficient propellant'] : notes, undefined, b?.scrub);
     rows[rows.length - 1].variant = leg.variant;
     day += cost.tripDays;
     const arrival = v.arrival_kms ?? 0;

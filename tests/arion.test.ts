@@ -17,15 +17,15 @@ describe('the Arion: precious metals from the Moon to the ground on Earth', () =
     expect(r.hypotheticals).toEqual([]);
     expect(arionPreciousMetals().operation).toBe('Project Ea-Nasir'); // a project: ongoing, with no end date
     expect(r.activatable).toBe(true);
-    const [load, throwRow, entry, landed] = r.hardware.rows;
+    // One leg: thrown, five days down, and in through the air on its own shell, correcting its aim on the way.
+    const [load, down, landed] = r.hardware.rows;
     expect(load.massAfter).toBeCloseTo(20, 6); // exactly the long driver's limit
-    expect(throwRow.dvExt).toBeCloseTo(2.52, 6);
-    expect(throwRow.propUsed).toBe(0);
-    expect(throwRow.durationD).toBeCloseTo(4.98, 6);
-    expect(entry.dvExt).toBe(11);
-    expect(entry.dvOwn).toBeCloseTo(0.05, 6);
-    expect(entry.propUsed).toBeGreaterThan(0.29); // 50 m/s on 20 t at 330 s: about 300 kg of its 500
-    expect(entry.propUsed).toBeLessThan(0.32);
+    expect(down.dvExt).toBeCloseTo(2.52 + 11, 6);
+    expect(down.durationD).toBe(6);
+    expect(down.dvOwn).toBeCloseTo(0.05, 6);
+    expect(down.propUsed).toBeGreaterThan(0.29); // 50 m/s on 20 t at 330 s: about 300 kg of its 500
+    expect(down.propUsed).toBeLessThan(0.32);
+    expect(down.notes.join()).toMatch(/thrown by luna_driver_retro_1.*atmospheric entry at 11 km\/s/);
     expect(landed.notes.join().replace(/ /g, ' ')).toContain('unload 13.8 t precious metals');
   });
 
