@@ -9,6 +9,8 @@ import { groupView, nodesIn, trail, type SchematicView } from '../schematic';
 //   reachable: places one leg away from here (green ring); views holding some show how many
 
 const W = 480, H = 300;
+/** Drawn as a lump: an asteroid, unless it's a dwarf planet, round under its own gravity (Ceres, Pluto). */
+const lumpy = (b: { kind?: string; tags?: string[] } | undefined) => b?.kind === 'asteroid' && !b.tags?.includes('dwarf_planet');
 
 export interface SchematicProps {
   world: World; view: SchematicView;
@@ -129,7 +131,7 @@ function GroupView(p: SchematicProps & { group: Id }) {
     </>}
     {rest.map((b, i) => {
       const row = i % rows, col = Math.floor(i / rows);
-      return <Disc key={b.id} x={rest.length > 1 ? x0 + col * step + row * nudge : (x0 + x1) / 2} y={rowY(row)} r={b.tags?.includes('minor') ? mr * 0.7 : mr} asteroid={b.kind === 'asteroid'}
+      return <Disc key={b.id} x={rest.length > 1 ? x0 + col * step + row * nudge : (x0 + x1) / 2} y={rowY(row)} r={b.tags?.includes('minor') ? mr * 0.7 : mr} asteroid={lumpy(b)}
         label={bodyName(p.world, b.id)} m={marks(p, { level: 'body', body: b.id })} onClick={open(b.id)} />;
     })}
   </>;
@@ -143,13 +145,13 @@ function BodyView(p: SchematicProps & { body: Id }) {
   const ground = ns.filter(n => n.kind === 'surface' || n.kind === 'atmosphere');
   const rings = ns.filter(n => n.kind === 'orbit' || n.kind === 'asteroid');
   const lpoints = ns.filter(n => n.kind === 'lpoint');
-  const small = b?.kind === 'asteroid';
+  const small = b?.kind === 'asteroid', lump = lumpy(b);
   const inset = lpoints.length > 0;
   const cx = inset ? 100 : 130, cy = H / 2 + 10, r = small ? 26 : 46;
   const gap = Math.min(30, (H / 2 - r - 20) / Math.max(1, rings.length));
   const pick = (id: Id) => p.onPick && (() => p.onPick!(id));
   return <>
-    {small
+    {lump
       ? <path className="body" d={`M${cx - r},${cy} q${r * 0.2},${-r * 1.1} ${r},${-r * 0.9} q${r * 1.1},${r * 0.1} ${r * 0.9},${r} q${-r * 0.2},${r * 1.1} ${-r},${r * 0.85} q${-r},${-r * 0.1} ${-r * 0.9},${-r * 0.95}z`} />
       : <circle className="body" cx={cx} cy={cy} r={r} />}
     <text className="body-name" x={cx} y={cy + 5} textAnchor="middle">{b?.name ?? p.body}</text>

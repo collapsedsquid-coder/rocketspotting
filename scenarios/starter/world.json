@@ -61,7 +61,8 @@
     {"id": "hebe", "name": "6 Hebe", "kind": "asteroid", "group": "main_belt", "tags": ["stony"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.426, "period_d": 1379.9, "phase0_deg": 113.6}, "note": "A stony (S-type) asteroid, 185 km across, thought to be a source of the H-chondrite meteorites."},
     {"id": "lutetia", "name": "21 Lutetia", "kind": "asteroid", "group": "main_belt", "tags": ["metallic"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.434, "period_d": 1387.4, "phase0_deg": 246.3}, "note": "An M-type asteroid, about 100 km across, dense and possibly metal-rich, though its surface looks more like a primitive chondrite (Rosetta flew past in 2010)."},
     {"id": "themis", "name": "24 Themis", "kind": "asteroid", "group": "main_belt", "tags": ["carbonaceous", "icy"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 3.144, "period_d": 2036.2, "phase0_deg": 210.6}, "note": "A carbonaceous asteroid, 200 km across, in the outer belt, the first with water ice found on its surface; parent of the Themis family."},
-    {"id": "pluto", "name": "134340 Pluto", "kind": "asteroid", "group": "kuiper_belt", "tags": ["icy", "dwarf_planet"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 39.59, "period_d": 90982, "phase0_deg": 19.2}, "note": "A dwarf planet of the Kuiper belt, 2,380 km across, of rock and ice under nitrogen and methane frosts, with a thin, seasonal atmosphere (far too thin to aerobrake in). Its orbit is eccentric (29.7 to 49.3 AU) and tilted 17 degrees. Charon, half its size, isn't modelled yet."}
+    {"id": "pluto", "name": "134340 Pluto", "kind": "asteroid", "group": "kuiper_belt", "tags": ["icy", "dwarf_planet"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 39.59, "period_d": 90982, "phase0_deg": 19.2}, "note": "A dwarf planet of the Kuiper belt, 2,380 km across, of rock and ice under nitrogen and methane frosts, with a thin, seasonal atmosphere (far too thin to aerobrake in). Its orbit is eccentric (29.7 to 49.3 AU) and tilted 17 degrees. Charon, half its size, goes round it every 6.4 days."},
+    {"id": "charon", "name": "Charon", "kind": "moon", "tags": ["major"], "parent": "pluto", "tidally_locked": true, "surface_g_ms2": 0.288, "atmosphere": false, "position": {"model": "L0", "orbit_km": 19591, "period_d": 6.387, "phase0_deg": 0}, "note": "Pluto's big moon, 1,210 km across, half Pluto's size and an eighth of its mass: the two go round a point between them, each always showing the other the same face. The game puts Charon on a circle round Pluto."}
   ],
   "nodes": [
     {"id": "earth_surface", "name": "Earth surface", "body": "earth", "kind": "surface"},
@@ -131,7 +132,8 @@
     {"id": "hebe_orbit", "name": "Hebe orbit", "body": "hebe", "kind": "asteroid"},
     {"id": "lutetia_orbit", "name": "Lutetia orbit", "body": "lutetia", "kind": "asteroid"},
     {"id": "themis_orbit", "name": "Themis orbit", "body": "themis", "kind": "asteroid"},
-    {"id": "pluto_orbit", "name": "Pluto orbit", "body": "pluto", "kind": "asteroid"}
+    {"id": "pluto_orbit", "name": "Pluto orbit", "body": "pluto", "kind": "asteroid"},
+    {"id": "charon_orbit", "name": "Charon orbit", "body": "charon", "kind": "orbit"}
   ],
   "edges": [
     {"id": "earth_surface-leo", "from": "earth_surface", "to": "leo", "kind": "local", "variants": [{"id": "launch", "dv_kms": 9.4, "time_d": 1}]},

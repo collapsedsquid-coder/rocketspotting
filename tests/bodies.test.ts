@@ -6,7 +6,7 @@ import { starter } from './helpers';
 
 describe('the outer moons, Neptune, the belt and Pluto', () => {
   const w = starter().world;
-  const added = ['miranda', 'ariel', 'umbriel', 'oberon', 'puck', 'neptune', 'triton', 'proteus', 'nereid', 'ceres', 'vesta', 'pallas', 'hygiea', 'juno', 'hebe', 'lutetia', 'themis', 'pluto'];
+  const added = ['charon', 'miranda', 'ariel', 'umbriel', 'oberon', 'puck', 'neptune', 'triton', 'proteus', 'nereid', 'ceres', 'vesta', 'pallas', 'hygiea', 'juno', 'hebe', 'lutetia', 'themis', 'pluto'];
   it('each has physical constants and an orbit node with a parking height', () => {
     for (const id of added) {
       expect(w.bodies.some(b => b.id === id), id).toBe(true);

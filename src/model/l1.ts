@@ -70,6 +70,7 @@ export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
   lutetia: { mu: 0.1134, radius_km: 49 },
   themis: { mu: 0.4, radius_km: 99 },
   pluto: { mu: 869.6, radius_km: 1188.3 },
+  charon: { mu: 106.1, radius_km: 606 },
 };
 
 /** Assumed altitudes (km) of the parking orbits that orbit nodes stand for. */
@@ -79,7 +80,7 @@ export const PARKING_ALT_KM: Record<Id, number> = {
   thebe_orbit: 10, himalia_orbit: 20, elara_orbit: 10, janus_orbit: 20, epimetheus_orbit: 10, hyperion_orbit: 20, phoebe_orbit: 20, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
   uranus_orbit: 1000, titania_orbit: 100, miranda_orbit: 50, ariel_orbit: 100, umbriel_orbit: 100, oberon_orbit: 100, puck_orbit: 10,
   neptune_orbit: 1000, triton_orbit: 100, proteus_orbit: 20, nereid_orbit: 20,
-  ceres_orbit: 100, vesta_orbit: 100, pallas_orbit: 100, hygiea_orbit: 100, juno_orbit: 50, hebe_orbit: 50, lutetia_orbit: 20, themis_orbit: 20, pluto_orbit: 100,
+  ceres_orbit: 100, vesta_orbit: 100, pallas_orbit: 100, hygiea_orbit: 100, juno_orbit: 50, hebe_orbit: 50, lutetia_orbit: 20, themis_orbit: 20, pluto_orbit: 100, charon_orbit: 50,
 };
 
 // ---------- the formulas ----------
