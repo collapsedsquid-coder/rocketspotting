@@ -257,6 +257,10 @@ export interface WorldNode {
   // An orbit trains only pass through, like the fall from the Moon to a low perigee: nothing can stay
   // there or wait there, so any wait for the next leg's window happens at the stay before it.
   pass_through?: boolean;
+  // A close approach, not an orbit: around a body too small to orbit (its planet pulls harder than it
+  // does a little above its surface, or its gravity is too weak against sunlight, its shape and spin),
+  // the train keeps station alongside, close enough to work it with arms or tethers. No landing rules.
+  close_approach?: boolean;
   // A Lagrange point that exists in the maths but not as a place: other bodies' pull swamps it (moons
   // sharing an orbit, a heavy neighbour), so nothing can hold station there. Shown, so it isn't thought
   // forgotten, but never a stop; it has no edges. The value is why, for this one in particular: kept in

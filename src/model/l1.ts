@@ -1,3 +1,4 @@
+import { DESIGN_TWR, landingMargin, withLosses } from './surface';
 import type { Body, Edge, Id, Variant, World, WorldNode } from '../data/schema';
 
 // Level 1: circular, coplanar orbits, as a calculator. Not yet a PhysicsModel: the planner still flies
@@ -206,7 +207,7 @@ export function planetOf(w: World, b: Body): Body | undefined {
 /** The burn at a place to leave (or arrive) with excess speed vinf relative to the place's body. */
 function atBody(p: Where, vinf: number): number | null {
   if (p.kind === 'park') return escapeDv(mu(p.body.id)!, p.r, vinf);
-  if (p.kind === 'surface') return surfaceDv(mu(p.body.id)!, p.r, vinf);
+  if (p.kind === 'surface') return withLosses(surfaceDv(mu(p.body.id)!, p.r, vinf)); // straight up or down, with losses
   if (p.kind === 'l12' || p.kind === 'l45') return vinf; // already at the edge of the body's reach
   if (p.kind === 'ellipse') { const m = mu(p.body.id)!; return Math.sqrt(vinf ** 2 + 2 * m / p.rp) - visViva(m, p.rp, (p.rp + p.ra) / 2); }
   return null;
@@ -351,15 +352,18 @@ export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?
     const m = mu(A.body.id)!;
     if ((A.kind === 'park' && B.kind === 'surface') || (A.kind === 'surface' && B.kind === 'park')) {
       const r = A.kind === 'park' ? A.r : (B as { r: number }).r, R = A.kind === 'surface' ? A.r : (B as { r: number }).r;
-      out.method = 'Hohmann descent or ascent, ideal';
-      out.dv_kms = landingDv(m, r, R);
+      // The ideal Hohmann climb or descent with gravity and steering losses at a lander's design
+      // thrust-to-weight, and a minute's hover to land (src/model/surface.ts).
+      const down = B.kind === 'surface', g = m / (R * R) * 1000;
+      out.method = `Hohmann ${down ? 'descent' : 'ascent'} with gravity and steering losses at T/W ${DESIGN_TWR}${down ? ', and a minute\'s hover' : ''}`;
+      out.dv_kms = withLosses(landingDv(m, r, R)) + (down ? landingMargin(g) : 0);
       if (A.body.atmosphere) out.notes.push('no drag or gravity losses: a real launch through an atmosphere needs much more');
       return out;
     }
     if ((A.kind === 'l12' && B.kind === 'surface') || (A.kind === 'surface' && B.kind === 'l12')) {
       const R = A.kind === 'surface' ? A.r : (B as { r: number }).r, d = A.kind === 'l12' ? A.d : (B as { d: number }).d;
-      out.method = 'fall from or climb to rest at the Hill radius (ignores the planet)';
-      out.dv_kms = fallDv(m, R, d);
+      out.method = `fall from or climb to rest at the Hill radius (ignores the planet), with losses at T/W ${DESIGN_TWR}`;
+      out.dv_kms = withLosses(fallDv(m, R, d)) + (B.kind === 'surface' ? landingMargin(m / (R * R) * 1000) : 0);
       return out;
     }
     if (A.kind === 'park' && B.kind === 'park') {

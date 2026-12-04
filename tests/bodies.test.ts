@@ -32,3 +32,29 @@ describe('the outer moons, Neptune, the belt and Pluto', () => {
     }
   });
 });
+
+describe('surfaces and close approaches', () => {
+  const w = starter().world;
+  const close = ['phobos', 'deimos', 'thebe', 'epimetheus', 'janus', 'mimas', 'puck', 'proteus', 'ryugu'];
+  it('every airless moon, dwarf planet and asteroid has a surface to land on, or a close approach instead', () => {
+    for (const b of w.bodies.filter(x => (x.kind === 'moon' || x.kind === 'asteroid' || x.id === 'mercury') && !x.atmosphere)) {
+      const ns = w.nodes.filter(n => n.body === b.id);
+      if (close.includes(b.id)) {
+        expect(ns.some(n => n.close_approach), b.id).toBe(true);
+        expect(ns.some(n => n.kind === 'surface'), b.id).toBe(false);
+      } else {
+        expect(ns.some(n => n.kind === 'surface'), b.id).toBe(true);
+        expect(b.surface_g_ms2, b.id).toBeGreaterThan(0);
+      }
+    }
+  });
+  it('lands and climbs live, with the losses and a hover', () => {
+    const down = liveLeg(w, 'llo', 'luna_surface', 0, { low: false }), up = liveLeg(w, 'luna_surface', 'llo', 0, { low: false });
+    if ('unsupported' in down || 'unsupported' in up) throw new Error('unsupported');
+    expect(up.dvKms).toBeCloseTo(1.83, 2); // as stored (scripts/surface-routes.ts)
+    expect(down.dvKms).toBeCloseTo(1.92, 2);
+    const merc = liveLeg(w, 'mercury_surface', 'mercury_orbit', 0, { low: false });
+    if ('unsupported' in merc) throw new Error('unsupported');
+    expect(merc.dvKms).toBeGreaterThan(3.2);
+  });
+});
