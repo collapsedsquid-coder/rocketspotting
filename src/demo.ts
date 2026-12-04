@@ -164,6 +164,7 @@ export const kestrelLunaShuttle = (load: number, id = 'kestrel_luna_shuttle', no
     { edge: 'luna_l2-luna_surface', variant: 'landing', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 2, ops: [
       { op: 'unload', car: 'bulk', cargo: 'water', qty: 'all' },
       { op: 'load', car: 'bulk', cargo: 'metals', qty: load },
+      { op: 'refuel', cargo: 'methalox', qty: 2.8 }, // a top-up from the Moon's methalox plant for the climb back: any more and it can't lift off
     ] }] },
     { edge: 'luna_surface-luna_l2', variant: 'ascent', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [
       { op: 'unload', car: 'bulk', cargo: 'metals', qty: 'all' },
@@ -570,8 +571,8 @@ export const demoVoyages = (): Voyage[] => [
   rebisKestrelCatch(),
   rebisPelicanToGeo(),
   ixionIapetusRun(),
-  kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own). Blocked: about 2.6 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 51 t on the ground (thrust-to-weight 1.09, needs 1.2), and it is 29.8 t of methalox short for the climb. See kestrel_luna_shuttle_3t, which no longer closes either.'),
-  kestrelLunaShuttle(3, 'kestrel_luna_shuttle_3t', 'Not viable since the surface routes were worked out properly (scripts/surface-routes.ts): the climb to Luna L2 went from 2.5 to 2.58 km/s and the landing from it to 2.67, and the Kestrel is now 2.5 t of methalox short for the climb back. The Kestrel Luna shuttle cut down to what one Kestrel could do: 3 t of ice down and 3 t of metals up per trip. About 3.5 t was the limit, set by fuel for the climb back (the Kestrel carries all of it from L2) with thrust nearly as tight. Viable then, but a poor way to move metals: the Luna mass driver, or a lander that refuels on Luna\'s own hydrolox, would do far better.'),
+  kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own). Blocked: about 2.6 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 51 t on the ground (thrust-to-weight 1.09, needs 1.2), and even with the same small top-up on the surface it is 27 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can do.'),
+  kestrelLunaShuttle(3, 'kestrel_luna_shuttle_3t', 'The Kestrel Luna shuttle cut down to what one Kestrel can do: 3 t of ice down and 3 t of metals up per trip. Since the surface routes were worked out properly (scripts/surface-routes.ts: the climb to Luna L2 2.58 km/s, the landing from it 2.67, were 2.5) it tops up 2.8 t of methalox on the surface for the climb back, from the Moon\'s methalox plant (made from methane shipped in): about 2.5 t is the least that gets it up, and about 3 t the most it can lift off with at thrust-to-weight 1.2. Viable, but a poor way to move metals: the Luna mass driver, or a lander that refuels on Luna\'s own hydrolox, would do far better.'),
   tugDelivery(),
   heronDelivery(),
   europaCrewRotation(),

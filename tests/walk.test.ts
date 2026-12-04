@@ -493,17 +493,18 @@ describe('the Heron landing the ice shaft driller', () => {
 });
 
 describe('the Kestrel shuttle between Luna L2 and the surface', () => {
-  it('cannot carry 20 t each way (thrust and fuel), nor now 3 t', async () => {
+  it('cannot carry 20 t each way (thrust and fuel), but can carry 3 t with a top-up on the surface', async () => {
     const { demoVoyages } = await import('../src/demo');
     const g = starter();
     const v = (id: string) => demoVoyages().find(x => x.id === id)!;
     const big = checkPlan(g, new L0Model(g.world), v('kestrel_luna_shuttle'));
     const p = big.hardwareProblems.map(x => x.replace(/ /g, ' '));
     expect(p.some(x => x.startsWith("luna_l2-luna_surface burn: can't land on Luna: thrust-to-weight 1.09"))).toBe(true);
-    expect(p.some(x => x.startsWith('luna_surface-luna_l2 burn: short by 29.8 t of methalox'))).toBe(true);
+    expect(p.some(x => x.startsWith('luna_surface-luna_l2 burn: short by 27 t of methalox'))).toBe(true);
     const small = checkPlan(g, new L0Model(g.world), v('kestrel_luna_shuttle_3t'));
-    // Not viable since the climb to L2 was worked out properly (2.58 km/s, was 2.5).
-    expect(small.hardwareProblems.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['luna_surface-luna_l2 burn: short by 2.5 t of methalox even with full tanks and tenders (needs 23.7 t)']);
+    // Since the climb to L2 was worked out properly (2.58 km/s, was 2.5), it tops up 2.8 t on the surface.
+    expect(small.hardwareProblems).toEqual([]);
+    expect(small.later!.hardware.ledger.luna_surface).toEqual({ takes: { metals: 3, methalox: 2.8 }, gives: { water: 3 } });
   });
 });
 
