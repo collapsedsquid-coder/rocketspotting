@@ -21,6 +21,8 @@ export interface LiveLeg {
   vinfOut?: number; vinfIn?: number;
   /** Phasing loops: whole loops round the Sun on the way. */
   revs?: number;
+  /** A low-thrust crossing: its longer burn as a fraction of a lap round the Sun (β; 1 or more spirals). */
+  burnLaps?: number;
   method: string; notes: string[];
 }
 
@@ -174,7 +176,7 @@ function lowThrustCrossing(w: World, from: Id, to: Id, day: Day, drive: { thrust
     ? 'low-thrust: spirals out of and into the wells (Edelbaum), a Hohmann flown with long burns between, level 1'
     : 'low-thrust spiral (Edelbaum; long burns between the planets), level 1';
   notes.push(`between the planets: ${cross.toFixed(2)} km/s over ${Math.round(crossD)} d (Hohmann ${(h.dv1 + h.dv2).toFixed(2)}, spiral ${edel.toFixed(2)}; burns ${beta.toFixed(2)} of a lap)`);
-  const base = { dvKms: dv, tripDays: trip, kind: 'interplanetary' as const, departureKms: dv, transitKms: 0, arrivalKms: 0, method, notes };
+  const base = { dvKms: dv, tripDays: trip, kind: 'interplanetary' as const, departureKms: dv, transitKms: 0, arrivalKms: 0, burnLaps: beta, method, notes };
   // Short burns: the crossing is less than a lap, so the planets have to line up as for a Hohmann. The
   // crossing's first burn is centred on the window's best day, after the climb out of the well.
   if (beta < LOW_THRUST_WINDOW_BETA && planetState(planetOfNode(w, from)!.id, 2451545) && planetState(planetOfNode(w, to)!.id, 2451545)) {

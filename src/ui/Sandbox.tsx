@@ -4,7 +4,7 @@ import { useGame } from './game';
 import { L0Model } from '../model/l0';
 import { legCosts, livePlanner } from '../planner/course';
 import { walkCourse } from '../planner/courseWalk';
-import { CourseMap } from './CourseMap';
+import { CourseMap, tractionSpirals } from './CourseMap';
 import { PHYS, orbitRadiusKm } from '../model/l1';
 import { stretchedSpiral } from '../model/spiral';
 
@@ -95,11 +95,27 @@ export function Sandbox() {
         course: ['leo', 'titan_orbit', 'iapetus_orbit'], spirals: [{ stop: 2, dir: 'out' as const, dv: 1.4 }], aero: [1] },
     ];
   }, [g.world]);
+  // A Pelican on its plasma drive, every leg worked out live: the spirals the Planner draws.
+  const pelicanRuns = useMemo(() => {
+    const plan = livePlanner(g.world, new L0Model(g.world), g.catalog, { mover: 'pelican', cars: [] });
+    const run = (title: string, note: string, course: string[], laps?: number) => {
+      const legs = course.slice(1).map((to, i) => { const l = plan(course[i], to, g.snapshot.now_d); return laps !== undefined && l.kind === 'interplanetary' ? { ...l, burnLaps: laps } : l; });
+      return { title, note, course, costs: legs.map(l => ({ dvKms: l.dvKms })), spirals: legs.flatMap((l, i) => tractionSpirals(g.world, l, i, i + 1)) };
+    };
+    return [
+      run('An empty Pelican, LEO to low Callisto orbit', 'Between the planets the crossing is a Hohmann flown with long burns (its burns take a tenth of a lap): the arc in a spiral\'s colour, with a coil where it spirals out of Earth\'s space and into Jupiter\'s. Zoom in to see each spiral.', ['leo', 'callisto_orbit']),
+      run('The same, slow enough to take laps', 'A drive so weak its burns run more than a lap (here set to two): the crossing winds round the Sun.', ['leo', 'mars_orbit'], 2),
+      run('A Pelican\'s type mission: LEO to low lunar orbit and back', 'Inside Earth\'s space: out to the Moon by spiral (sky blue), back in (blue).', ['leo', 'llo', 'leo']),
+    ];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g.world, g.catalog]);
   const spiralCosts = useMemo(() => spiralRuns.map(r => r.course.slice(1).map(() => ({ dvKms: 0 }))), [spiralRuns]);
   return <section className="sandbox">
     <h2>Sandbox: traction-drive spirals on the course map</h2>
     {spiralRuns.map((r, i) => <div key={'p' + i}><h4>{r.title}</h4><p className="muted">{r.note}</p>
       <CourseMap world={g.world} course={r.course} costs={spiralCosts[i]} tours={'tours' in r ? r.tours : undefined} spirals={r.spirals} aero={'aero' in r ? r.aero : undefined} /></div>)}
+    {pelicanRuns.map((r, i) => <div key={'pe' + i}><h4>{r.title}</h4><p className="muted">{r.note}</p>
+      <CourseMap world={g.world} course={r.course} costs={r.costs} spirals={r.spirals} /></div>)}
     <h2>Sandbox: surrogates on the course map</h2>
     {surrogates.map((r, i) => <div key={'s' + i}><h4>{r.title}</h4><p className="muted">{r.note}</p>
       <CourseMap world={g.world} course={r.course} costs={surCosts[i]} tours={r.tours} aero={r.aero} /></div>)}

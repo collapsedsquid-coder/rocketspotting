@@ -9,7 +9,7 @@ import { consistStats, courseToVoyage, cycleEstimate, fixFuel, isPass, legCosts,
 import { fallLineups, lunarFall, passTotal, type FallPass } from '../model/pass';
 import { walkCourse, PLANNER_DEFAULTS, type WalkFlags } from '../planner/courseWalk';
 import { cargoLabel } from '../planner/walk';
-import { CourseMap, type SpiralMark, type TourMark } from './CourseMap';
+import { CourseMap, tractionSpirals, type SpiralMark, type TourMark } from './CourseMap';
 import { L0Model } from '../model/l0';
 import { calendarDate, days, fromToday, type RealMode } from './time';
 import { StatesView } from './StatesView';
@@ -235,10 +235,11 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       if (r) {
         for (const p of passesOf(r)) { flybys.push(out.length); out.push(FLYBY_NODE[p] ?? (w.nodes.some(n => n.id === `${p}_orbit`) ? `${p}_orbit` : w.nodes.find(n => n.body === p)?.id ?? p)); }
         parts.push(...routeParts(r, preview ? undefined : rows, preview ? undefined : i));
-      } else parts.push(costs[i]);
+      } else { parts.push(costs[i]); spirals.push(...tractionSpirals(w, legs[i], out.length - 1, out.length)); }
       out.push(course[i + 1]);
     });
     return { course: out, flybys, aero, tours, spirals, costs: parts };
+
   }
 
   /** The day the train is free to leave a leg's first stop: after the stay before it, less any wait for a window. */

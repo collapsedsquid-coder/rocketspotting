@@ -345,6 +345,8 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .course-map .cm-leg.cm-spiral-out { stroke: #6fd0f0; }
 .course-map .cm-arrowhead-in { fill: #3f8cff; }
 .course-map .cm-arrowhead-out { fill: #6fd0f0; }
+.course-map .cm-key-in { color: #3f8cff; }
+.course-map .cm-key-out { color: #6fd0f0; }
 .course-map .cm-crumbs { font-size: 13px; margin-bottom: 4px; }
 .course-map .cm-visit.click { cursor: pointer; }
 .course-map .cm-visit.click:hover .cm-body, .course-map .cm-visit.click:focus .cm-body { stroke: var(--accent); stroke-width: 2.5; }

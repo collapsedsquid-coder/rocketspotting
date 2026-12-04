@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { Id, World } from '../data/schema';
 import { bodyName, nodeName } from '../atlas';
 import { atmoKey, courseOutline, visitZoom } from '../schematic';
-import type { LegCost } from '../planner/course';
+import type { LegCost, LegPlan } from '../planner/course';
+import { orbitRadiusKm, PARKING_ALT_KM, PHYS, planetOfNode } from '../model/l1';
 import { fmtMass } from '../format';
 
 // The course at a glance, from its outermost level: the centre (the Sun, or a planet for a course
@@ -114,7 +115,9 @@ interface CostX { a: Pt; b: Pt; r0: number; r1: number; cost?: number; from: str
   /** The dip turns round this point (a planet's centre) rather than away from both arms. */
   toward?: Pt;
   /** A traction drive's spiral in a planet's space: inward or outward, drawn in its own colour. */
-  tone?: 'in' | 'out' }
+  tone?: 'in' | 'out';
+  /** Loops at the ends: spiralling out of the body at a, or into the body at b (a crossing's wells, drawn small). */
+  coilOut?: boolean; coilIn?: boolean }
 
 /**
  * To or from a Lagrange point beside a body (L1 just inside it, L2 just beyond): the line meets the point
@@ -163,6 +166,30 @@ function spiralGeom(s: Spiral, r0: number, r1: number) {
   const use = kept.length >= 2 ? kept : [A, B];
   const m = polarPt({ phi: (s.a.phi + s.b.phi) / 2, r: (s.a.r + s.b.r) / 2 + 9 }, s.c);
   return { d: 'M' + use.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L'), mid: m };
+}
+/**
+ * A crossing that spirals out of (out) or into (inn) a planet's space at its ends, in the Sun's space: the
+ * arc (a quadratic, as crossingGeom draws it) with loops along its first or last stretch, shrinking to
+ * nothing as they reach the plain arc, like a coiled cord. The spiral itself is in the planet's space.
+ */
+function coiledGeom(d: string, out: boolean, inn: boolean) {
+  const [sx, sy, qx, qy, ex, ey] = d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+  const at = (u: number) => ({ x: (1 - u) ** 2 * sx + 2 * (1 - u) * u * qx + u * u * ex, y: (1 - u) ** 2 * sy + 2 * (1 - u) * u * qy + u * u * ey });
+  const N = 400, base = Array.from({ length: N + 1 }, (_, i) => at(i / N));
+  const len = [0]; for (let i = 1; i <= N; i++) len.push(len[i - 1] + Math.hypot(base[i].x - base[i - 1].x, base[i].y - base[i - 1].y));
+  // Whole loops, so the line leaves and rejoins the arc cleanly; the last stretch into a stop is left
+  // plain, so the arrowhead points along the arc.
+  const total = len[N], LOOPS = 3, Lc = Math.min(66, total * 0.3), AMP = 7, TAIL = 12;
+  const pts = base.map((p, i) => {
+    const s = out && len[i] <= Lc ? len[i] : inn && len[i] >= total - TAIL - Lc && len[i] <= total - TAIL ? len[i] - (total - TAIL - Lc) : -1;
+    if (s < 0) return p;
+    const j = Math.min(i + 1, N), k = Math.max(i - 1, 0), tl = Math.hypot(base[j].x - base[k].x, base[j].y - base[k].y) || 1;
+    const t = { x: (base[j].x - base[k].x) / tl, y: (base[j].y - base[k].y) / tl }, n = { x: -t.y, y: t.x };
+    const ph = 2 * Math.PI * LOOPS * s / Lc;
+    // Round a small circle while moving along: a loop each time round.
+    return { x: p.x + AMP * (-t.x * Math.sin(ph) + n.x * (1 - Math.cos(ph))), y: p.y + AMP * (-t.y * Math.sin(ph) + n.y * (1 - Math.cos(ph))) };
+  });
+  return 'M' + pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L');
 }
 const legGeom = (x: CostX, c: Pt) => x.spiral ? spiralGeom(x.spiral, x.r0, x.r1) : x.via && x.dip ? aeroGeom(x.a, x.via, x.b, x.r0, x.r1, x.depth ?? 7, x.toward)
   : x.via ? flybyGeom(x.a, x.via, x.b, c, x.r0, x.r1)
@@ -243,7 +270,9 @@ function withFlybys(xs: CostX[], isFlyby: (visit: number) => boolean, at: (visit
 }
 
 function Leg({ x, c }: { x: CostX; c: Pt }) {
-  return <path className={'cm-leg' + (x.tone ? ` cm-spiral-${x.tone}` : '')} d={legGeom(x, c).d} markerEnd={x.noArrow ? undefined : `url(#cm-arrow${x.tone ? `-${x.tone}` : ''})`} />;
+  const geo = legGeom(x, c), cls = 'cm-leg' + (x.tone ? ` cm-spiral-${x.tone}` : '');
+  const d = (x.coilOut || x.coilIn) && geo.d.includes('Q') ? coiledGeom(geo.d, !!x.coilOut, !!x.coilIn) : geo.d;
+  return <path className={cls} d={d} markerEnd={x.noArrow ? undefined : `url(#cm-arrow${x.tone ? `-${x.tone}` : ''})`} />;
 }
 function CostLabels({ xs, c, fmt }: { xs: CostX[]; c: Pt; fmt: (v: number) => string }) {
   const out: { x: number; y: number; text: string }[] = [];
@@ -306,7 +335,41 @@ export interface TourMark { stop: number; dir: 'in' | 'out'; note?: string }
  * (else the leg's). Arriving from outside the picture, the spiral starts
  * beyond the outermost orbit shown, the line in (and any tour's squiggle) running to where it starts.
  */
-export interface SpiralMark { stop: number; dir: 'in' | 'out'; dv?: number }
+export interface SpiralMark { stop: number; dir: 'in' | 'out'; dv?: number;
+  /** Leaving the stop for another planet's space: the spiral winds out from it past the outermost orbit shown. */
+  leaving?: boolean;
+  /**
+   * A crossing between planets on a traction drive, arriving at the stop. In the Sun's space it winds round
+   * the Sun where the crossing takes a lap or more (laps ≥ 1, or unknown); otherwise it is the plain arc in a
+   * spiral's colour, with a coil at each planet it spirals out of (outOf) or into (into). In the
+   * destination planet's space, it spirals in from outside where it spirals into the well (into).
+   */
+  crossing?: { laps?: number; outOf: boolean; into: boolean };
+}
+
+/**
+ * The spirals of a leg flown on a traction drive, from stop a to stop b of a map's course: between planets,
+ * out of the first planet's space and into the second's (not from or to an L-point, already at the edge of a
+ * moon's reach) and the crossing itself; inside a planet's space, one spiral, outward or inward.
+ */
+export function tractionSpirals(w: World, L: LegPlan | undefined, a: number, b: number): SpiralMark[] {
+  if (!L || L.thrust !== 'low') return [];
+  const pa = planetOfNode(w, L.from), pb = planetOfNode(w, L.to);
+  const lp = (id: Id) => w.nodes.find(n => n.id === id)?.kind === 'lpoint';
+  if (pa && pb && pa.id !== pb.id) return [
+    ...(lp(L.from) ? [] : [{ stop: a, dir: 'out' as const, leaving: true }]),
+    { stop: b, dir: 'in' as const, crossing: { laps: L.burnLaps, outOf: !lp(L.from), into: !lp(L.to) } },
+  ];
+  return [{ stop: b, dir: fromPlanet(w, L.to) >= fromPlanet(w, L.from) ? 'out' : 'in' }];
+}
+/** How far a stop is from its planet's centre (km): a moon's distance for a stop at a moon. */
+function fromPlanet(w: World, id: Id) {
+  const n = w.nodes.find(x => x.id === id), b = n && w.bodies.find(x => x.id === n.body);
+  if (!n || !b) return 0;
+  if (b.parent && b.parent !== 'sun') return orbitRadiusKm(b) ?? 0;
+  const R = PHYS[b.id]?.radius_km ?? 0;
+  return PARKING_ALT_KM[id] !== undefined ? R + PARKING_ALT_KM[id] : n.orbit_km ? n.orbit_km.periapsis : R;
+}
 
 /**
  * flybys: the course's stops (by index) that are flybys, passed rather than stopped at.
@@ -366,7 +429,8 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, spi
       ? <>Inside {bodyName(world, o.centre)}'s space, not to scale: its own orbits the course uses are bands, a place all the way round; moons are discs, and Lagrange points small halos beside them, as ships there circle them.</>
       : !top
       ? <>The course around {around(o.centre)}, not to scale: each stop sits a little further along its orbit than the one before, so it reads left to right; a body visited again is drawn again further on, the earlier one faded.</>
-      : <>Inside {bodyName(world, top.body)}'s space, not to scale: its own orbits are bands, moons discs, Lagrange points halos. The course comes in from outside along the orbit it's bound for, touching it from outside where it meets the body (it's moving faster than the orbit there), and leaves the same way.</>}</p>
+      : <>Inside {bodyName(world, top.body)}'s space, not to scale: its own orbits are bands, moons discs, Lagrange points halos. The course comes in from outside along the orbit it's bound for, touching it from outside where it meets the body (it's moving faster than the orbit there), and leaves the same way.</>}
+      {spirals?.length ? <>{' '}<span className="cm-key-out">Sky blue</span> and <span className="cm-key-in">blue</span> lines are a traction drive spiralling, outward and inward{!top && o.centre === 'sun' ? <>: loops where it spirals out of or into a planet's space (zoom in to see them), a spiral round the Sun where the crossing itself takes a lap or more</> : ''}.</> : null}</p>
   </div>;
 
   function outer() {
@@ -379,15 +443,30 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, spi
       const pos = o!.visits.map(v => v.atCentre ? { x: cx, y: cy } : { x: cx + g.rx(v.body) * Math.cos(spreadAngle(v.step, n, spread)), y: cy + g.ry(v.body) * Math.sin(spreadAngle(v.step, n, spread)) });
       return { VH, cx, cy, g, pos, gap: closest(pos.filter((_, k) => !o!.visits[k].atCentre)) };
     };
+    // A crossing on a traction drive, arriving at visit i + 1: winding round the Sun if it takes laps.
+    const crossMark = (i: number) => spirals?.find(x => x.crossing && x.stop === starts[i + 1]);
+    const winds = (i: number) => { const m = crossMark(i); return !!m && (m.crossing!.laps ?? Infinity) >= 1; };
+    const anyWinds = o!.visits.slice(1).some((_, i) => winds(i));
     let G = geom(false, Math.min(110, 28 * (n - 1)));
-    if (G.gap < MIN_GAP) for (let spread = fullSpread(n); ; spread += 10) { G = geom(true, Math.min(spread, fullCap(n))); if (G.gap >= MIN_GAP || spread >= fullCap(n)) break; }
+    if (G.gap < MIN_GAP || anyWinds) for (let spread = fullSpread(n); ; spread += 10) { G = geom(true, Math.min(spread, fullCap(n))); if (G.gap >= MIN_GAP || spread >= fullCap(n)) break; }
     const { cx, cy, g, pos } = G, c = { x: cx, y: cy };
+    const polarAt = (p: Pt): Polar => ({ phi: Math.atan2(-(p.y - cy), (p.x - cx) / 1.75) * 180 / Math.PI, r: Math.hypot((p.x - cx) / 1.75, p.y - cy) });
+    const traction = (i: number, x: CostX): CostX => {
+      const m = crossMark(i);
+      if (!m || o!.visits[i].atCentre || o!.visits[i + 1].atCentre) return x;
+      const tone = g.ry(o!.visits[i + 1].body) >= g.ry(o!.visits[i].body) ? 'out' as const : 'in' as const;
+      if (winds(i)) {
+        const a = polarAt(pos[i]), b = polarAt(pos[i + 1]);
+        return { ...x, tone, spiral: { a, b: { ...b, phi: b.phi + 360 * Math.ceil((a.phi + 240 - b.phi) / 360) }, c } };
+      }
+      return { ...x, tone, coilOut: m.crossing!.outOf, coilIn: m.crossing!.into };
+    };
     const above = (i: number) => (i > 0 && pos[i - 1].y > pos[i].y + 8) || (i === 0 && n > 1 && pos[1].y > pos[0].y + 8);
     // Room below for the names and stops under the lowest visits.
     const VH = Math.max(G.VH, ...pos.map((p, i) => o!.visits[i].atCentre || above(i) ? 0 : p.y + 52));
     const repeats = (b: Id) => o!.visits.filter(x => x.body === b).length;
     const fly = (i: number) => i > 0 && i < n - 1 && allFlyby(starts[i], o!.visits[i].stops.length);
-    const xs: CostX[] = withFlybys(o!.visits.slice(1).map((v, i) => ({ a: pos[i], b: pos[i + 1], r0: o!.visits[i].atCentre ? 20 : 15, r1: v.atCentre ? 22 : 17, cost: wholeLeg(starts[i + 1] - 1), from: o!.visits[i].body, to: v.body })), fly, i => pos[i]);
+    const xs: CostX[] = withFlybys(o!.visits.slice(1).map((v, i) => traction(i, { a: pos[i], b: pos[i + 1], r0: o!.visits[i].atCentre ? 20 : 15, r1: v.atCentre ? 22 : 17, cost: wholeLeg(starts[i + 1] - 1), from: o!.visits[i].body, to: v.body })), fly, i => pos[i]);
     return <svg viewBox={`0 0 ${W} ${VH}`} role="img" aria-label={`The course around ${around(o!.centre)}: ${o!.visits.map(v => bodyName(world, v.body)).join(' to ')}`}>
       <Defs />
       {o!.rings.map(id => <ellipse key={id} className="cm-ring" cx={cx} cy={cy} rx={g.rx(id)} ry={g.ry(id)} />)}
@@ -470,8 +549,11 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, spi
     }
     // Traction-drive spirals in a planet's space (a moon's has spirals everywhere already): they wind
     // round the planet, so they need the whole picture, centred.
-    const spiralOf = (stop: number) => moonView ? undefined : spirals?.find(x => x.stop === stop);
-    if (zm.visits.some((v, k) => !v.atCentre && spiralOf(zStarts[k])) && G.VH !== FULL_H) G = geom(true, fullSpread(n, ends));
+    const spiralOf = (stop: number) => moonView ? undefined : spirals?.find(x => x.stop === stop && !x.leaving && (!x.crossing || x.crossing.into));
+    // Leaving the last stop for another planet: winding out past the outermost orbit.
+    const lastStopHere = offset + stops.length - 1;
+    const leaveMark = !moonView && toLabel ? spirals?.find(x => x.leaving && x.stop === lastStopHere) : undefined;
+    if ((zm.visits.some((v, k) => !v.atCentre && spiralOf(zStarts[k])) || leaveMark) && G.VH !== FULL_H) G = geom(true, fullSpread(n, ends));
     const { VH, cx, cy, g, ang, pos, lr } = G;
     // Aerocapture: a visit whose stops are all reached through the body's atmosphere.
     const aeroVisit = (k: number) => allIn(aero, zStarts[k], zm.visits[k].stops.length);
@@ -633,7 +715,7 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, spi
       return { x: Math.min(W - 12, Math.max(12, l.label.x)), y: l.label.y - (l.label.y > VH - 40 ? 20 : 10), textAnchor: l.anchor };
     };
     let inLine = fromLabel && pageFrom === 0 ? lineFor(0, 'in') : undefined;
-    const outLine = toLabel && pageTo === n - 1 ? lineFor(n - 1, 'out') : undefined;
+    let outLine = toLabel && pageTo === n - 1 ? lineFor(n - 1, 'out') : undefined;
     // Where a point is in the planet's space as a spiral sees it: its angle (deg, counterclockwise) and
     // distance (as an orbit's half-height).
     const polarAt = (p: Pt): Polar => ({ phi: Math.atan2(-(p.y - cy), (p.x - cx) / 1.75) * 180 / Math.PI, r: Math.hypot((p.x - cx) / 1.75, p.y - cy) });
@@ -655,6 +737,17 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, spi
       const bl = Math.hypot(Sp.x - next.x, Sp.y - next.y) || 1, back = { x: (Sp.x - next.x) / bl, y: (Sp.y - next.y) / bl }, from = toEdge(Sp, back);
       arrSpiral = spiralGeom({ a: S, b: E, c }, 0, gap(0, zm.visits[0].stops[0]) + 2);
       inLine = { d: `M${from.x},${from.y} L${Sp.x},${Sp.y}`, p0: from, p1: Sp, label: from, anchor: from.x < W / 2 ? 'start' : 'end' };
+    }
+    // A spiral leaving for outside: from the last stop, winding out a turn and a half to beyond the
+    // outermost orbit shown, and the line out running on from its end.
+    let depSpiral: { d: string; mid: Pt } | undefined;
+    if (outLine && leaveMark && !zm.visits[n - 1].atCentre) {
+      const outer = Math.max(...ringKeys.map(g.ry)), R1 = Math.min(outer + 70, VH / 2 - 30);
+      const A = polarAt(lastAt(n - 1));
+      const B: Polar = { phi: A.phi + 540, r: R1 }, Bp = polarPt(B, c), prev = polarPt({ phi: B.phi - 2, r: B.r - (B.r - A.r) * 2 / 540 }, c);
+      const bl = Math.hypot(Bp.x - prev.x, Bp.y - prev.y) || 1, fwd = { x: (Bp.x - prev.x) / bl, y: (Bp.y - prev.y) / bl }, to = toEdge(Bp, fwd);
+      depSpiral = spiralGeom({ a: A, b: B, c }, gap(n - 1, zm.visits[n - 1].stops[zm.visits[n - 1].stops.length - 1]), 0);
+      outLine = { d: `M${Bp.x},${Bp.y} L${to.x},${to.y}`, p0: Bp, p1: to, label: to, anchor: to.x < W / 2 ? 'start' : 'end' };
     }
     // Zooming into visit k (a moon): its space, coming from the stop before and going on to the next.
     const frameFor = (k: number): Frame => {
@@ -742,12 +835,13 @@ export function CourseMap({ world, course, costs, fuel, flybys, tours, aero, spi
       {dipCentre && <circle className="cm-atmo" cx={cx} cy={cy} r={31} />}
       {arrSpiral && arrMark && <><path className={`cm-leg cm-spiral-${arrMark.dir}`} d={arrSpiral.d} markerEnd={`url(#cm-arrow-${arrMark.dir})`} />
         {arrMark.dv !== undefined && <CostText x={arrSpiral.mid.x} y={arrSpiral.mid.y + 4} text={fmt(arrMark.dv)} />}</>}
-      {inLine && <>{!dipIn && <path className="cm-leg" d={sqIn ? sqIn.d : inPath} markerEnd={flyEnd(0) || arrSpiral ? undefined : 'url(#cm-arrow)'} />}
+      {inLine && <>{!dipIn && <path className={'cm-leg' + (arrSpiral && arrMark?.crossing ? ' cm-spiral-in' : '')} d={sqIn ? sqIn.d : inPath} markerEnd={flyEnd(0) || arrSpiral ? undefined : 'url(#cm-arrow)'} />}
         {(() => { const l = labelBy(inLine, fromLabel ?? '', inCost !== undefined ? fmt(inCost) : undefined); return <>
           {sqIn && tourIn && tourNote(sqIn, tourIn, { x: l.x, y: l.y })}
           <text className="cm-sub" x={l.x} y={l.y} textAnchor={l.textAnchor}>{fromLabel}</text>
           {inCost !== undefined && <CostText x={l.x} y={l.costY} anchor={l.textAnchor} text={fmt(inCost)} />}</>; })()}</>}
-      {outLine && <><path className="cm-leg" d={sqOut ? sqOut.d : outLine.d} markerEnd="url(#cm-arrow)" />
+      {depSpiral && leaveMark && <path className="cm-leg cm-spiral-out" d={depSpiral.d} />}
+      {outLine && <><path className={'cm-leg' + (depSpiral ? ' cm-spiral-out' : '')} d={sqOut ? sqOut.d : outLine.d} markerEnd={depSpiral ? 'url(#cm-arrow-out)' : 'url(#cm-arrow)'} />
         {sqOut && tourOut && tourNote(sqOut, tourOut)}{(() => { const l = labelBy(outLine, toLabel ?? '', outCost !== undefined ? fmt(outCost) : undefined); return <>
           <text className="cm-sub" x={l.x} y={l.y} textAnchor={l.textAnchor}>{toLabel}</text>
           {outCost !== undefined && <CostText x={l.x} y={l.costY} anchor={l.textAnchor} text={fmt(outCost)} />}</>; })()}</>}

@@ -150,6 +150,8 @@ export interface LegPlan {
   /** The burns, where they split (interplanetary, high thrust): leaving, on the way, arriving. */
   departureKms?: number; transitKms?: number; arrivalKms?: number;
   method?: string; notes?: string[];
+  /** A low-thrust crossing between planets: its longer burn as a fraction of a lap round the Sun (1 or more: it spirals). */
+  burnLaps?: number;
 }
 
 const dvOf = (t: { departureKms: number; transitKms: number; arrivalKms: number }) => t.departureKms + t.transitKms + t.arrivalKms;
@@ -218,7 +220,7 @@ export function livePlanner(w: World, model: PhysicsModel, cat: Catalog, c: Cons
     return { from, to, edge: w.edges.find(e => e.from === from && e.to === to)?.id, variant: drive.low ? 'spiral' : 'hohmann',
       dvKms: r.dvKms, aerocaptureKms: 0, tripDays: r.tripDays >= 10 ? Math.round(r.tripDays) : Math.round(r.tripDays * 10) / 10, thrust: drive.low ? 'low' : 'high',
       windowPeriodD: r.departDay !== undefined && r.periodD ? Math.round(r.periodD) : undefined, nextOptimum: r.departDay !== undefined ? Math.round(r.departDay) : undefined, options: 1, source: 'live', method: r.method, notes: r.notes,
-      kind: r.kind, departureKms: r.departureKms, transitKms: r.transitKms, arrivalKms: r.arrivalKms };
+      kind: r.kind, departureKms: r.departureKms, transitKms: r.transitKms, arrivalKms: r.arrivalKms, ...(r.burnLaps !== undefined ? { burnLaps: r.burnLaps } : {}) };
   };
 }
 
