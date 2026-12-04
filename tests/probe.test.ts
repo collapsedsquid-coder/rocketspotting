@@ -59,7 +59,7 @@ describe('small movers and one-way flybys', () => {
     const loop = { ...jupiterProbe('flyby'), repeatable: true };
     expect(structureProblems(g.world, loop).some(m => m.includes('one-way'))).toBe(true);
     const staying = jupiterProbe('flyby');
-    staying.legs[0].phases!.push({ type: 'stay', node: 'jupiter_low_orbit', duration_d: 0 });
+    staying.legs[0].phases!.push({ type: 'stay', node: 'jupiter_perijove_capture', duration_d: 0 });
     expect(structureProblems(g.world, staying).some(m => m.includes("can't have a stay after it"))).toBe(true);
     const middle = jupiterProbe('flyby');
     middle.legs.push({ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 0 }] });

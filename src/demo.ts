@@ -92,9 +92,9 @@ export const jupiterProbe = (ending: 'orbit' | 'flyby'): Voyage => voyage({
     { op: 'refuel', qty: ending === 'orbit' ? 0.68 : 0.82 },
   ] }] },
   legs: [{
-    edge: 'leo-jupiter_low_orbit',
+    edge: 'leo-jupiter_perijove_capture',
     variant: ending === 'orbit' ? 'hohmann' : 'pioneer_flyby',
-    phases: ending === 'orbit' ? [{ type: 'stay', node: 'jupiter_low_orbit', duration_d: 0 }] : [],
+    phases: ending === 'orbit' ? [{ type: 'stay', node: 'jupiter_perijove_capture', duration_d: 0 }] : [],
   }],
 });
 

@@ -79,7 +79,7 @@ export const PARKING_ALT_KM: Record<Id, number> = {
   leo: 400, llo: 100, venus_orbit: 300, mercury_orbit: 200, mars_orbit: 300, phobos_orbit: 3, deimos_orbit: 5, europa_orbit: 100, callisto_orbit: 100,
   io_orbit: 100, ganymede_orbit: 100, mimas_orbit: 20, enceladus_orbit: 20, tethys_orbit: 50, dione_orbit: 50, rhea_orbit: 50, titan_orbit: 1500,
   thebe_orbit: 10, himalia_orbit: 20, elara_orbit: 10, janus_orbit: 20, epimetheus_orbit: 10, hyperion_orbit: 20, phoebe_orbit: 20, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
-  uranus_orbit: 1000, titania_orbit: 100, miranda_orbit: 50, ariel_orbit: 100, umbriel_orbit: 100, oberon_orbit: 100, puck_orbit: 10,
+  jupiter_low_orbit: 5000, uranus_orbit: 1000, titania_orbit: 100, miranda_orbit: 50, ariel_orbit: 100, umbriel_orbit: 100, oberon_orbit: 100, puck_orbit: 10,
   neptune_orbit: 1000, triton_orbit: 100, proteus_orbit: 20, nereid_orbit: 20,
   ceres_orbit: 100, vesta_orbit: 100, pallas_orbit: 100, hygiea_orbit: 100, juno_orbit: 50, hebe_orbit: 50, lutetia_orbit: 20, themis_orbit: 20, pluto_orbit: 100, charon_orbit: 50,
 };
