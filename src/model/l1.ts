@@ -402,6 +402,15 @@ export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?
       return out;
     }
     if (A.kind === 'l12' || B.kind === 'l12' || A.kind === 'l45' || B.kind === 'l45') return no('route to or from an L-point of a kind not modelled, kept as a stored edge');
+    // Between an ellipse and another orbit of the same body (a capture ellipse and a circular one, or two ellipses).
+    const shape = (p: Where) => p.kind === 'ellipse' ? { rp: p.rp, ra: p.ra } : p.kind === 'park' ? { rp: p.r, ra: p.r } : undefined;
+    const sA = shape(A), sB = shape(B);
+    if (sA && sB) {
+      const hop = ellipseHop(m, sA, sB);
+      out.method = 'between orbits of one body: burns at the apsides, ideal (the apsides lined up)';
+      out.departure_kms = hop.dep; out.arrival_kms = hop.arr; out.dv_kms = hop.dv; out.time_d = hop.time_d;
+      return out;
+    }
     return no('between places of this body of a kind not modelled');
   }
 
@@ -416,6 +425,34 @@ export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?
   // a rough stand-in for three-body routes (real ones are cheaper); a stored edge does better.
   type Placed = Exclude<Where, { kind: 'unknown' }>;
   const rMoon = (p: Placed) => orbitRadiusKm(p.body)!;
+  // An ellipse round the planet (a capture orbit) and a moon. The cheapest of three ways: where the
+  // ellipse crosses the moon's orbit, leaving the moon (or arriving) with the excess speed that puts the
+  // ship straight on it, no burn at the planet end; or a Hohmann out or in from the moon's orbit to
+  // either apsis of the ellipse and a burn there. (A capture ellipse falls nearly straight in where it
+  // crosses an inner moon: joining it there is dear, and going out to its high point first is cheap.)
+  const ell = [A, B].find(p => p.kind === 'ellipse' && p.body.id === P.id) as Extract<Where, { kind: 'ellipse' }> | undefined;
+  const moonEnd = (ell === A ? B : A) as Placed;
+  if (ell && moonEnd.body.id !== P.id && moonEnd.kind !== 'l12' && moonEnd.kind !== 'l45') {
+    const rm = rMoon(moonEnd), vm = vCirc(muP, rm), aE = (ell.rp + ell.ra) / 2;
+    type Way = { atMoon: number; atEll: number; time: number; how: string };
+    const ways: Way[] = [];
+    if (rm >= ell.rp && rm <= ell.ra) {
+      const v = visViva(muP, rm, aE), vt = Math.sqrt(muP * 2 * ell.rp * ell.ra / (ell.rp + ell.ra)) / rm, vr = Math.sqrt(Math.max(0, v * v - vt * vt));
+      const b = atBody(moonEnd, Math.hypot(vt - vm, vr));
+      if (b !== null) ways.push({ atMoon: b, atEll: 0, time: 1, how: `joining the ellipse where it crosses ${moonEnd.body.id}'s orbit` });
+    }
+    for (const [rx, name] of [[ell.rp, 'low point'], [ell.ra, 'high point']] as const) {
+      const aT = (rm + rx) / 2, b = atBody(moonEnd, Math.abs(visViva(muP, rm, aT) - vm));
+      if (b !== null) ways.push({ atMoon: b, atEll: Math.abs(visViva(muP, rx, aE) - visViva(muP, rx, aT)), time: Math.PI * Math.sqrt(aT ** 3 / muP) / DAY_S, how: `by way of the ellipse's ${name}` });
+    }
+    if (!ways.length) return no('a place along the way is not modelled');
+    const wy = ways.reduce((x, y) => (y.atMoon + y.atEll < x.atMoon + x.atEll ? y : x));
+    out.method = `onto or off ${P.id}'s ellipse at ${moonEnd.body.id}, patched conics`;
+    out.notes.push(wy.how);
+    out.time_d = wy.time;
+    out.departure_kms = ell === A ? wy.atEll : wy.atMoon; out.arrival_kms = ell === A ? wy.atMoon : wy.atEll; out.dv_kms = wy.atMoon + wy.atEll;
+    return out;
+  }
   const rOf = (p: Placed) => p.body.id === P.id ? (p as { r: number }).r
     : p.kind === 'l12' ? rMoon(p) + (p.point === 2 ? p.d : -p.d) : rMoon(p);
   const r1 = rOf(A), r2 = rOf(B), a = (r1 + r2) / 2;
@@ -433,6 +470,24 @@ export function estimate(w: World, e: Edge, v: Variant, opts: { sailAccel_mm_s2?
   if ([A, B].some(p => p.kind === 'l12' || p.kind === 'l45')) out.notes.push('L-points by patched conics: real three-body routes are cheaper');
   out.departure_kms = dep; out.arrival_kms = arr; out.dv_kms = dep + arr;
   return out;
+}
+
+/**
+ * Between two orbits of one body, coaxial, either an ellipse (rp, ra) or a circle (rp = ra): two burns
+ * at the apsides, the cheaper of changing the far point first or the near point first; one when they
+ * share an apsis. Ideal, impulsive; the apsides assumed lined up.
+ */
+export function ellipseHop(muB: number, e1: { rp: number; ra: number }, e2: { rp: number; ra: number }): { dv: number; dep: number; arr: number; time_d: number } {
+  const a = (e: { rp: number; ra: number }) => (e.rp + e.ra) / 2;
+  const at = (r: number, e: { rp: number; ra: number }) => visViva(muB, r, a(e));
+  const mk = (x: number, y: number) => ({ rp: Math.min(x, y), ra: Math.max(x, y) });
+  const half = (e: { rp: number; ra: number }) => Math.PI * Math.sqrt(a(e) ** 3 / muB) / DAY_S;
+  // First at e1's apoapsis (set the other end to e2's periapsis), then there; or the other way about.
+  const viaA = mk(e2.rp, e1.ra), viaB = mk(e1.rp, e2.ra);
+  const A = { dep: Math.abs(at(e1.ra, e1) - at(e1.ra, viaA)), arr: Math.abs(at(e2.rp, viaA) - at(e2.rp, e2)), time_d: half(viaA) };
+  const B = { dep: Math.abs(at(e1.rp, e1) - at(e1.rp, viaB)), arr: Math.abs(at(e2.ra, viaB) - at(e2.ra, e2)), time_d: half(viaB) };
+  const best = A.dep + A.arr <= B.dep + B.arr ? A : B;
+  return { dv: best.dep + best.arr, ...best };
 }
 
 /** Every edge variant in the world, estimated. */

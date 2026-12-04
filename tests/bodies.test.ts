@@ -58,3 +58,16 @@ describe('surfaces and close approaches', () => {
     expect(merc.dvKms).toBeGreaterThan(3.2);
   });
 });
+
+describe('legs to and from a planet\'s capture ellipse', () => {
+  it('Europa orbit to the low-perijove ellipse: out to its high point and lower the low point there', () => {
+    const w = starter().world;
+    const l = liveLeg(w, 'europa_orbit', 'jupiter_low_orbit', 0, { low: false });
+    if ('unsupported' in l) throw new Error(l.unsupported);
+    expect(l.dvKms).toBeCloseTo(4.75, 1); // joining it where it crosses Europa's orbit would be 18 km/s
+    expect(l.notes.join()).toMatch(/high point/);
+    const hop = liveLeg(w, 'jupiter_low_orbit', 'jupiter_capture', 0, { low: false });
+    if ('unsupported' in hop) throw new Error(hop.unsupported);
+    expect(hop.dvKms).toBeCloseTo(0.56, 1); // one burn at the shared high point
+  });
+});
