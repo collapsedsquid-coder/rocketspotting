@@ -121,6 +121,72 @@ function soonWin(w: World, from: Id, to: Id, hohD: number, day: Day): Win | null
   return best;
 }
 
+/** The crossing's long-burn weight: the longer burn as a fraction of the lap at its end (β), to f = β² ÷ (β² + 0.3). */
+export const longBurnF = (beta: number) => beta * beta / (beta * beta + LONG_BURN_K);
+const LONG_BURN_K = 0.3;
+/** Below this β, the burns are short next to a lap and the crossing waits for a window, as a Hohmann does. */
+export const LOW_THRUST_WINDOW_BETA = 1;
+
+/**
+ * A low-thrust crossing between planets (scripts/lowthrust-transfer.ts, Science Document "Low-thrust
+ * crossings between planets"). It spirals out of the first planet's well and down into the second's
+ * (Edelbaum: the push there is tiny next to gravity). Between them it flies a Hohmann with long burns:
+ * with β the longer burn as a fraction of the lap at its end and f = β² ÷ (β² + 0.3),
+ *     Δv ≈ Hohmann + f × (Edelbaum − Hohmann),   time ≈ Hohmann's + burning × (0.5 + 0.5 f).
+ * Short burns (a strong push) give Hohmann's sums and its windows; long ones (a weak push, many laps)
+ * Edelbaum's spiral with no window.
+ */
+function lowThrustCrossing(w: World, from: Id, to: Id, day: Day, drive: { thrustKn?: number; ispS?: number; massT?: number }, o: { r1: number; r2: number; syn: number }): LiveLeg | { unsupported: string } {
+  const nodeOf = (id: Id) => w.nodes.find(n => n.id === id)!;
+  const bodyOf = (id: Id) => w.bodies.find(b => b.id === nodeOf(id).body)!;
+  const well = (id: Id) => {
+    const n = nodeOf(id), b = bodyOf(id), P = planetOfNode(w, id)!;
+    const park = PARKING_ALT_KM[id] !== undefined && PHYS[b.id] ? vCirc(PHYS[b.id].mu, PHYS[b.id].radius_km + PARKING_ALT_KM[id]) : n.kind === 'lpoint' ? 0 : NaN;
+    const moon = b.id !== P.id && PHYS[P.id] ? vCirc(PHYS[P.id].mu, orbitRadiusKm(b)!) : 0;
+    return park + moon;
+  };
+  const out = well(from), down = well(to);
+  if (!isFinite(out + down)) return { unsupported: 'a spiral from a place of a kind not modelled' };
+  const muS = PHYS.sun.mu, h = hohmann(muS, o.r1, o.r2);
+  const edel = Math.abs(vCirc(muS, o.r1) - vCirc(muS, o.r2));
+  const lap = (r: number) => 2 * Math.PI * Math.sqrt(r ** 3 / muS) / 86400;
+  const notes: string[] = [];
+  const { thrustKn, ispS, massT } = drive;
+  if (!thrustKn || !ispS || !massT) {
+    // No consist: the spiral's Δv, the most it can cost; no time.
+    return { dvKms: out + edel + down, tripDays: NaN, kind: 'interplanetary', departureKms: out + edel + down, transitKms: 0, arrivalKms: 0,
+      method: 'low-thrust spiral (Edelbaum), level 1', notes: ['time needs a consist: thrust and mass'] };
+  }
+  // Mass and push through the trip: each burn at the mass it starts with.
+  const ve = ispS * 9.80665e-3, F = thrustKn; // km/s, kN
+  const after = (m: number, dv: number) => m * Math.exp(-dv / ve);
+  const push = (m: number) => F / (m * 1000); // km/s²
+  const m1 = after(massT, out); // after the climb out of the first well
+  // The two burns of the crossing, as a Hohmann's, and how long each takes at the push then.
+  const t1 = h.dv1 / push(m1) / 86400, m2 = after(m1, h.dv1), t2 = h.dv2 / push(m2) / 86400;
+  const beta = Math.max(t1 / lap(o.r1), t2 / lap(o.r2)), f = longBurnF(beta);
+  const cross = h.dv1 + h.dv2 + f * Math.max(0, edel - h.dv1 - h.dv2);
+  const m3 = after(m1, cross);
+  const outD = lowThrustDays(out, F, ispS, massT), crossBurnD = lowThrustDays(cross, F, ispS, m1), downD = lowThrustDays(down, F, ispS, m3);
+  const crossD = h.time_d + crossBurnD * (0.5 + 0.5 * f);
+  const dv = out + cross + down, trip = outD + crossD + downD;
+  const method = beta < LOW_THRUST_WINDOW_BETA
+    ? 'low-thrust: spirals out of and into the wells (Edelbaum), a Hohmann flown with long burns between, level 1'
+    : 'low-thrust spiral (Edelbaum; long burns between the planets), level 1';
+  notes.push(`between the planets: ${cross.toFixed(2)} km/s over ${Math.round(crossD)} d (Hohmann ${(h.dv1 + h.dv2).toFixed(2)}, spiral ${edel.toFixed(2)}; burns ${beta.toFixed(2)} of a lap)`);
+  const base = { dvKms: dv, tripDays: trip, kind: 'interplanetary' as const, departureKms: dv, transitKms: 0, arrivalKms: 0, method, notes };
+  // Short burns: the crossing is less than a lap, so the planets have to line up as for a Hohmann. The
+  // crossing's first burn is centred on the window's best day, after the climb out of the well.
+  if (beta < LOW_THRUST_WINDOW_BETA && planetState(planetOfNode(w, from)!.id, 2451545) && planetState(planetOfNode(w, to)!.id, 2451545)) {
+    const lead = outD + (t1 / 2);
+    const wins = winsFor(w, from, to, h.time_d, o.syn, day + lead, day + lead);
+    const next = wins.find(x => x.departDay - lead >= day);
+    if (next) return { ...base, periodD: o.syn, departDay: next.departDay - lead };
+  }
+  if (beta >= LOW_THRUST_WINDOW_BETA) notes.push('a slow spiral of more than a lap: no window to wait for');
+  return base;
+}
+
 // ---------- one leg ----------
 
 export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: boolean; thrustKn?: number; ispS?: number; massT?: number }): LiveLeg | { unsupported: string } {
@@ -143,18 +209,8 @@ export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: bool
     const syn = synodic(p1, p2);
     const h = hohmann(PHYS.sun.mu, r1, r2);
     if (drive.low) {
-      // A slow spiral all the way (Edelbaum): out of the first planet's well from the parking orbit,
-      // across between the planets' orbits, and down into the second's. No window to wait for.
-      const well = (id: Id) => {
-        const n = nodeOf(id), b = bodyOf(id), P = planetOfNode(w, id)!;
-        const park = PARKING_ALT_KM[id] !== undefined && PHYS[b.id] ? vCirc(PHYS[b.id].mu, PHYS[b.id].radius_km + PARKING_ALT_KM[id]) : n.kind === 'lpoint' ? 0 : NaN;
-        const moon = b.id !== P.id && PHYS[P.id] ? vCirc(PHYS[P.id].mu, orbitRadiusKm(b)!) : 0;
-        return park + moon;
-      };
-      const dv = Math.abs(vCirc(PHYS.sun.mu, r1) - vCirc(PHYS.sun.mu, r2)) + well(from) + well(to);
-      if (!isFinite(dv)) return { unsupported: 'a spiral from a place of a kind not modelled' };
-      const days = drive.thrustKn && drive.ispS && drive.massT ? lowThrustDays(dv, drive.thrustKn, drive.ispS, drive.massT) : NaN;
-      return { dvKms: dv, tripDays: days, kind: 'interplanetary', method: 'low-thrust spiral (Edelbaum), level 1', notes: isFinite(days) ? [] : ['time needs a consist: thrust and mass'] };
+      const cr = lowThrustCrossing(w, from, to, day, drive, { r1, r2, syn });
+      return cr;
     }
     if (planetState(pa.id, 2451545) && planetState(pb.id, 2451545)) {
       const wins = winsFor(w, from, to, h.time_d, syn, day, day);

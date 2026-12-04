@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { liveLeg, longBurnF } from '../src/model/live';
+import { starter } from './helpers';
+
+// Low-thrust crossings between planets: a Hohmann flown with long burns, between spirals in the wells
+// (scripts/lowthrust-transfer.ts).
+describe('low-thrust crossings between planets', () => {
+  const pelican = (massT: number) => ({ low: true, thrustKn: 0.098, ispS: 5000, massT });
+  const leg = (from: string, to: string, massT: number) => liveLeg(starter().world, from, to, 0, pelican(massT)) as Exclude<ReturnType<typeof liveLeg>, { unsupported: string }>;
+
+  it('weights the long burns as the flown runs do', () => {
+    expect(longBurnF(0.08)).toBeLessThan(0.03);
+    expect(longBurnF(0.28)).toBeCloseTo(0.21, 1);
+    expect(longBurnF(9.3)).toBeGreaterThan(0.99);
+  });
+
+  it('an empty Pelican to low Callisto orbit: about 32 km/s over about three years, waiting for the window', () => {
+    const l = leg('leo', 'callisto_orbit', 28);
+    expect(l.dvKms).toBeGreaterThan(31.5); expect(l.dvKms).toBeLessThan(33);
+    expect(l.tripDays).toBeGreaterThan(1000); expect(l.tripDays).toBeLessThan(1150);
+    expect(l.periodD).toBeGreaterThan(390); // the Earth–Jupiter window, every 399 days
+    expect(l.departDay).toBeDefined();
+  });
+
+  it('heavier, slower: the crossing costs more and takes longer, towards the spiral', () => {
+    const light = leg('leo', 'callisto_orbit', 28), heavy = leg('leo', 'callisto_orbit', 400);
+    expect(heavy.dvKms).toBeGreaterThan(light.dvKms + 1);
+    expect(heavy.tripDays).toBeGreaterThan(light.tripDays * 1.5);
+  });
+
+  it('a drive weak enough to spiral for more than a lap has no window to wait for', () => {
+    const l = liveLeg(starter().world, 'leo', 'mars_orbit', 0, { low: true, thrustKn: 0.003, ispS: 3000, massT: 100 }) as { departDay?: number; notes: string[] };
+    expect(l.departDay).toBeUndefined();
+    expect(l.notes.join()).toContain('no window');
+  });
+});
