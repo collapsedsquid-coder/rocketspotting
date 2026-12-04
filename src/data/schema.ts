@@ -477,6 +477,10 @@ export interface Leg {
   // On an engineless variant: the assist that throws the whole train (a mass driver), and its mode.
   launch_assist?: Id;
   launch_mode?: Id;
+  // How the leg departs, as the Planner's route optimizer chose it: an assist at the first stop (a
+  // momentum-exchange tether) throws the train, taking up to its dv_kms off the departure burn; the
+  // ship burns the rest. (A whole throw, with no burn of the ship's own, is launch_assist.)
+  departure?: DeparturePlan;
   // How the leg arrives, in place of the plain capture burn, as the Planner's route optimizer chose it:
   // pieces flown in order, each on its own kind of drive (see ArrivalPlan).
   arrival?: ArrivalPlan;
@@ -503,6 +507,9 @@ export interface ArrivalPiece {
   entry_kms?: number;
   peak_g?: number;
 }
+
+/** A departure helped by an assist: which option it was, its name, the assist (a structure at the leg's first stop). */
+export interface DeparturePlan { option: string; name: string; assist: Id }
 
 /** An arrival made of pieces: which option it was, its name, the arrival speed it was worked out for. */
 export interface ArrivalPlan { option: string; name: string; vinf_kms: number; pieces: ArrivalPiece[] }

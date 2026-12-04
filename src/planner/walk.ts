@@ -1,4 +1,4 @@
-import type { ArrivalPlan, CarRef, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
+import type { ArrivalPlan, CarRef, DeparturePlan, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import { carTypeOf, craftType, ownerOf } from '../data/schema';
 import { accepts, canPlace, couplerWord, slotsOf } from '../data/couplers';
 import type { CouplerSize, ParkOpKind } from '../data/schema';
@@ -1245,8 +1245,23 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     }
   };
 
+  /**
+   * The Δv an assist gives a departure (DeparturePlan): it must be an assist standing at the leg's
+   * first stop, active; a hypothetical one makes the voyage draft-only. 0, and a hardware problem, if not.
+   */
+  const assistDv = (d: DeparturePlan, node: Id, legNo: number, edgeId: Id): number => {
+    const label = `leg ${legNo} (${edgeId}), ${d.name}`;
+    const st = world.structures.find(x => x.id === d.assist), f = st && catalog.facility_types.find(x => x.id === st.type);
+    if (!st || !f) { hw(`${label}: no assist ${d.assist}`); return 0; }
+    if (st.node !== node) { hw(`${label}: ${st.id} is at ${st.node}, not ${node}`); return 0; }
+    if (f.kind !== 'assist' || !f.dv_kms) { hw(`${label}: ${st.id} (${st.type}) doesn't throw`); return 0; }
+    if (st.hypothetical) hyps.add(`structure ${st.id} (throws ${voyage.id})`);
+    else if (game.snapshot.structures?.[st.id]?.active === false) { hw(`${label}: ${st.id} isn't active`); return 0; }
+    return f.dv_kms;
+  };
+
   /** Flies one edge: waits for its window, then the burns. legNo 0 is the setup. */
-  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day; launch_assist?: Id; launch_mode?: Id; arrival?: ArrivalPlan }, legNo: number, waitWhy = 'for the window', costAt?: (d: Day) => TransferCost) => {
+  const flyEdge = (edge: World['edges'][number], leg: { variant: Id; mode?: Id; correction_mode?: Id; depart_d?: Day; launch_assist?: Id; launch_mode?: Id; arrival?: ArrivalPlan; departure?: DeparturePlan }, legNo: number, waitWhy = 'for the window', costAt?: (d: Day) => TransferCost) => {
       const modeId = leg.mode ?? primary!;
       const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
       const variant = edge.variants.find(x => x.id === leg.variant);
@@ -1312,8 +1327,12 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         day += trip;
       } else {
         const m0 = stack.mass();
-        const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, cost.departureKms, modeId);
-        push('departure', `leave ${edge.from}`, 0, cost.departureKms, 0, b1, b1.scrub ? [...offNote, 'cannot complete: insufficient propellant'] : offNote, wait || undefined, b1.scrub);
+        // A departure helped by an assist at the first stop (a tether): it takes up to its Δv off the burn.
+        const tetherKms = leg.departure ? assistDv(leg.departure, edge.from, legNo, edge.id) : 0;
+        const ext = Math.min(tetherKms, cost.departureKms), ownDep = r3(cost.departureKms - ext);
+        const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, ownDep, modeId);
+        const depNotes = [...offNote, ...(ext > 0 ? [`thrown by ${leg.departure!.assist} for ${r1(ext)} km/s; the ship burns the rest`] : []), ...(b1.scrub ? ['cannot complete: insufficient propellant'] : [])];
+        push('departure', `leave ${edge.from}`, 0, ownDep, r3(ext), b1, depNotes, wait || undefined, b1.scrub);
         // A stored edge's transit Δv is its corrections at accuracy 1, scaled by the drive's accuracy; a
         // live leg's is a mid-course plane change, the same on any drive.
         const c0 = pickCorrectionMode(cost.transitKms, modeId, leg.correction_mode);

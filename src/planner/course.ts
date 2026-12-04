@@ -2,7 +2,7 @@
 // costs (Δv per leg at its best window, the windows, the time, and how often it could be flown).
 // Estimates for planning, not a walk: no refuelling, no stays, no corrections beyond the model's.
 
-import type { ArrivalPlan, Catalog, Day, Id, Leg, Mode, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
+import type { ArrivalPlan, Catalog, DeparturePlan, Day, Id, Leg, Mode, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
@@ -341,10 +341,10 @@ export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
  * fixed dates (leave now, or a faster one), perhaps with an arrival in pieces (an aerocapture).
  */
 export type Crossing = { name: string; departDay: number; tofD: number };
-export type LegRoute = FlybyRoute | { arrival: ArrivalPlan } | { crossing: Crossing; arrival?: ArrivalPlan };
+export type LegRoute = FlybyRoute | { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan };
 /** Not a flyby route: an arrival in pieces, a crossing on fixed dates, or both. */
-export type PiecesRoute = { arrival?: ArrivalPlan; crossing?: Crossing };
-export const isArrival = (r: LegRoute | undefined): r is LegRoute & PiecesRoute => !!r && ('arrival' in r || 'crossing' in r);
+export type PiecesRoute = { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan };
+export const isArrival = (r: LegRoute | undefined): r is LegRoute & PiecesRoute => !!r && !('via' in r);
 
 /**
  * The Planner's course as a draft voyage: what the Planner walks for its breakdown, and what it
@@ -380,9 +380,11 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     if (isArrival(r)) {
       // The plan alone, not the optimizer's extras.
       const arrival = r.arrival ? { option: r.arrival.option, name: r.arrival.name, vinf_kms: r.arrival.vinf_kms, pieces: r.arrival.pieces } : undefined;
+      const departure = r.departure ? { option: r.departure.option, name: r.departure.name, assist: r.departure.assist } : undefined;
+      const extra = { ...(arrival ? { arrival } : {}), ...(departure ? { departure } : {}) };
       // A crossing on fixed dates is a live leg with its departure and trip time.
-      if (r.crossing) return { from, to, depart_d: r.crossing.departDay, tof_d: r.crossing.tofD, ...(arrival ? { arrival } : {}), phases: [stay] };
-      return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, arrival, phases: [stay] } : { from, to, arrival, phases: [stay] };
+      if (r.crossing) return { from, to, depart_d: r.crossing.departDay, tof_d: r.crossing.tofD, ...extra, phases: [stay] };
+      return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, ...extra, phases: [stay] } : { from, to, ...extra, phases: [stay] };
     }
     if (r && 'via' in r) return { from, to, via: r.via, ...(r.moonOut ? { moon_out: r.moonOut } : {}), ...(r.moonIn ? { moon_in: r.moonIn } : {}), depart_d: Math.round(r.departDay * 10) / 10, tofs_d: r.tofs.map(t => Math.round(t * 10) / 10), phases: [stay] };
     return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, phases: [stay] } : { from, to, phases: [stay] };

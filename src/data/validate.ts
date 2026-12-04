@@ -213,6 +213,12 @@ export function validate(g: Game): Issue[] {
       else if (!cars.has(o.car_type) && !movers.has(o.car_type)) err(`plans.voyages[${v.id}]`, `couple at ${st.node}: unknown car type or mover class "${o.car_type}"`);
     }
     v.legs.forEach((leg, i) => {
+      // A departure helped by an assist: one that exists and throws (where it stands is checked by the walk).
+      if (leg.departure) {
+        const st = g.world.structures.find(x => x.id === leg.departure!.assist), f = st && g.catalog.facility_types.find(x => x.id === st.type);
+        if (!st) err(`plans.voyages[${v.id}].legs[${i}].departure.assist`, `unknown structure "${leg.departure.assist}"`);
+        else if (f?.kind !== 'assist' || !f.dv_kms) err(`plans.voyages[${v.id}].legs[${i}].departure.assist`, `${st.id} (${st.type}) isn't an assist that throws`);
+      }
       // A crossing on fixed dates (the route optimizer's): a live leg, no flybys, a departure day and a positive trip time.
       if (leg.tof_d !== undefined) {
         if (leg.edge) err(`plans.voyages[${v.id}].legs[${i}].tof_d`, 'a crossing on fixed dates goes on a leg worked out live (from and to), not on a stored edge');

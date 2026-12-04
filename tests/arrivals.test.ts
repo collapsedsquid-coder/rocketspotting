@@ -90,3 +90,28 @@ describe('crossing options: sooner, for more Δv', () => {
     expect(r.rows.find(x => x.kind === 'transit')!.durationD).toBe(now.tofD);
   });
 });
+
+describe('departure assists and rebalancing', () => {
+  it('lists the LEO tether as a departure, and the walk lets it throw part of the departure burn', async () => {
+    const { departureOptions } = await import('../src/planner/departures');
+    const g = starter(), m = new L0Model(g.world), c: Consist = { mover: 'galea', cars: [] }, plan = livePlanner(g.world, m, g.catalog, c);
+    const deps = departureOptions(g.world, g.catalog, 'leo');
+    expect(deps.map(d => d.assist)).toEqual(['leo_tether_1']);
+    expect(deps[0].dvKms).toBe(2);
+    expect(departureOptions(g.world, g.catalog, 'callisto_orbit')).toEqual([]);
+    const plain = walkCourse(g, m, ['leo', 'callisto_orbit'], plan, c).result.rows.find(x => x.kind === 'departure')!;
+    const thrown = walkCourse(g, m, ['leo', 'callisto_orbit'], plan, c, undefined, 'planner-course', { 0: { departure: deps[0] } }).result.rows.find(x => x.kind === 'departure')!;
+    expect(thrown.dvExt).toBeCloseTo(2, 3);
+    expect(thrown.dvOwn).toBeCloseTo(plain.dvOwn - 2, 2);
+    expect(thrown.notes.join()).toMatch(/thrown by leo_tether_1/);
+  });
+  it('rebalancing keeps the crossing when the throw is smaller than the departure, and moves it when the throw covers it all', async () => {
+    const { rebalance } = await import('../src/planner/crossings');
+    const g = starter(), ve = 900 * 9.80665e-3;
+    const none = rebalance(g.world, 'leo', 'titan_orbit', 1, 136, 2350, { assistKms: 0, arrivalOption: 'titan-aero', veHigh: ve })!;
+    const small = rebalance(g.world, 'leo', 'titan_orbit', 1, 136, 2350, { assistKms: 2, arrivalOption: 'titan-aero', veHigh: ve })!;
+    const big = rebalance(g.world, 'leo', 'titan_orbit', 1, 136, 2350, { assistKms: 10, arrivalOption: 'titan-aero', veHigh: ve })!;
+    expect([small.departDay, small.tofD]).toEqual([none.departDay, none.tofD]);
+    expect(big.tofD).toBeLessThan(none.tofD);
+  });
+});

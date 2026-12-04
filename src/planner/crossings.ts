@@ -29,22 +29,52 @@ interface Point { d: Day; tof: number; arrive: Day; dep: number; mid: number; ar
  * (leaving `baseDepart`, arriving `baseArrive`). The best rated shell in the catalog decides which
  * aerocaptures are possible.
  */
+/** The grid the searches share: every departure day from ready to the leg's window, trip times 30–130% of the leg's. */
+function grid(w: World, from: Id, to: Id, ready: Day, baseDepart: Day, baseArrive: Day, each: (p: Point) => void) {
+  const baseTof = Math.max(30, baseArrive - baseDepart);
+  const nD = 30, nT = 30, span = Math.max(0, baseDepart - ready);
+  const days = span < 1 ? [ready] : Array.from({ length: nD + 1 }, (_, k) => ready + (span * k) / nD);
+  for (const d of days) for (let k = 0; k <= nT; k++) {
+    const tof = baseTof * (0.3 + (1.0 * k) / nT);
+    const f = fixedTransfer(w, from, to, d, tof);
+    if (f) each({ d, tof, arrive: d + tof, dep: f.cost.departureKms, mid: f.cost.transitKms, arr: f.cost.arrivalKms, vinf: f.vinfIn });
+  }
+}
+
+/**
+ * Rebalancing a leg: the crossing (departure day and trip time, on the same grid) that burns the least
+ * propellant, given how it departs (an assist taking up to assistKms off the departure burn) and how it
+ * arrives (an arrival option, by id, worked out again at each crossing's arrival speed; else the plain
+ * burn). Propellant is priced per km/s by each drive's exhaust speed (km/s): the main drive's for burns,
+ * the traction drive's for spirals. With an assist at the start, the cheapest crossing spends more there.
+ */
+export function rebalance(w: World, from: Id, to: Id, ready: Day, baseDepart: Day, baseArrive: Day,
+  o: { assistKms: number; arrivalOption?: string; veHigh: number; veLow?: number }): CrossingOption | undefined {
+  let best: { p: Point; cost: number; opt?: ArrivalOption } | undefined;
+  grid(w, from, to, ready, baseDepart, baseArrive, p => {
+    const opt = o.arrivalOption ? arrivalOptions(w, to, p.vinf).find(x => x.option === o.arrivalOption) : undefined;
+    if (o.arrivalOption && !opt) return;
+    const high = Math.max(0, p.dep - o.assistKms) + p.mid + (opt ? opt.impulsiveKms : p.arr), low = opt?.tractionKms ?? 0;
+    // (Ties, where the assist covers the whole departure, go to the earliest arrival: the free speed spent on time.)
+    const cost = high / o.veHigh + (low ? low / (o.veLow ?? o.veHigh) : 0) + p.arrive * 1e-9;
+    if (!best || cost < best.cost) best = { p, cost, opt };
+  });
+  if (!best) return undefined;
+  const { p, opt } = best as { p: Point; opt?: ArrivalOption };
+  return { id: 'rebalanced', name: 'Rebalanced for propellant', departDay: Math.round(p.d), tofD: Math.round(p.tof), arriveDay: Math.round(p.d) + Math.round(p.tof), vinfIn: Math.round(p.vinf * 100) / 100,
+    departureKms: p.dep, transitKms: p.mid, arrivalKms: opt ? opt.impulsiveKms : p.arr, dvKms: Math.round((p.dep + p.mid + (opt ? opt.impulsiveKms + opt.tractionKms : p.arr)) * 100) / 100, ...(opt ? { arrival: opt } : {}) };
+}
+
 export function crossingOptions(w: World, cat: Catalog, from: Id, to: Id, ready: Day, baseDepart: Day, baseArrive: Day): CrossingOption[] {
   const baseTof = Math.max(30, baseArrive - baseDepart);
   const shellKms = Math.max(0, ...cat.car_types.filter(t => t.kind === 'aeroshell').map(t => t.max_entry_kms ?? 0));
   const pts: Point[] = [];
-  const nD = 30, nT = 30, span = Math.max(0, baseDepart - ready);
-  const days = span < 1 ? [ready] : Array.from({ length: nD + 1 }, (_, k) => ready + (span * k) / nD);
-  for (const d of days) for (let k = 0; k <= nT; k++) {
-    const tof = baseTof * (0.3 + (1.0 * k) / nT); // 30% to 130% of the leg's own trip
-    const f = fixedTransfer(w, from, to, d, tof);
-    if (!f) continue;
-    const c = f.cost, p: Point = { d, tof, arrive: d + tof, dep: c.departureKms, mid: c.transitKms, arr: c.arrivalKms, vinf: f.vinfIn };
-    const aero = arrivalOptions(w, to, f.vinfIn).filter(o => o.pieces.some(x => x.kind === 'aerocapture') && !o.needs.traction && (o.needs.aeroshellKms ?? Infinity) <= shellKms);
+  grid(w, from, to, ready, baseDepart, baseArrive, p => {
+    const aero = arrivalOptions(w, to, p.vinf).filter(o => o.pieces.some(x => x.kind === 'aerocapture') && !o.needs.traction && (o.needs.aeroshellKms ?? Infinity) <= shellKms);
     const best = aero.sort((a, b) => a.impulsiveKms - b.impulsiveKms)[0];
     if (best) { p.aero = best; p.aeroDv = best.impulsiveKms; }
     pts.push(p);
-  }
+  });
   if (!pts.length) return [];
   const total = (p: Point, aero: boolean) => p.dep + p.mid + (aero ? p.aeroDv! : p.arr);
   const r2 = (x: number) => Math.round(x * 100) / 100;
