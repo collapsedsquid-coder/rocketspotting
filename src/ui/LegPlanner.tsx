@@ -35,6 +35,12 @@ type Pieces = { crossing?: CrossingOption; arrival?: ArrivalOption; departure?: 
 type Routed = (FlybyRoute | Pieces | PassRoute) & { from: Id; to: Id };
 const flybyOf = (r: Routed | undefined): FlybyRoute | undefined => r && 'via' in r ? r : undefined;
 /** A route that isn't flybys: its crossing on fixed dates, its arrival in pieces (either or both). */
+/** How much propellant a run of rows is short by, from the walk's notes ("short by 12 t of LH2"). */
+const shortOf = (rows: Row[]) => rows.reduce((a, r) => a + r.notes.reduce((b, n) => { const m = /short by ([\d.,]+)\s?(kg|t)\b/.exec(n.replace(/\u00a0/g, ' ')); return b + (m ? Number(m[1].replace(/,/g, '')) / (m[2] === 'kg' ? 1000 : 1) : 0); }, 0), 0);
+/** The propellant an option burns; where it runs short, all it had, and how much more it would need. */
+const propCell = (prop: number, short: boolean, by: number) => short
+  ? <span title="It burns all it has and still runs short: the shortfall is what it would need on top">{fmtMass(prop)} <span className="bad">+{fmtMass(by)} short</span></span>
+  : fmtMass(prop);
 const piecesOf = (r: Routed | undefined): Pieces | undefined => r && !('via' in r) && !('pass' in r) ? r as Pieces : undefined;
 /** A search for one leg: which leg (by its ends), how far it has got, what it found. */
 interface Search { leg: number; from: Id; to: Id; id: number; total: number; tried: number; done: boolean; found: FlybyRoute[] }
@@ -387,7 +393,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     const legRows = course.slice(1).map((to, i) => {
       const own = rows.filter(x => x.leg === i && x.kind !== 'stay');
       const depart = own[0]?.day, trip = own.reduce((a, x) => a + x.durationD, 0);
-      return { from: course[i], to, plan: legs[i], cost: costs[i], depart, arrive: depart !== undefined ? depart + trip : undefined, trip, short: own.some(x => x.short || x.scrub), route: routes[i] };
+      return { from: course[i], to, plan: legs[i], cost: costs[i], depart, arrive: depart !== undefined ? depart + trip : undefined, trip, short: own.some(x => x.short || x.scrub), shortBy: shortOf(own), route: routes[i] };
     });
     const sel = legSel !== undefined ? legRows[legSel] : undefined;
     const search = legSel !== undefined ? searches[legSel] : undefined;
@@ -410,7 +416,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { pass: p, from: course[legSel], to: course[legSel + 1] } } as Record<number, Routed>).result;
         const own = res.rows.filter(x => (x.leg === legSel || x.leg === legSel + 1) && x.kind !== 'stay'), lastRow = own[own.length - 1];
         return { p, dv: own.reduce((a, x) => a + x.dvOwn, 0), prop: own.reduce((a, x) => a + x.propUsed, 0), depart: own[0]?.day ?? p.burnDay, arrive: lastRow ? lastRow.day + lastRow.durationD : p.burnDay,
-          short: own.some(x => x.short || x.scrub), chosen: Math.abs(p.burnDay - cur.burnDay) < 0.5 };
+          short: own.some(x => x.short || x.scrub), shortBy: shortOf(own), chosen: Math.abs(p.burnDay - cur.burnDay) < 0.5 };
       }).sort((a, b) => a.p.burnDay - b.p.burnDay);
     })();
     const passOwn = (rs: Row[], i: number) => rs.filter(x => (x.leg === i || x.leg === i + 1) && x.kind !== 'stay');
@@ -447,7 +453,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
               <td>{when(x.arrive)}</td>
               <td>{days(Math.round(x.arrive - x.depart))}</td>
               <td>{x.dv.toFixed(2)}</td>
-              {fuel && <td>{fmtMass(x.prop)}</td>}
+              {fuel && <td>{propCell(x.prop, x.short, x.shortBy)}</td>}
               <td>{consist && !x.short && !cur.some(r => r.short || r.scrub) ? <><span className={x.prop - curProp < 0 ? 'good' : x.prop - curProp > 0 ? 'warn' : 'muted'}>{x.prop - curProp > 0 ? '+' : x.prop - curProp < 0 ? '−' : '±'}{fmtMass(Math.abs(x.prop - curProp))}</span> · </> : null}
                 <span className="muted">{x.dv - curDv > 0 ? '+' : x.dv - curDv < 0 ? '−' : '±'}{Math.abs(x.dv - curDv).toFixed(2)} km/s</span>
                 {Number.isFinite(curEnd) ? <> · {Math.abs(x.arrive - curEnd) < 0.5 ? <span className="muted">same day</span> : <span className={x.arrive > curEnd ? 'warn' : 'good'}>{x.arrive > curEnd ? `${days(Math.round(x.arrive - curEnd))} later` : `${days(Math.round(curEnd - x.arrive))} sooner`}</span>}</> : ''}</td>
@@ -481,7 +487,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { ...cur, arrival: o, from: sel.from, to: sel.to } } as Record<number, Routed>).result;
         const own = res.rows.filter(x => x.leg === legSel && x.kind !== 'stay'), lastRow = own[own.length - 1];
         return { o, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), arrive: lastRow ? lastRow.day + lastRow.durationD : undefined,
-          lack: missing(g.catalog, o, consist), short: own.some(x => x.short || x.scrub) };
+          lack: missing(g.catalog, o, consist), short: own.some(x => x.short || x.scrub), shortBy: shortOf(own) };
       });
     })());
     const baseDv = legSel !== undefined ? ownDv(rows, legSel) : 0;
@@ -497,7 +503,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         const own = res.rows.filter(x => x.leg === legSel && x.kind !== 'stay'), lastRow = own[own.length - 1];
         const lack = [...(consist && cs.mode && isLowThrust(cs.mode) ? ['needs an impulsive (high-thrust) drive'] : []), ...(c.arrival ? missing(g.catalog, c.arrival, consist) ?? [] : [])];
         return { c, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), arrive: lastRow ? lastRow.day + lastRow.durationD : c.arriveDay,
-          depart: own[0]?.day ?? c.departDay, lack: consist ? lack : undefined, short: own.some(x => x.short || x.scrub) };
+          depart: own[0]?.day ?? c.departDay, lack: consist ? lack : undefined, short: own.some(x => x.short || x.scrub), shortBy: shortOf(own) };
       });
     })());
     // Leave now stays first, however it ranks: it's there to show what waiting buys.
@@ -520,7 +526,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       return [undefined, ...opts].map(d => {
         const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { ...cur, departure: d, from: sel.from, to: sel.to } } as Record<number, Routed>).result;
         const own = res.rows.filter(x => x.leg === legSel && x.kind !== 'stay'), dep = own.find(x => x.kind === 'departure');
-        return { d, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), short: own.some(x => x.short || x.scrub), lack: consist ? [] as string[] : undefined,
+        return { d, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), short: own.some(x => x.short || x.scrub), shortBy: shortOf(own), lack: consist ? [] as string[] : undefined,
           depOwn: dep?.dvOwn ?? 0, depExt: dep?.dvExt ?? 0, arrive: own.length ? own[own.length - 1].day + own[own.length - 1].durationD : undefined };
       });
     })());
@@ -598,7 +604,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
                   <td>{x.d ? x.d.name : 'Burn on the main drive'}{chosen ? <span className="muted small"> · as it stands</span> : null}</td>
                   <td>{x.d?.hypothetical ? <span className="warn">hypothetical: the voyage is draft-only</span> : consist ? (x.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">needs an impulsive drive</span>}</td>
                   <td>{x.depOwn.toFixed(2)}{x.depExt > 0 ? <> + <span className="muted">{x.depExt.toFixed(2)} thrown</span></> : null}</td>
-                  {fuel && <td>{fmtMass(x.prop)}</td>}
+                  {fuel && <td>{propCell(x.prop, x.short, x.shortBy)}</td>}
                   <td>{change(x.prop, x.dv, false, sel.arrive !== undefined && x.arrive !== undefined ? x.arrive - sel.arrive : NaN, x.short)}</td>
                   <td>{k === optSel && !chosen && <button className="primary" onClick={e => { e.stopPropagation(); commit(legSel, { ...cur, departure: x.d, from: sel.from, to: sel.to }); }} title="Depart this way, keeping the rest of the leg">Replace</button>}</td>
                 </tr>;
@@ -634,7 +640,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
                   <td>{a.arrive !== undefined ? when(a.arrive) : '—'}</td>
                   <td>{sel.depart !== undefined && a.arrive !== undefined ? days(a.arrive - sel.depart) : '—'}{!consist && o.needs.traction ? <span className="muted small"> + spiral time</span> : null}</td>
                   <td>{o.impulsiveKms.toFixed(2)}{o.tractionKms ? <> + <span className="spiral-text">{o.tractionKms.toFixed(2)}</span></> : null}</td>
-                  {fuel && <td>{bad ? '—' : fmtMass(a.prop)}</td>}
+                  {fuel && <td>{bad ? '—' : propCell(a.prop, a.short, a.shortBy)}</td>}
                   <td>{change(a.prop, a.dv, bad, dT, a.short)}</td>
                   <td>{k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); commit(legSel, { ...cur, arrival: o, from: sel.from, to: sel.to }); }} title={bad ? 'Put this arrival in the table anyway: the voyage will show what the consist lacks' : 'Put this arrival in the table in place of the leg\'s'}>Replace</button>}</td>
                 </tr>;
@@ -656,7 +662,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
                   <td>{when(x.arrive)}</td>
                   <td>{days(x.arrive - x.depart)}</td>
                   <td>{x.dv.toFixed(2)}</td>
-                  {fuel && <td>{bad ? '—' : fmtMass(x.prop)}</td>}
+                  {fuel && <td>{bad ? '—' : propCell(x.prop, x.short, x.shortBy)}</td>}
                   <td>{change(x.prop, x.dv, bad, dT, x.short)}</td>
                   <td>{k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); commit(legSel, { departure: cur.departure, crossing: c, arrival: c.arrival, from: sel.from, to: sel.to }); }} title="Put this crossing in the table in place of the leg's">Replace</button>}</td>
                 </tr>;

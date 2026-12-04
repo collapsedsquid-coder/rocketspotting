@@ -29,14 +29,25 @@ const bodyPeriod = (w: World, id: Id) => (w.bodies.find(b => b.id === id)?.posit
 // ---------- interplanetary windows (level 2), cached per world and pair ----------
 
 interface Win { departDay: Day; tofD: number; dv: number; dep: number; arr: number; mid: number; vinf1: number; vinf2: number }
-const cache = new WeakMap<World, Map<string, { until: Day; wins: Win[] }>>();
+const cache = new WeakMap<World, Map<string, { from: Day; until: Day; wins: Win[] }>>();
+
+// Trip times tried round each window, as fractions of Hohmann's. Planets' windows are sharp and near
+// Hohmann's time. Pairs on orbits close together (Ceres and Psyche: a synodic period of decades) have
+// a rugged landscape, eccentricity and tilt mattering more than phase, and their best crossings can be
+// well off Hohmann's time: those get a wide spread.
+const TOF_NARROW = [0.9, 0.95, 1, 1.05, 1.1];
+const TOF_WIDE = Array.from({ length: 19 }, (_, k) => 0.7 + 0.05 * k); // 0.7–1.6
+const SLOW_SYNODIC_D = 3650;
+const tofFactors = (syn: number) => (syn > SLOW_SYNODIC_D ? TOF_WIDE : TOF_NARROW);
 
 function winsFor(w: World, from: Id, to: Id, hohD: number, syn: number, need: Day, start: Day): Win[] {
   let byWorld = cache.get(w);
   if (!byWorld) cache.set(w, (byWorld = new Map()));
   const key = `${from}>${to}`;
+  // The search runs forward from where it first started: asked about an earlier day, it starts again
+  // from there (a later first ask would otherwise hide the windows before it).
   let c = byWorld.get(key);
-  if (!c) byWorld.set(key, (c = { until: start, wins: [] }));
+  if (!c || start < c.from) byWorld.set(key, (c = { from: start, until: start, wins: [] }));
   const epochJd = julianDay(w.epoch ?? '2000-01-01');
   const e = synthetic(from, to, 'interplanetary', { id: 'hohmann', time_d: hohD });
   const v = e.variants[0];
@@ -45,20 +56,38 @@ function winsFor(w: World, from: Id, to: Id, hohD: number, syn: number, need: Da
   while (c.until < need + syn) {
     const s0 = c.until, s1 = c.until + 3 * syn, step = Math.max(DAY, syn / 60);
     const grid: { d: number; c: number }[] = [];
-    for (let d = s0 - step; d <= s1 + step; d += step) { const t = cost(d, hohD); grid.push({ d, c: t ? t.cost : Infinity }); }
+    // Each grid day at its best of a few trip times: at Hohmann's alone, eccentric pairs look noisy.
+    const grid1 = syn > SLOW_SYNODIC_D ? TOF_WIDE.filter((_, k) => k % 2 === 0) : [1];
+    const atBest = (d: number) => Math.min(...grid1.map(f => cost(d, hohD * f)?.cost ?? Infinity));
+    for (let d = s0 - step; d <= s1 + step; d += step) grid.push({ d, c: atBest(d) });
     for (let k = 1; k < grid.length - 1; k++) {
       if (!(grid[k].c <= grid[k - 1].c && grid[k].c < grid[k + 1].c) || !isFinite(grid[k].c)) continue;
       let best: Win | null = null;
-      for (let d = grid[k].d - step; d <= grid[k].d + step; d += step / 8) for (const f of [0.9, 0.95, 1, 1.05, 1.1]) {
+      for (let d = grid[k].d - step; d <= grid[k].d + step; d += step / 8) for (const f of tofFactors(syn)) {
         const t = cost(d, hohD * f);
         if (t && (!best || t.cost < best.dv)) best = { departDay: d, tofD: t.tofD, dv: t.cost, dep: t.dep, arr: t.arr ?? 0, mid: t.midKms, vinf1: t.vinf1, vinf2: t.vinf2 };
       }
       if (best && best.departDay >= s0 && best.departDay < s1 && c.wins.every(x => Math.abs(x.departDay - best!.departDay) > syn / 2)) c.wins.push(best);
     }
+    // A dip in a long stretch of dear crossings is no window: keep those within 30% of the stretch's best.
+    const fresh = c.wins.filter(x => x.departDay >= s0 && x.departDay < s1);
+    const floor = Math.min(...fresh.map(x => x.dv));
+    c.wins = c.wins.filter(x => x.departDay < s0 || x.departDay >= s1 || x.dv <= floor * 1.3);
     c.wins.sort((a, b) => a.departDay - b.departDay);
     c.until = s1;
   }
   return c.wins;
+}
+
+/** The cheapest crossing leaving within the coming year (every ten days), over a wide spread of trip times. */
+function soonWin(w: World, from: Id, to: Id, hohD: number, day: Day): Win | null {
+  const e = synthetic(from, to, 'interplanetary', { id: 'hohmann', time_d: hohD }), v = e.variants[0], epochJd = julianDay(w.epoch ?? '2000-01-01');
+  let best: Win | null = null;
+  for (let d = day; d <= day + 365; d += 10) for (const f of TOF_WIDE) {
+    const t = transfer(w, e, v, epochJd, d, hohD * f);
+    if (t && t.arr !== null && (!best || t.cost < best.dv)) best = { departDay: d, tofD: t.tofD, dv: t.cost, dep: t.dep, arr: t.arr, mid: t.midKms, vinf1: t.vinf1, vinf2: t.vinf2 };
+  }
+  return best;
 }
 
 // ---------- one leg ----------
@@ -94,7 +123,14 @@ export function liveLeg(w: World, from: Id, to: Id, day: Day, drive: { low: bool
     }
     if (planetState(pa.id, 2451545) && planetState(pb.id, 2451545)) {
       const wins = winsFor(w, from, to, h.time_d, syn, day, day);
-      const next = wins.find(x => x.departDay >= day);
+      let next = wins.find(x => x.departDay >= day);
+      // Pairs whose windows come decades apart (Ceres and Psyche) are near their best for years at a
+      // stretch: where the next window is years off, and a crossing within the coming year costs little
+      // more (within 15%), take that.
+      if (next && syn > SLOW_SYNODIC_D && next.departDay - day > 365) {
+        const soon = soonWin(w, from, to, h.time_d, day);
+        if (soon && soon.dv <= next.dv * 1.15) next = soon;
+      }
       if (next) return { dvKms: next.dv, tripDays: next.tofD, kind: 'interplanetary', departureKms: next.dep, transitKms: next.mid, arrivalKms: next.arr, periodD: syn, departDay: next.departDay, vinfOut: next.vinf1, vinfIn: next.vinf2, method: 'Lambert on real orbits, level 2', notes: next.mid > 0.005 ? [`includes a ${next.mid.toFixed(2)} km/s mid-course plane change`] : [] };
     }
     const est = estimate(w, synthetic(from, to, 'interplanetary', { id: 'hohmann', time_d: 1e9 }), { id: 'hohmann', time_d: 1e9 });
