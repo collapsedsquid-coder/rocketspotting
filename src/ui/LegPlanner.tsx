@@ -667,49 +667,65 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
               </tr>;
             })}</tbody>
           </table>}
-          {arrivals.length > 0 && <>
-            <p className="muted small"><strong>Arrival</strong> (cheaper ways to finish): in place of the plain capture burn at {name(sel.to)}, from the surrogate models (typical figures, not this window's exactly), {consist ? `best first by propellant on the ${cs.mover?.name ?? 'consist'}'s drives` : 'best first by Δv. No consist: what each needs is shown, and spirals take time the drive decides'}:</p>
-            <table className="lp-route lp-opts">
-              <thead><tr><th>Cheaper</th><th>Needs</th><th>Arrives</th><th>Trip</th><th title="In place of the capture burn, on the ship's own drives: impulsive + traction (blue)">Δv at the end</th>{fuel && <th>Propellant</th>}<th>Change</th><th /></tr></thead>
-              <tbody>{arrivals.map((a, j) => {
-                const k = nFly + j, o = a.o, bad = !!a.lack?.length;
-                const dT = sel.arrive !== undefined && a.arrive !== undefined ? a.arrive - sel.arrive : NaN;
-                return <tr key={o.option} className={[k === optSel ? 'selected' : '', bad || a.short ? 'runs-short' : ''].join(' ')} onClick={() => setOptSel(k === optSel ? undefined : k)}
-                  title={[...o.pieces.map(p => `${p.label}: ${p.thrust === 'none' ? (p.ext_kms ? `${p.ext_kms.toFixed(2)} km/s shed by the air, entering at ${p.entry_kms?.toFixed(1)} km/s${p.peak_g ? `, about ${p.peak_g.toFixed(1)} g` : ''}` : `${p.days} d`) : `${p.dv_kms.toFixed(2)} km/s ${p.thrust === 'low' ? 'on a traction drive' : 'on an impulsive drive'}${p.days ? `, ${p.days} d` : ''}`}`), `From: ${o.source}`].join('\n')}>
-                  <td>{o.name}</td>
-                  <td>{a.lack ? (bad ? <span className="bad">can't: {a.lack.join('; ')}</span> : a.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">{needsText(o)}</span>}</td>
-                  <td>{a.arrive !== undefined ? when(a.arrive) : '—'}</td>
-                  <td>{sel.depart !== undefined && a.arrive !== undefined ? days(a.arrive - sel.depart) : '—'}{!consist && o.needs.traction ? <span className="muted small"> + spiral time</span> : null}</td>
-                  <td>{o.impulsiveKms.toFixed(2)}{o.tractionKms ? <> + <span className="spiral-text">{o.tractionKms.toFixed(2)}</span></> : null}</td>
-                  {fuel && <td>{bad ? '—' : propCell(a.prop, a.short, a.shortBy)}</td>}
-                  <td>{change(a.prop, a.dv, bad, dT, a.short)}</td>
-                  <td>{k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); commit(legSel, { ...cur, arrival: o, from: sel.from, to: sel.to }); }} title={bad ? 'Put this arrival in the table anyway: the voyage will show what the consist lacks' : 'Put this arrival in the table in place of the leg\'s'}>Replace</button>}</td>
-                </tr>;
-              })}</tbody>
-            </table>
-          </>}
-          {crossings.length > 0 && <>
-            <p className="muted small"><strong>Faster:</strong> sooner, for more Δv: leaving the day the train is ready, or the cheapest crossing there by a few earlier dates (on fixed dates, without waiting for a window){crossings.some(x => x.c.arrival) ? '; with aerocapture where a shell can take the faster entry' : ''}. Leave now is shown first, however bad it is; the rest best first by {consist ? 'propellant' : 'Δv'}:</p>
-            <table className="lp-route lp-opts">
-              <thead><tr><th>Faster</th><th>Needs</th><th>Leaves</th><th>Arrives</th><th>Trip</th><th title="The ship's own burns: leaving, on the way, arriving">Δv</th>{fuel && <th>Propellant</th>}<th>Change</th><th /></tr></thead>
-              <tbody>{crossings.map((x, j) => {
-                const k = nFly + nArr + j, c = x.c, bad = !!x.lack?.length;
-                const dT = sel.arrive !== undefined ? x.arrive - sel.arrive : NaN;
-                return <tr key={c.id} className={[k === optSel ? 'selected' : '', bad || x.short ? 'runs-short' : ''].join(' ')} onClick={() => setOptSel(k === optSel ? undefined : k)}
-                  title={`Leaving ${c.departureKms.toFixed(2)} km/s, on the way ${c.transitKms.toFixed(2)}, arriving ${c.arrivalKms.toFixed(2)}${c.arrival ? ` (${c.arrival.name}, entering at ${c.arrival.needs.aeroshellKms?.toFixed(1)} km/s)` : ''}; arriving at ${c.vinfIn.toFixed(1)} km/s`}>
-                  <td>{c.name}</td>
-                  <td>{x.lack ? (bad ? <span className="bad">can't: {x.lack.join('; ')}</span> : x.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">{c.arrival ? needsText(c.arrival) : 'needs an impulsive drive'}</span>}</td>
-                  <td>{when(x.depart)}</td>
-                  <td>{when(x.arrive)}</td>
-                  <td>{days(x.arrive - x.depart)}</td>
-                  <td>{x.dv.toFixed(2)}</td>
-                  {fuel && <td>{bad ? '—' : propCell(x.prop, x.short, x.shortBy)}</td>}
-                  <td>{change(x.prop, x.dv, bad, dT, x.short)}</td>
-                  <td>{k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); commit(legSel, { departure: cur.departure, crossing: c, arrival: c.arrival, from: sel.from, to: sel.to }); }} title="Put this crossing in the table in place of the leg's">Replace</button>}</td>
-                </tr>;
-              })}</tbody>
-            </table>
-          </>}
+          {(arrivals.length > 0 || crossings.length > 0) && (() => {
+            // The cheaper ways to finish (arrivals) and the faster crossings, sorted by how they compare
+            // with the leg as it stands: better (no worse on cost or time, better on one), cheaper (but
+            // later), faster (but dearer), and worse (no better on either). Cost is propellant with a
+            // consist that flies both in full, else the ship's own Δv.
+            type Opt = { k: number; key: string; kind: 'arrival' | 'crossing'; name: React.ReactNode; title: string; needs: React.ReactNode; leaves?: number; arrives?: number; trip: React.ReactNode;
+              dv: number; prop: number; short: boolean; shortBy: number; bad: boolean; dT: number; now?: boolean; orig: 'cheaper' | 'faster'; replace: () => void; replaceTitle: string };
+            const opts: Opt[] = [
+              ...arrivals.map((a, j): Opt => { const o = a.o, bad = !!a.lack?.length; return { k: nFly + j, key: 'a' + o.option, kind: 'arrival', orig: 'cheaper',
+                name: <>{o.name} <span className="muted small">· at the end {o.impulsiveKms.toFixed(2)}{o.tractionKms ? <> + <span className="spiral-text">{o.tractionKms.toFixed(2)}</span></> : null}</span></>,
+                title: [...o.pieces.map(p => `${p.label}: ${p.thrust === 'none' ? (p.ext_kms ? `${p.ext_kms.toFixed(2)} km/s shed by the air, entering at ${p.entry_kms?.toFixed(1)} km/s${p.peak_g ? `, about ${p.peak_g.toFixed(1)} g` : ''}` : `${p.days} d`) : `${p.dv_kms.toFixed(2)} km/s ${p.thrust === 'low' ? 'on a traction drive' : 'on an impulsive drive'}${p.days ? `, ${p.days} d` : ''}`}`), `From: ${o.source}`].join('\n'),
+                needs: a.lack ? (bad ? <span className="bad">can't: {a.lack.join('; ')}</span> : a.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">{needsText(o)}</span>,
+                leaves: sel.depart, arrives: a.arrive, trip: <>{sel.depart !== undefined && a.arrive !== undefined ? days(a.arrive - sel.depart) : '—'}{!consist && o.needs.traction ? <span className="muted small"> + spiral time</span> : null}</>,
+                dv: a.dv, prop: a.prop, short: a.short, shortBy: a.shortBy, bad, dT: sel.arrive !== undefined && a.arrive !== undefined ? a.arrive - sel.arrive : NaN,
+                replace: () => commit(legSel, { ...cur, arrival: o, from: sel.from, to: sel.to }), replaceTitle: bad ? 'Put this arrival in the table anyway: the voyage will show what the consist lacks' : 'Put this arrival in the table in place of the leg\'s' }; }),
+              ...crossings.map((x, j): Opt => { const c = x.c, bad = !!x.lack?.length; return { k: nFly + nArr + j, key: 'c' + c.id, kind: 'crossing', orig: 'faster', now: c.id === 'now',
+                name: c.name, title: `Leaving ${c.departureKms.toFixed(2)} km/s, on the way ${c.transitKms.toFixed(2)}, arriving ${c.arrivalKms.toFixed(2)}${c.arrival ? ` (${c.arrival.name}, entering at ${c.arrival.needs.aeroshellKms?.toFixed(1)} km/s)` : ''}; arriving at ${c.vinfIn.toFixed(1)} km/s`,
+                needs: x.lack ? (bad ? <span className="bad">can't: {x.lack.join('; ')}</span> : x.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">{c.arrival ? needsText(c.arrival) : 'needs an impulsive drive'}</span>,
+                leaves: x.depart, arrives: x.arrive, trip: days(x.arrive - x.depart), dv: x.dv, prop: x.prop, short: x.short, shortBy: x.shortBy, bad, dT: sel.arrive !== undefined ? x.arrive - sel.arrive : NaN,
+                replace: () => commit(legSel, { departure: cur.departure, crossing: c, arrival: c.arrival, from: sel.from, to: sel.to }), replaceTitle: 'Put this crossing in the table in place of the leg\'s' }; }),
+            ];
+            const verdict = (o: Opt): 'better' | 'cheaper' | 'faster' | 'worse' => {
+              const byProp = !!consist && !o.bad && !o.short && !baseShort;
+              const dc = byProp ? o.prop - baseProp : o.dv - baseDv, tol = byProp ? 0.05 : 0.005;
+              const cb = dc < -tol, cw = dc > tol, ts = o.dT < -0.5, tl = o.dT > 0.5;
+              if ((cb || ts) && !cw && !tl) return 'better';
+              if ((cw || tl) && !cb && !ts) return 'worse';
+              if (cb && tl) return 'cheaper';
+              if (ts && cw) return 'faster';
+              return o.orig;
+            };
+            const groups: { key: 'better' | 'cheaper' | 'faster' | 'worse'; head: string; text: string }[] = [
+              { key: 'better', head: 'Better', text: 'cheaper and sooner than the leg as it stands, or one of them and no worse at the other' },
+              { key: 'cheaper', head: 'Cheaper', text: 'less to spend, arriving later' },
+              { key: 'faster', head: 'Faster', text: 'arriving sooner, for more to spend' },
+              { key: 'worse', head: 'Worse', text: 'no cheaper and no sooner: shown so it\'s clear they were looked at' },
+            ];
+            return <>
+              <p className="muted small">Other ways to fly the leg, each walked as the voyage would fly it and compared with the leg as it stands ({consist ? 'by propellant, or Δv where a train runs short' : 'by the ship\'s own Δv'}, and by when it arrives): arrivals from the surrogate models in place of the plain capture burn at {name(sel.to)} (typical figures, not this window's exactly), and crossings on fixed dates that don't wait for the window (leave now, and the cheapest by a few earlier dates{crossings.some(x => x.c.arrival) ? ', with aerocapture where a shell can take the faster entry' : ''}).</p>
+              {groups.map(gr => { const xs = opts.filter(o => verdict(o) === gr.key).sort((a, b) => (b.now ? 1 : 0) - (a.now ? 1 : 0));
+                return xs.length > 0 && <Fragment key={gr.key}>
+                  <p className="muted small"><strong>{gr.head}:</strong> {gr.text}.</p>
+                  <table className="lp-route lp-opts">
+                    <thead><tr><th>{gr.head}</th><th>Needs</th><th>Leaves</th><th>Arrives</th><th>Trip</th><th title="The ship's own Δv for the whole leg (an arrival's, at the end, beside its name: impulsive + traction in blue)">Δv</th>{fuel && <th>Propellant</th>}<th>Change</th><th /></tr></thead>
+                    <tbody>{xs.map(o => <tr key={o.key} className={[o.k === optSel ? 'selected' : '', o.bad || o.short ? 'runs-short' : ''].join(' ')} onClick={() => setOptSel(o.k === optSel ? undefined : o.k)} title={o.title}>
+                      <td>{o.name} <span className="muted small">· {o.kind === 'arrival' ? 'arrival' : 'crossing'}</span></td>
+                      <td>{o.needs}</td>
+                      <td>{o.leaves !== undefined ? when(o.leaves) : '—'}</td>
+                      <td>{o.arrives !== undefined ? when(o.arrives) : '—'}</td>
+                      <td>{o.trip}</td>
+                      <td>{o.dv.toFixed(2)}</td>
+                      {fuel && <td>{o.bad ? '—' : propCell(o.prop, o.short, o.shortBy)}</td>}
+                      <td>{change(o.prop, o.dv, o.bad, o.dT, o.short)}</td>
+                      <td>{o.k === optSel && <button className="primary" onClick={e => { e.stopPropagation(); o.replace(); }} title={o.replaceTitle}>Replace</button>}</td>
+                    </tr>)}</tbody>
+                  </table>
+                </Fragment>; })}
+            </>;
+          })()}
         </div>}
         {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} aero={shown.aero} tours={shown.tours} spirals={shown.spirals} costs={shown.costs} fuel={fuel && !opt && !arrOpt && !crossOpt} title={opt ? routeWords(opt).replace(/^./, c => c.toUpperCase()) : arrOpt ? arrOpt.o.name : crossOpt ? crossOpt.c.name : 'This leg'} />}
         </td></tr>}
