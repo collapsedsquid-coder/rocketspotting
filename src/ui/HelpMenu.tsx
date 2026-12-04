@@ -47,6 +47,7 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
   const abbr = (id?: string) => { const ct = id ? catalog.cargo_types.find(c => c.id === id) : undefined; return ct?.abbr || ct?.name || id; };
   return <div className="entry">
     <h4>{m.name}{m.category && <span className="mover-cat"> {m.category}</span>}{m.hypothetical ? <span className="warn"> · hypothetical</span> : null}</h4>
+    {m.subtitle && <p className="mover-subtitle">{m.subtitle}</p>}
     <p className="muted">{tonnes(m.dry_t)} dry · {m.max_cars === 0 ? 'pulls no cars' : couplerCounts(couplersOf(m))}</p>
     {m.modes.length > 0 && <table className="drives">
       <thead><tr><th>Drive</th><th>Propellant</th><th className="num">Isp</th><th className="num">Thrust</th><th className="num">Accuracy</th><th>Tank</th><th>Tags</th></tr></thead>

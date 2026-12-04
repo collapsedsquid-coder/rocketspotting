@@ -135,6 +135,9 @@ export interface MoverClass {
   name: string;
   // Its primary classification, for the encyclopedia and planning screens (see MOVER_CATEGORIES).
   category?: string;
+  // What it is, in a few words, its main drive and its job ("Interplanetary NTER long-hauler"): the names are
+  // themed, so the encyclopedia shows this beside them.
+  subtitle?: string;
   dry_t: number;
   max_cars: number;
   modes: Mode[];
