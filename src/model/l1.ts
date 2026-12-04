@@ -51,6 +51,25 @@ export const PHYS: Record<Id, { mu: number; radius_km: number }> = {
   phoebe: { mu: 0.5532, radius_km: 106.5 },
   uranus: { mu: 5.793939e6, radius_km: 25559 },
   titania: { mu: 228.2, radius_km: 788.9 },
+  miranda: { mu: 4.4, radius_km: 235.8 },
+  ariel: { mu: 83.5, radius_km: 578.9 },
+  umbriel: { mu: 85.1, radius_km: 584.7 },
+  oberon: { mu: 205.3, radius_km: 761.4 },
+  puck: { mu: 0.13, radius_km: 81 },
+  neptune: { mu: 6.836529e6, radius_km: 24622 },
+  triton: { mu: 1427.6, radius_km: 1353.4 },
+  proteus: { mu: 2.9, radius_km: 210 },
+  nereid: { mu: 2.06, radius_km: 170 },
+  // Main-belt asteroids and Pluto: GM from JPL's small-body database where it has one, else from mass estimates.
+  ceres: { mu: 62.6284, radius_km: 469.7 },
+  vesta: { mu: 17.2883, radius_km: 261.4 },
+  pallas: { mu: 13.63, radius_km: 256.5 },
+  hygiea: { mu: 7.0, radius_km: 203.6 },
+  juno: { mu: 1.78, radius_km: 123.3 },
+  hebe: { mu: 0.85, radius_km: 92.6 },
+  lutetia: { mu: 0.1134, radius_km: 49 },
+  themis: { mu: 0.4, radius_km: 99 },
+  pluto: { mu: 869.6, radius_km: 1188.3 },
 };
 
 /** Assumed altitudes (km) of the parking orbits that orbit nodes stand for. */
@@ -58,7 +77,9 @@ export const PARKING_ALT_KM: Record<Id, number> = {
   leo: 400, llo: 100, venus_orbit: 300, mercury_orbit: 200, mars_orbit: 300, phobos_orbit: 3, deimos_orbit: 5, europa_orbit: 100, callisto_orbit: 100,
   io_orbit: 100, ganymede_orbit: 100, mimas_orbit: 20, enceladus_orbit: 20, tethys_orbit: 50, dione_orbit: 50, rhea_orbit: 50, titan_orbit: 1500,
   thebe_orbit: 10, himalia_orbit: 20, elara_orbit: 10, janus_orbit: 20, epimetheus_orbit: 10, hyperion_orbit: 20, phoebe_orbit: 20, iapetus_orbit: 100, psyche_orbit: 100, ryugu_orbit: 1, saturn_orbit: 1000,
-  uranus_orbit: 1000, titania_orbit: 100,
+  uranus_orbit: 1000, titania_orbit: 100, miranda_orbit: 50, ariel_orbit: 100, umbriel_orbit: 100, oberon_orbit: 100, puck_orbit: 10,
+  neptune_orbit: 1000, triton_orbit: 100, proteus_orbit: 20, nereid_orbit: 20,
+  ceres_orbit: 100, vesta_orbit: 100, pallas_orbit: 100, hygiea_orbit: 100, juno_orbit: 50, hebe_orbit: 50, lutetia_orbit: 20, themis_orbit: 20, pluto_orbit: 100,
 };
 
 // ---------- the formulas ----------

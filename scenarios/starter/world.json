@@ -8,7 +8,8 @@
   "rules": {"min_surface_twr": 1.2},
   "groups": [
     {"id": "main_belt", "name": "Main belt", "note": "The asteroids between Mars and Jupiter."},
-    {"id": "near_earth", "name": "Near-Earth asteroids", "note": "Asteroids whose orbits come close to Earth's."}
+    {"id": "near_earth", "name": "Near-Earth asteroids", "note": "Asteroids whose orbits come close to Earth's."},
+    {"id": "kuiper_belt", "name": "Kuiper belt", "note": "The icy bodies beyond Neptune, from about 30 to 50 AU."}
   ],
   "bodies": [
     {"id": "sun", "name": "Sun", "kind": "star", "parent": null},
@@ -42,7 +43,25 @@
     {"id": "hyperion", "name": "Hyperion", "kind": "moon", "tags": ["minor"], "parent": "saturn", "tidally_locked": false, "surface_g_ms2": 0.02, "atmosphere": false, "position": {"model": "L0", "orbit_km": 1481010, "period_d": 21.28, "phase0_deg": 80}},
     {"id": "phoebe", "name": "Phoebe", "kind": "moon", "tags": ["minor"], "parent": "saturn", "tidally_locked": false, "surface_g_ms2": 0.049, "atmosphere": false, "position": {"model": "L0", "orbit_km": 12947780, "period_d": 550.6, "phase0_deg": 300}},
     {"id": "uranus", "name": "Uranus", "kind": "planet", "parent": "sun", "atmosphere": true, "position": {"model": "L0", "orbit_au": 19.19, "period_d": 30687, "phase0_deg": 330.0}},
-    {"id": "titania", "name": "Titania", "kind": "moon", "tags": ["major"], "parent": "uranus", "tidally_locked": true, "surface_g_ms2": 0.367, "atmosphere": false, "position": {"model": "L0", "orbit_km": 435910, "period_d": 8.706, "phase0_deg": 0}}
+    {"id": "titania", "name": "Titania", "kind": "moon", "tags": ["major"], "parent": "uranus", "tidally_locked": true, "surface_g_ms2": 0.367, "atmosphere": false, "position": {"model": "L0", "orbit_km": 435910, "period_d": 8.706, "phase0_deg": 0}},
+    {"id": "miranda", "name": "Miranda", "kind": "moon", "tags": ["major"], "parent": "uranus", "tidally_locked": true, "surface_g_ms2": 0.079, "atmosphere": false, "position": {"model": "L0", "orbit_km": 129390, "period_d": 1.413, "phase0_deg": 120}, "note": "The smallest and innermost of Uranus's five major moons, 470 km across, with cliffs up to 20 km high (Verona Rupes)."},
+    {"id": "ariel", "name": "Ariel", "kind": "moon", "tags": ["major"], "parent": "uranus", "tidally_locked": true, "surface_g_ms2": 0.269, "atmosphere": false, "position": {"model": "L0", "orbit_km": 191020, "period_d": 2.52, "phase0_deg": 240}},
+    {"id": "umbriel", "name": "Umbriel", "kind": "moon", "tags": ["major"], "parent": "uranus", "tidally_locked": true, "surface_g_ms2": 0.2, "atmosphere": false, "position": {"model": "L0", "orbit_km": 266000, "period_d": 4.144, "phase0_deg": 60}},
+    {"id": "oberon", "name": "Oberon", "kind": "moon", "tags": ["major"], "parent": "uranus", "tidally_locked": true, "surface_g_ms2": 0.346, "atmosphere": false, "position": {"model": "L0", "orbit_km": 583520, "period_d": 13.463, "phase0_deg": 180}, "note": "The outermost of Uranus's major moons, nearly Titania's size."},
+    {"id": "puck", "name": "Puck", "kind": "moon", "tags": ["minor"], "parent": "uranus", "tidally_locked": true, "surface_g_ms2": 0.02, "atmosphere": false, "position": {"model": "L0", "orbit_km": 86004, "period_d": 0.762, "phase0_deg": 300}},
+    {"id": "neptune", "name": "Neptune", "kind": "planet", "parent": "sun", "atmosphere": true, "position": {"model": "L0", "orbit_au": 30.07, "period_d": 60190, "phase0_deg": 136.3}},
+    {"id": "triton", "name": "Triton", "kind": "moon", "tags": ["major"], "parent": "neptune", "tidally_locked": true, "surface_g_ms2": 0.779, "atmosphere": false, "position": {"model": "L0", "orbit_km": 354759, "period_d": 5.877, "phase0_deg": 0}, "note": "Neptune's big moon, 2,700 km across, almost certainly a captured Kuiper-belt body: it goes round backwards (retrograde), tilted 157 degrees to Neptune's equator, which the game's circular orbits don't show. It has a wisp of a nitrogen atmosphere, far too thin to aerobrake in."},
+    {"id": "proteus", "name": "Proteus", "kind": "moon", "tags": ["minor"], "parent": "neptune", "tidally_locked": true, "surface_g_ms2": 0.07, "atmosphere": false, "position": {"model": "L0", "orbit_km": 117647, "period_d": 1.122, "phase0_deg": 90}},
+    {"id": "nereid", "name": "Nereid", "kind": "moon", "tags": ["minor"], "parent": "neptune", "tidally_locked": false, "surface_g_ms2": 0.072, "atmosphere": false, "position": {"model": "L0", "orbit_km": 5513818, "period_d": 360.13, "phase0_deg": 200}, "note": "On a very eccentric orbit (e 0.75), from 1.4 to 9.7 million km out; the game puts it on a circle at its mean distance."},
+    {"id": "ceres", "name": "1 Ceres", "kind": "asteroid", "group": "main_belt", "tags": ["carbonaceous", "icy", "dwarf_planet"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.766, "period_d": 1679.8, "phase0_deg": 138.6}, "note": "The largest body in the main belt, 940 km across, a dwarf planet: a rocky core under an ice-rich mantle, with briny deposits in Occator crater (Dawn, 2015–18). A third of the belt's mass."},
+    {"id": "vesta", "name": "4 Vesta", "kind": "asteroid", "group": "main_belt", "tags": ["basaltic"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.361, "period_d": 1325.4, "phase0_deg": 238.2}, "note": "The second most massive asteroid, 525 km across: a differentiated protoplanet with an iron core and a basalt crust, source of the HED meteorites (Dawn, 2011–12)."},
+    {"id": "pallas", "name": "2 Pallas", "kind": "asteroid", "group": "main_belt", "tags": ["carbonaceous"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.77, "period_d": 1683.5, "phase0_deg": 54.4}, "note": "A big B-type (carbonaceous) asteroid, 510 km across, on an orbit tilted 35 degrees: costly to reach from the ecliptic."},
+    {"id": "hygiea", "name": "10 Hygiea", "kind": "asteroid", "group": "main_belt", "tags": ["carbonaceous"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 3.151, "period_d": 2043.0, "phase0_deg": 72.2}, "note": "The fourth largest asteroid, 410 km across, dark and carbonaceous, in the outer belt; round enough to be a dwarf planet candidate."},
+    {"id": "juno", "name": "3 Juno", "kind": "asteroid", "group": "main_belt", "tags": ["stony"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.671, "period_d": 1594.4, "phase0_deg": 270.1}, "note": "A stony (S-type) asteroid, 250 km across, rich in silicates and some nickel-iron."},
+    {"id": "hebe", "name": "6 Hebe", "kind": "asteroid", "group": "main_belt", "tags": ["stony"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.426, "period_d": 1379.9, "phase0_deg": 113.6}, "note": "A stony (S-type) asteroid, 185 km across, thought to be a source of the H-chondrite meteorites."},
+    {"id": "lutetia", "name": "21 Lutetia", "kind": "asteroid", "group": "main_belt", "tags": ["metallic"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 2.434, "period_d": 1387.4, "phase0_deg": 246.3}, "note": "An M-type asteroid, about 100 km across, dense and possibly metal-rich, though its surface looks more like a primitive chondrite (Rosetta flew past in 2010)."},
+    {"id": "themis", "name": "24 Themis", "kind": "asteroid", "group": "main_belt", "tags": ["carbonaceous", "icy"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 3.144, "period_d": 2036.2, "phase0_deg": 210.6}, "note": "A carbonaceous asteroid, 200 km across, in the outer belt, the first with water ice found on its surface; parent of the Themis family."},
+    {"id": "pluto", "name": "134340 Pluto", "kind": "asteroid", "group": "kuiper_belt", "tags": ["icy", "dwarf_planet"], "parent": "sun", "atmosphere": false, "position": {"model": "L0", "orbit_au": 39.59, "period_d": 90982, "phase0_deg": 19.2}, "note": "A dwarf planet of the Kuiper belt, 2,380 km across, of rock and ice under nitrogen and methane frosts, with a thin, seasonal atmosphere (far too thin to aerobrake in). Its orbit is eccentric (29.7 to 49.3 AU) and tilted 17 degrees. Charon, half its size, isn't modelled yet."}
   ],
   "nodes": [
     {"id": "earth_surface", "name": "Earth surface", "body": "earth", "kind": "surface"},
@@ -94,7 +113,25 @@
     {"id": "saturn_orbit", "name": "Saturn orbit", "body": "saturn", "kind": "orbit"},
     {"id": "iapetus_orbit", "name": "Iapetus orbit", "body": "iapetus", "kind": "orbit"},
     {"id": "uranus_orbit", "name": "Uranus orbit", "body": "uranus", "kind": "orbit"},
-    {"id": "titania_orbit", "name": "Titania orbit", "body": "titania", "kind": "orbit"}
+    {"id": "titania_orbit", "name": "Titania orbit", "body": "titania", "kind": "orbit"},
+    {"id": "miranda_orbit", "name": "Miranda orbit", "body": "miranda", "kind": "orbit"},
+    {"id": "ariel_orbit", "name": "Ariel orbit", "body": "ariel", "kind": "orbit"},
+    {"id": "umbriel_orbit", "name": "Umbriel orbit", "body": "umbriel", "kind": "orbit"},
+    {"id": "oberon_orbit", "name": "Oberon orbit", "body": "oberon", "kind": "orbit"},
+    {"id": "puck_orbit", "name": "Puck orbit", "body": "puck", "kind": "orbit"},
+    {"id": "neptune_orbit", "name": "Neptune orbit", "body": "neptune", "kind": "orbit"},
+    {"id": "triton_orbit", "name": "Triton orbit", "body": "triton", "kind": "orbit"},
+    {"id": "proteus_orbit", "name": "Proteus orbit", "body": "proteus", "kind": "orbit"},
+    {"id": "nereid_orbit", "name": "Nereid orbit", "body": "nereid", "kind": "orbit"},
+    {"id": "ceres_orbit", "name": "Ceres orbit", "body": "ceres", "kind": "asteroid"},
+    {"id": "vesta_orbit", "name": "Vesta orbit", "body": "vesta", "kind": "asteroid"},
+    {"id": "pallas_orbit", "name": "Pallas orbit", "body": "pallas", "kind": "asteroid"},
+    {"id": "hygiea_orbit", "name": "Hygiea orbit", "body": "hygiea", "kind": "asteroid"},
+    {"id": "juno_orbit", "name": "Juno orbit", "body": "juno", "kind": "asteroid"},
+    {"id": "hebe_orbit", "name": "Hebe orbit", "body": "hebe", "kind": "asteroid"},
+    {"id": "lutetia_orbit", "name": "Lutetia orbit", "body": "lutetia", "kind": "asteroid"},
+    {"id": "themis_orbit", "name": "Themis orbit", "body": "themis", "kind": "asteroid"},
+    {"id": "pluto_orbit", "name": "Pluto orbit", "body": "pluto", "kind": "asteroid"}
   ],
   "edges": [
     {"id": "earth_surface-leo", "from": "earth_surface", "to": "leo", "kind": "local", "variants": [{"id": "launch", "dv_kms": 9.4, "time_d": 1}]},

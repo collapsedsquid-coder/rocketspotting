@@ -46,9 +46,15 @@ function Disc({ x, y, r, label, label2, sub, m, onClick, asteroid, above }: {
       ? <>{[[-0.5, -0.2, 0.45], [0.35, -0.4, 0.35], [0.1, 0.45, 0.4]].map(([dx, dy, s], i) => <circle key={i} className="body" cx={x + dx * r} cy={y + dy * r} r={r * s} />)}</>
       : <circle className="body" cx={x} cy={y} r={r} />}
     {m.here && <text className="tag" x={x} y={above ? y + r + 14 : y - r - 8} textAnchor="middle">here</text>}
-    <text className="label" x={x} y={above ? y - r - 8 : y + r + 16} textAnchor="middle">{label}</text>
-    {label2 && <text className="label" x={x} y={y + r + 31} textAnchor="middle">{label2}</text>}
-    {sub && <text className="sub" x={x} y={y + r + (label2 ? 45 : 30)} textAnchor="middle">{sub}</text>}
+    {above ? <>
+      {/* Above: one line of name (both words), and what it holds just under it. */}
+      <text className="label" x={x} y={y - r - (sub ? 22 : 8)} textAnchor="middle">{label2 ? `${label} ${label2}` : label}</text>
+      {sub && <text className="sub" x={x} y={y - r - 7} textAnchor="middle">{sub}</text>}
+    </> : <>
+      <text className="label" x={x} y={y + r + 16} textAnchor="middle">{label}</text>
+      {label2 && <text className="label" x={x} y={y + r + 31} textAnchor="middle">{label2}</text>}
+      {sub && <text className="sub" x={x} y={y + r + (label2 ? 45 : 30)} textAnchor="middle">{sub}</text>}
+    </>}
     {m.reach > 0 && <g className="badge"><circle cx={x + r * 0.8} cy={y - r * 0.8} r={9} /><text x={x + r * 0.8} y={y - r * 0.8 + 4} textAnchor="middle">{m.reach}</text></g>}
   </g>;
 }
@@ -57,7 +63,18 @@ function SystemView(p: SchematicProps) {
   const gs = groups(p.world);
   // Planets on the lower line, asteroid groups on an upper one, each where it falls in distance from
   // the Sun, so the belts sit between the planets they lie between.
-  const x0 = 70, x1 = W - 34, step = gs.length > 1 ? (x1 - x0) / (gs.length - 1) : 0;
+  // The planets spread evenly along their line; a belt sits halfway between the planets either side
+  // of it (or past the last, for one beyond them), so the planets get all the room their names need.
+  const x0 = 70, x1 = W - 34;
+  const planets = gs.filter(g => g.primary), beyond = !gs[gs.length - 1]?.primary;
+  const pStep = planets.length > 1 ? (x1 - (beyond ? 46 : 0) - x0) / (planets.length - 1) : 0;
+  const px = new Map(planets.map((g, i) => [g.id, planets.length > 1 ? x0 + i * pStep : (x0 + x1) / 2]));
+  const xOf = (i: number): number => {
+    const g = gs[i];
+    if (g.primary) return px.get(g.id)!;
+    const before = [...gs.slice(0, i)].reverse().find(x => x.primary), after = gs.slice(i + 1).find(x => x.primary);
+    return before && after ? (px.get(before.id)! + px.get(after.id)!) / 2 : before ? x1 : x0;
+  };
   const hasBelts = gs.some(g => !g.primary);
   const yPlanets = hasBelts ? H / 2 + 40 : H / 2 - 10, yBelts = H / 2 - 60;
   return <>
@@ -66,13 +83,16 @@ function SystemView(p: SchematicProps) {
     <line className="axis" x1={40} y1={yPlanets} x2={W} y2={yPlanets} />
     {hasBelts && <line className="axis belt-axis" x1={40} y1={yBelts} x2={W} y2={yBelts} />}
     {gs.map((g, i) => {
-      const x = gs.length > 1 ? x0 + i * step : (x0 + x1) / 2;
+      const x = xOf(i);
       const v = groupView(p.world, g.id);
       const name = g.name.replace(/ system$/, '');
       const sp = name.indexOf(' ');
       const [l1, l2] = name.length > 9 && sp > 0 ? [name.slice(0, sp), name.slice(sp + 1)] : [name, undefined];
       const moons = g.bodies.length > 1 && g.primary ? `${g.bodies.length - 1} moon${g.bodies.length > 2 ? 's' : ''}` : undefined;
-      return <Disc key={g.id} x={x} y={g.primary ? yPlanets : yBelts} r={g.primary ? (g.bodies.length > 1 ? 16 : 12) : 13} asteroid={!g.primary}
+      // Crowded lines: every other name above its disc, so neighbours' names don't run together.
+      const kin = gs.filter(x => !!x.primary === !!g.primary), k = kin.indexOf(g);
+      const above = kin.length > 6 ? k % 2 === 1 : !g.primary && kin.length > 2 ? k % 2 === 0 : false;
+      return <Disc key={g.id} above={above} x={x} y={g.primary ? yPlanets : yBelts} r={g.primary ? (g.bodies.length > 1 ? 16 : 12) : 13} asteroid={!g.primary}
         label={l1} label2={l2} sub={moons}
         m={marks(p, v.level === 'body' ? v : { level: 'group', group: g.id })} onClick={p.onView && (() => p.onView!(v))} />;
     })}
@@ -88,8 +108,9 @@ function GroupView(p: SchematicProps & { group: Id }) {
   const open = (body: Id) => p.onView && (() => p.onView!({ level: 'body', body }));
   // Many moons: a smaller planet and moons in several rows, filled down each column and then across,
   // each a little right of the one before it, so left to right is still nearest to furthest.
-  const PER_ROW = 4;
-  const rows = primary ? Math.max(1, Math.ceil(rest.length / PER_ROW)) : 1;
+  // A belt of many asteroids: two rows the same way, nearest the Sun on the left.
+  const PER_ROW = primary ? 4 : 5;
+  const rows = Math.max(1, Math.ceil(rest.length / PER_ROW));
   const cols = Math.ceil(rest.length / rows);
   const crowded = rows > 1 || rest.length > 4;
   const pr = crowded ? 38 : 52, px = crowded ? 60 : 90;
