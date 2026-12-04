@@ -581,13 +581,19 @@ describe('drive tags', () => {
   it('the starter tags its drives, and an unknown tag is a warning', () => {
     const g = starter();
     const tags = (m: string, md: string) => g.catalog.mover_classes.find(x => x.id === m)!.modes.find(x => x.id === md)!.tags;
-    expect(tags('galea', 'lcntr_boost')).toEqual(['sprint']);
+    expect(tags('galea', 'lcntr_boost')).toEqual(['impulsive', 'sprint']);
+    expect(tags('kestrel', 'chem')).toEqual(['impulsive']);
+    expect(tags('chert', 'ion')).toEqual(['traction']);
+    expect(tags('coracle', 'sail')).toEqual(['sail']);
+    // Every drive has exactly one function tag: impulsive, traction, sail or correction.
+    expect(validate(g).filter(i => i.message.includes('function tag'))).toEqual([]);
     expect(tags('galea', 'mpd')).toEqual(['traction']);
     expect(tags('galea', 'mpd_xe')).toEqual(['traction', 'premium']);
     expect(tags('liburna', 'met')).toEqual(['traction']);
     expect(tags('coracle', 'ion')).toEqual(['correction']);
     g.catalog.mover_classes.find(x => x.id === 'coracle')!.modes[1].tags = ['warp'];
     expect(validate(g).some(i => i.level === 'warning' && i.message.includes("unknown drive tag 'warp'"))).toBe(true);
+    expect(validate(g).some(i => i.level === 'warning' && i.message.includes('no function tag'))).toBe(true);
   });
 });
 

@@ -116,6 +116,8 @@ export const MOVER_CATEGORIES: Record<string, string> = {
 
 /** Drive tags the game knows. Advisory: they explain a drive and raise advice, never block. */
 export const DRIVE_TAGS: Record<string, string> = {
+  impulsive: 'a high-thrust drive (chemical or nuclear thermal): burns in minutes or hours, at a window, at the low point of an orbit',
+  sail: 'a solar sail: no propellant, its push falling with the square of the distance from the Sun',
   sprint: 'a high-thrust mode for landings, lift-offs and short burns, at the cost of Isp',
   traction: 'an electric drive strong enough to spiral as well as correct a transit',
   correction: 'an electric drive for correcting a transit only: it will likely have trouble spiralling',
@@ -123,6 +125,9 @@ export const DRIVE_TAGS: Record<string, string> = {
   // An automatic planner or recommender (when there is one) should avoid premium modes unless asked.
   premium: 'probably too good for this craft: it works better, but its propellant is dear or scarce, so consider whether the job needs it',
 };
+
+/** The function tags: every drive mode has one, saying what it is for (impulsive, traction, sail or correction). */
+export const DRIVE_FUNCTIONS = ['impulsive', 'traction', 'sail', 'correction'] as const;
 
 export interface Hold {
   capacity_t?: number;

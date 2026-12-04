@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { couplerCounts, sizeLabel } from '../data/couplers';
 import type { Catalog, CarType, FacilityType, MoverClass, World, Snapshot } from '../data/schema';
-import { DRIVE_TAGS, MOVER_CATEGORIES, couplersOf, sortMovers } from '../data/schema';
+import { DRIVE_FUNCTIONS, DRIVE_TAGS, MOVER_CATEGORIES, couplersOf, sortMovers } from '../data/schema';
 import { fmtMass } from '../format';
 
 // Help: a small glossary of the terms the app actually uses, and an encyclopedia of the loaded
@@ -54,14 +54,14 @@ function MoverEntry({ m, catalog }: { m: MoverClass; catalog: Catalog }) {
       <tbody>{m.modes.map(md => {
         const tank = !md.propellant ? '—' : md.tank_t ? tonnes(md.tank_t)
           : m.modes.some(o => o.tank_t && (o.tank_propellants ?? [o.propellant]).includes(md.propellant)) ? 'shared' : 'external';
-        return <tr key={md.id} className={md.primary ? 'main' : undefined}>
-          <td>{md.kind.replace(/_/g, ' ')}{md.core ? ` (${md.core} core)` : ''}</td>
+        return <tr key={md.id} className={md.primary ? 'main' : undefined} title={md.primary ? 'The main drive: the one the default plan uses' : undefined}>
+          <td>{md.primary && <span className="main-mark" aria-label="main drive">▸ </span>}{md.kind.replace(/_/g, ' ')}{md.core ? ` (${md.core} core)` : ''}</td>
           <td>{md.propellant ? abbr(md.propellant) : '—'}</td>
           <td className="num">{md.isp_s ? `${md.isp_s.toLocaleString('en-US')} s` : '—'}</td>
           <td className="num">{md.thrust_kn ? thrust(md.thrust_kn) : '—'}</td>
           <td className="num">{md.accuracy ?? 1}</td>
           <td title={tank === 'shared' ? 'draws on the tank of another mode that burns the same propellant' : tank === 'external' ? 'no tank aboard: burns from tenders' : undefined}>{tank}</td>
-          <td>{[...(md.primary ? ['main'] : []), ...(md.tags ?? [])].map((t, i) => <span key={t} className="tag" title={t === 'main' ? 'the main drive: the one the default plan uses' : DRIVE_TAGS[t] ?? t}>{i ? ', ' : ''}{t}</span>)}</td>
+          <td>{(md.tags ?? []).map((t, i) => <span key={t} className={'tag' + ((DRIVE_FUNCTIONS as readonly string[]).includes(t) ? ' fn' : '')} title={DRIVE_TAGS[t] ?? t}>{i ? ', ' : ''}{t}</span>)}</td>
         </tr>;
       })}</tbody>
     </table>}

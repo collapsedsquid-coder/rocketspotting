@@ -1,5 +1,5 @@
 import type { CouplerSize, Game, Id } from './schema';
-import { CARGO_TAGS, COUPLER_SIZES, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf, craftType } from './schema';
+import { CARGO_TAGS, COUPLER_SIZES, DRIVE_FUNCTIONS, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf, craftType } from './schema';
 import { structureProblems } from './voyage';
 import { accepts, canPlace, couplerCounts, slotsOf, validSlotKey } from './couplers';
 import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt, storeStructures } from './stations';
@@ -122,6 +122,10 @@ export function validate(g: Game): Issue[] {
     if ((f?.fixed_heading || st.heading) && body && !body.tidally_locked) err(`world.structures[${st.id}]`, `${body.id} isn't tidally locked, so a fixed launcher there has no steady heading; mass drivers are for tidally locked bodies for now`);
   }
   for (const st of w.structures) if (st.heading && !HEADINGS.includes(st.heading)) err(`world.structures[${st.id}].heading`, `must be one of ${HEADINGS.join(', ')}`);
+  for (const m of g.catalog.mover_classes) for (const md of m.modes) {
+    const fns = (md.tags ?? []).filter(t => (DRIVE_FUNCTIONS as readonly string[]).includes(t));
+    if (fns.length !== 1) warn(`catalog.mover_classes[${m.id}].modes[${md.id}].tags`, fns.length ? `more than one function tag (${fns.join(', ')})` : `no function tag (one of: ${DRIVE_FUNCTIONS.join(', ')})`);
+  }
   for (const m of g.catalog.mover_classes) for (const md of m.modes) for (const t of md.tags ?? []) if (!(t in DRIVE_TAGS)) warn(`catalog.mover_classes[${m.id}].modes[${md.id}].tags`, `unknown drive tag '${t}' (known: ${Object.keys(DRIVE_TAGS).join(', ')})`);
   for (const c of g.catalog.cargo_types) for (const t of c.tags ?? []) if (!(t in CARGO_TAGS)) warn(`catalog.cargo_types[${c.id}].tags`, `unknown cargo tag '${t}' (known: ${Object.keys(CARGO_TAGS).join(', ')})`);
   // A notional L-point is never a stop: an L-point, and with no edges to or from it.

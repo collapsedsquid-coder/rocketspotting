@@ -112,6 +112,10 @@ table.breakdown td.muted, table.breakdown .muted { color: var(--muted); }
 .help table.drives th { font-weight: normal; color: var(--muted); border-bottom: 1px solid var(--rule); }
 .help table.drives .num { text-align: right; font-variant-numeric: tabular-nums; }
 .help table.drives .tag { cursor: help; }
+.help table.drives tr.main td { font-weight: 600; color: var(--text); }
+.help table.drives tr.main td:first-child { color: var(--accent); }
+.help table.drives .main-mark { color: var(--accent); }
+.help table.drives .tag.fn { font-style: italic; }
 .dv { white-space: nowrap; } .dv .ext { color: var(--good); }
 /* Phases-and-states view */
 table.states-view tr.phase > td { color: var(--text-2); padding: 6px 8px 6px 28px; background: var(--bg); border-bottom: 1px solid var(--rule); font-size: 13px; }
