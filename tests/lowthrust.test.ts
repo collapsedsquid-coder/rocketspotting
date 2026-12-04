@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { liveLeg, longBurnF } from '../src/model/live';
 import { starter } from './helpers';
+import { L0Model } from '../src/model/l0';
+import { legCosts, livePlanner } from '../src/planner/course';
+import { walkCourse } from '../src/planner/courseWalk';
 
 // Low-thrust crossings between planets: a Hohmann flown with long burns, between spirals in the wells
 // (scripts/lowthrust-transfer.ts).
@@ -32,5 +35,22 @@ describe('low-thrust crossings between planets', () => {
     const l = liveLeg(starter().world, 'leo', 'mars_orbit', 0, { low: true, thrustKn: 0.003, ispS: 3000, massT: 100 }) as { departDay?: number; notes: string[] };
     expect(l.departDay).toBeUndefined();
     expect(l.notes.join()).toContain('no window');
+  });
+
+  it('the walk flies it in three parts: a spiral out, the crossing, a spiral in, each with its own burn and days', () => {
+    const g = starter(), m = new L0Model(g.world), c = { mover: 'pelican', cars: [{ type: 'tender_ar_20', cargo: 'argon', qty: 20 }] };
+    const res = walkCourse(g, m, ['leo', 'callisto_orbit'], livePlanner(g.world, m, g.catalog, c), c).result;
+    const legRows = res.rows.filter(r => r.leg === 0 && r.kind !== 'stay');
+    expect(legRows.map(r => r.kind)).toEqual(['departure', 'transit', 'arrival']);
+    const [out, cross, into] = legRows;
+    expect(out.label).toBe('spiral out of LEO'); expect(into.label).toBe('spiral into Low Callisto orbit');
+    expect(out.dvOwn).toBeCloseTo(7.67, 1); // LEO's circular speed
+    expect(cross.dvOwn).toBeGreaterThan(14.4); expect(cross.dvOwn).toBeLessThan(15.5);
+    expect(out.durationD).toBeGreaterThan(20); expect(into.durationD).toBeGreaterThan(20);
+    expect(cross.durationD).toBeGreaterThan(1000);
+    expect(legRows.every(r => r.propUsed > 0)).toBe(true);
+    // For the course map: the burn leaving Earth's space and the one arriving in Jupiter's, not the whole leg.
+    const lc = legCosts(res.rows, 1);
+    expect(lc[0].departureKms).toBeCloseTo(out.dvOwn); expect(lc[0].arrivalKms).toBeCloseTo(into.dvOwn);
   });
 });

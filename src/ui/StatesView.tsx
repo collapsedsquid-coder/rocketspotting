@@ -90,7 +90,7 @@ export function StatesView({ w, t0, now, epoch, realMode, setRealMode, abbr, cat
     const extra = notesOf([r]).filter(n => !n.startsWith('one-way') && !n.startsWith('scrub') && !n.startsWith('cannot complete'));
     if (r.piece) {
       // A piece of an arrival the leg optimizer chose: what it is, how long, its Δv (the air's, for an aerocapture).
-      const type = ({ tour: 'Moon tour', spiral: 'Spiral', aerocapture: 'Aerocapture', coast: 'Coast', capture: 'Capture', burn: 'Burn' } as Record<string, string>)[r.piece] ?? 'Arrival';
+      const type = ({ tour: 'Moon tour', spiral: 'Spiral', crossing: 'Crossing', aerocapture: 'Aerocapture', coast: 'Coast', capture: 'Capture', burn: 'Burn' } as Record<string, string>)[r.piece] ?? 'Arrival';
       bits.push(<PhaseType key="t">{type}</PhaseType>, <strong key="h"><Linkify text={r.label} /></strong>, r.durationD ? ` · ${days(r.durationD)}` : '');
       if (r.dvOwn || r.dvExt) bits.push(' · Δv ', <Dv key="d" own={r.dvOwn} ext={r.dvExt} />);
     } else if (r.kind === 'departure') {

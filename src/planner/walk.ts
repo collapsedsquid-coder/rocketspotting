@@ -1351,8 +1351,41 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         // A departure helped by an assist at the first stop (a tether): it takes up to its Δv off the burn.
         const tetherKms = leg.departure ? assistDv(leg.departure, edge.from, legNo, edge.id) : 0;
         const ext = Math.min(tetherKms, cost.departureKms), ownDep = r3(cost.departureKms - ext);
+        // A low-thrust crossing in three parts: a spiral out of the first planet's space, the crossing, and a
+        // spiral into the second's, each on the main drive and each taking at least its burn time at the
+        // train's mass then (Δv × the average mass ÷ the thrust).
+        const placeName = (id: Id) => world.nodes.find(n => n.id === id)?.name ?? id;
+        const sp = cost.spiralDays && cost.thrust === 'low' && modeObj?.thrust_kn && modeObj.isp_s ? cost.spiralDays : undefined;
+        const spThrustN = sp ? modeObj!.thrust_kn! * 1000 * movers.filter(m => m.modes.some(md => md.id === modeId)).length : 0;
+        const spDays = (planned: number, mBefore: number, mAfter: number, dv: number, notes: string[], what: string) => {
+          const byThrust = Math.ceil((dv * 1000 * ((mBefore + mAfter) / 2) * 1000) / spThrustN / 86400);
+          if (byThrust > planned) { notes.push(`${what} time set by thrust: ${byThrust.toLocaleString('en-US')} d`); return byThrust; }
+          return planned;
+        };
         const b1 = doBurn(`${edge.id} departure`, legNo, edge.id, ownDep, modeId);
         const depNotes = [...offNote, ...(ext > 0 ? [`thrown by ${leg.departure!.assist} for ${r1(ext)} km/s; the ship burns the rest`] : []), ...(b1.scrub ? ['cannot complete: insufficient propellant'] : [])];
+        if (sp) {
+          const dOut = spDays(sp.out, m0, stack.mass(), ownDep, depNotes, 'spiral');
+          push('departure', `spiral out of ${placeName(edge.from)}`, dOut, ownDep, r3(ext), b1, depNotes, wait || undefined, b1.scrub);
+          rows[rows.length - 1].variant = leg.variant; rows[rows.length - 1].piece = 'spiral';
+          day += dOut;
+          const m1 = stack.mass();
+          const b2 = doBurn(`${edge.id} crossing`, legNo, edge.id, cost.transitKms, modeId);
+          const cNotes = [`a Hohmann flown with long burns, on ${modeId}`, ...(b2.scrub ? ['cannot complete: insufficient propellant'] : [])];
+          const dCross = spDays(sp.cross, m1, stack.mass(), cost.transitKms, cNotes, 'crossing');
+          push('transit', `${edge.from} → ${edge.to}`, dCross, r3(cost.transitKms), 0, b2, cNotes, undefined, b2.scrub);
+          rows[rows.length - 1].variant = leg.variant; rows[rows.length - 1].piece = 'crossing';
+          day += dCross;
+          const m2 = stack.mass();
+          const b3 = doBurn(`${edge.id} arrival`, legNo, edge.id, cost.arrivalKms, modeId);
+          const aNotes = b3.scrub ? ['cannot complete: insufficient propellant'] : [];
+          const dIn = spDays(sp.in, m2, stack.mass(), cost.arrivalKms, aNotes, 'spiral');
+          push('arrival', `spiral into ${placeName(edge.to)}`, dIn, r3(cost.arrivalKms), 0, b3, aNotes, undefined, b3.scrub);
+          rows[rows.length - 1].piece = 'spiral';
+          day += dIn;
+          scrubAt = edge.to;
+          return;
+        }
         push('departure', `leave ${edge.from}`, 0, ownDep, r3(ext), b1, depNotes, wait || undefined, b1.scrub);
         // A stored edge's transit Δv is its corrections at accuracy 1, scaled by the drive's accuracy; a
         // live leg's is a mid-course plane change, the same on any drive.

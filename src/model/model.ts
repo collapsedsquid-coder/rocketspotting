@@ -20,6 +20,10 @@ export interface TransferCost {
   flyby: boolean; // no arrival: the stack passes the destination
   /** A local hop of two burns (worked out live): the one leaving and the one arriving, which add up to departureKms. */
   split?: { departureKms: number; arrivalKms: number };
+  /** A low-thrust crossing between planets in its three parts: days spiralling out of the first planet's
+   *  space (departureKms), crossing (transitKms, a Hohmann flown with long burns, on the main drive) and
+   *  spiralling into the second's (arrivalKms). They add up to tripDays. */
+  spiralDays?: { out: number; cross: number; in: number };
 }
 
 export interface DepartureWindow { optimum: Day; open: Day; close: Day }

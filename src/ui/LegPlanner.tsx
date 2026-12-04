@@ -575,7 +575,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
             : <span>{l.plan.variant}<span className="muted"> · stored edge</span></span>}</td>
           <td>{l.depart !== undefined ? when(l.depart) : '—'}</td>
           <td>{l.depart !== undefined ? days(Math.round(l.trip)) : '—'}</td>
-          <td>{l.cost.dvKms.toFixed(2)}{!l.route && l.cost.departureKms !== undefined && l.cost.arrivalKms !== undefined ? <span className="muted small"> ({l.cost.departureKms.toFixed(2)} + {l.cost.arrivalKms.toFixed(2)})</span> : null}</td>
+          <td>{l.cost.dvKms.toFixed(2)}{!l.route && l.cost.departureKms !== undefined && l.cost.arrivalKms !== undefined ? <span className="muted small"> ({l.cost.departureKms.toFixed(2)} + {(() => { const mid = l.cost.dvKms - l.cost.departureKms! - l.cost.arrivalKms!; return mid > 0.005 ? `${mid.toFixed(2)} + ` : ''; })()}{l.cost.arrivalKms.toFixed(2)})</span> : null}</td>
           {fuel && <td>{l.cost.propT !== undefined ? fmtMass(l.cost.propT) : ''}{l.short ? <span className="bad"> · runs short</span> : null}</td>}
           <td>{(() => { const st = windowsByLeg[i]; if (into || outOf) return <span className="muted">on the Moon's lineup</span>; return st
             ? <span title={`Δv over the next ${st.n} windows${l.route ? ', with the best moon pass at each end on each' : ''}:\n${st.dvs.map((d, k) => `${calendarDate(st.departs[k], epoch)}: ${d.toFixed(2)} km/s`).join('\n')}`}>

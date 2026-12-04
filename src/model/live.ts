@@ -23,6 +23,8 @@ export interface LiveLeg {
   revs?: number;
   /** A low-thrust crossing: its longer burn as a fraction of a lap round the Sun (β; 1 or more spirals). */
   burnLaps?: number;
+  /** A low-thrust crossing's three parts, in days: out of the first well, across, into the second. */
+  spiralDays?: { out: number; cross: number; in: number };
   method: string; notes: string[];
 }
 
@@ -176,7 +178,7 @@ function lowThrustCrossing(w: World, from: Id, to: Id, day: Day, drive: { thrust
     ? 'low-thrust: spirals out of and into the wells (Edelbaum), a Hohmann flown with long burns between, level 1'
     : 'low-thrust spiral (Edelbaum; long burns between the planets), level 1';
   notes.push(`between the planets: ${cross.toFixed(2)} km/s over ${Math.round(crossD)} d (Hohmann ${(h.dv1 + h.dv2).toFixed(2)}, spiral ${edel.toFixed(2)}; burns ${beta.toFixed(2)} of a lap)`);
-  const base = { dvKms: dv, tripDays: trip, kind: 'interplanetary' as const, departureKms: dv, transitKms: 0, arrivalKms: 0, burnLaps: beta, method, notes };
+  const base = { dvKms: dv, tripDays: trip, kind: 'interplanetary' as const, departureKms: out, transitKms: cross, arrivalKms: down, burnLaps: beta, spiralDays: { out: outD, cross: crossD, in: downD }, method, notes };
   // Short burns: the crossing is less than a lap, so the planets have to line up as for a Hohmann. The
   // crossing's first burn is centred on the window's best day, after the climb out of the well.
   if (beta < LOW_THRUST_WINDOW_BETA && planetState(planetOfNode(w, from)!.id, 2451545) && planetState(planetOfNode(w, to)!.id, 2451545)) {
@@ -270,7 +272,13 @@ export function liveTransfer(w: World, from: Id, to: Id, day: Day, drive: { low:
     ...(c.split ? { split: { departureKms: r2(c.split.departureKms), arrivalKms: r2(r2(c.departureKms) - r2(c.split.departureKms)) } } : {}) }, method: got.method, notes: got.notes });
   if (got.kind === 'local') return out({ ...base, kind: 'local', departureKms: got.dvKms, transitKms: 0, arrivalKms: 0,
     ...(got.departureKms !== undefined && got.arrivalKms !== undefined ? { split: { departureKms: got.departureKms, arrivalKms: got.arrivalKms } } : {}) });
-  // A spiral between planets is one long burn: all of it on leaving, as a stored low-thrust edge has it.
+  // A low-thrust crossing worked out with a consist: its three parts, each on the main drive.
+  if (got.spiralDays && got.departureKms !== undefined) {
+    const d = (x: number) => roundDays(x);
+    return out({ ...base, kind: 'interplanetary', departureKms: got.departureKms, transitKms: got.transitKms ?? 0, arrivalKms: got.arrivalKms ?? 0,
+      spiralDays: { out: d(got.spiralDays.out), cross: d(got.spiralDays.cross), in: d(got.spiralDays.in) } });
+  }
+  // A spiral between planets with no consist is one long burn: all of it on leaving, as a stored low-thrust edge has it.
   if (drive.low || got.departureKms === undefined) return out({ ...base, kind: 'interplanetary', departureKms: got.dvKms, transitKms: 0, arrivalKms: 0 });
   return out({ ...base, kind: 'interplanetary', departureKms: got.departureKms, transitKms: got.transitKms ?? 0,
     arrivalKms: got.arrivalKms ?? Math.max(0, got.dvKms - got.departureKms - (got.transitKms ?? 0)) });

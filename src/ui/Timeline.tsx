@@ -11,7 +11,8 @@ type Kind = 'setup' | 'stay' | 'local' | 'transit' | 'burn' | 'escape';
 
 const kindOf = (r: Row): Kind =>
   r.kind === 'escape' ? 'escape'
-  : r.kind === 'departure' || r.kind === 'arrival' ? 'burn'
+  : (r.kind === 'departure' || r.kind === 'arrival') && !r.durationD ? 'burn'
+  : r.kind === 'departure' || r.kind === 'arrival' ? 'transit' // a spiral out of or into a planet's space: months of thrusting
   : r.kind === 'transit' ? 'transit'
   : r.setup && !r.prep ? 'setup'
   : r.kind === 'local' ? 'local' : 'stay';
