@@ -12,7 +12,7 @@ import type { Game, Op, Voyage } from '../src/data/schema';
 
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
 const shortBy = (msgs: string[]) => Number(msgs.find(p => p.includes('short by'))!.match(/short by ([\d.]+)/)![1]);
-const TUG_REFUEL = 'refuel 510 t', TUG_CALLISTO_REFUEL = 'refuel 120\u00a0t of 470.3\u00a0t'; // LEO's station holds 500 t of LH2, and the player's Liburnas parked there offer 690 t more in their tenders
+const TUG_REFUEL = 'refuel 510 t', TUG_CALLISTO_REFUEL = 'refuel 120\u00a0t of 446\u00a0t'; // LEO's station holds 500 t of LH2, and the player's Liburnas parked there offer 690 t more in their tenders
 
 describe('milestone 2: the L0 walk', () => {
   it('worked example with one tender is blocked: it would have to bring about 7.1 t more LH2, even with full stock', () => {
@@ -172,28 +172,27 @@ describe('milestone 2: the L0 walk', () => {
 
   it('a low-thrust spiral takes at least Δv × mass ÷ thrust', () => {
     const g = starter();
-    // With the light aeroshell, as the ice hauler was built (the Earth aeroshell leaves it short in the spiral).
-    const light = JSON.parse(JSON.stringify(iceHauler()).replace('"earth_aeroshell"', '"aeroshell"'));
-    const r = walk(g, new L0Model(g.world), light, 'hardware');
-    const spiral = r.rows.find(x => x.label === 'jupiter_capture → callisto_l2')!;
-    // 4.7 km/s on ~240 t average at 145 N on core-heated hydrogen: about 92 days, a little longer than the edge's 90
-    expect(spiral.durationD).toBeGreaterThan(90);
-    expect(spiral.durationD).toBeLessThan(95);
-    expect(spiral.notes.join()).toContain('set by thrust');
+    const r = walk(g, new L0Model(g.world), iceHauler(), 'hardware');
+    const spiral = r.rows.find(x => x.label === "spiral to Callisto's orbit, at Callisto L2")!;
+    // 3.9 km/s at 145 N on core-heated hydrogen, from a stretched capture orbit where the drive thrusts
+    // only near the low point, 6% of the time: Δv × mass ÷ thrust, over that, is nearly four years.
+    expect(spiral.durationD).toBeGreaterThan(1350);
+    expect(spiral.durationD).toBeLessThan(1500);
+    expect(spiral.notes.join()).toContain('thrusting 6% of the time');
     expect(Object.keys(spiral.propUsedBy)).toEqual(['lh2']);
-    expect(spiral.propUsedBy.lh2).toBeCloseTo(88.6, 0); // at 1,300 s: thirsty
+    expect(spiral.propUsedBy.lh2).toBeCloseTo(83, 0); // at 1,300 s: thirsty
   });
 
-  it('the Callisto ice hauler, based at Luna L2, carries metals out and ice back and never lands (not viable with the Earth aeroshell)', () => {
+  it('the Callisto ice hauler, based at Luna L2, carries metals out and ice back and never lands', () => {
     const g = starter();
     const r = checkPlan(g, new L0Model(g.world), iceHauler());
     expect(r.hardware.startFrom).toBe('empty'); // the first run: set up at LEO, then up to L2
     expect(r.later!.hardware.startFrom).toBe('previous run');
-    // Capture into the loose Jupiter orbit costs 1.4 km/s, and the spiral down to Callisto 4.7, all on
-    // hydrogen: the microwave spiral burns about 89 t of it, so the train takes two 225 t LH2 tenders. The
-    // 35 t Earth aeroshell, carried out and back for the aerocapture home, leaves the spiral short.
-    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual(['jupiter_capture-callisto_l2 burn: short by 6.6 t of LH2 even with full tanks and tenders (needs 93.6 t)']);
-    expect(r.status).toBe('blocked');
+    // The capture burn into a loose Jupiter orbit costs 1.0 km/s, and the spiral to Callisto 3.9, all on
+    // hydrogen: the microwave spiral burns about 83 t of it, so the train takes two 225 t LH2 tenders,
+    // with the 35 t Earth aeroshell carried out and back for the aerocapture home.
+    expect(r.hardwareProblems).toEqual([]);
+    expect(r.status).toBe('confirm');
     expect(r.cargoNotes.some(n => n.replace(/\u00a0/g, ' ').includes('only 0 t metals'))).toBe(true); // L2 has no metals until the Kestrels bring them up
     expect(r.hardware.rows.some(x => x.label.includes('surface'))).toBe(false);
     const notes = r.later!.stock.rows.flatMap(x => x.notes).join('; ').replace(/\u00a0/g, ' ');
@@ -226,7 +225,7 @@ describe('milestone 2: the L0 walk', () => {
     const g = starter();
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     const r = checkPlan(g, new L0Model(g.world), tugDelivery());
-    expect(r.status).toBe('confirm'); // Callisto L2's LH2 runs short for the trip home today
+    expect(r.status).toBe('ok');
     expect(r.hardwareProblems).toEqual([]);
     const first = r.stock.rows[0];
     expect(first.notes.map(n => n.replace(/\u00a0/g, ' ')).find(n => n.startsWith('refuel'))).toBe(TUG_REFUEL);
@@ -263,20 +262,22 @@ describe('milestone 2: the L0 walk', () => {
     expect(kestrel.lossWarnings).toEqual([]);
     // Leave the full methalox tender somewhere with no station: no car is left on its own (no abeyance).
     const v = tugDelivery();
+    // By way of low Callisto orbit, where there's no station.
+    const byOrbit = (ops: Op[]): Voyage['legs'] => [{ from: 'leo', to: 'callisto_orbit' }, { from: 'callisto_orbit', to: 'callisto_l2', phases: [{ type: 'stay', node: 'callisto_orbit', duration_d: 1, ops }] }];
+    v.legs.splice(0, 1, ...byOrbit([{ op: 'decouple', car: 2 }]));
     v.legs[2].phases![0] = { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 2 }, { op: 'refuel' }] }; // the Kestrel is car 2 by now
-    (v.legs[0].phases ??= []).push({ type: 'stay', node: 'jupiter_capture', duration_d: 1, ops: [{ op: 'decouple', car: 2 }] });
     const parked = checkPlan(g, new L0Model(g.world), v);
-    const capture = parked.stock.rows.find(x => x.label === 'stay jupiter_capture')!;
+    const capture = parked.stock.rows.find(x => x.label === 'stay callisto_orbit')!;
     expect(capture.notes.join()).not.toContain('leave 40 t methalox');
-    expect(parked.hardwareProblems.join()).toContain("stay jupiter_capture: decouple: there is no station at jupiter_capture, and a car can't be left on its own");
+    expect(parked.hardwareProblems.join()).toContain("stay callisto_orbit: decouple: there is no station at callisto_orbit, and a car can't be left on its own");
     // At a station, the parking couplers must have room: fill the Callisto station's.
     const full = structuredClone(g);
     for (let i = 0; i < 11; i++) full.snapshot.cars.push({ id: `p${i}`, type: 'bulk_100', owner: 'player', at: { mover: 'callisto_station_1' }, contents: {} });
     expect(checkPlan(full, new L0Model(full.world), tugDelivery()).hardwareProblems.join()).toContain('no free standard parking coupler on the station here to leave the 40 t methalox tender on');
     // Unloading there is another matter: only scoopable cargo can be left loose away from a station.
     const dumped = tugDelivery();
-    (dumped.legs[0].phases ??= []).push({ type: 'stay', node: 'jupiter_capture', duration_d: 1, ops: [{ op: 'unload', car: 'mx', cargo: 'methalox', qty: 'all' }] });
-    expect(checkPlan(g, new L0Model(g.world), dumped).lossWarnings.some(w => w.includes('risk of cargo loss') && w.includes('jupiter_capture'))).toBe(true);
+    dumped.legs.splice(0, 1, ...byOrbit([{ op: 'unload', car: 'mx', cargo: 'methalox', qty: 'all' }]));
+    expect(checkPlan(g, new L0Model(g.world), dumped).lossWarnings.some(w => w.includes('risk of cargo loss') && w.includes('callisto_orbit'))).toBe(true);
   });
 });
 
@@ -388,7 +389,7 @@ describe('a tender coupled as freight', () => {
     const st = v.setup.phases[0];
     if (st.type !== 'stay') throw new Error('setup stay');
     st.ops = [couple('tender_lh2_225', 'lh2'), couple('tender_lh2_225', 'lh2b'), { ...couple('tender_lh2_60', 'gift'), freight: true }, { op: 'refuel' }, { op: 'load', car: 'gift', cargo: 'lh2', qty: 'fill' }];
-    v.legs[2].phases![0] = { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 'gift' }, { op: 'refuel' }] };
+    v.legs[1].phases![0] = { type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [{ op: 'decouple', car: 'gift' }, { op: 'refuel' }] };
     const r = checkPlan(g, new L0Model(g.world), v);
     expect(r.hardwareProblems).toEqual([]);
     const callisto = r.hardware.rows.find(x => x.label === 'stay callisto_l2')!;
@@ -435,7 +436,7 @@ describe('where a scrub shows', () => {
     expect(rows[hold].label).toBe('stay leo');
     expect(rows[hold].waits).toBe(true);
     expect(rows[hold].notes).toContain('scrub: waits here for fuel');
-    expect(r.fuelWarnings.some(w => w.startsWith('leg 5 (leo-luna_l2) will scrub at leo:'))).toBe(true);
+    expect(r.fuelWarnings.some(w => w.startsWith('leg 4 (leo-luna_l2) will scrub at leo:'))).toBe(true);
   });
 
   it('a phase that can\'t happen at all is marked in the today\'s-stock walk too, not only in the full-stock one', () => {
@@ -516,7 +517,7 @@ describe('the Galea: a liquid-core upgrade on the Liburna', () => {
     expect(gal.hardwareProblems).toEqual([]);
     const lib = check(g, { ...iceHaulerGalea(), movers: ['liburna'] });
     expect(lib.hardwareProblems.join()).toMatch(/leo-callisto_l2 arrival: short by \d+\.\d.t of LH2/);
-    expect(check(g, iceHauler()).hardwareProblems.join()).toMatch(/jupiter_capture-callisto_l2 burn: short/); // by the capture orbit and a spiral: no longer enough, with the Earth aeroshell
+    expect(check(g, iceHauler()).hardwareProblems).toEqual([]); // by a capture burn and a long microwave spiral
   });
 
   it('unblocks the Liburna voyages that were short of hydrogen, and burns less on the rest', () => {
@@ -919,16 +920,15 @@ describe('the Galea\'s MPD drive', () => {
     else s = s.replace(new RegExp(`${second.replace(/[{}]/g, '\\$&')},?`), '');
     return JSON.parse(s) as Voyage;
   };
-  const spiral = (r: ReturnType<typeof check>) => r.hardware.rows.find(x => x.label === 'jupiter_capture → callisto_l2')!;
-  it('spirals slower than the Liburna\'s microwave drive, on a fraction of the propellant; with 100 t aboard, the ice hauler is just short of argon', () => {
+  const spiral = (r: ReturnType<typeof check>) => r.hardware.rows.find(x => x.label === "spiral to Callisto's orbit, at Callisto L2")!;
+  it('spirals slower than the Liburna\'s microwave drive, on a fraction of the propellant', () => {
     const g = starter();
-    for (const v of [heronDelivery(), tugDelivery()]) {
+    for (const v of [heronDelivery(), tugDelivery(), iceHauler()]) {
       const lib = check(g, v), gal = check(g, onGalea(v, 'mpd'));
       expect(gal.hardwareProblems, v.id).toEqual([]);
       expect(spiral(gal).durationD).toBeGreaterThanOrEqual(spiral(lib).durationD);
       expect(spiral(gal).propUsed).toBeLessThan(spiral(lib).propUsed * 0.35);
     }
-    expect(check(g, onGalea(iceHauler(), 'mpd')).hardwareProblems.join()).toMatch(/short by [\d.]+.(kg|t) of Ar/);
   });
   it('on hydrogen from its main tank it needs no argon tender or second LH2 tender, and flies all three Jupiter runs', () => {
     const g = starter();

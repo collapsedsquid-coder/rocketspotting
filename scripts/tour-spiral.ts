@@ -42,7 +42,7 @@ function captureSpiral(vinf: number, target: string) {
 const windows: { k: number; arriveDay: number; vinf: number }[] = [];
 let day = 0;
 for (let k = 0; k < N; k++) {
-  const l = liveLeg(w, 'leo', 'jupiter_capture', day, { low: false });
+  const l = liveLeg(w, 'leo', 'jupiter_low_orbit', day, { low: false });
   if ('unsupported' in l || l.departDay === undefined || l.vinfIn === undefined) break;
   windows.push({ k: k + 1, arriveDay: Math.round(l.departDay + l.tripDays), vinf: r2(l.vinfIn) });
   day = l.departDay + (l.periodD ?? 400) / 2;

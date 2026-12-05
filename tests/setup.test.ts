@@ -10,7 +10,7 @@ describe('setup: done once, before the first run', () => {
     const g = starter();
     const v = iceHauler();
     expect(structureProblems(g.world, v)).toEqual([]);
-    v.setup = { phases: [{ type: 'local', edge: 'leo-jupiter_capture', variant: 'hohmann' }] };
+    v.setup = { phases: [{ type: 'local', edge: 'leo-jupiter_low_orbit', variant: 'pioneer_flyby' }] };
     const p = structureProblems(g.world, v).join();
     expect(p).toContain('the setup must start with a stay');
     expect(p).toContain('not a local edge');

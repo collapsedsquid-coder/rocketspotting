@@ -29,21 +29,10 @@ describe('small movers and one-way flybys', () => {
     expect(fromToday(0, 2338)).toBe('6.4 y ago');
   });
 
-  it('the Plumbatae probe reaches low Jupiter orbit with under a tonne at departure', () => {
-    const g = starter();
-    expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
-    const r = checkPlan(g, new L0Model(g.world), jupiterProbe('orbit'));
-    expect(r.status).toBe('ok');
-    expect(r.activatable).toBe(true);
-    const dep = r.stock.rows.find(x => x.kind === 'departure')!;
-    expect(dep.massAfter + dep.propUsed).toBeLessThan(1);
-    expect(r.stock.rows.at(-1)!.kind).toBe('stay');
-    expect(r.stock.rows.at(-1)!.propLeft.hydrolox).toBeGreaterThan(0);
-  });
-
   it('the flyby variant ends the voyage with no arrival burn and no closing stay', () => {
     const g = starter();
-    const v = jupiterProbe('flyby');
+    expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
+    const v = jupiterProbe();
     expect(structureProblems(g.world, v)).toEqual([]);
     const r = checkPlan(g, new L0Model(g.world), v);
     expect(r.status).toBe('ok');
@@ -56,12 +45,12 @@ describe('small movers and one-way flybys', () => {
 
   it('a flyby is one-way: no repeating, no stay after it, and only as the last leg', () => {
     const g = starter();
-    const loop = { ...jupiterProbe('flyby'), repeatable: true };
+    const loop = { ...jupiterProbe(), repeatable: true };
     expect(structureProblems(g.world, loop).some(m => m.includes('one-way'))).toBe(true);
-    const staying = jupiterProbe('flyby');
-    staying.legs[0].phases!.push({ type: 'stay', node: 'jupiter_perijove_capture', duration_d: 0 });
+    const staying = jupiterProbe();
+    staying.legs[0].phases!.push({ type: 'stay', node: 'jupiter_low_orbit', duration_d: 0 });
     expect(structureProblems(g.world, staying).some(m => m.includes("can't have a stay after it"))).toBe(true);
-    const middle = jupiterProbe('flyby');
+    const middle = jupiterProbe();
     middle.legs.push({ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 0 }] });
     expect(structureProblems(g.world, middle).some(m => m.includes('can only end a voyage'))).toBe(true);
   });

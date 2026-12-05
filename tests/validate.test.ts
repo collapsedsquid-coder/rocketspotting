@@ -52,9 +52,9 @@ describe('operation descriptions', () => {
     expect(demoOperations().find(o => o.name === 'Project Rebis')!.description).toMatch(/solar power satellites.*Not fully simulated/);
   });
 
-  it('the Plumbatae probes are Operation Vanguard, and every example operation says what it is for', async () => {
+  it('the Plumbatae probe is Operation Vanguard, and every example operation says what it is for', async () => {
     const { demoVoyages, demoOperations } = await import('../src/demo');
-    expect(demoVoyages().filter(v => v.operation === 'Operation Vanguard').map(v => v.id).sort()).toEqual(['probe_jupiter_flyby', 'probe_jupiter_orbit']);
+    expect(demoVoyages().filter(v => v.operation === 'Operation Vanguard').map(v => v.id).sort()).toEqual(['probe_jupiter_flyby']);
     for (const op of demoOperations()) expect(op.description?.length).toBeGreaterThan(20);
   });
 

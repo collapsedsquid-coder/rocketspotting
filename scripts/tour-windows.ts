@@ -16,7 +16,7 @@ const w = JSON.parse(readFileSync('scenarios/starter/world.json', 'utf8')) as Wo
 // Each planet: the moons a tour may fly past, the destinations, the capture options and the lowest
 // periapsis allowed (planet radii; Jupiter's radiation, Saturn's rings), the node a voyage arrives at.
 const PLANETS: Record<string, { tourMoons: string[]; targets: string[]; capRp: number[]; capRa: number[]; minRp: number; arrive: string; realPhases: boolean; out: string }> = {
-  jupiter: { tourMoons: ['europa', 'ganymede', 'callisto'], targets: ['europa', 'ganymede', 'callisto'], capRp: [6, 10, 14, 20], capRa: [60, 120, 200], minRp: 5, arrive: 'jupiter_capture', realPhases: false, out: 'tour-windows' },
+  jupiter: { tourMoons: ['europa', 'ganymede', 'callisto'], targets: ['europa', 'ganymede', 'callisto'], capRp: [6, 10, 14, 20], capRa: [60, 120, 200], minRp: 5, arrive: 'jupiter_low_orbit', realPhases: false, out: 'tour-windows' },
   saturn: { tourMoons: ['enceladus', 'tethys', 'dione', 'rhea', 'titan', 'iapetus'], targets: ['enceladus', 'titan', 'iapetus'], capRp: [3, 6, 10, 20], capRa: [60, 120, 200], minRp: 3, arrive: 'saturn_orbit', realPhases: true, out: 'tour-windows-saturn' },
 };
 const PLANET = process.env.PLANET ?? 'jupiter', cfg = PLANETS[PLANET];
