@@ -1,6 +1,8 @@
 import type { CarType, Game, Id, Owner, ParkOpKind, Stock, World } from './schema';
 import { carTypeOf, ownerOf } from './schema';
 import { unlimitedAt } from './hypothetical';
+import { accepts, slotsOf } from './couplers';
+import type { CouplerSize } from './schema';
 
 /**
  * Stations in space are movers (stations moving to movers: see the design doc). Orbits and
@@ -63,12 +65,32 @@ export function stationAt(g: Game, node: Id): boolean {
 
 /** A mover's park, if it has one. */
 export const parkOf = (g: Game, mover: Id) => g.plans.parks?.find(p => p.mover === mover);
-const listed = (list: Id[] | undefined, id: Id) => list === undefined || list.includes(id);
-/** Whether a parked mover offers a cargo, or a car, to its owner's trains (default: everything). */
+const listed = (list: Id[] | undefined, id: Id) => !!list?.includes(id);
+/** Whether a parked mover offers a cargo, or a car, to its owner's trains: only what its park lists. */
 export const offersCargo = (g: Game, mover: Id, cargo: Id) => listed(parkOf(g, mover)?.offers?.cargo, cargo);
 export const offersCar = (g: Game, mover: Id, car: Id) => listed(parkOf(g, mover)?.offers?.cars, car);
-/** Whether a parked mover takes in a cargo from its owner's trains (default: anything its cars hold). */
+/** Whether a parked mover takes in a cargo, or a car of a type, from its owner's trains: only what its park lists. */
 export const acceptsCargo = (g: Game, mover: Id, cargo: Id) => listed(parkOf(g, mover)?.accepts?.cargo, cargo);
+export const acceptsCar = (g: Game, mover: Id, carType: Id) => listed(parkOf(g, mover)?.accepts?.cars, carType);
+
+/**
+ * A park's orders at everything, written out: every car on it (a station's parked ones; its own are its
+ * store), every car type that fits a coupler it parks cars on (a station's parking couplers, a ship's
+ * any), and every cargo those cars, and any car type it would take, can hold, offered and accepted.
+ */
+export function fullParkOrders(g: Game, mover: Id): { offers: { cargo: Id[]; cars: Id[] }; accepts: { cargo: Id[]; cars: Id[] } } {
+  const m = g.snapshot.movers.find(x => x.id === mover);
+  const cls = m && g.catalog.mover_classes.find(c => c.id === m.class);
+  if (!m || !cls) return { offers: { cargo: [], cars: [] }, accepts: { cargo: [], cars: [] } };
+  const station = cls.category === 'station';
+  const cars = station ? parkedCars(g, m) : carsOn(g, m.id);
+  const own = cls.coupler ?? 'standard';
+  const slots = slotsOf(cls).map(sl => ({ ...sl, sizes: station ? sl.sizes.filter(z => z !== own) : sl.sizes }));
+  const types = g.catalog.car_types.filter(t => accepts(slots, (t.coupler ?? 'standard') as CouplerSize)).map(t => t.id);
+  const holders = [...new Set([...types, ...cars.map(c => c.type)])].map(id => g.catalog.car_types.find(t => t.id === id)).filter((t): t is CarType => !!t);
+  const cargo = g.catalog.cargo_types.filter(k => holders.some(t => holds(g, t, k.id) || (k.class === 'crew' && (t.capacity_persons ?? 0) > 0))).map(k => k.id);
+  return { offers: { cargo, cars: cars.map(c => c.id) }, accepts: { cargo, cars: types } };
+}
 
 /** A car in a place's store: a station's own car, or a car of one of the owner's parked consists there. */
 export interface StoreCar { car: Game['snapshot']['cars'][number]; host: Id; station: boolean }

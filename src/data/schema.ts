@@ -608,7 +608,14 @@ export interface Voyage {
   // Drafts with no specific movers assigned: the assumed state before the setup. The movers'
   // tanks start empty unless said otherwise.
   assumed?: { day?: Day; tanks?: 'full' | 'empty' };
+  // Parking: when a voyage that doesn't repeat closes, at its last stop, its train parks there, and
+  // these are the park's orders (see Park), spelled out: the cars offered by their handles in this
+  // voyage, the cars accepted by type. The voyage is then done, not deleted.
+  park?: ParkingOrders;
 }
+
+/** A park's orders as a voyage sets them for its train: what it offers and accepts, written out in full. */
+export interface ParkingOrders { offers: { cargo: Id[]; cars: Id[] }; accepts: { cargo: Id[]; cars: Id[] } }
 
 export interface Operation { name: string; description?: string }
 
@@ -660,12 +667,13 @@ export const PARK_OP_KINDS: ParkOpKind[] = ['load', 'unload', 'pump', 'refuel', 
 export interface Park {
   id: Id;
   mover: Id; // the parked mover, by its id in the snapshot
-  // Its standing orders, for its owner's trains: what cargo it makes available, which of its cars may
-  // be taken, and what cargo it takes in. Left out, each is everything (a city-builder's default
-  // stockpile: anything it holds is on offer, anything its cars can hold is welcome); an empty list is
-  // nothing.
+  // Its standing orders, for its owner's trains, spelled out in full: what cargo it makes available,
+  // which of its cars may be taken, what cargo it takes in, and which car types may be left on its
+  // couplers. Only what is listed: left out, or empty, is nothing. (The Planner starts a park's orders
+  // at everything, written out, and the player cancels what they don't want.) A station's own cars are
+  // its store, always open to its owner, whatever its orders.
   offers?: { cargo?: Id[]; cars?: Id[] };
-  accepts?: { cargo?: Id[] };
+  accepts?: { cargo?: Id[]; cars?: Id[] };
   allows?: { owner: Owner; ops: ParkOpKind[]; cargo?: Id[] }[]; // other owners; no cargo list: any cargo
   operation?: string; // the player's own grouping, as on a voyage
   notes?: string;

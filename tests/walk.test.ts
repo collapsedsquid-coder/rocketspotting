@@ -5,7 +5,7 @@ import { validate } from '../src/data/validate';
 import { checkPlan, walk } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
 import { structureProblems } from '../src/data/voyage';
-import { starter, voyage, withHypotheticalDumps } from './helpers';
+import { starter, voyage, withHypotheticalDumps, setPark } from './helpers';
 import { couple } from '../src/demo';
 import { moonRun, deuteriumRun, iceHauler, iceHaulerGalea, tugDelivery, heronDelivery, europaCrewRotation } from '../src/demo';
 import type { Game, Op, Voyage } from '../src/data/schema';
@@ -431,7 +431,7 @@ describe('where a scrub shows', () => {
   it('the burn that runs short cannot complete; the stay before it is where the train waits for fuel', () => {
     const g = starter();
     // The Liburnas parked at LEO keep their tenders' LH2 to themselves: their parks offer no cargo.
-    for (const m of ['lib_01', 'lib_03']) g.plans.parks!.push({ id: `${m}_park`, mover: m, offers: { cargo: [] } });
+    for (const m of ['lib_01', 'lib_03']) setPark(g, { id: `${m}_park`, mover: m, offers: { cargo: [] } });
     const r = checkPlan(g, new L0Model(g.world), iceHauler());
     const rows = r.stock.rows;
     const burn = rows.map(x => x.label).lastIndexOf('leo → luna_l2'); // the run home, not the setup's

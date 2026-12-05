@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import type { Id, Mode, Service, Voyage } from '../data/schema';
+import type { Id, Mode, ParkingOrders, Service, Voyage } from '../data/schema';
 import { isTractionMode } from '../data/schema';
 import { nodeName } from '../atlas';
 import { SYSTEM, isPassId, nodeOfPick, passId, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { applyOrder, consistStats, consistToSetup, courseToService, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState, ordersToOpsFrom } from '../planner/course';
+import { applyOrder, consistStats, consistToSetup, courseToService, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState, ordersToOpsFrom, fullParking } from '../planner/course';
 import { loadRefusal, stationAt, stockHere } from '../data/stations';
 import { crossingRule, ruleStats } from '../planner/services';
 import { carTypeOf, craftType, type CarType } from '../data/schema';
@@ -96,6 +96,9 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
   const [ordersOpen, setOrdersOpen] = useState<Record<number, boolean>>({});
   // Whether the voyage repeats: only where the course ends where it starts.
   const [repeats, setRepeats] = useState(false);
+  // The parking orders for the train at the end of a course that doesn't repeat; none set: everything.
+  const [parking, setParking] = useState<ParkingOrders | undefined>();
+  const [parkingOpen, setParkingOpen] = useState(false);
   // The order being put together in an opened stop's panel.
   const [form, setForm] = useState<{ k: number; op: StopOrder['op']; car?: Id; place?: string; cargo?: Id; qty?: number } | undefined>();
   const [fixMsg, setFixMsg] = useState('');
@@ -1000,6 +1003,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
               {closing && (orders[0]?.length ?? 0) > 0 && <div className="lp-order-sum lp-mirror small">then the prep again, for the next run: {(orders[0] ?? []).map((o, j) => <span key={j} className={ordersRun.mirror[j]?.ok === false ? 'bad' : ''}>{j ? '; ' : ''}{describeOrder(o)}{ordersRun.mirror[j]?.ok === false ? ` (can't: ${ordersRun.mirror[j].why})` : ''}{noteSpan(noteOf(i, 'mirror', j))}</span>)}</div>}
             </li>
           </Fragment>; })}
+        {!repeatsOn && course.length > 1 && draft && parkingView()}
       </ol>
       <p className="muted small">At each stop unloads and detaches come first, then attaches and loads, whatever order they're queued in. Orders are checked for what the train and the place allow: room for a load, a free coupler that fits, a station to pull a car off or leave one at, an empty car to detach, and away from a station nothing to load but a fluid the place holds or loose ore for a scoop. Whether the stop has the cargo, or a car on offer, today is a warning beside the order: another voyage may bring it first.</p>
     </>;
@@ -1087,6 +1091,58 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
         {trial && !trial.ok && <span className="bad"> {trial.why}</span>}
       </div>
     </div>;
+  }
+
+  /** The parking orders as they stand: those set, or everything; offered cars only those still in the train. */
+  function parkingNow(): ParkingOrders | undefined {
+    if (!draft) return undefined;
+    const end = ordersRun.after[course.length - 1] ?? emptyTrain();
+    const full = fullParking(g.catalog, draft, end);
+    if (!parking) return full;
+    return { offers: { cargo: parking.offers.cargo, cars: parking.offers.cars.filter(h => end.cars.some(c => c.as === h)) }, accepts: parking.accepts };
+  }
+
+  /**
+   * Parking, after the last stop of a course that doesn't repeat: the orders of the park the train
+   * becomes when the voyage closes. Everything is offered and accepted to start with, written out;
+   * cancel what isn't wanted, or add it back.
+   */
+  function parkingView() {
+    const cat = g.catalog, end = ordersRun.after[course.length - 1] ?? emptyTrain();
+    const full = fullParking(cat, draft!, end), now = parkingNow()!;
+    const typeName = (id: Id) => carTypeOf(cat, id)?.name ?? id;
+    const carLabel = (h: string) => { const c = end.cars.find(x => x.as === h); return c ? `${typeName(c.type)} (${h})` : h; };
+    type Row = { side: 'offers' | 'accepts'; what: 'cargo' | 'cars'; label: string; name: (id: Id) => string };
+    const rows: Row[] = [
+      { side: 'offers', what: 'cargo', label: 'Offers cargo', name: id => cargoLabel(cat, id) },
+      { side: 'offers', what: 'cars', label: 'Offers cars', name: carLabel },
+      { side: 'accepts', what: 'cargo', label: 'Accepts cargo', name: id => cargoLabel(cat, id) },
+      { side: 'accepts', what: 'cars', label: 'Accepts cars', name: typeName },
+    ];
+    const put = (r: Row, ids: Id[]) => setParking({ ...now, [r.side]: { ...now[r.side], [r.what]: ids } });
+    const isFull = (r: Row) => full[r.side][r.what].every(id => now[r.side][r.what].includes(id));
+    const summary = rows.map(r => `${r.label.toLowerCase()}: ${isFull(r) ? (full[r.side][r.what].length ? 'everything' : 'none to give') : now[r.side][r.what].length ? `${now[r.side][r.what].length} of ${full[r.side][r.what].length}` : 'nothing'}`).join(' · ');
+    return <li className="lp-stop lp-stop-park">
+      <span className="cs-mark m-orbit" aria-hidden />
+      <span className="lp-stop-name">Parking · {name(course[course.length - 1])}</span>
+      <span className="muted small">when the voyage closes, the train parks here: what its park offers to your trains, and takes from them</span>
+      <button className="link" onClick={() => setParkingOpen(!parkingOpen)} aria-expanded={parkingOpen}>{parkingOpen ? 'done' : 'set orders'}</button>
+      {!parkingOpen && <div className="lp-order-sum small">{summary}</div>}
+      {parkingOpen && <div className="lp-parking small">
+        {rows.map(r => { const have = now[r.side][r.what], back = full[r.side][r.what].filter(id => !have.includes(id));
+          return <div key={r.label} className="lp-park-row">
+            <span className="lp-park-label">{r.label}</span>{' '}
+            {have.length ? have.map(id => <span key={id} className="chip lp-park-chip">{r.name(id)} <button className="link" onClick={() => put(r, have.filter(x => x !== id))} title="Cancel this order">×</button></span>)
+              : <span className="muted">{full[r.side][r.what].length ? 'nothing' : 'none to give'}</span>}{' '}
+            {have.length > 1 && <button className="link" onClick={() => put(r, [])} title="Cancel all of these">cancel all</button>}{' '}
+            {back.length > 0 && <select value="" onChange={e => e.target.value && put(r, full[r.side][r.what].filter(id => have.includes(id) || id === e.target.value))}>
+              <option value="">add back…</option>
+              {back.map(id => <option key={id} value={id}>{r.name(id)}</option>)}
+            </select>}
+          </div>; })}
+        {parking && <button className="link" onClick={() => setParking(undefined)}>reset to everything</button>}
+      </div>}
+    </li>;
   }
 
   function phaseView() {
@@ -1186,7 +1242,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
       return;
     }
     let n = 1; while (taken.has(`course-${n}`)) n++;
-    onSaveVoyage?.(courseToVoyage(g.catalog, w, course, plan, now, consist, `course-${n}`, routes, ordersOn, repeatsOn));
+    onSaveVoyage?.(courseToVoyage(g.catalog, w, course, plan, now, consist, `course-${n}`, routes, ordersOn, repeatsOn, false, parkingNow()));
   }
 
   return <section className="leg-planner">

@@ -2,7 +2,7 @@
 // costs (Δv per leg at its best window, the windows, the time, and how often it could be flown).
 // Estimates for planning, not a walk: no refuelling, no stays, no corrections beyond the model's.
 
-import type { ArrivalPlan, CarType, Catalog, DeparturePlan, Day, Id, Leg, Mode, MoverClass, Op, Service, StayPhase, Voyage, World } from '../data/schema';
+import type { ArrivalPlan, CarType, Catalog, ParkingOrders, DeparturePlan, Day, Id, Leg, Mode, MoverClass, Op, Service, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType, isLowThrustMode } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
@@ -379,7 +379,7 @@ export const isPass = (r: LegRoute | undefined): r is PassRoute => !!r && 'pass'
  * is a stay of no time (the walk adds waits for windows). With no consist it is a pseudovoyage: no
  * movers, a course kept to try consists on.
  */
-export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}, orders?: Orders, repeats = false, service = false): Voyage {
+export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}, orders?: Orders, repeats = false, service = false, park?: ParkingOrders): Voyage {
   // With orders (the phase customizer's), each stop's ops are its orders, and the first stop is two
   // stays: the setup's (once) and the prep's; else the consist made up at the first stop in one.
   const ops: Op[] = orders && consist ? ordersToOps(cat, consist, orders[0] ?? []) : [];
@@ -442,6 +442,7 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
       ? [{ type: 'stay', node: course[0], duration_d: 1, ops: setupOps }, { type: 'stay', node: course[0], duration_d: 0, ops }]
       : [{ type: 'stay', node: course[0], duration_d: 1, ops }] },
     legs,
+    ...(park && !repeats && consist ? { park } : {}),
   };
 }
 
@@ -690,4 +691,21 @@ export function courseToService(cat: Catalog, w: World, course: Id[], plan: Plan
   if (Object.values(routes).some(r => r && 'via' in r && r.via.length)) return { error: 'a route with planetary flybys is tied to its dates, and can\'t repeat' };
   const v = courseToVoyage(cat, w, course, plan, now, consist, id, routes, orders, true, true);
   return { id, notes: v.notes, movers: v.movers, setup: v.setup, legs: v.legs, trains: [{ id: 't1', status: 'draft' }] };
+}
+
+/**
+ * Parking at everything, written out, for the train as it ends the course: every car offered, every car
+ * type its movers' couplers take accepted, and every cargo those cars (or its hold) can hold, offered
+ * and accepted.
+ */
+export function fullParking(cat: Catalog, consist: Consist, st: TrainState): ParkingOrders {
+  const mover = cat.mover_classes.find(m => m.id === consist.mover);
+  if (!mover) return { offers: { cargo: [], cars: [] }, accepts: { cargo: [], cars: [] } };
+  const slots = slotsOfN(mover, countOf(consist));
+  const types = cat.car_types.filter(t => slots.some(sl => sl.n > 0 && sl.sizes.includes((t.coupler ?? 'standard') as never))).map(t => t.id);
+  const holders = [...new Set([...types, ...st.cars.map(c => c.type)])].map(id => carTypeOf(cat, id)).filter((t): t is CarType => !!t);
+  const hold = mover.hold;
+  const cargo = cat.cargo_types.filter(k => holders.some(t => holdsCargo(t, k.id, cat) || (k.class === 'crew' && (t.capacity_persons ?? 0) > 0))
+    || (hold && holdsCargo({ holds: hold.holds ?? [], kind: 'hold', id: 'hold', dry_t: 0 } as CarType, k.id, cat))).map(k => k.id);
+  return { offers: { cargo, cars: st.cars.map(c => c.as) }, accepts: { cargo, cars: types } };
 }

@@ -55,7 +55,7 @@ export function ParkingView({ parks, single }: { parks: ParkSummary[]; single?: 
   const mover = (id: string) => g.snapshot.movers.find(m => m.id === id);
   return <>
     <h2>{single && parks[0] ? <>{parks[0].mover} <span className="muted">· parked</span></> : <>Parking <span className="muted">· {parks.length} parked</span></>}</h2>
-    <p className="muted">What each parked consist offers to voyages that stop by, and what room it has for them to leave. By default a park offers everything it holds and takes anything its cars can store; its orders in plans narrow that. A station's own cars are always open to its owner.</p>
+    <p className="muted">What each parked consist offers to voyages that stop by, and what room it has for them to leave. A park offers and takes only what its orders list, spelled out in full (the Planner starts them at everything, and you cancel what you don't want). A station's own cars are always open to its owner.</p>
     <table className="parking">
       <thead><tr><th>Mover</th><th>At</th><th>For</th><th>Offering</th><th>Accepting</th></tr></thead>
       <tbody>{parks.map(p => {

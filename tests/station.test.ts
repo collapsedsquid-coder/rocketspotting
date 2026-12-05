@@ -3,7 +3,7 @@ import { checkPlan } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
 import { validate } from '../src/data/validate';
 import { couple, voyage } from '../src/demo';
-import { starter } from './helpers';
+import { starter, setPark } from './helpers';
 import { carsOn, docked, moverNode, cryoCapacity, heldAt, stationCars, isInSpace, isParked, ownCars, parkedCars, stationAt, stationRoom, parkedMovers, parkSummary } from '../src/data/stations';
 import type { Game, Op, Voyage } from '../src/data/schema';
 import { couplersOf } from '../src/data/schema';
@@ -85,7 +85,7 @@ describe('stations in space are movers', () => {
     expect(heldAt(g, 'leo')).toMatchObject({ lh2: 500, hydrolox: 5, methalox: 80, xenon: 40, argon: 60, sail_film: 3, electronics: 10 });
     expect(heldAt(g, 'callisto_l2')).toMatchObject({ water: 340, crew: 6, food: 12.5 });
     // LEO lets Ixion Lines, which bases its Liburna there, use its store; the others allow nobody else anything.
-    expect(g.plans.parks!.map(s => [s.mover, (s.allows ?? []).map(a => a.owner)])).toEqual([['leo_station_1', ['Ixion Lines']], ['l2_station_1', []], ['llo_spruce_1', []], ['callisto_station_1', []], ['rebis_station_one', []], ['bdr_01', []]]);
+    expect(g.plans.parks!.filter(s => s.allows?.length).map(s => [s.mover, s.allows!.map(a => a.owner)])).toEqual([['leo_station_1', ['Ixion Lines']]]);
     // The station core is gone.
     expect(g.catalog.cargo_types.some(c => c.id === 'station_core')).toBe(false);
     expect(g.catalog.facility_types.some(f => f.id === 'orbital_depot_small')).toBe(false);
@@ -136,7 +136,7 @@ describe('stations in space are movers', () => {
       '600 t in a 500 t station cryo tank that holds 500 t',
       "a 200 t station propellant tank can't hold metals",
     ]));
-    expect(errs.join()).not.toContain('car_0007');
+    expect(errs.filter(e => !/isn't a car on/.test(e)).join()).not.toContain('car_0007'); // (the LEO park still lists it, now it's gone: an error of its own)
     for (let i = 0; i < 7; i++) g.snapshot.cars.push({ id: `extra_${i}`, type: 'station_hold_500', owner: 'player', at: { mover: 'l2_station_1' }, contents: {} });
     expect(validate(g).map(i => i.message)).toContain("its cars don't all fit a Birch's couplers (12 large, 12 standard, 6 small, 2 aeroshell couplers and 12 hardpoints)");
   });
@@ -248,7 +248,7 @@ describe('the Spruce, a bootstrap station', () => {
     const put = (id: string, type: string, contents: Record<string, number> = {}) => g.snapshot.cars.push({ id, type, owner: 'player', at: { mover: 'spruce_1' }, contents });
     put('yard_1', 'bootstrap_yard_module'); put('t1', 'cryo_tank_40', { lh2: 40 }); put('t2', 'tender_mx_40', { methalox: 40 }); put('b1', 'bulk_100', { metals: 50 });
     put('big', 'station_cryo_500'); put('probe', 'trd_pod');
-    g.plans.parks!.push({ id: 'spruce_park', mover: 'spruce_1' });
+    setPark(g, { id: 'spruce_park', mover: 'spruce_1' });
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
     // Its store is its standard cars: the large section and the probe module aren't part of it.
     expect(stationCarIds(g, 'leo')).toEqual(expect.arrayContaining(['yard_1', 't1', 't2', 'b1']));
@@ -307,7 +307,7 @@ describe('taking a real car off a mover, and leaving one on a mover', () => {
     // Ixion Lines can take its own.
     expect(hw([{ op: 'couple', take: 'car_0028' }], 'Ixion Lines')).not.toContain('couple');
     // A park can allow it.
-    g.plans.parks!.push({ id: 'ixion_liburna', mover: 'lib_04', allows: [{ owner: 'player', ops: ['couple'] }] });
+    setPark(g, { id: 'ixion_liburna', mover: 'lib_04', allows: [{ owner: 'player', ops: ['couple'] }] });
     expect(hw([{ op: 'couple', take: 'car_0028' }])).not.toContain('couple');
   });
 
@@ -342,6 +342,8 @@ describe('swapping cars between single-coupler movers', () => {
     const g = starter();
     g.snapshot.cars = g.snapshot.cars.filter(c => c.id !== 'car_0024');
     g.snapshot.cars.push({ id: 'pod_full', type: 'ore_pod_40', owner: 'player', at: { mover: 'cht_01' }, contents: { m_ore: 40 } });
+    const pk = g.plans.parks!.find(p => p.mover === 'cht_01')!;
+    pk.offers!.cars = [...pk.offers!.cars!.filter(c => c !== 'car_0024'), 'pod_full'];
     return g;
   };
   const run = (ops: Op[], owner?: string): Voyage => voyage({
@@ -370,7 +372,7 @@ describe('swapping cars between single-coupler movers', () => {
     g.snapshot.cars.find(c => c.id === 'pod_full')!.owner = 'Ixion Lines';
     g.snapshot.movers.find(m => m.id === 'cht_01')!.owner = 'Ixion Lines';
     expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'pod_full' }])).join()).toContain("swap: pod_full belongs to Ixion Lines, and cht_01's park doesn't allow player to couple");
-    g.plans.parks!.push({ id: 'ixion_chert', mover: 'cht_01', allows: [{ owner: 'player', ops: ['couple', 'decouple'] }] });
+    setPark(g, { id: 'ixion_chert', mover: 'cht_01', allows: [{ owner: 'player', ops: ['couple', 'decouple'] }] });
     expect(swapProblems(g, run([{ op: 'swap', car: 'pod', take: 'pod_full' }]))).toEqual([]);
   });
 });
@@ -482,7 +484,7 @@ describe('parked consists and their orders', () => {
     const lib1 = list.find(p => p.mover === 'lib_01')!;
     expect(lib1.offering.lh2).toBe(450);
     expect(lib1.offeredCars.length).toBeGreaterThan(0);
-    g.plans.parks!.push({ id: 'lib_01_park', mover: 'lib_01', offers: { cargo: [], cars: [] }, accepts: { cargo: ['lh2'] } });
+    setPark(g, { id: 'lib_01_park', mover: 'lib_01', offers: { cargo: [], cars: [] }, accepts: { cargo: ['lh2'] } });
     const kept = parkSummary(g, 'lib_01')!;
     expect(kept.offering).toEqual({});
     expect(kept.offeredCars).toEqual([]);
@@ -492,18 +494,18 @@ describe('parked consists and their orders', () => {
 
   it('a park can offer less, keep cars back, or accept less', () => {
     const g = starter();
-    g.plans.parks!.push({ id: 'lib_01_park', mover: 'lib_01', offers: { cargo: [], cars: [] } });
+    setPark(g, { id: 'lib_01_park', mover: 'lib_01', offers: { cargo: [], cars: [] } });
     expect((heldAt(g, 'leo', 'player') as Record<string, number>).lh2).toBe(500 + 240);
     const take = voyage({ id: 'take_kept', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'couple', take: 'car_0005' }] }] },
       legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] });
     expect(check(g, take).hardwareProblems.join()).toContain("couple: lib_01's park doesn't offer car_0005");
-    g.plans.parks!.push({ id: 'lib_02_park', mover: 'lib_02', accepts: { cargo: ['methane'] } });
+    setPark(g, { id: 'lib_02_park', mover: 'lib_02', accepts: { cargo: ['methane'] } });
     expect(stationRoom(g, 'leo', heldAt(g, 'leo', 'player') as Record<string, number>, 'lh2', 'player')).toBe(495);
     expect(stationRoom(g, 'leo', heldAt(g, 'leo', 'player') as Record<string, number>, 'methane', 'player')).toBe(495 + 80);
     // Orders name real cargo, and cars on that mover.
-    g.plans.parks!.push({ id: 'bad', mover: 'lib_03', offers: { cargo: ['unobtainium'], cars: ['car_0005'] } });
-    expect(validate(g).filter(i => i.where.startsWith('plans.parks[bad]')).map(i => i.message)).toEqual(['unknown cargo "unobtainium" in its orders', "car_0005 isn't a car on lib_03"]);
+    setPark(g, { id: 'bad', mover: 'lib_03', offers: { cargo: ['unobtainium'], cars: ['car_0005'] } });
+    expect(validate(g).filter(i => i.where.startsWith('plans.parks[lib_03_park]')).map(i => i.message)).toEqual(['unknown cargo "unobtainium" in its orders', "car_0005 isn't a car on lib_03"]);
   });
 
   it('away from a station, fluids a parked consist offers can be loaded (by hose), and nothing is counted twice', () => {

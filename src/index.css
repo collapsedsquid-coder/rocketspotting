@@ -457,3 +457,8 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .leg-planner .lp-stops .cs-mark.m-orbit { border: 1.5px solid var(--text-2); border-radius: 50%; }
 .leg-planner .lp-stops .cs-mark.m-pass { border: 1.5px dashed var(--text-2); border-radius: 50%; }
 .leg-planner .lp-stops .cs-mark.m-landing { background: var(--text-2); border-radius: 1px; }
+.lp-parking { margin: 6px 0 2px; display: grid; gap: 6px; }
+.lp-park-row { line-height: 1.9; }
+.lp-park-label { display: inline-block; min-width: 110px; color: var(--text-2); font-weight: 600; }
+.lp-park-chip { margin: 0 4px 0 0; }
+.lp-park-chip .link { padding: 0 2px; }

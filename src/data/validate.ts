@@ -1,10 +1,10 @@
 import type { CouplerSize, Game, Id } from './schema';
-import { CARGO_TAGS, COUPLER_SIZES, DRIVE_FUNCTIONS, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf, craftType } from './schema';
+import { CARGO_TAGS, COUPLER_SIZES, DRIVE_FUNCTIONS, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, carTypeOf, couplersOf, craftType } from './schema';
 import { structureProblems } from './voyage';
 import { passPlanet } from '../model/pass';
 import { datedLeg, serviceVoyage } from '../planner/services';
 import { accepts, canPlace, couplerCounts, slotsOf, validSlotKey } from './couplers';
-import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt, storeStructures } from './stations';
+import { SPACE_STRUCTURE_KINDS, carsOn, isInSpace, stationAt, storeStructures } from './stations';
 
 // Checks that every reference in a game resolves, plus a few structural rules
 // from the rulebook. Errors make a game unusable; warnings are worth a look.
@@ -191,7 +191,8 @@ export function validate(g: Game): Issue[] {
     const storeOps = (pk.allows ?? []).flatMap(a => a.ops ?? []).filter(o => o === 'load' || o === 'unload' || o === 'refuel');
     if (cls && storeOps.length && !shunts(cls)) warn(`${where}.allows`, `${pk.mover} has no cargo shunter, so it has no store to ${[...new Set(storeOps)].join(' or ')} from`);
     for (const c of [...(pk.offers?.cargo ?? []), ...(pk.accepts?.cargo ?? [])]) if (!cargo.has(c)) err(`${where}`, `unknown cargo "${c}" in its orders`);
-    for (const c of pk.offers?.cars ?? []) if (!s.cars.some(x => x.id === c && (x.at as { mover?: Id }).mover === pk.mover)) err(`${where}.offers.cars`, `${c} isn't a car on ${pk.mover}`);
+    for (const c of pk.offers?.cars ?? []) if (!carsOn(g, pk.mover).some(x => x.id === c)) err(`${where}.offers.cars`, `${c} isn't a car on ${pk.mover}`);
+    for (const t of pk.accepts?.cars ?? []) if (!carTypeOf(g.catalog, t)) err(`${where}.accepts.cars`, `unknown car type "${t}"`);
     for (const a of pk.allows ?? []) {
       if (typeof a.owner !== 'string' || !a.owner) err(`${where}.allows`, 'each entry names an owner');
       for (const o of a.ops ?? []) if (!PARK_OP_KINDS.includes(o)) err(`${where}.allows`, `unknown order "${o}" (known: ${PARK_OP_KINDS.join(', ')})`);
@@ -227,6 +228,15 @@ export function validate(g: Game): Issue[] {
       }
       if (!o.car_type) err(`plans.voyages[${v.id}]`, `a couple order at ${st.node} names no car_type`);
       else if (!cars.has(o.car_type) && !movers.has(o.car_type)) err(`plans.voyages[${v.id}]`, `couple at ${st.node}: unknown car type or mover class "${o.car_type}"`);
+    }
+    // Parking: real cargo and car types, cars by a handle the voyage couples, and only where it doesn't repeat.
+    if (v.park) {
+      const where = `plans.voyages[${v.id}].park`;
+      if (v.repeatable) err(where, 'a repeatable voyage closes back at its start and doesn\'t park (for now)');
+      for (const k of [...v.park.offers.cargo, ...v.park.accepts.cargo]) if (!cargo.has(k)) err(where, `unknown cargo "${k}"`);
+      for (const t of v.park.accepts.cars) if (!cars.has(t)) err(where, `unknown car type "${t}"`);
+      const handles = new Set(stays.flatMap(st => (st.ops ?? []).flatMap(o => (o.op === 'couple' || o.op === 'swap') && o.as ? [o.as] : [])));
+      for (const h of v.park.offers.cars) if (!handles.has(h)) err(where, `offers car "${h}", which the voyage never couples`);
     }
     v.legs.forEach((leg, i) => {
       // A departure helped by an assist: one that exists and throws (where it stands is checked by the walk).

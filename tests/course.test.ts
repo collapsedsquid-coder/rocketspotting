@@ -375,3 +375,49 @@ describe('orders and places', () => {
     expect(Object.keys(g.snapshot.stocks.psyche_orbit)).toEqual(['m_ore']);
   });
 });
+
+describe('parking', () => {
+  it('starts at everything, written out, and goes to the voyage as its park', async () => {
+    const { fullParking, runOrders, consistToSetup, trainConsist, courseToVoyage, livePlanner, SETUP } = await import('../src/planner/course');
+    const { stationAt } = await import('../src/data/stations');
+    const { validate } = await import('../src/data/validate');
+    const { L0Model } = await import('../src/model/l0');
+    const { starter } = await import('./helpers');
+    const g = starter(), cat = g.catalog;
+    const c = { mover: 'liburna', cars: [{ type: 'bulk_100', cargo: 'metals', qty: 60 }] };
+    const dep = consistToSetup(cat, c);
+    const course = ['leo', 'luna_l2'];
+    const orders = { [SETUP]: dep.setup, 0: dep.prep };
+    const run = runOrders(cat, c, course, orders, n => stationAt(g, n));
+    const full = fullParking(cat, c, run.after[1]);
+    expect(full.offers.cars).toEqual(['c1']);
+    expect(full.offers.cargo).toContain('metals');
+    expect(full.accepts.cargo).toEqual(full.offers.cargo);
+    expect(full.accepts.cars).toContain('tender_lh2_60');
+    expect(full.accepts.cars).not.toContain('station_hold_500'); // a large car: no large coupler on a Liburna
+    const park = { ...full, offers: { ...full.offers, cargo: ['metals'] } };
+    const t = trainConsist(cat, c, run.after[0]);
+    const v = courseToVoyage(cat, g.world, course, livePlanner(g.world, new L0Model(g.world), cat, t), 0, t, 'pk', {}, orders, false, false, park);
+    expect(v.park).toEqual(park);
+    g.plans.voyages.push(v);
+    expect(validate(g).filter(i => i.where.startsWith('plans.voyages[pk].park'))).toEqual([]);
+    v.park!.offers.cars = ['nope'];
+    expect(validate(g).filter(i => i.where.startsWith('plans.voyages[pk].park')).map(i => i.message)).toEqual(['offers car "nope", which the voyage never couples']);
+  });
+
+  it('a park takes a car left on it only if its orders accept the type', async () => {
+    const { checkPlan } = await import('../src/planner/walk');
+    const { L0Model } = await import('../src/model/l0');
+    const { couple, voyage } = await import('../src/demo');
+    const { starter } = await import('./helpers');
+    const g = starter();
+    const leave = voyage({ id: 'leave', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [couple('mail_10', 'm')] }] },
+      legs: [{ edge: 'luna_l2-leo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'decouple', car: 'm' }] }] }] });
+    const hw = () => checkPlan(g, new L0Model(g.world), leave).hardwareProblems.join();
+    expect(hw()).not.toContain('accept');
+    const pk = g.plans.parks!.find(p => p.mover === 'leo_station_1')!;
+    pk.accepts!.cars = pk.accepts!.cars!.filter(t => t !== 'mail_10');
+    expect(hw()).toContain("the station here doesn't accept a 10 t parcel car");
+  });
+});

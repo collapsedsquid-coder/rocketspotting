@@ -15,3 +15,10 @@ export function starter(): Game {
 }
 
 export const withHypotheticalDumps = () => addDumps(starter());
+
+/** Change a mover's park orders: merged over its park, or a new park if it has none. */
+export function setPark(g: Game, park: import('../src/data/schema').Park) {
+  const i = g.plans.parks!.findIndex(p => p.mover === park.mover);
+  if (i < 0) g.plans.parks!.push(park);
+  else g.plans.parks![i] = { ...g.plans.parks![i], ...park, id: g.plans.parks![i].id };
+}

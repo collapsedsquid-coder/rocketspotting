@@ -12,7 +12,7 @@ import { routeCost } from './flybys';
 import { fallMoon, fallOf, fallPassAt, LINEUP_TOLERANCE_DEG } from '../model/pass';
 import { resolvePass, resolveRule } from './services';
 import { finiteBurn } from '../model/oberth';
-import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal, isScoopable, isFluidCargo } from '../data/stations';
+import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, acceptsCar, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal, isScoopable, isFluidCargo } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -1084,6 +1084,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           if (car.type.kind === 'mover' && !car.type.coupler) { hw(`${label}: a mover can't be left on another mover`); continue; }
           const who = ownerOf(voyage);
           if (ownerOf(host) !== who && !parkAllows(game, host.id, who, 'decouple')) { hw(`${label}: decouple onto ${host.id}: it belongs to ${ownerOf(host)}, and its park doesn't allow ${who} to leave cars`); continue; }
+          if (ownerOf(host) === who && !acceptsCar(game, host.id, car.type.id)) { hw(`${label}: decouple onto ${host.id}: its park doesn't accept a ${car.type.name ?? car.type.id}`); continue; }
           const size = (car.type.coupler ?? 'standard') as CouplerSize;
           if (!freeOn(host, size)) { hw(`${label}: decouple onto ${host.id}: no free ${couplerWord(size)}${isStation(host) ? ' for parking' : ''}`); continue; }
           stack.cars.splice(carIdx, 1);
@@ -1114,7 +1115,10 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const stations = car.type.kind === 'mover' ? [] : stationMovers(game, node);
         if (stations.length) {
           const size = (car.type.coupler ?? 'standard') as CouplerSize;
-          const free = stations.map(m => ({ m, ok: freeOn(m, size) })).find(x => x.ok);
+          // Your own station takes it only if its park accepts the type.
+          const takes = (m: (typeof stations)[number]) => ownerOf(m) !== ownerOf(voyage) || acceptsCar(game, m.id, car.type.id);
+          if (!stations.some(takes)) { hw(`${label}: decouple: the station here doesn't accept a ${car.type.name ?? car.type.id}`); continue; }
+          const free = stations.filter(takes).map(m => ({ m, ok: freeOn(m, size) })).find(x => x.ok);
           if (!free) { hw(`${label}: decouple: no free ${size === 'extra_small' ? 'parking hardpoint' : `${size.replace('_', '-')} parking coupler`} on the station here to leave the ${car.type.name ?? car.type.id} on`); continue; }
           leaveOn(free.m.id, size);
           parkedOn = ` on ${free.m.id}`;
