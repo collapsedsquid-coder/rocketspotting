@@ -246,8 +246,8 @@ function fillFrom(ops: OberthOpportunity[], win: { period_d: number; dv_slope_km
  * velocity until the escape energy is enough for v∞, and count the Δv spent. Re-centred twice on the
  * burn's real length. Planar, two-body, 1 s steps (a half-hour burn is a few thousand).
  */
-export function finiteBurn(rP: number, aFall: number, vinf: number, m0T: number, thrustKn: number, veKms: number): { dvKms: number; seconds: number } {
-  const mu = PHYS.earth.mu, target = (vinf * vinf) / 2;
+export function finiteBurn(rP: number, aFall: number, vinf: number, m0T: number, thrustKn: number, veKms: number, mu = PHYS.earth.mu): { dvKms: number; seconds: number } {
+  const target = (vinf * vinf) / 2;
   const mdot = thrustKn / veKms / 1000; // t/s: kN over km/s is kg/s
   const impulsive = Math.sqrt(vinf * vinf + 2 * mu / rP) - Math.sqrt(mu * (2 / rP - 1 / aFall));
   let half = (m0T * (1 - Math.exp(-impulsive / veKms))) / mdot / 2;

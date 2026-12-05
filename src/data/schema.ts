@@ -512,12 +512,14 @@ export interface Leg {
 }
 
 /**
- * A pass, as the Planner's leg optimizer chose it. 'lunar-fall': at LEO's height, between low lunar
- * orbit and a far planet, the train burns at the perigee of the fall from the Moon. burn_d is the
- * perigee burn's day, tof_d the crossing's trip time (to the far planet leaving, from it arriving).
- * The Moon has to be lined up on burn_d; a train late for it can't make the pass.
+ * A pass, as the Planner's leg optimizer chose it. 'fall': at a low orbit's height (the leg's `to`),
+ * between a moon above it (its orbit, surface or L1/L2: the leg before's start, or the leg after's
+ * end) and a far planet, the train burns at the perigee of the fall from the moon. The lunar fall at
+ * LEO is the first. burn_d is the perigee burn's day, tof_d the crossing's trip time (to the far
+ * planet leaving, from it arriving). The moon has to be lined up on burn_d; a train late for it can't
+ * make the pass.
  */
-export interface PassPlan { kind: 'lunar-fall'; burn_d: number; tof_d: number }
+export interface PassPlan { kind: 'fall'; burn_d: number; tof_d: number }
 
 /**
  * One piece of an arrival. thrust: 'high' is a burn on an impulsive drive (the leg's mode, unless it

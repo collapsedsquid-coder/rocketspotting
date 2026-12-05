@@ -16,6 +16,11 @@ describe('arrival options for the leg optimizer', () => {
     expect(ts.impulsiveKms + ts.tractionKms).toBeGreaterThan(4.4);
     expect(ts.impulsiveKms + ts.tractionKms).toBeLessThan(4.8);
     expect(needsText(ts)).toBe('needs an impulsive drive and a traction drive');
+    // At a moon's L2 the spirals end on its orbit: no tours (they end in low orbit), no spiral down.
+    const l2 = arrivalOptions(starter().world, 'callisto_l2', 5.6);
+    expect(l2.map(o => o.option)).toEqual(['capture-spiral', 'tour-spiral']);
+    expect(l2.every(o => o.pieces.length === 2)).toBe(true);
+    expect(opt('callisto_l2', 5.6, 'capture-spiral').tractionKms).toBeLessThan(opt('callisto_orbit', 5.6, 'capture-spiral').tractionKms);
   });
   it('offers Titan aerocapture and Titan-aided capture, and Earth returns by aerocapture or the lunar fall', () => {
     expect(opt('titan_orbit', 5.4, 'titan-aero').impulsiveKms).toBeCloseTo(0.13, 2);

@@ -1,6 +1,7 @@
 import type { CouplerSize, Game, Id } from './schema';
 import { CARGO_TAGS, COUPLER_SIZES, DRIVE_FUNCTIONS, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf, craftType } from './schema';
 import { structureProblems } from './voyage';
+import { passPlanet } from '../model/pass';
 import { accepts, canPlace, couplerCounts, slotsOf, validSlotKey } from './couplers';
 import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt, storeStructures } from './stations';
 
@@ -226,9 +227,9 @@ export function validate(g: Game): Issue[] {
       // A pass (the leg optimizer's): a live leg into LEO, nothing done there, and a leg after it to leave from it.
       if (leg.pass) {
         const at = `plans.voyages[${v.id}].legs[${i}].pass`;
-        if (leg.pass.kind !== 'lunar-fall') err(at, `unknown kind "${leg.pass.kind}"`);
+        if (leg.pass.kind !== 'fall') err(at, `unknown kind "${leg.pass.kind}"`);
         if (leg.edge || leg.via) err(at, 'a pass goes on a leg worked out live (from and to), not a stored edge or a flyby route');
-        if (leg.to !== 'leo') err(at, 'the lunar fall passes LEO, not ' + leg.to);
+        if (leg.to && !passPlanet(g.world, leg.to)) err(at, `a fall passes a low orbit under a moon, not ${leg.to}`);
         if ((leg.phases ?? []).length) err(at, "a pass has no stay: the train can't stop there, so nothing is done there");
         if (!(leg.pass.tof_d > 0)) err(at, 'tof_d must be more than 0 days');
         const next = v.legs[i + 1];

@@ -5,7 +5,8 @@
  * traction drive, or nothing of the ship's own (an aerocapture, a coast). The leg's departure and
  * crossing stay as they are; an option replaces only the arrival.
  *
- * Covered (this push): Jupiter's Galilean moons (moon tour; capture burn + spiral; tour + spiral), Titan
+ * Covered (this push): Jupiter's Galilean moons, in low orbit (moon tour; capture burn + spiral; tour +
+ * spiral) or at their L1/L2 (capture burn + spiral; tour + spiral, the spirals ending on the moon's orbit), Titan
  * and Iapetus (Titan aerocapture; Titan-aided capture; with a spiral after), and the Earth–Moon system
  * (partial aerocapture to LLO or LEO; the lunar fall; a spiral down to LEO).
  */
@@ -66,8 +67,11 @@ const shift = (vinf: number, ref: number, V: number) => Math.sqrt(vinf * vinf + 
 
 function jupiter(w: World, moon: Id, node: Id, vinf: number): ArrivalOption[] {
   const muJ = PHYS.jupiter.mu, RJ = PHYS.jupiter.radius_km, rM = bodyR(w, moon)!, rLow = lowR(moon, node), name = w.bodies.find(b => b.id === moon)?.name ?? moon;
+  // At the moon's L1 or L2 the spiral ends on the moon's orbit, without going down to low orbit; the
+  // tours, which end with a burn into low orbit, aren't offered there.
+  const lp = /_l([12])$/.exec(node), there = lp ? `${name} L${lp[1]}` : `low ${name} orbit`;
   const out: ArrivalOption[] = [];
-  for (const budget of [365, 730]) {
+  for (const budget of lp ? [] : [365, 730]) {
     const t = TOUR[moon][budget], dv = t.dv + shift(vinf, 5.5, V_TOUR[moon]);
     out.push(option(`tour-${budget}`, `Moon tour (${budget === 365 ? 'a year' : 'two years'})`, vinf,
       [{ kind: 'tour', label: `capture at Jupiter, then a tour of its moons, into low ${name} orbit`, dv_kms: r2(dv), thrust: 'high', days: t.days }],
@@ -77,20 +81,21 @@ function jupiter(w: World, moon: Id, node: Id, vinf: number): ArrivalOption[] {
   let best = { cap: Infinity, toOrbit: 0, down: 0, stretch: 1 };
   for (const rpN of [6, 10, 14, 20]) for (const raN of [60, 120, 200]) {
     const rp = rpN * RJ, ra = raN * RJ, cap = Math.sqrt(vinf * vinf + 2 * muJ / rp) - Math.sqrt(2 * muJ * ra / (rp * (rp + ra)));
-    const toOrbit = spiralToCircle(muJ, rp, ra, rM), down = spiralDownAt(PHYS[moon].mu, rLow);
+    const toOrbit = spiralToCircle(muJ, rp, ra, rM), down = lp ? 0 : spiralDownAt(PHYS[moon].mu, rLow);
     if (cap + toOrbit + down < best.cap + best.toOrbit + best.down) best = { cap, toOrbit, down, stretch: ra / rp };
   }
   out.push(option('capture-spiral', 'Capture burn, then a spiral', vinf, [
     { kind: 'capture', label: 'capture burn into a loose orbit round Jupiter', dv_kms: r2(best.cap), thrust: 'high' },
-    { kind: 'spiral', label: `spiral to ${name}'s orbit`, dv_kms: r2(best.toOrbit), thrust: 'low', duty: r2(spiralDuty('inward', best.stretch)) },
-    { kind: 'spiral', label: `spiral down into low ${name} orbit`, dv_kms: r2(best.down), thrust: 'low', duty: 1 },
+    { kind: 'spiral', label: lp ? `spiral to ${name}'s orbit, at ${there}` : `spiral to ${name}'s orbit`, dv_kms: r2(best.toOrbit), thrust: 'low', duty: r2(spiralDuty('inward', best.stretch)) },
+    ...(lp ? [] : [{ kind: 'spiral' as const, label: `spiral down into ${there}`, dv_kms: r2(best.down), thrust: 'low' as const, duty: 1 }]),
   ], { spiral: 'in', spiralDv: r2(best.toOrbit + best.down) }, 'stretched-orbit spiral surrogate'));
-  const ts = TOUR_SPIRAL[moon], down = spiralDownAt(PHYS[moon].mu, rLow);
+  // The tour's figures run to low orbit: its spiral's part below the moon's orbit is the spiral down.
+  const ts = TOUR_SPIRAL[moon], down = spiralDownAt(PHYS[moon].mu, lowR(moon, `${moon}_orbit`));
   out.push(option('tour-spiral', 'Moon tour (a year), then a spiral', vinf, [
     { kind: 'tour', label: 'capture at Jupiter, then a tour of its moons', dv_kms: r2(ts.imp + shift(vinf, 5.76, 15.9)), thrust: 'high', days: ts.days },
-    { kind: 'spiral', label: `spiral to ${name}'s orbit`, dv_kms: r2(ts.trac - down), thrust: 'low', duty: r2(TOUR_END_DUTY) },
-    { kind: 'spiral', label: `spiral down into low ${name} orbit`, dv_kms: r2(down), thrust: 'low', duty: 1 },
-  ], { tour: true, spiral: 'in', spiralDv: r2(ts.trac) }, 'tours handing over to a spiral (reports/tour-spiral.json), shifted by the capture burn'));
+    { kind: 'spiral', label: lp ? `spiral to ${name}'s orbit, at ${there}` : `spiral to ${name}'s orbit`, dv_kms: r2(ts.trac - down), thrust: 'low', duty: r2(TOUR_END_DUTY) },
+    ...(lp ? [] : [{ kind: 'spiral' as const, label: `spiral down into ${there}`, dv_kms: r2(down), thrust: 'low' as const, duty: 1 }]),
+  ], { tour: true, spiral: 'in', spiralDv: r2(lp ? ts.trac - down : ts.trac) }, 'tours handing over to a spiral (reports/tour-spiral.json), shifted by the capture burn'));
   return out;
 }
 
@@ -168,7 +173,7 @@ function earth(node: Id, vinf: number): ArrivalOption[] {
 export function arrivalOptions(w: World, node: Id, vinf: number): ArrivalOption[] {
   const body = w.nodes.find(n => n.id === node)?.body;
   if (!body || !Number.isFinite(vinf) || vinf <= 0) return [];
-  if (['europa', 'ganymede', 'callisto'].includes(body) && node === `${body}_orbit`) return jupiter(w, body, node, vinf);
+  if (['europa', 'ganymede', 'callisto'].includes(body) && (node === `${body}_orbit` || /_l[12]$/.test(node))) return jupiter(w, body, node, vinf);
   if (body === 'titan' && node === 'titan_orbit') return saturn(w, node, vinf);
   if (w.bodies.find(b => b.id === body)?.parent === 'saturn' && node === `${body}_orbit` && PHYS[body]) return saturn(w, node, vinf);
   if (node === 'llo' || node === 'leo') return earth(node, vinf);

@@ -226,7 +226,7 @@ export function planetOf(w: World, b: Body): Body | undefined {
 }
 
 /** The burn at a place to leave (or arrive) with excess speed vinf relative to the place's body. */
-function atBody(p: Where, vinf: number): number | null {
+export function atBody(p: Where, vinf: number): number | null {
   if (p.kind === 'park') return escapeDv(mu(p.body.id)!, p.r, vinf);
   if (p.kind === 'surface') return withLosses(surfaceDv(mu(p.body.id)!, p.r, vinf)); // straight up or down, with losses
   if (p.kind === 'l12' || p.kind === 'l45') return vinf; // already at the edge of the body's reach

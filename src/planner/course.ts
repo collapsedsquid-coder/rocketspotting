@@ -392,7 +392,7 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     const r = routes[i];
     // Into a pass: no stay there; on the pass's dates. Out of one: worked out live from it.
     const r1 = (x: number) => Math.round(x * 10) / 10;
-    if (isPass(r)) return { from, to, pass: { kind: 'lunar-fall' as const, burn_d: r1(r.pass.burnDay), tof_d: r1(r.pass.tofD) }, phases: [] };
+    if (isPass(r)) return { from, to, pass: { kind: 'fall' as const, burn_d: r1(r.pass.burnDay), tof_d: r1(r.pass.tofD) }, phases: [] };
     if (i > 0 && isPass(routes[i - 1])) return { from, to, ...(isArrival(r) && r.arrival ? { arrival: { option: r.arrival.option, name: r.arrival.name, vinf_kms: r.arrival.vinf_kms, pieces: r.arrival.pieces } } : {}), phases: [stay] };
     // An arrival in pieces: the leg as planned, arriving its own way.
     if (isArrival(r)) {

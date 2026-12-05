@@ -6,7 +6,7 @@ import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
 import { consistStats, courseToVoyage, cycleEstimate, fixFuel, isPass, legCosts, livePlanner, ownFill, ownSpaces, type Consist, type DrivePlan, type PassRoute } from '../planner/course';
-import { fallLineups, lunarFall, passTotal, type FallPass } from '../model/pass';
+import { fallLineups, fallMoon, fallOf, passPlanet, passTotal, type FallPass } from '../model/pass';
 import { walkCourse, PLANNER_DEFAULTS, type WalkFlags } from '../planner/courseWalk';
 import { cargoLabel } from '../planner/walk';
 import { CourseMap, tractionSpirals, type SpiralMark, type TourMark } from './CourseMap';
@@ -26,7 +26,7 @@ import type { FlybyReply, FlybyRequest } from '../planner/flybyWorker';
 import type { Row } from '../planner/walk';
 
 /** Where a flyby is drawn on the course map: a place of that planet's (or moon's). */
-const FLYBY_NODE: Record<Id, Id> = { venus: 'venus_orbit', earth: 'leo', mars: 'mars_orbit', jupiter: 'jupiter_capture', saturn: 'saturn_orbit', luna: 'llo' };
+const FLYBY_NODE: Record<Id, Id> = { venus: 'venus_orbit', earth: 'leo', mars: 'mars_orbit', jupiter: 'jupiter_low_orbit', saturn: 'saturn_orbit', luna: 'llo' };
 /** Everything a route passes, in order: a moon on the way out, the planets, a moon on the way in. */
 const passesOf = (r: FlybyRoute) => [...(r.moonOut ? [r.moonOut] : []), ...r.via, ...(r.moonIn ? [r.moonIn] : [])];
 
@@ -185,7 +185,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     return course.slice(1).map((to, i) => {
       const r = flybyOf(routes[i]);
       if (r && r.via.length) return null; // a planetary flyby route (sandbox only): tied to its window
-      if (isPass(routes[i]) || (i > 0 && isPass(routes[i - 1]))) return null; // a pass: tied to the Moon's lineup
+      if (isPass(routes[i]) || (i > 0 && isPass(routes[i - 1]))) return null; // a pass: tied to the moon's lineup
       return windowStats(w, course[i], to, readyDay(walked.result.rows, i), N_WINDOWS, !!r);
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -323,7 +323,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
 
   /**
    * Whether the stop between legs k-1 and k (course[k]) can be passed, and how. For now the one kind
-   * is the lunar fall at LEO, between LLO and a far planet. A pass can be entered from another planet's
+   * is the fall at a low orbit, between a moon above it and a far planet (the lunar fall at LEO, say). A pass can be entered from another planet's
    * system or left for one, but not both: that would be a planetary flyby (irregular, switched off).
    */
   function passRule(k: number): { ok: boolean; dir?: 'out' | 'in'; text: string } { return passCheck(course[k - 1], course[k], course[k + 1]); }
@@ -331,30 +331,40 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   function passCheck(a: Id, p: Id, b?: Id): { ok: boolean; dir?: 'out' | 'in'; text: string } {
     const P = planetOfId(p), A = planetOfId(a), B = b ? planetOfId(b) : undefined;
     if (b && A !== P && B !== P) return { ok: false, text: `can't pass: it would be entered from one planet's system and left for another's, a planetary flyby` };
-    if (p !== 'leo') return { ok: false, text: 'passing here isn\'t modelled yet: the first kind of pass is the lunar fall, at LEO' };
-    if (a === 'llo' && (!b || B !== P)) return { ok: true, dir: 'out', text: b ? `pass: leave ${name(a)} onto the lunar fall, and at its perigee, at LEO's height, burn for ${name(b)}` : 'pass: onto the lunar fall from low lunar orbit, burning at LEO\'s height for another planet (pick it next)' };
-    if (A !== P && (!b || b === 'llo')) return { ok: true, dir: 'in', text: b ? `pass: at LEO's height, burn down onto the lunar fall, which climbs to the Moon in five days` : 'pass: at LEO\'s height, burn onto the lunar fall to the Moon (pick low lunar orbit next)' };
-    return { ok: false, text: a === 'llo' ? 'the lunar fall from low lunar orbit goes on to another planet, not somewhere around Earth' : A !== P ? 'from another planet, the lunar fall at LEO goes on to low lunar orbit' : 'passing LEO here isn\'t modelled yet: the lunar fall runs between low lunar orbit and a far planet' };
+    if (!passPlanet(w, p)) return { ok: false, text: `passing ${name(p)} isn't modelled: a pass is at a low orbit under a moon (a fall between the moon and a far planet)` };
+    const planetName = w.bodies.find(x => x.id === P)?.name ?? P;
+    if (fallMoon(w, p, a) && (!b || B !== P)) {
+      const f = fallOf(w, p, a)!;
+      return { ok: true, dir: 'out', text: b ? `pass: leave ${name(a)} onto ${f.name}, and at its perigee, at ${name(p)}'s height, burn for ${name(b)}` : `pass: onto ${f.name} from ${name(a)}, burning at ${name(p)}'s height for another planet (pick it next)` };
+    }
+    if (A !== P && (!b || fallMoon(w, p, b))) {
+      const f = b ? fallOf(w, p, b)! : undefined;
+      return { ok: true, dir: 'in', text: f ? `pass: at ${name(p)}'s height, burn down onto ${f.name}, which climbs to ${name(b!)} in ${Math.round(f.days * 10) / 10} days` : `pass: at ${name(p)}'s height, burn onto a fall up to one of ${planetName}'s moons (pick where there next: its orbit, surface or L1/L2)` };
+    }
+    return { ok: false, text: fallMoon(w, p, a) ? `a fall from ${name(a)} through ${name(p)} goes on to another planet, not somewhere around ${planetName}`
+      : A !== P ? `from another planet, a pass at ${name(p)} goes on up to one of ${planetName}'s moons (its orbit, surface or L1/L2)`
+      : `passing ${name(p)} from here isn't modelled: a fall runs between a moon above it and a far planet` };
   }
   function planetOfId(id: Id): string | undefined { let b = w.bodies.find(x => x.id === w.nodes.find(n => n.id === id)?.body); while (b && b.parent && b.parent !== 'sun') b = w.bodies.find(x => x.id === b!.parent); return b?.id; }
 
-  /** The days the Moon lines up for a pass at course[k], from when the train is ready, around the crossing's window. */
+  /** The days the moon lines up for a pass at course[k], from when the train is ready, around the crossing's window. */
   const passCache = useRef(new Map<string, FallPass[]>());
   function passLineups(k: number, rows: Row[]): FallPass[] {
     const rule = passRule(k);
     if (!rule.ok || !rule.dir) return [];
-    const ready = readyDay(rows, k - 1), a = course[k - 1], b = course[k + 1], f = lunarFall(w);
+    const ready = readyDay(rows, k - 1), a = course[k - 1], p = course[k], b = course[k + 1], f = fallOf(w, p, rule.dir === 'out' ? a : b);
+    if (!f) return [];
     const key = `${k}|${a}|${b}|${Math.round(ready * 10)}`;
     if (passCache.current.has(key)) return passCache.current.get(key)!;
     let found: FallPass[] = [];
     if (rule.dir === 'out') {
-      const win = liveLeg(w, 'leo', b, ready + f.days, { low: false });
-      if (!('unsupported' in win) && win.departDay !== undefined) found = fallLineups(w, 'out', b, Math.max(ready + f.days, win.departDay - 60), win.departDay + 60, win.tripDays);
+      const win = liveLeg(w, p, b, ready + f.days, { low: false });
+      if (!('unsupported' in win) && win.departDay !== undefined) found = fallLineups(w, f, 'out', b, Math.max(ready + f.days, win.departDay - 60), win.departDay + 60, win.tripDays);
     } else {
-      const win = liveLeg(w, a, 'leo', ready, { low: false });
+      const win = liveLeg(w, a, p, ready, { low: false });
       if (!('unsupported' in win) && win.departDay !== undefined) {
         const at = win.departDay + win.tripDays;
-        found = fallLineups(w, 'in', a, Math.max(ready + win.tripDays * 0.8, at - 60), at + 60, win.tripDays).filter(x => x.burnDay - x.tofD >= ready - 0.25);
+        found = fallLineups(w, f, 'in', a, Math.max(ready + win.tripDays * 0.8, at - 60), at + 60, win.tripDays).filter(x => x.burnDay - x.tofD >= ready - 0.25);
       }
     }
     passCache.current.set(key, found);
@@ -381,7 +391,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       return;
     }
     const ls = passLineups(k, walked.result.rows);
-    if (!ls.length) { setPassMsg({ k, text: 'Can\'t be flown: the Moon never lines up for this pass around the window. Go back to the course plotter and make it a stop.' }); return; }
+    if (!ls.length) { setPassMsg({ k, text: 'Can\'t be flown: the moon never lines up for this pass around the window. Go back to the course plotter and make it a stop.' }); return; }
     const best = ls.reduce((x, y) => (passTotal(x) <= passTotal(y) ? x : y));
     setRoutes(rs => ({ ...keep(rs), [k - 1]: { pass: best, from: course[k - 1], to: course[k] } }));
     setSearches(x => keep(x)); setArrivalsShown(x => ({ ...keep(x), [k - 1]: true }));
@@ -503,7 +513,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         {passMsg?.k === k && <span className="warn small"> {passMsg.text}</span>}
       </span>;
     };
-    // The leg through a pass: its dates (each day the Moon lines up), against the dates as they stand.
+    // The leg through a pass: its dates (each day the moon lines up), against the dates as they stand.
     const passPanel = () => {
       const i = legSel!, cur = passOwn(rows, i), curProp = cur.reduce((a, x) => a + x.propUsed, 0), curDv = cur.reduce((a, x) => a + x.dvOwn, 0);
       const curEnd = cur.length ? cur[cur.length - 1].day + cur[cur.length - 1].durationD : NaN;
@@ -514,11 +524,11 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           {i > done && <span className="muted small">Settle leg {done + 1} first.</span>}
         </div>
         <div className="lp-options">
-          <p className="muted small"><strong>Pass dates:</strong> the Moon lines up for the pass about once a lunar month, for a few hours: each day it does around the crossing's window, from when the train is ready, walked as the voyage would fly it (both rows). The perigee burn can't be split over orbits, so it costs a finite burn at the train's thrust. Cheaper and faster ways to finish a leg through a pass come later.</p>
+          <p className="muted small"><strong>Pass dates:</strong> the moon lines up for the pass about once each time it goes round (a month for the Moon, about 17 days for Callisto), for a few hours: each day it does around the crossing's window, from when the train is ready, walked as the voyage would fly it (both rows). The perigee burn can't be split over orbits, so it costs a finite burn at the train's thrust. Cheaper and faster ways to finish a leg through a pass come later.</p>
           {passDates.length ? <table className="lp-route lp-opts">
             <thead><tr><th>Perigee burn</th><th>Needs</th><th>Sets out</th><th>Arrives</th><th>Trip</th><th title="The ship's own burns, over both rows">Δv</th>{fuel && <th>Propellant</th>}<th>Change</th><th /></tr></thead>
             <tbody>{passDates.map((x, j) => <tr key={j} className={[j === optSel ? 'selected' : '', x.short ? 'runs-short' : ''].join(' ')} onClick={() => setOptSel(j === optSel ? undefined : j)}
-              title={`Perigee burn ${x.p.perigeeKms.toFixed(2)} km/s impulsive (${x.p.planeKms.toFixed(2)} of it turning the plane), mid-course ${x.p.midKms.toFixed(2)}, at ${name(x.p.other)} ${x.p.otherKms.toFixed(2)}; v∞ at Earth ${x.p.vinf.toFixed(2)} km/s; the Moon ${Math.abs(x.p.missDeg).toFixed(2)}° off its lineup`}>
+              title={`Perigee burn ${x.p.perigeeKms.toFixed(2)} km/s impulsive (${x.p.planeKms.toFixed(2)} of it turning the plane), mid-course ${x.p.midKms.toFixed(2)}, at ${name(x.p.other)} ${x.p.otherKms.toFixed(2)}; v∞ at the pass ${x.p.vinf.toFixed(2)} km/s; the moon ${Math.abs(x.p.missDeg).toFixed(2)}° off its lineup`}>
               <td>{when(x.p.burnDay)}{x.chosen ? <span className="muted small"> · as it stands</span> : null}</td>
               <td>{consist ? (x.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">needs an impulsive drive</span>}</td>
               <td>{when(x.depart)}</td>
@@ -531,7 +541,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
                 {Number.isFinite(curEnd) ? <> · {Math.abs(x.arrive - curEnd) < 0.5 ? <span className="muted">same day</span> : <span className={x.arrive > curEnd ? 'warn' : 'good'}>{x.arrive > curEnd ? `${days(Math.round(x.arrive - curEnd))} later` : `${days(Math.round(curEnd - x.arrive))} sooner`}</span>}</> : ''}</td>
               <td>{j === optSel && !x.chosen && i <= done && <button className="primary" onClick={e => { e.stopPropagation(); commit(i, { pass: x.p, from: course[i], to: course[i + 1] }); }} title="Pass on these dates">Replace</button>}</td>
             </tr>)}</tbody>
-          </table> : <p className="warn small">The Moon doesn't line up for this pass around the window.</p>}
+          </table> : <p className="warn small">The moon doesn't line up for this pass around the window.</p>}
         </div>
         {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} aero={shown.aero} tours={shown.tours} spirals={shown.spirals} costs={shown.costs} fuel={fuel} title="This leg, through the pass" />}
       </td></tr>;
@@ -672,7 +682,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           <td>{i + 1}</td>
           <td className="lp-step" onClick={e => e.stopPropagation()}>{outOf ? <span className="muted small">with leg {i}, through the pass</span>
             : into ? (i < done ? <><span className="good" title="Settled with the pass, both rows">✓ pass</span> <button className="link" onClick={() => { setLegSel(i); setArrivalsShown(a => ({ ...a, [i]: true })); }} title="Change this leg (resets the legs after it)">change</button></>
-              : i === done ? <button className="primary" onClick={() => { setLegSel(i); setArrivalsShown(a => ({ ...a, [i]: true })); }} title="Pick the pass's dates (when the Moon lines up), or keep the cheapest">Optimize</button>
+              : i === done ? <button className="primary" onClick={() => { setLegSel(i); setArrivalsShown(a => ({ ...a, [i]: true })); }} title="Pick the pass's dates (when the moon lines up), or keep the cheapest">Optimize</button>
               : <button disabled title={`Optimize or keep leg ${done + 1} first: each leg's dates follow from the ones before`}>Optimize</button>)
             : i < done
             ? <><span className="good" title={l.route ? 'Optimized' : 'Kept as it was'}>✓ {l.route ? 'optimized' : 'kept'}</span> <button className="link" onClick={() => { setLegSel(i); }} title="Change this leg (resets the legs after it)">change</button>
@@ -680,8 +690,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
             : i === done ? <button className="primary" onClick={() => { setLegSel(i); if (legBetween(i)) optimize(i); }} title={legBetween(i) ? 'Optimize this leg next, or keep it as it is' : 'Inside one planet\'s system: nothing to optimize, keep it as it is'}>{legBetween(i) ? 'Optimize' : 'Next'}</button>
             : <button disabled title={`Optimize or keep leg ${done + 1} first: each leg's dates follow from the ones before`}>Optimize</button>}</td>
           <td>{name(l.from)}{flybyOf(l.route) ? passesOf(flybyOf(l.route)!).map((p, k) => <span key={k} className="flyby-text"> → {planetName(p)}</span>) : null} → {name(l.to)}</td>
-          <td>{into ? <span><span className="live-tag">pass</span> <span className="muted">{into.dir === 'out' ? `onto the lunar fall: leaves ${calendarDate(into.moonDay, epoch)}` : `burns at perigee onto the lunar fall ${calendarDate(into.burnDay, epoch)}`}</span></span>
-            : outOf ? <span><span className="live-tag">pass</span> <span className="muted">{outOf.dir === 'out' ? `burns at perigee ${calendarDate(outOf.burnDay, epoch)}, ${days(Math.round(outOf.tofD))} crossing` : `climbs the fall to the Moon`}</span></span>
+          <td>{into ? <span><span className="live-tag">pass</span> <span className="muted">{into.dir === 'out' ? `onto the fall: leaves ${calendarDate(into.moonDay, epoch)}` : `burns at perigee onto the fall ${calendarDate(into.burnDay, epoch)}`}</span></span>
+            : outOf ? <span><span className="live-tag">pass</span> <span className="muted">{outOf.dir === 'out' ? `burns at perigee ${calendarDate(outOf.burnDay, epoch)}, ${days(Math.round(outOf.tofD))} crossing` : `climbs the fall to the moon`}</span></span>
             : piecesOf(l.route) ? (() => { const pr = piecesOf(l.route)!; return <span title={(pr.arrival?.pieces ?? []).map(p => `${p.label}: ${p.dv_kms.toFixed(2)} km/s${p.thrust === 'low' ? ' (traction)' : p.thrust === 'none' ? (p.ext_kms ? ` (${p.ext_kms.toFixed(2)} km/s by the air)` : '') : ''}`).join('\n')}>
               {pr.drive && <><span className="live-tag">drive</span> <span className="muted">{driveWords(pr.drive)}</span> </>}
               {pr.departure && <><span className="live-tag">departure</span> <span className="muted">{pr.departure.name}</span> </>}
@@ -696,7 +706,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           <td>{l.depart !== undefined ? days(Math.round(l.trip)) : '—'}</td>
           <td>{l.cost.dvKms.toFixed(2)}{!l.route && l.cost.departureKms !== undefined && l.cost.arrivalKms !== undefined ? <span className="muted small"> ({l.cost.departureKms.toFixed(2)} + {(() => { const mid = l.cost.dvKms - l.cost.departureKms! - l.cost.arrivalKms!; return mid > 0.005 ? `${mid.toFixed(2)} + ` : ''; })()}{l.cost.arrivalKms.toFixed(2)})</span> : null}</td>
           {fuel && <td>{l.cost.propT !== undefined ? fmtMass(l.cost.propT) : ''}{l.short ? <span className="bad"> · runs short</span> : null}</td>}
-          <td>{(() => { const st = windowsByLeg[i]; if (into || outOf) return <span className="muted">on the Moon's lineup</span>; return st
+          <td>{(() => { const st = windowsByLeg[i]; if (into || outOf) return <span className="muted">on the moon's lineup</span>; return st
             ? <span title={`Δv over the next ${st.n} windows${l.route ? ', with the best moon pass at each end on each' : ''}:\n${st.dvs.map((d, k) => `${calendarDate(st.departs[k], epoch)}: ${d.toFixed(2)} km/s`).join('\n')}`}>
               median {st.median.toFixed(2)} <span className="muted small">({st.min.toFixed(2)}–{st.max.toFixed(2)})</span></span>
             : <span className="muted">{l.plan.kind === 'local' ? 'no windows' : '—'}</span>; })()}</td>
