@@ -366,7 +366,7 @@ describe('orders and places', () => {
     expect(applyOrder(cat, c, emptyTrain(), { op: 'attach', car: 'bulk_100', as: 'b' }, 'geo', place)).toEqual({ ok: true, warn: expect.stringMatching(/no station here today/) });
     const t = emptyTrain();
     expect(applyOrder(cat, c, t, { op: 'attach', car: 'bulk_100', as: 'b' }, 'leo', place).ok).toBe(true);
-    expect(applyOrder(cat, c, t, { op: 'load', into: 'tanks', cargo: 'lh2', qty: 10 }, 'geo', place)).toEqual({ ok: true, warn: expect.stringMatching(/geo isn't a station/) });
+    expect(applyOrder(cat, c, t, { op: 'load', into: 'tanks', cargo: 'lh2', qty: 10 }, 'geo', place)).toEqual({ ok: true, warn: expect.stringMatching(/GEO isn't a station/) });
     expect(applyOrder(cat, c, t, { op: 'load', into: 'b', cargo: 'c_ore', qty: 10 }, 'ryugu_orbit', place)).toEqual({ ok: true, warn: expect.stringMatching(/only be picked up by a scoop/) });
     // Still refused: what the train itself can't do.
     expect(applyOrder(cat, c, t, { op: 'load', into: 'b', cargo: 'lh2', qty: 10 }, 'leo', place).ok).toBe(false);
