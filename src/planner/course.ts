@@ -378,9 +378,10 @@ export const isPass = (r: LegRoute | undefined): r is PassRoute => !!r && 'pass'
  * is a stay of no time (the walk adds waits for windows). With no consist it is a pseudovoyage: no
  * movers, a course kept to try consists on.
  */
-export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}): Voyage {
-  const ops: Op[] = [];
-  if (consist) {
+export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}, orders?: Orders): Voyage {
+  // With orders (the phase customizer's), each stop's ops are its orders; else the consist made up at the first stop.
+  const ops: Op[] = orders && consist ? ordersToOps(cat, consist, orders[0] ?? []) : [];
+  if (consist && !orders) {
     consist.cars.forEach((car, i) => {
       const as = `c${i + 1}`;
       ops.push({ op: 'couple', car_type: car.type, as });
@@ -399,7 +400,8 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
   const name = (n: Id) => w.nodes.find(x => x.id === n)?.name ?? n;
   const legs: Leg[] = course.slice(1).map((to, i) => {
     const from = course[i], l = plan(from, to, now);
-    const stay: StayPhase = { type: 'stay', node: to, duration_d: 0 };
+    const stopOps = orders && consist ? ordersToOps(cat, consist, orders[i + 1] ?? []) : [];
+    const stay: StayPhase = { type: 'stay', node: to, duration_d: 0, ...(stopOps.length ? { ops: stopOps } : {}) };
     // A leg the leg optimizer replaced with flybys: its planets and dates.
     const r = routes[i];
     // Into a pass: no stay there; on the pass's dates. Out of one: worked out live from it.
@@ -429,4 +431,195 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     setup: { phases: [{ type: 'stay', node: course[0], duration_d: 1, ops }] },
     legs,
   };
+}
+
+// ---------- Orders at each stop: the phase customizer ----------
+
+/**
+ * An order at a stop, as the phase customizer queues it. Cars are named by the handle their attach
+ * gave them (c1, c2, …, unique over the voyage); 'tanks' and 'hold' are the movers' own (all of them,
+ * with several). Loading propellant into 'tanks' is refuelling.
+ */
+export type StopOrder =
+  | { op: 'attach'; car: Id; as: string }
+  | { op: 'detach'; car: string }
+  | { op: 'load'; into: string; cargo: Id; qty: number }
+  | { op: 'unload'; from: string; cargo: Id; qty: number };
+/** Each stop's orders, by its index in the course. */
+export type Orders = Record<number, StopOrder[]>;
+export interface TrainCar { as: string; type: Id; contents: Record<Id, number> }
+/** The train between orders: its cars and what they hold, the movers' tanks (by propellant) and holds. */
+export interface TrainState { cars: TrainCar[]; tanks: Record<Id, number>; hold: Record<Id, number> }
+export interface OrderCheck { ok: boolean; why?: string }
+
+/** Unloads and detaches go first at a stop, then attaches and loads, as the walk does them. */
+export const ordersInSequence = (list: StopOrder[]) => {
+  const first = (o: StopOrder) => o.op === 'unload' || o.op === 'detach';
+  return [...list.map((o, i) => ({ o, i })).filter(x => first(x.o)), ...list.map((o, i) => ({ o, i })).filter(x => !first(x.o))];
+};
+const sumOf = (r: Record<Id, number>) => Object.values(r).reduce((a, q) => a + q, 0);
+const cloneTrain = (s: TrainState): TrainState => ({ cars: s.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: { ...s.tanks }, hold: { ...s.hold } });
+export const emptyTrain = (): TrainState => ({ cars: [], tanks: {}, hold: {} });
+
+/** The room (t, or people for crew) a place in the train has for a cargo, or why it can't take it at all. */
+export function roomFor(cat: Catalog, consist: Consist, s: TrainState, place: string, cargo: Id): { room: number; why?: string } {
+  const mover = cat.mover_classes.find(m => m.id === consist.mover), n = countOf(consist);
+  const ct = cat.cargo_types.find(k => k.id === cargo);
+  if (!mover || !ct) return { room: 0, why: `no ${cargo}` };
+  const crew = ct.class === 'crew';
+  if (place === 'tanks') {
+    const cap = mover.modes.filter(m => (m.tank_t ?? 0) > 0 && (m.tank_propellants ?? (m.propellant ? [m.propellant] : [])).includes(cargo)).reduce((a, m) => a + m.tank_t!, 0) * n;
+    return cap > 0 ? { room: Math.max(0, cap - (s.tanks[cargo] ?? 0)) } : { room: 0, why: `the ${mover.name}'s tanks don't take ${ct.name ?? cargo}` };
+  }
+  if (place === 'hold') {
+    if (!mover.hold) return { room: 0, why: `the ${mover.name} has no hold` };
+    const t = { id: 'hold', kind: 'hold', dry_t: 0, ...mover.hold } as Parameters<typeof holdsCargo>[0];
+    if (!holdsCargo(t, cargo, cat)) return { room: 0, why: `the ${mover.name}'s hold doesn't take ${ct.name ?? cargo}` };
+    const cap = (crew ? mover.hold.capacity_persons ?? 0 : mover.hold.capacity_t ?? 0) * n;
+    const used = crew ? s.hold[cargo] ?? 0 : Object.entries(s.hold).filter(([k]) => cat.cargo_types.find(x => x.id === k)?.class !== 'crew').reduce((a, [, q]) => a + q, 0);
+    return { room: Math.max(0, cap - used) };
+  }
+  const car = s.cars.find(c => c.as === place);
+  if (!car) return { room: 0, why: `no car ${place} in the train` };
+  const t = carTypeOf(cat, car.type);
+  if (!t || t.kind === 'mover') return { room: 0, why: `a ${t?.name ?? car.type} carries nothing` };
+  if (!holdsCargo(t, cargo, cat)) return { room: 0, why: `a ${t.name ?? t.id} can't hold ${ct.name ?? cargo}` };
+  const cap = crew ? t.capacity_persons ?? 0 : t.capacity_t ?? 0;
+  const used = crew ? car.contents[cargo] ?? 0 : Object.entries(car.contents).filter(([k]) => cat.cargo_types.find(x => x.id === k)?.class !== 'crew').reduce((a, [, q]) => a + q, 0);
+  return { room: Math.max(0, cap - used) };
+}
+
+/**
+ * One order applied to the train, checked for what the hardware allows (room for a load, a free
+ * coupler that fits, a station to leave a car at, an empty car to detach): not for whether the stop
+ * has the cargo or car today, which is a warning (the walk with today's stock), not a block.
+ */
+export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: StopOrder, node: Id, hasStation: (node: Id) => boolean): OrderCheck {
+  const mover = cat.mover_classes.find(m => m.id === consist.mover), n = countOf(consist);
+  if (!mover) return { ok: false, why: 'no mover' };
+  const nameOf = (as: string) => { const c = s.cars.find(x => x.as === as); const t = c && carTypeOf(cat, c.type); return t ? `the ${t.name ?? t.id} (${as})` : as; };
+  if (o.op === 'attach') {
+    const t = carTypeOf(cat, o.car);
+    if (!t) return { ok: false, why: `no car type ${o.car}` };
+    if (s.cars.some(c => c.as === o.as)) return { ok: false, why: `a car called ${o.as} is already in the train` };
+    const sizes = [...s.cars.map(c => carTypeOf(cat, c.type)?.coupler ?? 'standard'), t.coupler ?? 'standard'];
+    if (sizes.length > mover.max_cars * n || !canPlace(slotsOfN(mover, n), sizes)) return { ok: false, why: `no free ${t.coupler ?? 'standard'} coupler for a ${t.name ?? t.id}` };
+    s.cars.push({ as: o.as, type: o.car, contents: {} });
+    return { ok: true };
+  }
+  if (o.op === 'detach') {
+    const i = s.cars.findIndex(c => c.as === o.car);
+    if (i < 0) return { ok: false, why: `no car ${o.car} in the train` };
+    const car = s.cars[i], t = carTypeOf(cat, car.type);
+    if (sumOf(car.contents) > 1e-9) return { ok: false, why: `${nameOf(o.car)} isn't empty: unload it first` };
+    if (t?.kind !== 'mover' && !hasStation(node)) return { ok: false, why: `there's no station here to leave ${nameOf(o.car)} at` };
+    s.cars.splice(i, 1);
+    return { ok: true };
+  }
+  if (o.op === 'load') {
+    if (!(o.qty > 0)) return { ok: false, why: 'nothing to load' };
+    const r = roomFor(cat, consist, s, o.into, o.cargo);
+    if (r.why) return { ok: false, why: r.why };
+    if (o.qty > r.room + 1e-6) return { ok: false, why: `only room for ${Math.round(r.room * 10) / 10} there` };
+    const box = o.into === 'tanks' ? s.tanks : o.into === 'hold' ? s.hold : s.cars.find(c => c.as === o.into)!.contents;
+    box[o.cargo] = (box[o.cargo] ?? 0) + o.qty;
+    return { ok: true };
+  }
+  const box = o.from === 'tanks' ? undefined : o.from === 'hold' ? s.hold : s.cars.find(c => c.as === o.from)?.contents;
+  if (!box) return { ok: false, why: o.from === 'tanks' ? "propellant isn't unloaded from the tanks" : `no car ${o.from} in the train` };
+  const have = box[o.cargo] ?? 0;
+  if (!(o.qty > 0) || have < o.qty - 1e-6) return { ok: false, why: `there's only ${Math.round(have * 10) / 10} of it there` };
+  box[o.cargo] = have - o.qty;
+  if (box[o.cargo] < 1e-9) delete box[o.cargo];
+  return { ok: true };
+}
+
+/**
+ * The orders along the course, each checked on the train as it stands then (unloads and detaches first
+ * at each stop, then attaches and loads). A failing order is left out of the train. No orders at a pass.
+ */
+export function runOrders(cat: Catalog, consist: Consist | undefined, course: Id[], orders: Orders, hasStation: (node: Id) => boolean): { checks: Record<number, OrderCheck[]>; after: TrainState[]; before: TrainState[] } {
+  const checks: Record<number, OrderCheck[]> = {}, after: TrainState[] = [], before: TrainState[] = [];
+  let s = emptyTrain();
+  course.forEach((node, k) => {
+    before[k] = cloneTrain(s);
+    const list = orders[k] ?? [];
+    checks[k] = list.map(() => ({ ok: true }));
+    if (consist) for (const { o, i } of ordersInSequence(list)) {
+      const trial = cloneTrain(s), c = applyOrder(cat, consist, trial, o, node, hasStation);
+      checks[k][i] = c;
+      if (c.ok) s = trial;
+    }
+    after[k] = cloneTrain(s);
+  });
+  return { checks, after, before };
+}
+
+/** A handle for the next car attached: c1, c2, … not yet used anywhere in the orders. */
+export function nextHandle(orders: Orders): string {
+  const used = new Set(Object.values(orders).flat().filter((o): o is Extract<StopOrder, { op: 'attach' }> => o.op === 'attach').map(o => o.as));
+  let k = 1; while (used.has(`c${k}`)) k++;
+  return `c${k}`;
+}
+
+/** The consist as the first stop's orders: its cars attached and loaded, its hold loaded, its tanks filled. */
+export function consistToOrders(cat: Catalog, consist: Consist): StopOrder[] {
+  const out: StopOrder[] = [];
+  const n = countOf(consist);
+  consist.cars.forEach((car, i) => {
+    const as = `c${i + 1}`;
+    out.push({ op: 'attach', car: car.type, as });
+    if (car.cargo && car.qty > 0) out.push({ op: 'load', into: as, cargo: car.cargo, qty: car.qty });
+  });
+  if (consist.hold?.cargo && consist.hold.qty > 0) out.push({ op: 'load', into: 'hold', cargo: consist.hold.cargo, qty: consist.hold.qty * n });
+  const mover = cat.mover_classes.find(m => m.id === consist.mover);
+  const tanks: Record<Id, number> = {};
+  for (const sp of mover ? ownSpaces(cat, mover).filter(x => x.tank) : []) {
+    const f = ownFill(consist, sp);
+    if (f.cargo && f.qty > 0) tanks[f.cargo] = (tanks[f.cargo] ?? 0) + Math.min(f.qty, sp.capT) * n;
+  }
+  for (const [cargo, qty] of Object.entries(tanks)) out.push({ op: 'load', into: 'tanks', cargo, qty: Math.round(qty * 1000) / 1000 });
+  return out;
+}
+
+/**
+ * The train as it leaves the first stop, as a consist: its movers, and the cars, hold and tanks the
+ * first stop's orders gave it. What the Planner prices the legs with, the consist picker being only a
+ * shortcut for those orders.
+ */
+export function trainConsist(cat: Catalog, consist: Consist, s: TrainState): Consist {
+  const mover = cat.mover_classes.find(m => m.id === consist.mover), n = countOf(consist);
+  const left = { ...s.tanks }, tanks: Record<Id, ConsistFill> = {};
+  for (const sp of mover ? ownSpaces(cat, mover).filter(x => x.tank) : []) {
+    const cargo = sp.choices.find(c => (left[c] ?? 0) > 1e-9) ?? sp.choices[0];
+    const q = Math.min(sp.capT, (left[cargo] ?? 0) / n);
+    if (cargo) left[cargo] = (left[cargo] ?? 0) - q * n;
+    tanks[sp.tank!] = { cargo, qty: Math.max(0, q) };
+  }
+  const holdCargo = Object.keys(s.hold)[0];
+  return {
+    mover: consist.mover, ...(consist.count ? { count: consist.count } : {}), tanks,
+    ...(holdCargo ? { hold: { cargo: holdCargo, qty: s.hold[holdCargo] / n } } : {}),
+    cars: s.cars.map(c => { const k = Object.keys(c.contents)[0]; return { type: c.type, ...(k ? { cargo: k } : {}), qty: k ? c.contents[k] : 0 }; }),
+  };
+}
+
+/** A stop's orders as the voyage's stay ops. */
+export function ordersToOps(cat: Catalog, consist: Consist, list: StopOrder[]): Op[] {
+  const n = countOf(consist), mover = cat.mover_classes.find(m => m.id === consist.mover);
+  const r3 = (x: number) => Math.round(x * 1000) / 1000;
+  const holds = Array.from({ length: n }, (_, k) => (k ? `hold${k + 1}` : 'hold'));
+  const ops: Op[] = [];
+  for (const { o } of ordersInSequence(list)) {
+    if (o.op === 'attach') ops.push({ op: 'couple', car_type: o.car, as: o.as });
+    else if (o.op === 'detach') ops.push({ op: 'decouple', car: o.car });
+    else if (o.op === 'load' && o.into === 'tanks') {
+      const cap = (mover?.modes ?? []).filter(m => (m.tank_t ?? 0) > 0 && (m.tank_propellants ?? (m.propellant ? [m.propellant] : [])).includes(o.cargo)).reduce((a, m) => a + m.tank_t!, 0) * n;
+      ops.push({ op: 'refuel', cargo: o.cargo, target: 'tanks', qty: o.qty >= cap - 1e-6 ? 'fill' : r3(o.qty) });
+    } else if (o.op === 'load' && o.into === 'hold') holds.forEach(h => ops.push({ op: 'load', car: h, cargo: o.cargo, qty: r3(o.qty / n) }));
+    else if (o.op === 'load') ops.push({ op: 'load', car: o.into, cargo: o.cargo, qty: o.qty });
+    else if (o.op === 'unload' && o.from === 'hold') holds.forEach(h => ops.push({ op: 'unload', car: h, cargo: o.cargo, qty: r3(o.qty / n) }));
+    else if (o.op === 'unload') ops.push({ op: 'unload', car: o.from, cargo: o.cargo, qty: o.qty });
+  }
+  return ops;
 }

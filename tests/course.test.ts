@@ -276,3 +276,42 @@ describe('more than one of a mover', () => {
     expect(v.movers).toEqual(['galea', 'galea']);
   });
 });
+
+describe('orders at the stops (the phase customizer)', () => {
+  it('checks what the hardware allows, and runs as the walk does: unloads and detaches first', async () => {
+    const { runOrders, consistToOrders, trainConsist, courseToVoyage, livePlanner, consistStats } = await import('../src/planner/course');
+    const { stationAt } = await import('../src/data/stations');
+    const { walk } = await import('../src/planner/walk');
+    const { L0Model } = await import('../src/model/l0');
+    const { starter } = await import('./helpers');
+    const g = starter(), cat = g.catalog, has = (n: string) => stationAt(g, n);
+    const c = { mover: 'liburna', cars: [{ type: 'bulk_100', qty: 0 }] };
+    const course = ['leo', 'luna_l2', 'luna_l1'];
+    const orders = {
+      0: [...consistToOrders(cat, c), { op: 'load' as const, into: 'c1', cargo: 'metals', qty: 60 }],
+      1: [
+        { op: 'detach' as const, car: 'c1' }, // still holds 60 t: refused
+        { op: 'unload' as const, from: 'c1', cargo: 'metals', qty: 60 }, // runs first, whatever the queue
+        { op: 'load' as const, into: 'c1', cargo: 'metals', qty: 200 }, // more than a 100 t car takes
+      ],
+      2: [{ op: 'detach' as const, car: 'c1' }], // no station at Luna L1
+    };
+    const run = runOrders(cat, c, course, orders, has);
+    expect(run.checks[0].every(x => x.ok)).toBe(true);
+    expect(run.checks[1][0]).toEqual({ ok: false, why: expect.stringMatching(/isn't empty: unload it first/) });
+    expect(run.checks[1][1].ok).toBe(true);
+    expect(run.checks[1][2]).toEqual({ ok: false, why: expect.stringMatching(/only room for 100/) });
+    expect(run.checks[2][0]).toEqual({ ok: false, why: expect.stringMatching(/no station here/) });
+    // The train as it leaves the first stop is what the legs are priced with.
+    const t = trainConsist(cat, c, run.after[0]);
+    expect(t.cars).toEqual([{ type: 'bulk_100', cargo: 'metals', qty: 60 }]);
+    expect(consistStats(cat, t).propT).toBeCloseTo(consistStats(cat, c).propT, 6);
+    // The voyage carries the orders as its stays' ops, and today's stock warns where a stop lacks the cargo.
+    const ok = { 0: orders[0], 1: [{ op: 'unload' as const, from: 'c1', cargo: 'metals', qty: 60 }, { op: 'load' as const, into: 'c1', cargo: 'water', qty: 50 }] };
+    const v = courseToVoyage(cat, g.world, course, livePlanner(g.world, new L0Model(g.world), cat, t), 0, t, 'o', {}, ok);
+    expect(v.setup!.phases[0]).toMatchObject({ ops: expect.arrayContaining([{ op: 'couple', car_type: 'bulk_100', as: 'c1' }, { op: 'load', car: 'c1', cargo: 'metals', qty: 60 }]) });
+    expect((v.legs[0].phases![0] as { ops?: unknown[] }).ops).toEqual([{ op: 'unload', car: 'c1', cargo: 'metals', qty: 60 }, { op: 'load', car: 'c1', cargo: 'water', qty: 50 }]);
+    const best = walk(g, new L0Model(g.world), v, 'hardware');
+    expect(best.problems.filter(p => p.kind === 'hardware')).toEqual([]);
+  });
+});
