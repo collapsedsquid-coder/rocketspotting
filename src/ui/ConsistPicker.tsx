@@ -9,8 +9,10 @@ import { holdsCargo } from '../planner/walk';
 // Assemble a consist for the leg planner: a mover, cars that fit its couplers, and cargo in them.
 // The sums update as you go, so you can see when it's overloaded or short of Δv.
 
-export function ConsistPicker({ catalog, value, onChange, onClose }: {
+export function ConsistPicker({ catalog, value, onChange, onClose, deploy }: {
   catalog: Catalog; value?: Consist; onChange: (c: Consist | undefined) => void; onClose: () => void;
+  /** A button beside Close that does something with the consist (Deploy), then closes the picker. */
+  deploy?: { label: string; title?: string; primary?: boolean; onClick: () => void };
 }) {
   const c = value;
   const movers = sortMovers(catalog, catalog.mover_classes);
@@ -61,7 +63,10 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
     </div>
     <div className="row">
       {st.mover ? <span><strong>{st.mover.name}{st.count > 1 ? ` × ${st.count}` : ''}</strong> <span className="muted">· {st.count > 1 ? 'each ' : ''}{st.mover.max_cars ? couplerCounts(couplersOf(st.mover)) : 'no couplers'}{st.mode ? ` · ${st.mode.kind}` : ' · no drive'}{st.mode?.isp_s ? `, ${st.mode.isp_s} s` : ''}{st.mode?.propellant ? `, ${fmtMass(st.mode.tank_t ?? 0)} of ${st.mode.propellant}` : ''}</span></span> : <span className="muted">Pick a mover from one of the lists.</span>}
-      <button className="close" onClick={onClose}>Done</button>
+      <span className="close">
+        {c && deploy && <><button className={deploy.primary ? 'primary' : ''} title={deploy.title} onClick={() => { deploy.onClick(); onClose(); }}>{deploy.label}</button>{' '}</>}
+        <button onClick={onClose} title="Close the picker, changing nothing else">Close</button>
+      </span>
     </div>
     {c && <>
       <table className="consist-cars">

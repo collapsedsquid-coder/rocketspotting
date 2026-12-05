@@ -904,10 +904,10 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
       <div className="lp-consist">
         <p><strong>Consist</strong> <span className="muted">· {draft && cs.mover ? <>{cs.mover.name}{cs.count > 1 ? ` × ${cs.count}` : ''}, leaving the first stop with {consist?.cars.length ? `${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : 'no cars'}, Δv {cs.dvKms.toFixed(2)} km/s</> : 'none chosen: Δv only, on a high-thrust drive'}</span>{' '}
           <button onClick={() => setPicking(!picking)} aria-expanded={picking}>{draft ? 'Edit consist' : 'Choose consist'}</button>{' '}
-          {draft && <button onClick={deploy} className={stale || !anyFirst ? 'primary' : ''} title="Write the consist as the first stop's orders, replacing what is there: its cars attached in the setup, its loads and fuel in the prep">{anyFirst ? 'Redeploy' : 'Deploy'} to first stop</button>}
         </p>
-        <p className="muted small">The consist picker is a shortcut for the first stop's orders: it picks the movers, and Deploy attaches its cars in the setup and puts its loads and fuel in the prep. The train is what the orders make it.{draft && !anyFirst ? ' Not deployed yet: the train leaves the first stop bare, its tanks empty.' : stale ? ' The consist has changed since it was deployed, or the first stop\'s orders have: Redeploy to make them match.' : ''}</p>
-        {picking && <ConsistPicker catalog={cat} value={draft} onChange={setDraft} onClose={() => setPicking(false)} />}
+        <p className="muted small">The consist picker is a shortcut for the first stop's orders: it picks the movers, and Deploy attaches its cars in the setup and puts its loads and fuel in the prep. The train is what the orders make it.{draft && !anyFirst ? ' Not deployed yet (Edit consist, then Deploy): the train leaves the first stop bare, its tanks empty.' : stale ? ' The consist has changed since it was deployed, or the first stop\'s orders have: Edit consist and Redeploy to make them match.' : ''}</p>
+        {picking && <ConsistPicker catalog={cat} value={draft} onChange={setDraft} onClose={() => setPicking(false)}
+          deploy={{ label: `${anyFirst ? 'Redeploy' : 'Deploy'} to first stop`, primary: stale || !anyFirst, onClick: deploy, title: "Write the consist as the first stop's orders, replacing what is there: its cars attached in the setup, its loads and fuel in the prep" }} />}
       </div>
       {loose.length > 0 && <ul className="lp-problems">{loose.map((p, i) => <li key={i} className="warn">{p.message}</li>)}</ul>}
       <ol className="lp-stops">
