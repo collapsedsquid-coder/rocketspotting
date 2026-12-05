@@ -301,7 +301,7 @@ describe('orders at the stops (the phase customizer)', () => {
     expect(run.checks[1][0]).toEqual({ ok: false, why: expect.stringMatching(/isn't empty: unload it first/) });
     expect(run.checks[1][1].ok).toBe(true);
     expect(run.checks[1][2]).toEqual({ ok: false, why: expect.stringMatching(/only room for 100/) });
-    expect(run.checks[2][0]).toEqual({ ok: false, why: expect.stringMatching(/no station here/) });
+    expect(run.checks[2][0]).toEqual({ ok: true, warn: expect.stringMatching(/no station here today/) }); // a warning: the place may have one by then
     // The train as it leaves the first stop is what the legs are priced with.
     const t = trainConsist(cat, c, run.after[0]);
     expect(t.cars).toEqual([{ type: 'bulk_100', cargo: 'metals', qty: 60 }]);
@@ -355,7 +355,7 @@ describe('setup and prep, and repeating voyages', () => {
 });
 
 describe('orders and places', () => {
-  it('a car is pulled off a station, and away from one only a fluid the place holds or loose ore with a scoop can be loaded', async () => {
+  it('what the place lacks today warns but never refuses: a car is pulled off a station, and away from one only a fluid the place holds or loose ore with a scoop can be loaded', async () => {
     const { applyOrder, emptyTrain } = await import('../src/planner/course');
     const { loadRefusal, stationAt, stockHere } = await import('../src/data/stations');
     const { starter } = await import('./helpers');
@@ -363,11 +363,13 @@ describe('orders and places', () => {
     const place = { station: (n: string) => stationAt(g, n), loadRefusal: (n: string, k: string, into?: import('../src/data/schema').CarType) => loadRefusal(g, n, k, stockHere(g, n, k), into) };
     const c = { mover: 'liburna', cars: [] };
     expect(stationAt(g, 'geo')).toBe(false); // the Rebis power station is an installation, not a station
-    expect(applyOrder(cat, c, emptyTrain(), { op: 'attach', car: 'bulk_100', as: 'b' }, 'geo', place)).toEqual({ ok: false, why: expect.stringMatching(/no station here/) });
+    expect(applyOrder(cat, c, emptyTrain(), { op: 'attach', car: 'bulk_100', as: 'b' }, 'geo', place)).toEqual({ ok: true, warn: expect.stringMatching(/no station here today/) });
     const t = emptyTrain();
     expect(applyOrder(cat, c, t, { op: 'attach', car: 'bulk_100', as: 'b' }, 'leo', place).ok).toBe(true);
-    expect(applyOrder(cat, c, t, { op: 'load', into: 'tanks', cargo: 'lh2', qty: 10 }, 'geo', place)).toEqual({ ok: false, why: expect.stringMatching(/geo isn't a station/) });
-    expect(applyOrder(cat, c, t, { op: 'load', into: 'b', cargo: 'c_ore', qty: 10 }, 'ryugu_orbit', place)).toEqual({ ok: false, why: expect.stringMatching(/only be picked up by a scoop/) });
+    expect(applyOrder(cat, c, t, { op: 'load', into: 'tanks', cargo: 'lh2', qty: 10 }, 'geo', place)).toEqual({ ok: true, warn: expect.stringMatching(/geo isn't a station/) });
+    expect(applyOrder(cat, c, t, { op: 'load', into: 'b', cargo: 'c_ore', qty: 10 }, 'ryugu_orbit', place)).toEqual({ ok: true, warn: expect.stringMatching(/only be picked up by a scoop/) });
+    // Still refused: what the train itself can't do.
+    expect(applyOrder(cat, c, t, { op: 'load', into: 'b', cargo: 'lh2', qty: 10 }, 'leo', place).ok).toBe(false);
     const s = emptyTrain();
     applyOrder(cat, c, s, { op: 'attach', car: 'scoop_100', as: 's' }, 'leo', place);
     expect(applyOrder(cat, c, s, { op: 'load', into: 's', cargo: 'c_ore', qty: 10 }, 'ryugu_orbit', place).ok).toBe(true);

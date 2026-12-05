@@ -468,7 +468,12 @@ export const SETUP = -1;
 export interface TrainCar { as: string; type: Id; contents: Record<Id, number> }
 /** The train between orders: its cars and what they hold, the movers' tanks (by propellant) and holds. */
 export interface TrainState { cars: TrainCar[]; tanks: Record<Id, number>; hold: Record<Id, number> }
-export interface OrderCheck { ok: boolean; why?: string }
+/**
+ * An order checked on the train: refused (ok false) only for what the train itself can't do (no room,
+ * no coupler, no such car, a car not empty). What the place lacks today (no station, nothing there to
+ * load) never refuses an order, since places change: it is a warning (`warn`), and the walk decides.
+ */
+export interface OrderCheck { ok: boolean; why?: string; warn?: string }
 
 /** Unloads and detaches go first at a stop, then attaches and loads, as the walk does them. */
 export const ordersInSequence = (list: StopOrder[]) => {
@@ -528,21 +533,20 @@ export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: Sto
   if (o.op === 'attach') {
     const t = carTypeOf(cat, o.car);
     if (!t) return { ok: false, why: `no car type ${o.car}` };
-    if (!hasStation(node)) return { ok: false, why: `there's no station here to pull a ${t.name ?? t.id} off` };
     if (s.cars.some(c => c.as === o.as)) return { ok: false, why: `a car called ${o.as} is already in the train` };
     const sizes = [...s.cars.map(c => carTypeOf(cat, c.type)?.coupler ?? 'standard'), t.coupler ?? 'standard'];
     if (sizes.length > mover.max_cars * n || !canPlace(slotsOfN(mover, n), sizes)) return { ok: false, why: `no free ${t.coupler ?? 'standard'} coupler for a ${t.name ?? t.id}` };
     s.cars.push({ as: o.as, type: o.car, contents: {} });
-    return { ok: true };
+    return hasStation(node) ? { ok: true } : { ok: true, warn: `no station here today to pull a ${t.name ?? t.id} off` };
   }
   if (o.op === 'detach') {
     const i = s.cars.findIndex(c => c.as === o.car);
     if (i < 0) return { ok: false, why: `no car ${o.car} in the train` };
     const car = s.cars[i], t = carTypeOf(cat, car.type);
     if (sumOf(car.contents) > 1e-9) return { ok: false, why: `${nameOf(o.car)} isn't empty: unload it first` };
-    if (t?.kind !== 'mover' && !hasStation(node)) return { ok: false, why: `there's no station here to leave ${nameOf(o.car)} at` };
+    const here = t?.kind === 'mover' || hasStation(node);
     s.cars.splice(i, 1);
-    return { ok: true };
+    return here ? { ok: true } : { ok: true, warn: `no station here today to leave it at` };
   }
   if (o.op === 'load') {
     if (!(o.qty > 0)) return { ok: false, why: 'nothing to load' };
@@ -551,10 +555,9 @@ export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: Sto
     if (o.qty > r.room + 1e-6) return { ok: false, why: `only room for ${Math.round(r.room * 10) / 10} there` };
     const into = o.into === 'tanks' || o.into === 'hold' ? undefined : carTypeOf(cat, s.cars.find(c => c.as === o.into)!.type);
     const away = loadRefusal?.(node, o.cargo, into);
-    if (away) return { ok: false, why: away };
     const box = o.into === 'tanks' ? s.tanks : o.into === 'hold' ? s.hold : s.cars.find(c => c.as === o.into)!.contents;
     box[o.cargo] = (box[o.cargo] ?? 0) + o.qty;
-    return { ok: true };
+    return away ? { ok: true, warn: `today, ${away}` } : { ok: true };
   }
   const box = o.from === 'tanks' ? undefined : o.from === 'hold' ? s.hold : s.cars.find(c => c.as === o.from)?.contents;
   if (!box) return { ok: false, why: o.from === 'tanks' ? "propellant isn't unloaded from the tanks" : `no car ${o.from} in the train` };

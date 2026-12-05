@@ -920,9 +920,10 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
       // What the walk refuses, where the order checker let it through.
       for (const r of stockWalk.refusals) {
         const o = orderOf(r.stop, r.op);
-        if (!o || (!o.mir && ordersRun.checks[r.stop]?.[o.i]?.ok === false) || (o.mir && ordersRun.mirror[o.i]?.ok === false)) continue;
+        const chk = o && (o.mir ? ordersRun.mirror[o.i] : ordersRun.checks[r.stop]?.[o.i]);
+        if (!o || chk?.ok === false || chk?.warn) continue;
         refused[r.stop] ??= { own: {}, mirror: {} };
-        refused[r.stop][o.mir ? 'mirror' : 'own'][o.i] ??= `can't: ${r.why}`;
+        refused[r.stop][o.mir ? 'mirror' : 'own'][o.i] ??= `today, ${r.why}`;
       }
       for (const [k, s] of Object.entries(sums)) {
         const note = (x: { cargo: Id; got: number }, mir: boolean) => {
@@ -944,8 +945,12 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
       }
     }
     // An order's notes: what the walk refuses (bad), else what today's stock is short of (warn).
-    const noteOf = (k: number, side: 'own' | 'mirror', i: number): { text: string; bad: boolean } | undefined =>
-      refused[k]?.[side][i] ? { text: refused[k][side][i], bad: true } : shortNotes[k]?.[side][i] ? { text: shortNotes[k][side][i], bad: false } : undefined;
+    // (Nothing here blocks: the place may change before the voyage gets there.)
+    const noteOf = (k: number, side: 'own' | 'mirror', i: number): { text: string; bad: boolean } | undefined => {
+      const w = (side === 'mirror' ? ordersRun.mirror[i] : ordersRun.checks[k]?.[i])?.warn;
+      const t = w ?? refused[k]?.[side][i] ?? shortNotes[k]?.[side][i];
+      return t ? { text: t, bad: false } : undefined;
+    };
     const noteSpan = (n?: { text: string; bad: boolean }) => (n ? <span className={n.bad ? 'bad' : 'warn'}> · {n.text}</span> : null);
     // The walk's refusals not tied to an order (a leg's hardware), shown with the stock warnings.
     const legRefusals = (stockWalk?.problems ?? []).filter(p => p.kind === 'hardware' && !p.op);
@@ -1005,7 +1010,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
           </Fragment>; })}
         {!repeatsOn && course.length > 1 && draft && parkingView()}
       </ol>
-      <p className="muted small">At each stop unloads and detaches come first, then attaches and loads, whatever order they're queued in. Orders are checked for what the train and the place allow: room for a load, a free coupler that fits, a station to pull a car off or leave one at, an empty car to detach, and away from a station nothing to load but a fluid the place holds or loose ore for a scoop. Whether the stop has the cargo, or a car on offer, today is a warning beside the order: another voyage may bring it first.</p>
+      <p className="muted small">At each stop unloads and detaches come first, then attaches and loads, whatever order they're queued in. Orders are refused only for what the train itself can't do: no room for a load, no free coupler that fits, a car that isn't empty to detach. What the place lacks today never refuses an order, since places change before the train gets there: no station to pull a car off or leave one at, nothing there to load away from a station (only a fluid the place holds, or loose ore for a scoop), not enough cargo or no car on offer. Those are warnings beside the order.</p>
     </>;
   }
 
@@ -1046,9 +1051,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
     const add = () => { if (!order || !trial?.ok) return; setOrders(o => ({ ...o, [k]: [...(o[k] ?? []), order!] })); setForm({ k, op: f.op }); };
     const remove = (i: number) => setOrders(o => ({ ...o, [k]: (o[k] ?? []).filter((_, j) => j !== i) }));
     const carChoices = [...cat.car_types, ...cat.mover_classes.filter(m => m.coupler).map(m => craftType(cat, m.id)!)];
-    const node = course[Math.max(0, k)];
-    const intoType = (place: string) => place === 'tanks' || place === 'hold' ? undefined : carTypeOf(cat, st.cars.find(c => c.as === place)?.type ?? '');
-    const choicesFor = (place: string, op = f.op) => op === 'load' ? cat.cargo_types.filter(c => !room(place, c.id).why && !hasStation.loadRefusal(node, c.id, intoType(place))) : Object.keys(contentsOf(place)).map(id => cat.cargo_types.find(c => c.id === id)!).filter(Boolean);
+    const choicesFor = (place: string, op = f.op) => op === 'load' ? cat.cargo_types.filter(c => !room(place, c.id).why) : Object.keys(contentsOf(place)).map(id => cat.cargo_types.find(c => c.id === id)!).filter(Boolean);
     const cargoChoices = f.place ? choicesFor(f.place) : [];
     const fullQty = (place: string, c: Id) => Math.round((f.op === 'load' ? room(place, c).room : contentsOf(place)[c] ?? 0) * 10) / 10;
     // A place with only one cargo it can take (a tender, a tank) or hold has no choice to make: set it.
@@ -1068,7 +1071,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
         {f.op === 'attach' && <select value={f.car ?? ''} onChange={e => set({ car: e.target.value || undefined })}>
           <option value="">car…</option>
           {carChoices.map(t => { const c = applyOrder(cat, draft, { cars: st.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: {}, hold: {} }, { op: 'attach', car: t.id, as: '__new' }, course[Math.max(0, k)], hasStation);
-            return <option key={t.id} value={t.id} disabled={!c.ok}>{t.name ?? t.id}{c.ok ? '' : /^no free/.test(c.why ?? '') ? ' (no coupler free)' : ' (no station here)'}</option>; })}
+            return <option key={t.id} value={t.id} disabled={!c.ok}>{t.name ?? t.id}{c.ok ? '' : ' (no coupler free)'}</option>; })}
         </select>}
         {f.op === 'detach' && <select value={f.place ?? ''} onChange={e => set({ place: e.target.value || undefined })}>
           <option value="">car…</option>
@@ -1079,7 +1082,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
             <option value="">{f.op === 'load' ? 'into…' : 'from…'}</option>
             {places.filter(p => f.op === 'load' || (p.id !== 'tanks' && Object.keys(contentsOf(p.id)).length)).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>{' '}
-          {f.place && f.op === 'load' && !cargoChoices.length ? <span className="muted" title={stationAt(g, node) ? 'No cargo this place has fits there' : `${name(node)} isn't a station: away from one there is only a fluid the place holds to pump, or loose ore for a scoop`}>{stationAt(g, node) ? 'nothing that fits' : 'nothing to load here'}</span>
+          {f.place && f.op === 'load' && !cargoChoices.length ? <span className="muted">nothing fits there</span>
             : f.place && cargoChoices.length === 1 && f.cargo === cargoChoices[0].id ? <span className="locked" title="The only cargo this place takes">{cargoLabel(cat, cargoChoices[0].id)}</span>
             : f.place && <select value={f.cargo ?? ''} onChange={e => { const c = e.target.value || undefined; set({ cargo: c, qty: c ? fullQty(f.place!, c) : undefined }); }}>
             <option value="">cargo…</option>

@@ -290,8 +290,8 @@ export const isFluidCargo = (cat: Game['catalog'], id: Id) => (cat.class_groups?
  */
 export function loadRefusal(g: Game, node: Id, cargo: Id, here: number, into?: CarType): string | undefined {
   if (stationAt(g, node) || (isFluidCargo(g.catalog, cargo) && here > 0)) return undefined;
-  const nm = g.catalog.cargo_types.find(c => c.id === cargo)?.name ?? cargo;
-  if (!isScoopable(g.catalog, cargo)) return `${node} isn't a station, so there is nothing to load ${nm} from${isFluidCargo(g.catalog, cargo) ? '; pump it from another train\'s car instead' : ''}`;
+  const k = g.catalog.cargo_types.find(c => c.id === cargo), nm = k?.abbr ?? k?.name ?? cargo;
+  if (!isScoopable(g.catalog, cargo)) return `${g.world.nodes.find(n => n.id === node)?.name ?? node} isn't a station, so there is nothing to load ${nm} from${isFluidCargo(g.catalog, cargo) ? '; pump it from another train\'s car instead' : ''}`;
   if (!into?.scoop) return `away from a station, loose ${nm} can only be picked up by a scoop`;
   return undefined;
 }
