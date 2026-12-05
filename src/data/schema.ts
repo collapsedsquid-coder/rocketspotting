@@ -505,6 +505,8 @@ export interface Leg {
   // or a faster crossing): it leaves on depart_d (or as soon as the train is ready, if later) and takes
   // tof_d days, without waiting for a window.
   tof_d?: number;
+  // In a service: the crossing as a rule, its dates worked out each run (in place of depart_d and tof_d).
+  rule?: CrossingRule;
   // With tof_d: loops round the Sun this many whole times on the way (phasing loops, for pairs on orbits
   // close together whose windows come decades apart). Default 0: under one loop.
   revs?: number;
@@ -535,7 +537,17 @@ export interface Leg {
  * planet leaving, from it arriving). The moon has to be lined up on burn_d; a train late for it can't
  * make the pass.
  */
-export interface PassPlan { kind: 'fall'; burn_d: number; tof_d: number }
+export interface PassPlan {
+  kind: 'fall'; burn_d?: number; tof_d?: number;
+  // In a service: 'best' instead of dates: each run takes the cheapest lineup around its window.
+  lineup?: 'best';
+}
+/**
+ * A crossing as a rule, in a service, for each run to work its dates out from: 'window', leaving
+ * offset_d days from its window's best day (negative: before it); 'ready', leaving when the train is
+ * ready. Either way taking tof_scale times that window's trip.
+ */
+export interface CrossingRule { when: 'window' | 'ready'; offset_d?: number; tof_scale: number }
 
 /**
  * One piece of an arrival. thrust: 'high' is a burn on an impulsive drive (the leg's mode, unless it
@@ -600,6 +612,26 @@ export interface Voyage {
 
 export interface Operation { name: string; description?: string }
 
+/** A train running a service: its own movers (by snapshot id, once assigned), its status, and when it joins. */
+export interface ServiceTrain { id: Id; movers?: Id[]; status: 'draft' | 'active' | 'suspended'; joins_d?: Day }
+/**
+ * A service: a repeating plan that several trains can run at once, each on its own windows (one bound
+ * out while another comes home). The plan is stored once: the setup each train runs once, to join, and
+ * the cycle (legs and stays, closing at the start, the closing stay each next run's prep). Its legs are
+ * date-free: at a window, or by a rule (see CrossingRule, PassPlan.lineup), each run working its own
+ * dates out. Its trains each have their own status and movers.
+ */
+export interface Service {
+  id: Id;
+  owner?: Owner;
+  notes?: string;
+  operation?: string;
+  movers: Id[]; // mover classes, as a voyage's
+  setup: Voyage['setup'];
+  legs: Leg[];
+  trains: ServiceTrain[];
+}
+
 export interface Plans extends FileHeader {
   file: 'plans';
   voyages: Voyage[];
@@ -608,7 +640,7 @@ export interface Plans extends FileHeader {
   // Stations' standing stays: what visiting trains may do with each station.
   // Parks: standing orders for parked movers, chiefly what other owners may do with a station.
   parks?: Park[];
-  services: unknown[];
+  services: Service[];
   feeders: unknown[];
   streams: Stream[];
 }

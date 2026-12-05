@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Game, Operation, Voyage } from './data/schema';
 import { canManipulate, ownerOf } from './data/schema';
+import { serviceVoyage } from './planner/services';
 import { applyFiles, isComplete, parseFile, toBundle, LoadError } from './data/load';
 import { validate } from './data/validate';
 import { L0Model } from './model/l0';
@@ -118,10 +119,21 @@ export default function App() {
 
   const effective = game; // the game the screens see (hypothetical fuel dumps are no longer added)
   const issues = useMemo(() => validate(effective), [effective]);
+  // Services show as the voyage their first train runs (id "service/train").
+  const services = effective.plans.services ?? [];
+  const serviceOf = (v: Voyage) => services.find(sv => v.id.startsWith(`${sv.id}/`));
   const voyages = useMemo(() => {
     const saved = effective.plans.voyages;
-    return [...saved, ...demoVoyages().filter(d => !saved.some(v => v.id === d.id))];
+    return [...saved, ...(effective.plans.services ?? []).map(sv => serviceVoyage(sv)), ...demoVoyages().filter(d => !saved.some(v => v.id === d.id))];
   }, [effective]);
+  /** A change to a service shown as a voyage: its notes and operation go on the service, its status on the train. */
+  function saveService(v: Voyage, patch: { notes?: string; operation?: string; status?: Voyage['status'] }, what: string) {
+    const sv = serviceOf(v)!, tid = v.id.slice(sv.id.length + 1);
+    const next = { ...structuredClone(sv), ...('notes' in patch ? { notes: patch.notes } : {}), ...('operation' in patch ? { operation: patch.operation } : {}),
+      trains: sv.trains.map(t => (t.id === tid && patch.status ? { ...t, status: patch.status } : t)) };
+    setGame({ ...game, plans: { ...game.plans, services: (game.plans.services ?? []).map(x => (x.id === sv.id ? next : x)) } });
+    setLoadMsg(`Saved ${what} for the service ${sv.id}.`);
+  }
   const streams = useMemo(() => {
     const saved = effective.plans.streams;
     return [...saved, ...demoStreams().filter(d => !saved.some(s => s.id === d.id))];
@@ -138,6 +150,7 @@ export default function App() {
 
   function store(v: Voyage, status: Voyage['status']) {
     if (!canManipulate(v)) { setLoadMsg(`${v.id} belongs to ${ownerOf(v)}: you can't change it.`); return; }
+    if (serviceOf(v)) { saveService(v, { status }, `the train's status (${status})`); return; }
     // Under way, the only change is to stop repeating.
     if (v.status !== 'draft' && game.plans.voyages.some(x => x.id === v.id) && !(v.status === 'active' && status === 'suspended')) { setLoadMsg(`${v.id} is under way: it can't be changed or called back.`); return; }
     const saved = { ...structuredClone(v), status };
@@ -151,6 +164,7 @@ export default function App() {
   /** Notes and the operation are saved with the voyage; an example voyage becomes a draft in the plans. */
   function saveField(v: Voyage, patch: Partial<Voyage>, what: string) {
     if (!canManipulate(v)) { setLoadMsg(`${v.id} belongs to ${ownerOf(v)}: you can't change it.`); return; }
+    if (serviceOf(v)) { saveService(v, patch, what); return; }
     const saved = { ...structuredClone(v), ...patch };
     const i = game.plans.voyages.findIndex(x => x.id === v.id);
     const list = [...game.plans.voyages];
@@ -257,7 +271,10 @@ export default function App() {
       : screen === 'legs' ? <LegPlanner onSaveVoyage={v => {
         setGame({ ...game, plans: { ...game.plans, voyages: [...game.plans.voyages, v] } });
         setLoadMsg(`Saved ${v.id} as a ${v.movers.length ? 'draft voyage' : 'pseudovoyage (no consist)'}: open it in Voyages.`);
-      }} />
+      }} onSaveService={sv => {
+        setGame({ ...game, plans: { ...game.plans, services: [...(game.plans.services ?? []), sv] } });
+        setLoadMsg(`Saved ${sv.id} as a service with one train (${sv.trains[0].id}): open it in Voyages.`);
+      }} existingIds={[...game.plans.voyages.map(v => v.id), ...(game.plans.services ?? []).map(sv => sv.id)]} />
       : screen === 'parked' ? <ParkedScreen route={route.slice(1)} parks={parked} operations={operations} opFilter={opFilter} setOpFilter={setOpFilter}
         opDescription={op => opDefs.get(op)?.description} onSaveOperation={saveParkOperation} onSaveDescription={saveOperationDescription} />
       : screen === 'atlas' ? <Atlas route={route.slice(1)} /> : screen === 'requests' ? <Requests route={route.slice(1)} voyages={voyages} onOpenVoyage={setSelected} /> : <>
@@ -275,7 +292,7 @@ export default function App() {
             <option value="">none</option>
           </select></label>}
           {streams.length > 0 && <p className="muted nav-head">Voyages</p>}
-          {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected && streamSel === undefined ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}{!canManipulate(v) && <span className="muted"> · {ownerOf(v)}</span>}</button>)}
+          {voyages.map((v, i) => opFilter !== undefined && (v.operation ?? '') !== opFilter ? null : <button key={v.id + i} className={i === selected && streamSel === undefined ? 'sel' : ''} onClick={() => setSelected(i)}>{v.id}{serviceOf(v) ? <span className="muted"> · service · {v.status}</span> : game.plans.voyages.some(x => x.id === v.id) ? <span className="muted"> · {v.status}</span> : <span className="muted"> · example</span>}{!canManipulate(v) && <span className="muted"> · {ownerOf(v)}</span>}</button>)}
           {streams.length > 0 && <p className="muted nav-head">Streams</p>}
           {streams.map((st, i) => opFilter !== undefined && (st.operation ?? '') !== opFilter ? null : <button key={st.id} className={i === streamSel ? 'sel' : ''} onClick={() => pickStream(i)}>{st.id}{game.plans.streams.some(x => x.id === st.id) ? null : <span className="muted"> · example</span>}</button>)}
         </nav>

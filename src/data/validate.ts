@@ -2,6 +2,7 @@ import type { CouplerSize, Game, Id } from './schema';
 import { CARGO_TAGS, COUPLER_SIZES, DRIVE_FUNCTIONS, DRIVE_TAGS, HEADINGS, MOVER_CATEGORIES, PARK_OP_KINDS, couplersOf, craftType } from './schema';
 import { structureProblems } from './voyage';
 import { passPlanet } from '../model/pass';
+import { datedLeg, serviceVoyage } from '../planner/services';
 import { accepts, canPlace, couplerCounts, slotsOf, validSlotKey } from './couplers';
 import { SPACE_STRUCTURE_KINDS, isInSpace, stationAt, storeStructures } from './stations';
 
@@ -199,6 +200,16 @@ export function validate(g: Game): Issue[] {
   }
   // Every station has a park: what it allows other owners is its whole reason for being.
   for (const m of s.movers) if (g.catalog.mover_classes.find(c => c.id === m.class)?.category === 'station' && !parked.has(m.id)) warn(`snapshot.movers[${m.id}]`, `the station ${m.id} has no park in the plans, so it allows other owners nothing`);
+  // Services: a repeating plan with its trains; date-free legs, closing at its start.
+  for (const sv of p.services ?? []) {
+    const at = `plans.services[${sv.id}]`;
+    if (!sv.trains?.length) warn(at, 'a service with no trains: nothing runs it');
+    const ids = new Set<string>();
+    for (const t of sv.trains ?? []) { if (ids.has(t.id)) err(`${at}.trains`, `two trains called "${t.id}"`); ids.add(t.id); }
+    for (const m of sv.movers) if (!movers.has(m)) err(`${at}.movers`, `unknown mover class "${m}"`);
+    for (const m of structureProblems(w, serviceVoyage(sv))) warn(at, m);
+    sv.legs.forEach((l, i) => { const why = datedLeg(l); if (why) err(`${at}.legs[${i}]`, `a service's legs can't be tied to dates: ${why}`); });
+  }
   for (const v of p.voyages) {
     for (const m of structureProblems(w, v)) (v.status === 'active' ? err : warn)(`plans.voyages[${v.id}]`, m);
     if (v.operation !== undefined && typeof v.operation !== 'string') err(`plans.voyages[${v.id}].operation`, 'an operation is a piece of text, such as "Operation Laelaps"');
@@ -231,7 +242,7 @@ export function validate(g: Game): Issue[] {
         if (leg.edge || leg.via) err(at, 'a pass goes on a leg worked out live (from and to), not a stored edge or a flyby route');
         if (leg.to && !passPlanet(g.world, leg.to)) err(at, `a fall passes a low orbit under a moon, not ${leg.to}`);
         if ((leg.phases ?? []).length) err(at, "a pass has no stay: the train can't stop there, so nothing is done there");
-        if (!(leg.pass.tof_d > 0)) err(at, 'tof_d must be more than 0 days');
+        if (leg.pass.lineup !== 'best' && !((leg.pass.tof_d ?? 0) > 0)) err(at, 'tof_d must be more than 0 days (or a service\'s lineup: "best")');
         const next = v.legs[i + 1];
         if (!next) err(at, 'a pass needs a leg after it, leaving from it');
         else if (next.pass) err(at, 'two passes in a row');

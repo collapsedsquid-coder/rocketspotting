@@ -2,7 +2,7 @@
 // costs (Δv per leg at its best window, the windows, the time, and how often it could be flown).
 // Estimates for planning, not a walk: no refuelling, no stays, no corrections beyond the model's.
 
-import type { ArrivalPlan, Catalog, DeparturePlan, Day, Id, Leg, Mode, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
+import type { ArrivalPlan, Catalog, DeparturePlan, Day, Id, Leg, Mode, MoverClass, Op, Service, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType, isLowThrustMode } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
@@ -10,6 +10,7 @@ import { holdsCargo, type Row } from './walk';
 import type { FlybyRoute } from './flybys';
 import { liveLeg } from '../model/live';
 import type { FallPass } from '../model/pass';
+import { crossingRule } from './services';
 
 const G0 = 9.80665;
 
@@ -378,7 +379,7 @@ export const isPass = (r: LegRoute | undefined): r is PassRoute => !!r && 'pass'
  * is a stay of no time (the walk adds waits for windows). With no consist it is a pseudovoyage: no
  * movers, a course kept to try consists on.
  */
-export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}, orders?: Orders, repeats = false): Voyage {
+export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}, orders?: Orders, repeats = false, service = false): Voyage {
   // With orders (the phase customizer's), each stop's ops are its orders, and the first stop is two
   // stays: the setup's (once) and the prep's; else the consist made up at the first stop in one.
   const ops: Op[] = orders && consist ? ordersToOps(cat, consist, orders[0] ?? []) : [];
@@ -410,7 +411,8 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     const r = routes[i];
     // Into a pass: no stay there; on the pass's dates. Out of one: worked out live from it.
     const r1 = (x: number) => Math.round(x * 10) / 10;
-    if (isPass(r)) return { from, to, pass: { kind: 'fall' as const, burn_d: r1(r.pass.burnDay), tof_d: r1(r.pass.tofD) }, phases: [] };
+    // In a service, a pass takes each run's best lineup, and a crossing on fixed dates becomes a rule.
+    if (isPass(r)) return { from, to, pass: service ? { kind: 'fall' as const, lineup: 'best' as const } : { kind: 'fall' as const, burn_d: r1(r.pass.burnDay), tof_d: r1(r.pass.tofD) }, phases: [] };
     if (i > 0 && isPass(routes[i - 1])) return { from, to, ...(isArrival(r) && r.arrival ? { arrival: { option: r.arrival.option, name: r.arrival.name, vinf_kms: r.arrival.vinf_kms, pieces: r.arrival.pieces } } : {}), phases: [stay] };
     // An arrival in pieces: the leg as planned, arriving its own way.
     if (isArrival(r)) {
@@ -423,6 +425,10 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
       if (arrival && dr?.spiral) arrival.pieces = arrival.pieces.map(p => p.thrust === 'low' ? { ...p, mode: dr.spiral } : p);
       const extra = { ...(arrival ? { arrival } : {}), ...(departure ? { departure } : {}), ...(dr ? { mode: dr.mode, correction_mode: dr.spiral ?? dr.mode } : {}) };
       // A crossing on fixed dates is a live leg with its departure and trip time.
+      if (r.crossing && service) {
+        const rule = crossingRule(w, from, to, r.crossing.departDay, r.crossing.tofD, r.crossing.name === 'Leave now' ? r.crossing.departDay : undefined);
+        if (rule) return { from, to, rule, ...(r.crossing.revs ? { revs: r.crossing.revs } : {}), ...extra, phases: [stay] };
+      }
       if (r.crossing) return { from, to, depart_d: r.crossing.departDay, tof_d: r.crossing.tofD, ...(r.crossing.revs ? { revs: r.crossing.revs } : {}), ...extra, phases: [stay] };
       return !dr && l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, ...extra, phases: [stay] } : { from, to, ...extra, phases: [stay] };
     }
@@ -651,4 +657,15 @@ export function ordersToOps(cat: Catalog, consist: Consist, list: StopOrder[]): 
     else if (o.op === 'unload') ops.push({ op: 'unload', car: o.from, cargo: o.cargo, qty: o.qty });
   }
   return ops;
+}
+
+/**
+ * The Planner's repeating course as a service: the same plan as the voyage, its legs date-free (a pass
+ * at each run's best lineup, a crossing as a rule), with one train to start. Null, with why, where a leg
+ * can't repeat (a route with planetary flybys).
+ */
+export function courseToService(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute>, orders: Orders): Service | { error: string } {
+  if (Object.values(routes).some(r => r && 'via' in r && r.via.length)) return { error: 'a route with planetary flybys is tied to its dates, and can\'t repeat' };
+  const v = courseToVoyage(cat, w, course, plan, now, consist, id, routes, orders, true, true);
+  return { id, notes: v.notes, movers: v.movers, setup: v.setup, legs: v.legs, trains: [{ id: 't1', status: 'draft' }] };
 }

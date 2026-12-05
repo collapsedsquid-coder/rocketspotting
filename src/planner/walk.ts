@@ -10,6 +10,7 @@ import { fixedTransfer, liveTransfer } from '../model/live';
 import { floatRadius, PARKING_ALT_KM, PHYS } from '../model/l1';
 import { routeCost } from './flybys';
 import { fallMoon, fallOf, fallPassAt, LINEUP_TOLERANCE_DEG } from '../model/pass';
+import { resolvePass, resolveRule } from './services';
 import { finiteBurn } from '../model/oberth';
 import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
 
@@ -1485,8 +1486,10 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
    * perigee burn can't be split over orbits (the fall passes perigee once), so it costs what a finite
    * burn at the train's thrust costs.
    */
+  // Each pass's lineup this run, where a service leaves it to the run (by leg index).
+  const resolvedPass = new Map<number, PassPlan>();
   const flyPass = (leg: Voyage['legs'][number], from: Id, to: Id, legNo: number, into?: PassPlan, outOf?: PassPlan) => {
-    const p = (into ?? outOf)!;
+    const p0 = (into ?? outOf)!;
     const label = `leg ${legNo} (${from} → ${to}${into ? `, passing ${to}` : `, from the pass at ${from}`})`;
     const id = `${from}-${to}`;
     const modeId = leg.mode ?? primary!;
@@ -1499,7 +1502,15 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const high = leaving ? before : after, other = leaving ? after : before;
     const f = high ? fallOf(world, passNode, high) : undefined;
     if (!f || !other) { hw(`${label}: a pass at ${passNode} runs between a moon above it (its orbit, surface or L1/L2) and a far planet`); return; }
-    const fp = fallPassAt(world, f, leaving ? 'out' : 'in', other, p.burn_d, p.tof_d);
+    // In a service, the lineup is this run's: the cheapest around the window, from when the train is ready.
+    if (into && p0.lineup === 'best' && before && after) {
+      const res = resolvePass(world, before, passNode, after, day);
+      if (res) resolvedPass.set(legNo - 1, res);
+    }
+    const p = into ? resolvedPass.get(legNo - 1) ?? p0 : resolvedPass.get(legNo - 2) ?? p0;
+    if (p.burn_d === undefined || p.tof_d === undefined) { hw(`${label}: no lineup for the pass around the window`); return; }
+    const burnD = p.burn_d, tofD = p.tof_d;
+    const fp = fallPassAt(world, f, leaving ? 'out' : 'in', other, burnD, tofD);
     if (!fp) { hw(`${label}: no way to work out the pass to ${other}`); return; }
     const moonName = world.bodies.find(b => b.id === f.moon)?.name ?? f.moon, the = f.moon === 'luna' ? 'the Moon' : moonName;
     const where = (n: Id) => world.nodes.find(x => x.id === n)?.name ?? n;
@@ -1515,9 +1526,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         `about ${Math.round(fb.seconds / 60)} min on ${modeId}: ${r3(loss)} km/s more than an instant burn (it can't be split: the fall passes perigee once)`] };
     };
     const lineup = Math.abs(fp.missDeg) <= LINEUP_TOLERANCE_DEG ? `${the} lined up` : `${the} ${r1(Math.abs(fp.missDeg))}° off its lineup`;
-    if (Math.abs(fp.missDeg) > LINEUP_TOLERANCE_DEG) hw(`${label}: ${the} isn't lined up for the pass on day ${r1(p.burn_d)} (${r1(Math.abs(fp.missDeg))}° off); optimize the leg again`);
+    if (Math.abs(fp.missDeg) > LINEUP_TOLERANCE_DEG) hw(`${label}: ${the} isn't lined up for the pass on day ${r1(burnD)} (${r1(Math.abs(fp.missDeg))}° off); optimize the leg again`);
     // When this leg sets out: the first leg of a pass leaves on its dates; the second follows on from it.
-    const start = into ? (leaving ? p.burn_d - f.days : p.burn_d - p.tof_d) : day;
+    const start = into ? (leaving ? burnD - f.days : burnD - tofD) : day;
     if (into) {
       if (day > start + 0.25) hw(`${label}: the train is ready on day ${r1(day)}, after it must set out for the pass (day ${r1(start)}); optimize the leg again`, false);
       const wait = Math.max(0, start - day), prev = rows[rows.length - 1];
@@ -1532,20 +1543,20 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const coast = (lbl: string, dur: number, notes: string[]) => { push('transit', lbl, dur, 0, 0, 0, notes); day += dur; };
     const span = `from ${moonName}'s distance down to ${where(passNode)}'s height`;
     if (leaving && into) {
-      burn('departure', `leave ${from} onto ${f.name}`, f.highKms, [`timed for ${lineup} at perigee on day ${r1(p.burn_d)}`]);
+      burn('departure', `leave ${from} onto ${f.name}`, f.highKms, [`timed for ${lineup} at perigee on day ${r1(burnD)}`]);
       coast(`fall to perigee, passing ${where(to)}`, f.days, [`${f.name}: ${span}`]);
     } else if (leaving) {
       const pg = perigee();
       burn('departure', `burn at perigee, passing ${where(from)}`, pg.dv, [lineup, ...pg.notes]);
       rows[rows.length - 1].pass = from;
-      if (fp.midKms > 0.005) burn('transit', `${from} → ${to}`, fp.midKms, ['plane change on the way'], p.tof_d);
-      else coast(`${from} → ${to}`, p.tof_d, []);
+      if (fp.midKms > 0.005) burn('transit', `${from} → ${to}`, fp.midKms, ['plane change on the way'], tofD);
+      else coast(`${from} → ${to}`, tofD, []);
       if (leg.arrival) { flyArrival(leg.arrival, id, legNo, modeId); return; }
       burn('arrival', `arrive ${to}`, fp.otherKms, []);
     } else if (into) {
       burn('departure', `leave ${from}`, fp.otherKms, [`timed for ${lineup} at ${the} on day ${r1(fp.moonDay)}`]);
-      if (fp.midKms > 0.005) burn('transit', `${from} → ${to}`, fp.midKms, ['plane change on the way'], p.tof_d);
-      else coast(`${from} → ${to}`, p.tof_d, []);
+      if (fp.midKms > 0.005) burn('transit', `${from} → ${to}`, fp.midKms, ['plane change on the way'], tofD);
+      else coast(`${from} → ${to}`, tofD, []);
       const pg = perigee();
       burn('arrival', `burn at perigee onto ${f.name}, passing ${where(to)}`, pg.dv, [lineup, ...pg.notes]);
       rows[rows.length - 1].pass = to;
@@ -1631,7 +1642,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     let costAt: ((d: Day) => TransferCost) | undefined;
     let liveMethod = '';
     // A live leg flies as the variant 'live'; the voyage itself is left as it is.
-    const leg = (anyLeg.edge ? anyLeg : { ...anyLeg, variant: 'live' }) as typeof anyLeg & { variant: Id };
+    let leg = (anyLeg.edge ? anyLeg : { ...anyLeg, variant: 'live' }) as typeof anyLeg & { variant: Id };
     const viaRoute = !anyLeg.edge && anyLeg.via !== undefined;
     // Into a pass, or out of one: flown by flyPass, on the pass's dates.
     const outOf = li > 0 ? voyage.legs[li - 1].pass : undefined;
@@ -1650,16 +1661,26 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       const n = Math.max(1, movers.filter(m => m.modes.some(x => x.id === modeId)).length);
       const drive = (massT: number) => ({ low: !!md && isLow(md), thrustKn: md?.thrust_kn ? md.thrust_kn * n : undefined, ispS: md?.isp_s, massT: massT || undefined });
       // A crossing on fixed dates (the leg optimizer's): leaves when asked (or when ready), takes tof_d days.
-      if (anyLeg.tof_d !== undefined) {
-        const tof = anyLeg.tof_d, revs = anyLeg.revs ?? 0, at = (d: Day) => fixedTransfer(world, from, to, d, tof, revs);
-        const f0 = at(Math.max(day, anyLeg.depart_d ?? day));
+      // In a service, a rule: this run's dates worked out from when the train is ready.
+      const ruled = anyLeg.rule ? resolveRule(world, from, to, day, anyLeg.rule) : undefined;
+      if (anyLeg.rule && !ruled) {
+        hw(`leg ${li + 1}: no window from ${from} to ${to} to work the crossing's rule out on`);
+        push('local', `${from} → ${to}`, 0, 0, 0, 0, ['no window for the rule']);
+        for (const ph of anyLeg.phases ?? []) if (ph.type === 'stay') runStay(ph, `stay ${ph.node}`);
+        return;
+      }
+      if (anyLeg.tof_d !== undefined || ruled) {
+        const tof = ruled?.tof ?? anyLeg.tof_d!, revs = anyLeg.revs ?? 0, at = (d: Day) => fixedTransfer(world, from, to, d, tof, revs);
+        const dep = ruled?.depart ?? anyLeg.depart_d;
+        if (ruled) leg = { ...leg, depart_d: ruled.depart };
+        const f0 = at(Math.max(day, dep ?? day));
         if (!f0) {
           hw(`leg ${li + 1}: no crossing from ${from} to ${to} taking ${Math.round(tof)} d on these dates`);
           push('local', `${from} → ${to}`, 0, 0, 0, 0, ['no crossing on these dates']);
           for (const ph of anyLeg.phases ?? []) if (ph.type === 'stay') runStay(ph, `stay ${ph.node}`);
           return;
         }
-        if (anyLeg.depart_d !== undefined && day > anyLeg.depart_d + 0.5) advise(`leg ${li + 1}: the train is ready on day ${r1(day)}, after the crossing's planned departure on day ${r1(anyLeg.depart_d)}; it leaves then, on the same trip time`);
+        if (!ruled && anyLeg.depart_d !== undefined && day > anyLeg.depart_d + 0.5) advise(`leg ${li + 1}: the train is ready on day ${r1(day)}, after the crossing's planned departure on day ${r1(anyLeg.depart_d)}; it leaves then, on the same trip time`);
         liveMethod = `on fixed dates: ${Math.round(tof)} d${revs ? `, looping the Sun ${revs} time${revs > 1 ? 's' : ''} on the way (phasing)` : ''}, Lambert on real orbits, level 2`;
         edge = { id: `${from}-${to}`, from, to, kind: 'interplanetary', variants: [{ id: 'live', time_d: tof }] };
         costAt = d => at(d)?.cost ?? f0.cost;

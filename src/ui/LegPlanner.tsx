@@ -1,13 +1,14 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import type { Id, Mode, Voyage } from '../data/schema';
+import type { Id, Mode, Service, Voyage } from '../data/schema';
 import { isTractionMode } from '../data/schema';
 import { nodeName } from '../atlas';
 import { SYSTEM, isPassId, nodeOfPick, passId, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { applyOrder, consistStats, consistToSetup, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState } from '../planner/course';
+import { applyOrder, consistStats, consistToSetup, courseToService, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState } from '../planner/course';
 import { stationAt } from '../data/stations';
+import { crossingRule, ruleStats } from '../planner/services';
 import { carTypeOf, craftType } from '../data/schema';
 import { fallLineups, fallMoon, fallOf, passPlanet, passTotal, type FallPass } from '../model/pass';
 import { walkCourse, PLANNER_DEFAULTS, type WalkFlags } from '../planner/courseWalk';
@@ -80,7 +81,7 @@ const COMMON = ['leo', 'llo', 'psyche_orbit', 'callisto_orbit'];
  * edges only where a place isn't modelled (routes to L-points, atmospheres). The stored-edge mode it
  * once had is gone; the voyage planner still flies on stored edges.
  */
-export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => void }) {
+export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSaveVoyage?: (v: Voyage) => void; onSaveService?: (s: Service) => void; existingIds?: Id[] }) {
   const g = useGame();
   const w = g.world;
   const [course, setCourse] = useState<Id[]>([]);
@@ -207,10 +208,17 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       const r = flybyOf(routes[i]);
       if (r && r.via.length) return null; // a planetary flyby route (sandbox only): tied to its window
       if (isPass(routes[i]) || (i > 0 && isPass(routes[i - 1]))) return null; // a pass: tied to the moon's lineup
-      return windowStats(w, course[i], to, readyDay(walked.result.rows, i), N_WINDOWS, !!r);
+      // In a service, a crossing on fixed dates is a rule: its next 20 runs, each on its own window.
+      const cr = piecesOf(routes[i])?.crossing, ready = readyDay(walked.result.rows, i);
+      if (repeatsOn && cr) {
+        const rule = crossingRule(w, course[i], to, cr.departDay, cr.tofD, cr.name === 'Leave now' ? cr.departDay : undefined);
+        const st = rule && ruleStats(w, course[i], to, ready, rule, N_WINDOWS);
+        return st ? { n: st.dvs.length, dvs: st.dvs, days: st.days, departs: [], median: st.median, min: st.min, max: st.max, medianDays: st.medianDays } : null;
+      }
+      return windowStats(w, course[i], to, ready, N_WINDOWS, !!r);
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, walked, routes]);
+  }, [stage, walked, routes, repeatsOn]);
   const last = course[course.length - 1];
   const name = (id: Id) => nodeName(w, id);
   const order = course.length + 1;
@@ -890,8 +898,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       <div className="lp-phase-head">
         <button onClick={() => setStage('course')}>← Back to the course plotter</button>
         <p className="order-title"><strong>Phase customizer</strong> <span className="muted">· {course.map((id, i) => passAt.includes(i) ? `${name(id)} (pass)` : name(id)).join(' → ')}</span></p>
-        <label className="lp-flag" title={closes ? 'Run the course again and again: the closing stay back at the start is each next run\'s prep' : 'A repeating voyage ends where it starts: plot the course back to its first stop'}>
-          <input type="checkbox" checked={repeatsOn} disabled={!closes} onChange={e => setRepeats(e.target.checked)} /> Repeats</label>
+        <label className="lp-flag" title={closes ? 'Run the course again and again, as a service several trains can run at once, each on its own windows: the closing stay back at the start is each next run\'s prep, and the legs are stored date-free (a crossing as a rule, a pass at each run\'s best lineup), each run working its own dates out' : 'A service ends where it starts: plot the course back to its first stop'}>
+          <input type="checkbox" checked={repeatsOn} disabled={!closes} onChange={e => setRepeats(e.target.checked)} /> Repeat as a service</label>
         <button className="primary" onClick={() => setStage('route')} disabled={badOrders.length > 0} title={badOrders.length ? `Orders that can't be carried out: ${badOrders.map(b => `stop ${b.k + 1}: ${b.c.why}`).join('; ')}` : 'On to the leg optimizer: each leg of the course, flown the best ways it can'}>Next: leg optimizer →</button>
       </div>
       <div className="lp-consist">
@@ -1100,7 +1108,14 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   }
 
   function saveVoyage() {
-    const taken = new Set(g.plans.voyages.map(v => v.id));
+    const taken = new Set(existingIds ?? g.plans.voyages.map(v => v.id));
+    if (repeatsOn) {
+      let n = 1; while (taken.has(`service-${n}`)) n++;
+      const sv = courseToService(g.catalog, w, course, plan, now, consist, `service-${n}`, routes, ordersOn);
+      if ('error' in sv) { setFixMsg(`Can't repeat as a service: ${sv.error}.`); return; }
+      onSaveService?.(sv);
+      return;
+    }
     let n = 1; while (taken.has(`course-${n}`)) n++;
     onSaveVoyage?.(courseToVoyage(g.catalog, w, course, plan, now, consist, `course-${n}`, routes, ordersOn, repeatsOn));
   }
@@ -1110,7 +1125,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       <h2>Planner</h2>
       <span className="lp-consist-sum" title="The train as it leaves the first stop. The consist is chosen, and its cars and fuel deployed, in the phase customizer">{consist && cs.mover ? <>Train: <strong>{cs.mover.name}{cs.count > 1 ? ` × ${cs.count}` : ''}</strong>{consist.cars.length ? ` + ${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : ''} · Δv {cs.dvKms.toFixed(2)} km/s</> : <span className="muted">no consist: chosen in the phase customizer</span>}</span>
       {onSaveVoyage && course.length >= 2 && <button onClick={saveVoyage} disabled={courseProblems.length > 0 || passAt.some(k => !isPass(routes[k - 1]))} title={passAt.some(k => !isPass(routes[k - 1])) ? 'The course has passes: settle them in the leg optimizer first' : consist ? 'Save this course and consist as a draft voyage in Voyages' : 'Save this course as a pseudovoyage in Voyages: a draft with no consist, kept to try consists on'}>
-        Send to Voyages{consist ? '' : ' (no consist)'}</button>}
+        Send to Voyages{repeatsOn ? ' as a service' : consist ? '' : ' (no consist)'}</button>}
     </div>
     {stage === 'review' ? phaseView() : stage === 'phases' ? customizerView() : stage === 'route' ? routeView() : <>
     <p className="order-title"><strong>Course plotter</strong> <span className="muted">· {title}</span></p>
