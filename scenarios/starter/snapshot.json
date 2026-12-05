@@ -10,7 +10,7 @@
     {"id": "gal_01", "class": "galea", "owner": "player", "tanks": {"lcntr": 60, "ion": 5}, "at": {"node": "leo"}},
     {"id": "kes_01", "class": "kestrel", "owner": "player", "tanks": {"chem": 30}, "at": {"node": "leo"}},
     {"id": "kes_02", "class": "kestrel", "owner": "player", "tanks": {"chem": 30}, "at": {"node": "luna_l2"}},
-    {"id": "pel_01", "class": "pelican", "owner": "player", "tanks": {"vasimr": 11}, "at": {"node": "luna_l2"}},
+    {"id": "pel_01", "class": "isambard", "owner": "player", "tanks": {"vasimr": 11}, "at": {"node": "luna_l2"}},
     {"id": "cor_001", "class": "coracle", "owner": "player", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "cor_002", "class": "coracle", "owner": "player", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "cor_003", "class": "coracle", "owner": "player", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},

@@ -83,7 +83,7 @@ describe('Project Rebis: solar power satellites by mass driver', () => {
   const rebis = async () => {
     const d = await import('../src/demo');
     const g0 = starter();
-    return { d, g: { ...g0, plans: { ...g0.plans, streams: d.demoStreams(), voyages: [...g0.plans.voyages, d.rebisKestrelCatch(), d.rebisPelicanToGeo()] } } };
+    return { d, g: { ...g0, plans: { ...g0.plans, streams: d.demoStreams(), voyages: [...g0.plans.voyages, d.rebisKestrelCatch(), d.rebisIsambardToGeo()] } } };
   };
   it('one satellite in its fairing is exactly the driver\'s 20 t, thrown short of L2 in satellite mode to meet the Kestrel', async () => {
     const { d, g } = await rebis();
@@ -113,9 +113,9 @@ describe('Project Rebis: solar power satellites by mass driver', () => {
     const used = r.hardware.rows.reduce((a, x) => a + (x.propUsedBy.methalox ?? 0), 0);
     expect(used).toBeGreaterThan(9); expect(used).toBeLessThan(12); // taking only what the hop needs, about 10 t
   });
-  it('the Pelican takes three at a time to Rebis Station One in GEO on its own argon', async () => {
+  it('the Isambard takes three at a time to Rebis Station One in GEO on its own argon', async () => {
     const { d, g } = await rebis();
-    const r = checkPlan(g, new L0Model(g.world), d.rebisPelicanToGeo());
+    const r = checkPlan(g, new L0Model(g.world), d.rebisIsambardToGeo());
     expect(r.hardwareProblems).toEqual([]);
     const used = r.hardware.rows.reduce((a, x) => a + (x.propUsedBy.argon ?? 0), 0);
     expect(used).toBeLessThan(11);

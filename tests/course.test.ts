@@ -83,7 +83,7 @@ describe('leg planner sums', () => {
     const ids = (cat: string) => sortMovers(g.catalog, g.catalog.mover_classes.filter(x => x.category === cat)).map(x => x.id);
     expect(ids('long-haul')).toEqual(['liburna', 'galea', 'dromon']);
     expect(ids('tug')).toEqual(['kestrel', 'heron', 'osprey']);
-    expect(ids('tractor')).toEqual(['pelican', 'frigatebird']);
+    expect(ids('tractor')).toEqual(['isambard', 'cherepanov']);
     expect(MOVER_GROUPS.map(x => x.key).slice(0, 5)).toEqual(['long-haul', 'tug', 'tractor', 'probe', 'lander']);
   });
   it('breaks a course into phases with the walk: stays for windows, local hops, departure, transit and arrival', () => {
@@ -123,7 +123,7 @@ describe('leg planner sums', () => {
   });
   it('groups movers for the picker', () => {
     const groupOf = (id: string) => moverGroup(g.catalog.mover_classes.find(x => x.id === id)!);
-    expect([groupOf('liburna'), groupOf('kestrel'), groupOf('isopod'), groupOf('coracle'), groupOf('limax'), groupOf('birch'), groupOf('chert'), groupOf('pelican')])
+    expect([groupOf('liburna'), groupOf('kestrel'), groupOf('isopod'), groupOf('coracle'), groupOf('limax'), groupOf('birch'), groupOf('chert'), groupOf('isambard')])
       .toEqual(['long-haul', 'tug', 'lander', 'sail', 'slug', 'station', 'other', 'tractor']);
   });
   it('takes the plain Hohmann way on a high-thrust main drive, the spiral on a low-thrust one', () => {
@@ -240,12 +240,12 @@ describe('a course as a voyage', () => {
 });
 
 describe('the Osprey', () => {
-  it('takes a spun habitat and a Frigatebird on its two large couplers, with two tenders, on one high-thrust drive', async () => {
+  it('takes a spun habitat and a Cherepanov on its two large couplers, with two tenders, on one high-thrust drive', async () => {
     const { slotsOf, canPlace } = await import('../src/data/couplers');
     const { craftType, isLowThrustMode } = await import('../src/data/schema');
     const { starter } = await import('./helpers');
     const cat = starter().catalog, o = cat.mover_classes.find(m => m.id === 'osprey')!;
-    const habitat = cat.car_types.find(t => t.id === 'station_habitat_24')!, bird = craftType(cat, 'frigatebird')!;
+    const habitat = cat.car_types.find(t => t.id === 'station_habitat_24')!, bird = craftType(cat, 'cherepanov')!;
     expect([habitat.coupler, bird.coupler]).toEqual(['large', 'large']);
     expect(canPlace(slotsOf(o), ['large', 'large', 'standard', 'standard', 'small'])).toBe(true);
     expect(canPlace(slotsOf(o), ['large', 'large', 'large'])).toBe(false);

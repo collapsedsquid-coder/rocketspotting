@@ -566,7 +566,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     // leg's main burns on each allowed impulsive mode, an arrival's spirals on each allowed low-thrust
     // mode, or the whole leg spiralled on a low-thrust mode. Each walked as the voyage would fly it. Of the
     // ways that differ only in their drives and burn the same propellants, those beaten on both cost and
-    // arrival go: the Pelican's three argon modes keep only the ones that trade propellant for time.
+    // arrival go: the Isambard's three argon modes keep only the ones that trade propellant for time.
     type Cand = { key: string; kind: 'drive' | 'arrival' | 'crossing'; route: Pieces; o?: ArrivalOption; c?: CrossingOption; main?: Mode; spiral?: Mode;
       dv: number; prop: number; arrive?: number; depart?: number; lack?: string[]; short: boolean; shortBy: number; props: Id[] };
     const legProps = legSel !== undefined ? optProps[legSel] ?? allowed : allowed;

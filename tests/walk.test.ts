@@ -717,9 +717,9 @@ describe('the Isopod: a lunar cargo lander in a cradle', () => {
   });
 });
 
-describe('the Pelican: a VASIMR tug for the Isopod', () => {
+describe('the Isambard: a VASIMR tug for the Isopod', () => {
   const run = (mode: string, tenders = 1): Voyage => voyage({
-    id: 'pelican_isopod', movers: ['pelican'],
+    id: 'isambard_isopod', movers: ['isambard'],
     setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
       couple('isopod', 'pod'), ...Array.from({ length: tenders }, (_, i) => couple('tender_ar_20', `ar${i + 1}`)),
       { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: 20 }] }] },
@@ -749,17 +749,17 @@ describe('the Pelican: a VASIMR tug for the Isopod', () => {
 
   it('its own 11 t takes it empty from LEO to LLO and back, and no further', () => {
     const g = starter();
-    const hop = voyage({ id: 'reposition', movers: ['pelican'], setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'refuel' }] }] },
+    const hop = voyage({ id: 'reposition', movers: ['isambard'], setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'refuel' }] }] },
       legs: [{ edge: 'leo-llo', variant: 'spiral' }, { edge: 'llo-leo', variant: 'spiral', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }] });
     expect(check(g, hop).hardwareProblems).toEqual([]);
-    expect(g.catalog.mover_classes.find(m => m.id === 'pelican')!.max_cars).toBe(5);
-    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'pelican')!)).toEqual({ standard: 2, 'small|standard|large': 1, extra_small: 2 });
+    expect(g.catalog.mover_classes.find(m => m.id === 'isambard')!.max_cars).toBe(5);
+    expect(couplersOf(g.catalog.mover_classes.find(m => m.id === 'isambard')!)).toEqual({ standard: 2, 'small|standard|large': 1, extra_small: 2 });
   });
 });
 
-describe('the Pelican on hydrogen', () => {
+describe('the Isambard on hydrogen', () => {
   const run = (tender: string | null): Voyage => voyage({
-    id: 'pelican_lh2', movers: ['pelican'],
+    id: 'isambard_lh2', movers: ['isambard'],
     setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 2, ops: [
       couple('isopod', 'pod'), ...(tender ? [couple(tender, 'lh2')] : []),
       { op: 'refuel' }, { op: 'load', car: 'pod', cargo: 'methalox', qty: 'fill' }, { op: 'load', car: 'pod', cargo: 'metals', qty: 20 }] }] },

@@ -323,7 +323,7 @@ export const heronMetalsToEuropa = (): Voyage => voyage({
 /** The example operations, with what each is for. Saved plans can rename or redescribe them. */
 export const demoOperations = (): Operation[] => [
   { name: 'Operation Laelaps', description: 'Build a full underground human habitat on Europa, one that can reach and explore the subcrustal sea, and possibly more. Step one, under way: start drilling the ice shaft, by delivering deuterium, metals, crew and the driller to the Europa shafthead and setting up the tugs and supply runs at Callisto L2 that it depends on.' },
-  { name: 'Project Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. The early equipment was designed around it and around each other: the Luna mass driver, the satellite fairing, the solar power satellite, the Kestrel and the Pelican. The works on the Moon builds a satellite every 10 days; the driver throws each one up, a Kestrel catches it and brings it to the L2 station, and a Pelican takes them three at a time to Rebis Station One in GEO, which beams power to a rectenna on Earth. Not fully simulated yet: production is not, and nor are the station\'s power and the supply runs between the L2 station and the surface' },
+  { name: 'Project Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. The early equipment was designed around it and around each other: the Luna mass driver, the satellite fairing, the solar power satellite, the Kestrel and the Isambard. The works on the Moon builds a satellite every 10 days; the driver throws each one up, a Kestrel catches it and brings it to the L2 station, and an Isambard takes them three at a time to Rebis Station One in GEO, which beams power to a rectenna on Earth. Not fully simulated yet: production is not, and nor are the station\'s power and the supply runs between the L2 station and the surface' },
   { name: 'Project Ea-Nasir', description: 'Precious metals from the Moon to the ground on Earth: the smelter separates platinum-group metals and gold from asteroid ore, and Morphos, built on the Moon mostly of glass fibre, are loaded with them and thrown by the long retrograde driver down to Earth\'s atmosphere, one at a time as the metals accumulate.' },
   { name: 'Project Phlogiston', description: 'Methane for the Moon\'s methalox, from Ryugu. A Blue Dragon there digs carbonaceous ore and refines it into liquid methane, 75% carbon against the ore\'s 4%. Montgolfières, methane-hauling sails, or Chert pairs with a cryo tank bring it to the Luna L2 station, and methalox plants at L2 and on the Moon turn it and water into methalox. Raw ore can still go to the chewer on the surface for carbon. Methane is the scarce part: the methalox plants want far more than one Dragon makes.' },
   { name: 'Operation Vanguard', description: 'Build a full radiation observatory and research centre. It starts with robotic probes sent ahead of crews: Plumbatae probes to look at Jupiter and its radiation belts.' },
@@ -515,14 +515,14 @@ export const ixionIapetusRun = (): Voyage => voyage({
 });
 
 /**
- * A limax (a slug) and a mining rig taken out to Ryugu by a Pelican and left there: the rig coupled to the
+ * A limax (a slug) and a mining rig taken out to Ryugu by an Isambard and left there: the rig coupled to the
  * limax, working, without tying up a Chert. Project Phlogiston's second rig.
  */
 export const limaxRigToRyugu = (): Voyage => voyage({
   id: 'limax_rig_to_ryugu',
   operation: 'Project Phlogiston',
-  notes: 'A rig for Ryugu\'s carbonaceous ore without tying up a Chert: a Pelican hauls a limax, a slug, and a prospecting rig out from the Luna L2 station with an argon tender, leaves the limax at Ryugu and hands it the rig (coupled to the slug, the rig is working, not parked), and comes home with the tender. The limax can\'t make the trip itself: its ion engine is for manoeuvring.',
-  movers: ['pelican'],
+  notes: 'A rig for Ryugu\'s carbonaceous ore without tying up a Chert: an Isambard hauls a limax, a slug, and a prospecting rig out from the Luna L2 station with an argon tender, leaves the limax at Ryugu and hands it the rig (coupled to the slug, the rig is working, not parked), and comes home with the tender. The limax can\'t make the trip itself: its ion engine is for manoeuvring.',
+  movers: ['isambard'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
     couple('limax', 'slug'),
     couple('prospecting_rig', 'rig'),
@@ -571,7 +571,7 @@ export const demoVoyages = (): Voyage[] => [
   montgolfiereMethaneRun(),
   limaxRigToRyugu(),
   rebisKestrelCatch(),
-  rebisPelicanToGeo(),
+  rebisIsambardToGeo(),
   ixionIapetusRun(),
   kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own). Blocked: about 2.6 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 51 t on the ground (thrust-to-weight 1.09, needs 1.2), and even with the same small top-up on the surface it is 27 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can do.'),
   kestrelLunaShuttle(3, 'kestrel_luna_shuttle_3t', 'The Kestrel Luna shuttle cut down to what one Kestrel can do: 3 t of ice down and 3 t of metals up per trip. Since the surface routes were worked out properly (scripts/surface-routes.ts: the climb to Luna L2 2.58 km/s, the landing from it 2.67, were 2.5) it tops up 2.8 t of methalox on the surface for the climb back, from the Moon\'s methalox plant (made from methane shipped in): about 2.5 t is the least that gets it up, and about 3 t the most it can lift off with at thrust-to-weight 1.2. Viable, but a poor way to move metals: the Luna mass driver, or a lander that refuels on Luna\'s own hydrolox, would do far better.'),
@@ -643,13 +643,13 @@ export const lunaDriverSpsToL2 = (): Stream => ({
 
 /**
  * The Kestrel's part in Project Rebis: down from the L2 station to the top of a satellite throw,
- * coupling the fairing there, and back up to L2, where the satellite goes into stock for the Pelican
+ * coupling the fairing there, and back up to L2, where the satellite goes into stock for the Isambard
  * to take on to GEO. About 0.72 km/s each way, 10 to 16 t of methalox a round trip.
  */
 export const rebisKestrelCatch = (): Voyage => voyage({
   id: 'rebis_kestrel_catch',
   operation: 'Project Rebis',
-  notes: 'The Kestrel catches the satellites the Luna mass driver throws short of L2. It drops from the L2 station to the top of the throw, 2,500 km above the Moon, matching the fairing\'s speed there as it arrives (0.72 km/s), couples it, and climbs back to L2 with it (0.72 km/s again, now 20 t heavier): about 10 t of methalox a round trip of seven days, or 16 t carried as a full tank, well inside its 30 t either way. At L2 the satellite is unloaded for the Pelican, and the empty fairing is left there. The early equipment was designed around jobs like this: a short hop of under a kilometre a second with 20 t on the coupler.',
+  notes: 'The Kestrel catches the satellites the Luna mass driver throws short of L2. It drops from the L2 station to the top of the throw, 2,500 km above the Moon, matching the fairing\'s speed there as it arrives (0.72 km/s), couples it, and climbs back to L2 with it (0.72 km/s again, now 20 t heavier): about 10 t of methalox a round trip of seven days, or 16 t carried as a full tank, well inside its 30 t either way. At L2 the satellite is unloaded for the Isambard, and the empty fairing is left there. The early equipment was designed around jobs like this: a short hop of under a kilometre a second with 20 t on the coupler.',
   repeatable: true,
   movers: ['kestrel'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [{ op: 'refuel' }] }] },
@@ -664,15 +664,15 @@ export const rebisKestrelCatch = (): Voyage => voyage({
 });
 
 /**
- * The Pelican's part in Project Rebis: three satellites at a time from the L2 station down to the
+ * The Isambard's part in Project Rebis: three satellites at a time from the L2 station down to the
  * station in GEO, each in a fairing, on argon from its own tank, and the empty fairings back to L2.
  */
-export const rebisPelicanToGeo = (): Voyage => voyage({
-  id: 'rebis_pelican_to_geo',
+export const rebisIsambardToGeo = (): Voyage => voyage({
+  id: 'rebis_isambard_to_geo',
   operation: 'Project Rebis',
-  notes: 'The Pelican takes the satellites on from the L2 station to Rebis Station One in GEO: three at a time, one per coupler, each still in a fairing, spiralling down on argon from its own 11 t tank (about 6.4 t a round trip). About two months a round trip for three satellites, half the rate the works makes them: it takes two Pelicans to keep up. The satellites go to the station\'s request for more. The Pelican keeps its three fairings and brings them back empty to load again at L2; the Kestrel\'s fairings pile up there, waiting to go back down to the Moon.',
+  notes: 'The Isambard takes the satellites on from the L2 station to Rebis Station One in GEO: three at a time, one per coupler, each still in a fairing, spiralling down on argon from its own 11 t tank (about 6.4 t a round trip). About two months a round trip for three satellites, half the rate the works makes them: it takes two Isambards to keep up. The satellites go to the station\'s request for more. The Isambard keeps its three fairings and brings them back empty to load again at L2; the Kestrel\'s fairings pile up there, waiting to go back down to the Moon.',
   repeatable: true,
-  movers: ['pelican'],
+  movers: ['isambard'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [
     couple('satellite_fairing', 'f1'), couple('satellite_fairing', 'f2'), couple('satellite_fairing', 'f3'),
     { op: 'load', car: 'f1', cargo: 'solar_power_satellite', qty: 16 },

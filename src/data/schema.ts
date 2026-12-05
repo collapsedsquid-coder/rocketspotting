@@ -55,7 +55,7 @@ export const COUPLER_SIZES: Record<CouplerSize, string> = {
 
 /**
  * How many couplers of each kind a mover class has. A kind is one size ("standard"), or, rarely, a
- * hybrid that takes either of two sizes ("standard|large": the Pelican's third coupler). Couplers are
+ * hybrid that takes either of two sizes ("standard|large": the Isambard's third coupler). Couplers are
  * generally one size; hybrids are the exception.
  */
 export const couplersOf = (m: { coupler?: CouplerSize; couplers?: Record<string, number>; max_cars: number }): Record<string, number> =>

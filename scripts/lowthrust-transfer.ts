@@ -122,7 +122,7 @@ const pairs = [
   { name: 'Jupiter → Earth', r1: 5.203, r2: 1.0 },
   { name: 'Mars → Ceres', r1: 1.524, r2: 2.766 },
 ];
-const VE_KMS = 5000 * 9.80665e-3; // the Pelican's main mode, 5,000 s
+const VE_KMS = 5000 * 9.80665e-3; // the Isambard's main mode, 5,000 s
 const pushes_mm = process.env.PUSH ? process.env.PUSH.split(',').map(Number) : [0.03, 0.1, 0.3, 1, 2, 3.5, 6]; // mm/s² at the start mass
 const phis = [180, 60, 30, 15];
 
@@ -132,7 +132,7 @@ const say = (s = '') => { console.log(s); lines.push(s); };
 
 say('# Low-thrust crossings between planets: flown against the shortcuts');
 say('');
-say(`Each crossing flown numerically (planar, circular orbits, the Sun only), from a circular orbit at the first planet's distance (escaped, no excess speed) to one at the second's. Exhaust speed ${VE_KMS.toFixed(1)} km/s (5,000 s, the Pelican's main mode), so the push grows as propellant burns. "Push" is at the start mass; ε is that push over the Sun's pull at the start orbit. Spiral = thrust along the velocity all the way (what Edelbaum's shortcut assumes); arcs φ = the two burns of a Hohmann flown with long burns, each centred on its apsis and cut off φ either side of it (so a burn longer than 2φ is split over several laps); 180° means one burn at each end, however long. Δv includes any impulsive trim left to circularise.`);
+say(`Each crossing flown numerically (planar, circular orbits, the Sun only), from a circular orbit at the first planet's distance (escaped, no excess speed) to one at the second's. Exhaust speed ${VE_KMS.toFixed(1)} km/s (5,000 s, the Isambard's main mode), so the push grows as propellant burns. "Push" is at the start mass; ε is that push over the Sun's pull at the start orbit. Spiral = thrust along the velocity all the way (what Edelbaum's shortcut assumes); arcs φ = the two burns of a Hohmann flown with long burns, each centred on its apsis and cut off φ either side of it (so a burn longer than 2φ is split over several laps); 180° means one burn at each end, however long. Δv includes any impulsive trim left to circularise.`);
 say('');
 
 for (const p of pairs.filter(q => !process.env.PAIR || q.name.includes(process.env.PAIR))) {

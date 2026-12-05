@@ -9,8 +9,8 @@ import { walkCourse } from '../src/planner/courseWalk';
 // Low-thrust crossings between planets: a Hohmann flown with long burns, between spirals in the wells
 // (scripts/lowthrust-transfer.ts).
 describe('low-thrust crossings between planets', () => {
-  const pelican = (massT: number) => ({ low: true, thrustKn: 0.098, ispS: 5000, massT });
-  const leg = (from: string, to: string, massT: number) => liveLeg(starter().world, from, to, 0, pelican(massT)) as Exclude<ReturnType<typeof liveLeg>, { unsupported: string }>;
+  const isambard = (massT: number) => ({ low: true, thrustKn: 0.098, ispS: 5000, massT });
+  const leg = (from: string, to: string, massT: number) => liveLeg(starter().world, from, to, 0, isambard(massT)) as Exclude<ReturnType<typeof liveLeg>, { unsupported: string }>;
 
   it('weights the long burns as the flown runs do', () => {
     expect(longBurnF(0.08)).toBeLessThan(0.03);
@@ -18,7 +18,7 @@ describe('low-thrust crossings between planets', () => {
     expect(longBurnF(9.3)).toBeGreaterThan(0.99);
   });
 
-  it('an empty Pelican to low Callisto orbit: about 32 km/s over about three years, waiting for the window', () => {
+  it('an empty Isambard to low Callisto orbit: about 32 km/s over about three years, waiting for the window', () => {
     const l = leg('leo', 'callisto_orbit', 28);
     expect(l.dvKms).toBeGreaterThan(31.5); expect(l.dvKms).toBeLessThan(33);
     expect(l.tripDays).toBeGreaterThan(1000); expect(l.tripDays).toBeLessThan(1150);
@@ -39,7 +39,7 @@ describe('low-thrust crossings between planets', () => {
   });
 
   it('the walk flies it in three parts: a spiral out, the crossing, a spiral in, each with its own burn and days', () => {
-    const g = starter(), m = new L0Model(g.world), c = { mover: 'pelican', cars: [{ type: 'tender_ar_20', cargo: 'argon', qty: 20 }] };
+    const g = starter(), m = new L0Model(g.world), c = { mover: 'isambard', cars: [{ type: 'tender_ar_20', cargo: 'argon', qty: 20 }] };
     const res = walkCourse(g, m, ['leo', 'callisto_orbit'], livePlanner(g.world, m, g.catalog, c), c).result;
     const legRows = res.rows.filter(r => r.leg === 0 && r.kind !== 'stay');
     expect(legRows.map(r => r.kind)).toEqual(['departure', 'transit', 'arrival']);
@@ -55,8 +55,8 @@ describe('low-thrust crossings between planets', () => {
     expect(lc[0].departureKms).toBeCloseTo(out.dvOwn); expect(lc[0].arrivalKms).toBeCloseTo(into.dvOwn);
   });
 
-  it('the Frigatebird: twice the Pelican\'s thrust on its drive, and a tank to go far on', () => {
-    const g = starter(), fb = g.catalog.mover_classes.find(m => m.id === 'frigatebird')!, pe = g.catalog.mover_classes.find(m => m.id === 'pelican')!;
+  it('the Cherepanov: twice the Isambard\'s thrust on its drive, and a tank to go far on', () => {
+    const g = starter(), fb = g.catalog.mover_classes.find(m => m.id === 'cherepanov')!, pe = g.catalog.mover_classes.find(m => m.id === 'isambard')!;
     expect(fb.modes[0].thrust_kn).toBeCloseTo(2 * pe.modes[0].thrust_kn!, 6);
     expect(fb.modes[0].isp_s).toBe(pe.modes[0].isp_s);
     expect(fb.max_cars).toBe(16);

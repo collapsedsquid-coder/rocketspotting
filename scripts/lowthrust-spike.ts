@@ -24,7 +24,7 @@ const sma = (mu: number, y: number[]) => 1 / (2 / Math.hypot(y[0], y[1]) - (y[2]
 const ecc = (mu: number, y: number[]) => { const r = Math.hypot(y[0], y[1]), h = y[0] * y[3] - y[1] * y[2], rv = y[0] * y[2] + y[1] * y[3]; const v2 = y[2] ** 2 + y[3] ** 2; const ex = ((v2 - mu / r) * y[0] - rv * y[2]) / mu, ey = ((v2 - mu / r) * y[1] - rv * y[3]) / mu; void h; return Math.hypot(ex, ey); };
 
 const muE = PHYS.earth.mu, muS = PHYS.sun.mu, rLeo = PHYS.earth.radius_km + 400, rGeo = 42164;
-const accels = [{ name: '0.1 mm/s² (a Chert-sized ion drive)', a: 1e-7 }, { name: '2.5 mm/s² (a Pelican VASIMR, light)', a: 2.5e-6 }];
+const accels = [{ name: '0.1 mm/s² (a Chert-sized ion drive)', a: 1e-7 }, { name: '2.5 mm/s² (an Isambard VASIMR, light)', a: 2.5e-6 }];
 
 console.log('A. LEO → GEO by slow spiral, thrust along the velocity');
 for (const { name, a } of accels) {

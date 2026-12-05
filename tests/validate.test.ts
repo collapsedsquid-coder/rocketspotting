@@ -48,7 +48,7 @@ describe('operations', () => {
 describe('operation descriptions', () => {
   it('the Moon\'s L2 supply runs are Project Rebis, the solar power satellite work', async () => {
     const { demoVoyages, demoOperations } = await import('../src/demo');
-    expect(demoVoyages().filter(v => v.operation === 'Project Rebis').map(v => v.id).sort()).toEqual(['kestrel_luna_shuttle', 'kestrel_luna_shuttle_3t', 'rebis_kestrel_catch', 'rebis_pelican_to_geo']);
+    expect(demoVoyages().filter(v => v.operation === 'Project Rebis').map(v => v.id).sort()).toEqual(['kestrel_luna_shuttle', 'kestrel_luna_shuttle_3t', 'rebis_isambard_to_geo', 'rebis_kestrel_catch']);
     expect(demoOperations().find(o => o.name === 'Project Rebis')!.description).toMatch(/solar power satellites.*Not fully simulated/);
   });
 

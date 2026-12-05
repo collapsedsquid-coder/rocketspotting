@@ -263,16 +263,16 @@ describe('the Spruce, a bootstrap station', () => {
     expect(validate(g).filter(i => i.level === 'error')).toEqual([]);
   });
 
-  it('a Pelican hauls a large car on its hybrid standard-or-large coupler', () => {
+  it('an Isambard hauls a large car on its hybrid standard-or-large coupler', () => {
     const g = starter();
-    const v = voyage({ id: 'haul_large', movers: ['pelican'], assumed: { day: 0, tanks: 'full' },
+    const v = voyage({ id: 'haul_large', movers: ['isambard'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [couple('station_cryo_500', 'tank'), couple('tender_ar_20', 'ar'), { op: 'refuel' }] }] },
       legs: [{ edge: 'luna_l2-leo', variant: 'direct', phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [] }] }] });
     expect(check(g, v).hardwareProblems.filter(p => /coupler/.test(p))).toEqual([]);
     // A Liburna has no large coupler.
     const lib = { ...v, movers: ['liburna'] };
     expect(check(g, lib).hardwareProblems.join()).toContain('the 500 t station cryo tank has large couplers, and no mover in the train has');
-    // The Pelican's hybrid coupler takes the large car or a third standard one, not both.
+    // The Isambard's hybrid coupler takes the large car or a third standard one, not both.
     const both = { ...v, setup: { phases: [{ type: 'stay' as const, node: 'luna_l2', duration_d: 1, ops: [couple('station_cryo_500', 'tank'), couple('tender_ar_20', 'ar'), couple('tender_ar_20', 'ar2'), couple('tender_ar_20', 'ar3')] }] } };
     expect(check(g, both).hardwareProblems.join()).toContain('no free standard coupler for the 20 t argon tender: the movers have 3 that take it');
   });
@@ -418,12 +418,12 @@ describe('the Spruce in low lunar orbit', () => {
 });
 
 describe('small couplers', () => {
-  it('small craft dock on small couplers: the Liburna has one, the Galea two, the tugs one, the Pelican a three-way hybrid', () => {
+  it('small craft dock on small couplers: the Liburna has one, the Galea two, the tugs one, the Isambard a three-way hybrid', () => {
     const g = starter();
     const cls = (id: string) => g.catalog.mover_classes.find(m => m.id === id)!;
     expect([cls('rockhopper').coupler, cls('isopod').coupler]).toEqual(['small', 'small']);
-    expect(['liburna', 'galea', 'kestrel', 'heron', 'pelican', 'spruce', 'birch'].map(id => couplersOf(cls(id)).small ?? 0)).toEqual([1, 2, 1, 1, 0, 2, 6]);
-    expect(couplersOf(cls('pelican'))['small|standard|large']).toBe(1);
+    expect(['liburna', 'galea', 'kestrel', 'heron', 'isambard', 'spruce', 'birch'].map(id => couplersOf(cls(id)).small ?? 0)).toEqual([1, 2, 1, 1, 0, 2, 6]);
+    expect(couplersOf(cls('isambard'))['small|standard|large']).toBe(1);
     expect(g.catalog.car_types.some(c => c.kind === 'cradle')).toBe(false);
     // A Skiff has no small coupler: no lander rides on it.
     const bare = voyage({ id: 'bare_hopper', movers: ['skiff'], assumed: { day: 0, tanks: 'full' },
