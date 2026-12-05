@@ -6,13 +6,13 @@ import { SYSTEM, isPassId, nodeOfPick, passId, viewOf, type SchematicView } from
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { applyOrder, consistStats, consistToSetup, courseToService, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState, ordersToOpsFrom, fullParking } from '../planner/course';
+import { applyOrder, consistStats, consistToSetup, courseToService, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState, ordersToOpsFrom, fullParking, movesWithCar } from '../planner/course';
 import { loadRefusal, stationAt, stockHere } from '../data/stations';
 import { crossingRule, ruleStats } from '../planner/services';
 import { carTypeOf, craftType, type CarType } from '../data/schema';
 import { fallLineups, fallMoon, fallOf, passPlanet, passTotal, type FallPass } from '../model/pass';
 import { walkCourse, PLANNER_DEFAULTS, type WalkFlags } from '../planner/courseWalk';
-import { cargoLabel } from '../planner/walk';
+import { cargoLabel, holdsCargo } from '../planner/walk';
 import { CourseMap, tractionSpirals, type SpiralMark, type TourMark } from './CourseMap';
 import { L0Model } from '../model/l0';
 import { calendarDate, days, fromToday, type RealMode } from './time';
@@ -1010,7 +1010,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
           </Fragment>; })}
         {!repeatsOn && course.length > 1 && draft && parkingView()}
       </ol>
-      <p className="muted small">At each stop unloads and detaches come first, then attaches and loads, whatever order they're queued in. Orders are refused only for what the train itself can't do: no room for a load, no free coupler that fits, a car that isn't empty to detach. What the place lacks today never refuses an order, since places change before the train gets there: no station to pull a car off or leave one at, nothing there to load away from a station (only a fluid the place holds, or loose ore for a scoop), not enough cargo or no car on offer. Those are warnings beside the order.</p>
+      <p className="muted small">At each stop unloads and detaches come first, then attaches and loads, whatever order they're queued in. Solid cargo moves with its car: attach a car loaded (it comes off the station that way) and detach it loaded; only a station's shunter moves it between cars. Load and unload are for fluids (by hose), crew, and the movers' hold (the mover is held on a station coupler of its size while the hold is swapped). Orders are refused only for what the train itself can't do: no room for a load, no free coupler that fits, solid cargo into or out of a car. What the place lacks today never refuses an order, since places change before the train gets there: no station to pull a car off or leave one at, nothing there to load away from a station (only a fluid the place holds, or loose ore for a scoop), not enough cargo or no car on offer. Those are warnings beside the order.</p>
     </>;
   }
 
@@ -1025,7 +1025,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
       return type ? `${typeName(type)} (${as})` : as;
     };
     const q = (cargo: Id, qty: number) => `${Math.round(qty * 10) / 10} ${cat.cargo_types.find(k => k.id === cargo)?.class === 'crew' ? 'people' : 't'} ${cargoLabel(cat, cargo)}`;
-    if (o.op === 'attach') return `attach ${typeName(o.car)} (${o.as})`;
+    if (o.op === 'attach') return `attach ${typeName(o.car)} (${o.as})${o.cargo && (o.qty ?? 0) > 0 ? ` with ${q(o.cargo, o.qty!)}` : ''}`;
     if (o.op === 'detach') return `detach ${carName(o.car)}`;
     if (o.op === 'load') return `load ${q(o.cargo, o.qty)} into ${carName(o.into)}`;
     return `unload ${q(o.cargo, o.qty)} from ${carName(o.from)}`;
@@ -1044,14 +1044,22 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
     const contentsOf = (place: string): Record<Id, number> => place === 'hold' ? st.hold : st.cars.find(c => c.as === place)?.contents ?? {};
     // What the new order would be, and whether the train allows it.
     let order: StopOrder | undefined;
-    if (f.op === 'attach' && f.car) order = { op: 'attach', car: f.car, as: nextHandle(orders) };
+    if (f.op === 'attach' && f.car) order = { op: 'attach', car: f.car, as: nextHandle(orders), ...(f.cargo && (f.qty ?? 0) > 0 ? { cargo: f.cargo, qty: f.qty } : {}) };
     else if (f.op === 'detach' && f.place) order = { op: 'detach', car: f.place };
     else if ((f.op === 'load' || f.op === 'unload') && f.place && f.cargo && (f.qty ?? 0) > 0) order = f.op === 'load' ? { op: 'load', into: f.place, cargo: f.cargo, qty: f.qty! } : { op: 'unload', from: f.place, cargo: f.cargo, qty: f.qty! };
     const trial = order && draft ? applyOrder(cat, draft, { cars: st.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: { ...st.tanks }, hold: { ...st.hold } }, order, course[Math.max(0, k)], hasStation) : undefined;
     const add = () => { if (!order || !trial?.ok) return; setOrders(o => ({ ...o, [k]: [...(o[k] ?? []), order!] })); setForm({ k, op: f.op }); };
     const remove = (i: number) => setOrders(o => ({ ...o, [k]: (o[k] ?? []).filter((_, j) => j !== i) }));
     const carChoices = [...cat.car_types, ...cat.mover_classes.filter(m => m.coupler).map(m => craftType(cat, m.id)!)];
-    const choicesFor = (place: string, op = f.op) => op === 'load' ? cat.cargo_types.filter(c => !room(place, c.id).why) : Object.keys(contentsOf(place)).map(id => cat.cargo_types.find(c => c.id === id)!).filter(Boolean);
+    // Solid cargo moves with its car (attach it loaded, detach it loaded), so a car's load and unload
+    // orders are for fluids and crew; a hold, the movers' or a docked craft's, takes anything.
+    const withCar = (place: string, cargo: Id) => { const c = st.cars.find(x => x.as === place); return !!c && movesWithCar(cat, c.type, cargo); };
+    const choicesFor = (place: string, op = f.op) => (op === 'load' ? cat.cargo_types.filter(c => !room(place, c.id).why) : Object.keys(contentsOf(place)).map(id => cat.cargo_types.find(c => c.id === id)!).filter(Boolean))
+      .filter(c => !withCar(place, c.id));
+    // What an attached car can come with: anything it holds (it comes off the station loaded).
+    const attachType = f.op === 'attach' && f.car ? carTypeOf(cat, f.car) : undefined;
+    const attachCargo = attachType && attachType.kind !== 'mover' ? cat.cargo_types.filter(c => holdsCargo(attachType, c.id, cat)) : [];
+    const attachCap = (c?: Id) => !attachType || !c ? 0 : cat.cargo_types.find(x => x.id === c)?.class === 'crew' ? attachType.capacity_persons ?? 0 : attachType.capacity_t ?? 0;
     const cargoChoices = f.place ? choicesFor(f.place) : [];
     const fullQty = (place: string, c: Id) => Math.round((f.op === 'load' ? room(place, c).room : contentsOf(place)[c] ?? 0) * 10) / 10;
     // A place with only one cargo it can take (a tender, a tank) or hold has no choice to make: set it.
@@ -1068,19 +1076,27 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
           <option value="attach">Attach car</option><option value="detach">Detach car</option>
           <option value="load">Load cargo</option><option value="unload">Unload cargo</option>
         </select>{' '}
-        {f.op === 'attach' && <select value={f.car ?? ''} onChange={e => set({ car: e.target.value || undefined })}>
+        {f.op === 'attach' && <select value={f.car ?? ''} onChange={e => { const id = e.target.value || undefined; const t = id ? carTypeOf(cat, id) : undefined; const ks = t && t.kind !== 'mover' ? cat.cargo_types.filter(c => holdsCargo(t, c.id, cat)) : []; set({ car: id, cargo: ks.length === 1 ? ks[0].id : undefined, qty: 0 }); }}>
           <option value="">car…</option>
           {carChoices.map(t => { const c = applyOrder(cat, draft, { cars: st.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: {}, hold: {} }, { op: 'attach', car: t.id, as: '__new' }, course[Math.max(0, k)], hasStation);
             return <option key={t.id} value={t.id} disabled={!c.ok}>{t.name ?? t.id}{c.ok ? '' : ' (no coupler free)'}</option>; })}
         </select>}
+        {f.op === 'attach' && attachCargo.length > 0 && <>{' '}<span className="muted">with</span>{' '}
+          {attachCargo.length === 1 ? <span className="locked" title="The only cargo this car takes">{cargoLabel(cat, attachCargo[0].id)}</span>
+            : <select value={f.cargo ?? ''} onChange={e => set({ cargo: e.target.value || undefined, qty: e.target.value ? attachCap(e.target.value) : 0 })}>
+              <option value="">nothing (empty)</option>
+              {attachCargo.map(c => <option key={c.id} value={c.id}>{c.name ?? c.id}</option>)}
+            </select>}
+          {f.cargo && <>{' '}<input type="number" className="qty" min={0} max={attachCap(f.cargo)} step="any" value={f.qty ?? 0} onChange={e => set({ qty: Math.max(0, Number(e.target.value) || 0) })} /> <span className="muted">of {attachCap(f.cargo)}{cat.cargo_types.find(c => c.id === f.cargo)?.class === 'crew' ? ' people' : ' t'}</span> <button className="link" onClick={() => set({ qty: attachCap(f.cargo) })}>fill</button></>}
+        </>}
         {f.op === 'detach' && <select value={f.place ?? ''} onChange={e => set({ place: e.target.value || undefined })}>
           <option value="">car…</option>
-          {st.cars.map(c => <option key={c.as} value={c.as}>{typeName(c.type)} ({c.as}){Object.keys(c.contents).length ? ' (not empty)' : ''}</option>)}
+          {st.cars.map(c => <option key={c.as} value={c.as}>{typeName(c.type)} ({c.as}){Object.keys(c.contents).length ? ` (with ${Object.entries(c.contents).map(([k, q]) => `${Math.round(q * 10) / 10} ${cargoLabel(cat, k)}`).join(', ')})` : ''}</option>)}
         </select>}
         {(f.op === 'load' || f.op === 'unload') && <>
           <select value={f.place ?? ''} onChange={e => pickPlace(e.target.value || undefined)}>
             <option value="">{f.op === 'load' ? 'into…' : 'from…'}</option>
-            {places.filter(p => f.op === 'load' || (p.id !== 'tanks' && Object.keys(contentsOf(p.id)).length)).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+            {places.filter(p => f.op === 'load' ? choicesFor(p.id).length > 0 : p.id !== 'tanks' && choicesFor(p.id).length > 0).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>{' '}
           {f.place && f.op === 'load' && !cargoChoices.length ? <span className="muted">nothing fits there</span>
             : f.place && cargoChoices.length === 1 && f.cargo === cargoChoices[0].id ? <span className="locked" title="The only cargo this place takes">{cargoLabel(cat, cargoChoices[0].id)}</span>

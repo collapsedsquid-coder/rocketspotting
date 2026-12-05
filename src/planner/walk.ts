@@ -12,7 +12,7 @@ import { routeCost } from './flybys';
 import { fallMoon, fallOf, fallPassAt, LINEUP_TOLERANCE_DEG } from '../model/pass';
 import { resolvePass, resolveRule } from './services';
 import { finiteBurn } from '../model/oberth';
-import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, acceptsCar, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal, isScoopable, isFluidCargo } from '../data/stations';
+import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, acceptsCar, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal, isScoopable, isFluidCargo, isInSpace, isParked } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -187,7 +187,7 @@ class Stack {
     this.catalog = catalog;
     this.tanks = [];
     this.holds = movers.filter(m => m.hold).map((m, i) => ({
-      type: { id: `${m.id}_hold`, name: `${m.name} hold`, kind: 'hold', dry_t: 0, capacity_t: m.hold!.capacity_t, capacity_persons: m.hold!.capacity_persons, holds: m.hold!.holds },
+      type: { id: `${m.id}_hold`, name: `${m.name} hold`, kind: 'hold', dry_t: 0, ...(m.coupler ? { coupler: m.coupler } : {}), capacity_t: m.hold!.capacity_t, capacity_persons: m.hold!.capacity_persons, holds: m.hold!.holds },
       handle: i === 0 ? 'hold' : `hold${i + 1}`,
       contents: {},
     }));
@@ -672,6 +672,17 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const leaveOn = (m: Id, size: CouplerSize) => parkedInWalk.set(m, [...(parkedInWalk.get(m) ?? []), size]);
   // Snapshot cars this walk has coupled into the train (named, or taken off a station's parking).
   const takenInWalk = new Set<Id>();
+  /**
+   * Whether a mover parked here (a station, or a ship) has a spare coupler of this size, its own size
+   * included: what a shunter needs to take a car, or a mover for its hold, while it swaps the cargo.
+   */
+  const spareFor = (node: Id, size: CouplerSize): boolean => game.snapshot.movers.some(m => {
+    if (m.at.node !== node || !isParked(m)) return false;
+    const cls = catalog.mover_classes.find(c => c.id === m.class);
+    if (!cls) return false;
+    const on = carsOn(game, m.id).filter(c => !takenInWalk.has(c.id)).map(c => sizeOfType(c.type));
+    return canPlace(slotsOf(cls), [...on, ...(parkedInWalk.get(m.id) ?? []), size]);
+  });
   /** A snapshot docked craft: its class and fuel, as the walk carries them. */
   const landerIn = (carId: Id, type: CarType): Car['carried'] => {
     const cls = cradleOf(type);
@@ -840,6 +851,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     let crewMid: number | undefined;
     // Movers left here in this stay (carried as cars and decoupled), which later cars can be handed to.
     const dropped = new Map<string, { cls: MoverClass; cars: string[] }>();
+    const coupledHere = new Set<Car>(); // cars coupled in this stay: they come off a shunter already loaded
     for (const o of ordered) {
       opCtx = { stop: stopNo, op: ops.indexOf(o) };
       opEnd = when(o) === 'end';
@@ -863,6 +875,16 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       if (o.op === 'load' && o.cargo && car && !stationAt(node) && !(isFluid(o.cargo) && (stock[o.cargo] ?? 0) > 0)) {
         if (!scoopable(o.cargo)) { hw(`${label}: ${node} isn't a station, so there is nothing to load ${nm(o.cargo)} from${isFluid(o.cargo) ? '; pump it from another train\'s car instead' : ''}`); continue; }
         if (!car.type.scoop) { hw(`${label}: away from a station, loose ${nm(o.cargo)} can only be picked up by a scoop, not ${hold ? what : `${what} (${car.type.name ?? car.type.id})`}`); continue; }
+      }
+      // Solid cargo moves only by a station's shunter: the car (or, for its hold, the mover itself) goes on
+      // a spare coupler of its size here, has its cargo swapped, and comes back. Fluids go by hose, crew
+      // walk, and a surface yard handles anything.
+      const solid = (k: Id) => !isFluid(k) && !isCrew(catalog, k);
+      const solidHere = o.op === 'load' ? !!o.cargo && solid(o.cargo) && !(car?.carried && car.carried.cls.modes.some(md => md.propellant === o.cargo))
+        : o.op === 'unload' && !!car && (o.cargo ? solid(o.cargo) : Object.keys(car.contents).some(solid));
+      if (solidHere && car && !coupledHere.has(car) && stationAt(node) && isInSpace(world, node)) {
+        const size = (car.type.coupler ?? 'standard') as CouplerSize;
+        if (!spareFor(node, size)) { hw(`${label}: ${o.op}: no spare ${couplerWord(size)} here to take ${hold ? what : `${what} (${car.type.name ?? car.type.id})`} onto while its cargo is swapped`); continue; }
       }
       if (o.op === 'load' && car?.carried && o.cargo && car.carried.cls.modes.some(md => md.propellant === o.cargo)) {
         // Loading a docked craft with its propellant fills its tanks.
@@ -1006,6 +1028,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         outOfPool(node, src.id);
         const carried = landerIn(src.id, type);
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents, ...(carried ? { carried } : {}) });
+        coupledHere.add(stack.cars[stack.cars.length - 1]);
         const held = Object.entries(contents).map(([k, q]) => fmtQty(catalog, k, q));
         notes.push(`${type.kind === 'mover' ? 'dock' : 'couple'} ${type.name ?? src.type} ${src.id} off ${hostId ?? node}${held.length ? `, holding ${held.join(', ')}` : ''}`);
         checkCars(label);
@@ -1057,6 +1080,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         else if (!fit.ok) hw(`${label}: no free ${couplerWord(size)} for the ${type.name ?? type.id}: the movers have ${fit.n} that take it`);
         const cls = cradleOf(type);
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents: {}, ...(cls ? { carried: { cls, tanks: {} } } : {}) });
+        coupledHere.add(stack.cars[stack.cars.length - 1]);
         // At a station, a car of this type parked there by the voyage's owner is the one taken, which frees its coupler.
         const fromPark = stationMovers(game, node).flatMap(m => parkedCars(game, m).map(c => ({ m, c })))
           .find(({ m, c }) => c.type === type.id && ownerOf(c) === ownerOf(voyage) && !takenInWalk.has(c.id) && offersCar(game, m.id, c.id));

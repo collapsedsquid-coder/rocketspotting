@@ -536,3 +536,21 @@ describe('the Acacia', () => {
     expect(validate(g).filter(i => i.where.includes('acacia') && i.level === 'error')).toEqual([]);
   });
 });
+
+describe('solid cargo moves by a shunter: the car, or the mover for its hold, on a spare coupler of its size', () => {
+  const load = (ops: Op[]) => voyage({ id: 'swap_hold', movers: ['coracle'], assumed: { day: 0, tanks: 'full' },
+    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops }] },
+    legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] });
+  const spare = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v).hardwareProblems.filter(p => /spare/.test(p));
+  it('a hold is swapped with the mover held on a coupler of its size (a Coracle: standard)', () => {
+    const g = starter();
+    expect(spare(g, load([{ op: 'load', car: 'hold', cargo: 'metals', qty: 10 }]))).toEqual([]);
+    // Fill every standard coupler of every mover parked at LEO: nothing to hold the Coracle on.
+    for (const m of g.snapshot.movers.filter(x => x.at.node === 'leo')) for (let i = 0; i < 40; i++) g.snapshot.cars.push({ id: `fill_${m.id}_${i}`, type: 'bulk_100', owner: 'player', at: { mover: m.id }, contents: {} });
+    expect(spare(g, load([{ op: 'load', car: 'hold', cargo: 'metals', qty: 10 }])).join()).toContain('no spare standard coupler here to take the Coracle hold onto');
+    // A car coupled in the same stay comes off the station already loaded: no spare coupler needed.
+    expect(spare(g, load([couple('ore_pod_40', 'p'), { op: 'load', car: 'p', cargo: 'metals', qty: 10 }]))).toEqual([]);
+    // Fluids go by hose: no coupler needed.
+    expect(spare(g, load([couple('tender_lh2_60', 't'), { op: 'load', car: 't', cargo: 'lh2', qty: 10 }]))).toEqual([]);
+  });
+});

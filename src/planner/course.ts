@@ -6,6 +6,7 @@ import type { ArrivalPlan, CarType, Catalog, ParkingOrders, DeparturePlan, Day, 
 import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType, isLowThrustMode } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
+import { isFluidCargo, isScoopable } from '../data/stations';
 import { holdsCargo, type Row } from './walk';
 import type { FlybyRoute } from './flybys';
 import { liveLeg } from '../model/live';
@@ -453,8 +454,22 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
  * gave them (c1, c2, …, unique over the voyage); 'tanks' and 'hold' are the movers' own (all of them,
  * with several). Loading propellant into 'tanks' is refuelling.
  */
+/**
+ * Solid cargo: neither a fluid (moved by hose) nor crew (who walk). It moves only with its car: a train
+ * attaches a car already loaded and detaches it loaded; only a station's shunter moves it between cars.
+ * A mover's own hold is the exception: it is loaded and unloaded as itself, held on a station's coupler.
+ */
+export const isSolid = (cat: Catalog, id: Id) => !isFluidCargo(cat, id) && cat.cargo_types.find(c => c.id === id)?.class !== 'crew';
+
+/** Whether a cargo in a car of this type only moves with the car: solid, not a docked craft's hold, and not loose ore in a scoop (which scoops it up, and tips it out, itself). */
+export const movesWithCar = (cat: Catalog, carType: Id, cargo: Id) => {
+  const t = carTypeOf(cat, carType);
+  return t?.kind !== 'mover' && isSolid(cat, cargo) && !(t?.scoop && isScoopable(cat, cargo));
+};
+
 export type StopOrder =
-  | { op: 'attach'; car: Id; as: string }
+  // A car comes with what is in it: solid cargo moves only with its car (see isSolid).
+  | { op: 'attach'; car: Id; as: string; cargo?: Id; qty?: number }
   | { op: 'detach'; car: string }
   | { op: 'load'; into: string; cargo: Id; qty: number }
   | { op: 'unload'; from: string; cargo: Id; qty: number };
@@ -480,7 +495,6 @@ export const ordersInSequence = (list: StopOrder[]) => {
   const first = (o: StopOrder) => o.op === 'unload' || o.op === 'detach';
   return [...list.map((o, i) => ({ o, i })).filter(x => first(x.o)), ...list.map((o, i) => ({ o, i })).filter(x => !first(x.o))];
 };
-const sumOf = (r: Record<Id, number>) => Object.values(r).reduce((a, q) => a + q, 0);
 const cloneTrain = (s: TrainState): TrainState => ({ cars: s.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: { ...s.tanks }, hold: { ...s.hold } });
 export const emptyTrain = (): TrainState => ({ cars: [], tanks: {}, hold: {} });
 
@@ -529,25 +543,36 @@ export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: Sto
   const { station: hasStation, loadRefusal } = rulesOf(place);
   const mover = cat.mover_classes.find(m => m.id === consist.mover), n = countOf(consist);
   if (!mover) return { ok: false, why: 'no mover' };
-  const nameOf = (as: string) => { const c = s.cars.find(x => x.as === as); const t = c && carTypeOf(cat, c.type); return t ? `the ${t.name ?? t.id} (${as})` : as; };
   if (o.op === 'attach') {
     const t = carTypeOf(cat, o.car);
     if (!t) return { ok: false, why: `no car type ${o.car}` };
     if (s.cars.some(c => c.as === o.as)) return { ok: false, why: `a car called ${o.as} is already in the train` };
     const sizes = [...s.cars.map(c => carTypeOf(cat, c.type)?.coupler ?? 'standard'), t.coupler ?? 'standard'];
     if (sizes.length > mover.max_cars * n || !canPlace(slotsOfN(mover, n), sizes)) return { ok: false, why: `no free ${t.coupler ?? 'standard'} coupler for a ${t.name ?? t.id}` };
-    s.cars.push({ as: o.as, type: o.car, contents: {} });
+    const contents: Record<Id, number> = {};
+    if (o.cargo && (o.qty ?? 0) > 0) {
+      if (t.kind === 'mover' || !holdsCargo(t, o.cargo, cat)) return { ok: false, why: `a ${t.name ?? t.id} can't hold ${o.cargo}` };
+      const cap = cat.cargo_types.find(c => c.id === o.cargo)?.class === 'crew' ? t.capacity_persons ?? 0 : t.capacity_t ?? 0;
+      if (o.qty! > cap + 1e-6) return { ok: false, why: `a ${t.name ?? t.id} only holds ${cap}` };
+      contents[o.cargo] = o.qty!;
+    }
+    s.cars.push({ as: o.as, type: o.car, contents });
     return hasStation(node) ? { ok: true } : { ok: true, warn: `no station here today to pull a ${t.name ?? t.id} off` };
   }
   if (o.op === 'detach') {
     const i = s.cars.findIndex(c => c.as === o.car);
     if (i < 0) return { ok: false, why: `no car ${o.car} in the train` };
     const car = s.cars[i], t = carTypeOf(cat, car.type);
-    if (sumOf(car.contents) > 1e-9) return { ok: false, why: `${nameOf(o.car)} isn't empty: unload it first` };
+    // It leaves with whatever is in it.
     const here = t?.kind === 'mover' || hasStation(node);
     s.cars.splice(i, 1);
     return here ? { ok: true } : { ok: true, warn: `no station here today to leave it at` };
   }
+  // Solid cargo moves with its car; a hold (the movers', or a docked craft's) is loaded as itself.
+  const at = o.op === 'load' ? o.into : o.from;
+  const inCar = at !== 'tanks' && at !== 'hold' ? s.cars.find(c => c.as === at) : undefined;
+  if (inCar && movesWithCar(cat, inCar.type, o.cargo))
+    return { ok: false, why: `solid cargo moves with its car: ${o.op === 'load' ? 'attach the car loaded' : 'detach the car with it'}` };
   if (o.op === 'load') {
     if (!(o.qty > 0)) return { ok: false, why: 'nothing to load' };
     const r = roomFor(cat, consist, s, o.into, o.cargo);
@@ -618,10 +643,12 @@ export function consistToSetup(cat: Catalog, consist: Consist): { setup: StopOrd
 export function consistToOrders(cat: Catalog, consist: Consist): StopOrder[] {
   const out: StopOrder[] = [];
   const n = countOf(consist);
-  consist.cars.forEach((car, i) => out.push({ op: 'attach', car: car.type, as: `c${i + 1}` }));
+  // A car with solid cargo is attached loaded; one with a fluid or crew is attached, then filled.
+  const solidIn = (car: ConsistCar) => !!car.cargo && car.qty > 0 && movesWithCar(cat, car.type, car.cargo);
+  consist.cars.forEach((car, i) => out.push({ op: 'attach', car: car.type, as: `c${i + 1}`, ...(solidIn(car) ? { cargo: car.cargo, qty: car.qty } : {}) }));
   consist.cars.forEach((car, i) => {
     const as = `c${i + 1}`;
-    if (car.cargo && car.qty > 0) out.push({ op: 'load', into: as, cargo: car.cargo, qty: car.qty });
+    if (car.cargo && car.qty > 0 && !solidIn(car)) out.push({ op: 'load', into: as, cargo: car.cargo, qty: car.qty });
   });
   if (consist.hold?.cargo && consist.hold.qty > 0) out.push({ op: 'load', into: 'hold', cargo: consist.hold.cargo, qty: consist.hold.qty * n });
   const mover = cat.mover_classes.find(m => m.id === consist.mover);
@@ -673,7 +700,10 @@ export function ordersToOpsFrom(cat: Catalog, consist: Consist, list: StopOrder[
   }
   return { ops, from };
   function addOps(o: StopOrder) {
-    if (o.op === 'attach') ops.push({ op: 'couple', car_type: o.car, as: o.as });
+    if (o.op === 'attach') {
+      ops.push({ op: 'couple', car_type: o.car, as: o.as });
+      if (o.cargo && (o.qty ?? 0) > 0) ops.push({ op: 'load', car: o.as, cargo: o.cargo, qty: o.qty! }); // it comes off loaded
+    }
     else if (o.op === 'detach') ops.push({ op: 'decouple', car: o.car });
     else if (o.op === 'load' && o.into === 'tanks') {
       const cap = (mover?.modes ?? []).filter(m => (m.tank_t ?? 0) > 0 && (m.tank_propellants ?? (m.propellant ? [m.propellant] : [])).includes(o.cargo)).reduce((a, m) => a + m.tank_t!, 0) * n;
