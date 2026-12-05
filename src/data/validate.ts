@@ -190,7 +190,9 @@ export function validate(g: Game): Issue[] {
     // Loading, unloading and refuelling from a mover's store needs a shunter: a station.
     const storeOps = (pk.allows ?? []).flatMap(a => a.ops ?? []).filter(o => o === 'load' || o === 'unload' || o === 'refuel');
     if (cls && storeOps.length && !shunts(cls)) warn(`${where}.allows`, `${pk.mover} has no cargo shunter, so it has no store to ${[...new Set(storeOps)].join(' or ')} from`);
-    for (const c of [...(pk.offers?.cargo ?? []), ...(pk.accepts?.cargo ?? [])]) if (!cargo.has(c)) err(`${where}`, `unknown cargo "${c}" in its orders`);
+    const offered = pk.offers?.cargo ?? [];
+    for (const c of [...(Array.isArray(offered) ? offered : Object.keys(offered)), ...(pk.accepts?.cargo ?? [])]) if (!cargo.has(c)) err(`${where}`, `unknown cargo "${c}" in its orders`);
+    if (!Array.isArray(offered)) for (const [c, q] of Object.entries(offered)) if (q !== 'all' && !(typeof q === 'number' && q >= 0)) err(`${where}.offers.cargo`, `${c}: an amount (t, or people) or "all", not ${JSON.stringify(q)}`);
     // A car type (any spare one of it), or a particular car on that mover.
     for (const c of pk.offers?.cars ?? []) if (!carTypeOf(g.catalog, c) && !carsOn(g, pk.mover).some(x => x.id === c)) err(`${where}.offers.cars`, `${c} isn't a car type, or a car on ${pk.mover}`);
     for (const t of pk.accepts?.loaded ?? []) if (!carTypeOf(g.catalog, t)) err(`${where}.accepts.loaded`, `unknown car type "${t}"`);
@@ -235,7 +237,7 @@ export function validate(g: Game): Issue[] {
     if (v.park) {
       const where = `plans.voyages[${v.id}].park`;
       if (v.repeatable) err(where, 'a repeatable voyage closes back at its start and doesn\'t park (for now)');
-      for (const k of [...v.park.offers.cargo, ...v.park.accepts.cargo]) if (!cargo.has(k)) err(where, `unknown cargo "${k}"`);
+      for (const k of [...Object.keys(v.park.offers.cargo), ...v.park.accepts.cargo]) if (!cargo.has(k)) err(where, `unknown cargo "${k}"`);
       for (const t of v.park.accepts.cars) if (!cars.has(t)) err(where, `unknown car type "${t}"`);
       const handles = new Set(stays.flatMap(st => (st.ops ?? []).flatMap(o => (o.op === 'couple' || o.op === 'swap') && o.as ? [o.as] : [])));
       for (const h of v.park.offers.cars) if (!handles.has(h)) err(where, `offers car "${h}", which the voyage never couples`);

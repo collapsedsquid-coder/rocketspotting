@@ -733,12 +733,12 @@ export function courseToService(cat: Catalog, w: World, course: Id[], plan: Plan
  */
 export function fullParking(cat: Catalog, consist: Consist, st: TrainState): ParkingOrders {
   const mover = cat.mover_classes.find(m => m.id === consist.mover);
-  if (!mover) return { offers: { cargo: [], cars: [] }, accepts: { cargo: [], cars: [] } };
+  if (!mover) return { offers: { cargo: {}, cars: [] }, accepts: { cargo: [], cars: [] } };
   const slots = slotsOfN(mover, countOf(consist));
   const types = cat.car_types.filter(t => slots.some(sl => sl.n > 0 && sl.sizes.includes((t.coupler ?? 'standard') as never))).map(t => t.id);
   const holders = [...new Set([...types, ...st.cars.map(c => c.type)])].map(id => carTypeOf(cat, id)).filter((t): t is CarType => !!t);
   const hold = mover.hold;
   const cargo = cat.cargo_types.filter(k => holders.some(t => holdsCargo(t, k.id, cat) || (k.class === 'crew' && (t.capacity_persons ?? 0) > 0))
     || (hold && holdsCargo({ holds: hold.holds ?? [], kind: 'hold', id: 'hold', dry_t: 0 } as CarType, k.id, cat))).map(k => k.id);
-  return { offers: { cargo, cars: st.cars.map(c => c.as) }, accepts: { cargo, cars: types } };
+  return { offers: { cargo: Object.fromEntries(cargo.map(k => [k, 'all' as const])), cars: st.cars.map(c => c.as) }, accepts: { cargo, cars: types } };
 }

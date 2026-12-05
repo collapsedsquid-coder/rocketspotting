@@ -614,8 +614,10 @@ export interface Voyage {
   park?: ParkingOrders;
 }
 
+/** Cargo a park offers: how much of each, or "all" it holds; a plain list is "all" of each. */
+export type OfferedCargo = Record<Id, number | 'all'> | Id[];
 /** A park's orders as a voyage sets them for its train: what it offers and accepts, written out in full. */
-export interface ParkingOrders { offers: { cargo: Id[]; cars: Id[] }; accepts: { cargo: Id[]; cars: Id[] } }
+export interface ParkingOrders { offers: { cargo: Record<Id, number | 'all'>; cars: Id[] }; accepts: { cargo: Id[]; cars: Id[] } }
 
 export interface Operation { name: string; description?: string }
 
@@ -675,7 +677,8 @@ export interface Park {
   // Cars offered by type (any spare car of it: cars are interchangeable), or a particular car by id.
   // Cars accepted by type; `loaded` lists the types it takes as they are, cargo and all, parked with
   // it inside; any other car left on it is emptied into its store.
-  offers?: { cargo?: Id[]; cars?: Id[] };
+  // Cargo offered by amount: tonnes (people for crew) or "all" it holds. (A plain list is "all" of each.)
+  offers?: { cargo?: OfferedCargo; cars?: Id[] };
   accepts?: { cargo?: Id[]; cars?: Id[]; loaded?: Id[] };
   allows?: { owner: Owner; ops: ParkOpKind[]; cargo?: Id[] }[]; // other owners; no cargo list: any cargo
   operation?: string; // the player's own grouping, as on a voyage

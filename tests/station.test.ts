@@ -496,6 +496,11 @@ describe('parked consists and their orders', () => {
     const g = starter();
     setPark(g, { id: 'lib_01_park', mover: 'lib_01', offers: { cargo: [], cars: [] } });
     expect((heldAt(g, 'leo', 'player') as Record<string, number>).lh2).toBe(500 + 240);
+    // Offered by amount: 100 t of lib_01's 450 t of LH2 goes in the pool, and the rest still fills its tenders.
+    setPark(g, { id: 'lib_01_park', mover: 'lib_01', offers: { cargo: { lh2: 100 }, cars: [] } });
+    expect((heldAt(g, 'leo', 'player') as Record<string, number>).lh2).toBe(500 + 240 + 100);
+    expect(parkSummary(g, 'lib_01')!.offering).toEqual({ lh2: 100 });
+    setPark(g, { id: 'lib_01_park', mover: 'lib_01', offers: { cargo: [], cars: [] } });
     const take = voyage({ id: 'take_kept', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'couple', take: 'car_0005' }] }] },
       legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] });

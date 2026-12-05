@@ -397,11 +397,11 @@ describe('parking', () => {
     const run = runOrders(cat, c, course, orders, n => stationAt(g, n));
     const full = fullParking(cat, c, run.after[1]);
     expect(full.offers.cars).toEqual(['c1']);
-    expect(full.offers.cargo).toContain('metals');
-    expect(full.accepts.cargo).toEqual(full.offers.cargo);
+    expect(full.offers.cargo.metals).toBe('all'); // offered by amount, all of it to start with
+    expect(full.accepts.cargo).toEqual(Object.keys(full.offers.cargo));
     expect(full.accepts.cars).toContain('tender_lh2_60');
     expect(full.accepts.cars).not.toContain('station_hold_500'); // a large car: no large coupler on a Liburna
-    const park = { ...full, offers: { ...full.offers, cargo: ['metals'] } };
+    const park = { ...full, offers: { ...full.offers, cargo: { metals: 40 } } };
     const t = trainConsist(cat, c, run.after[0]);
     const v = courseToVoyage(cat, g.world, course, livePlanner(g.world, new L0Model(g.world), cat, t), 0, t, 'pk', {}, orders, false, false, park);
     expect(v.park).toEqual(park);

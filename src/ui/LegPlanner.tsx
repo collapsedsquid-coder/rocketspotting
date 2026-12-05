@@ -1138,9 +1138,13 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
       { side: 'accepts', what: 'cargo', label: 'Accepts cargo', name: id => cargoLabel(cat, id) },
       { side: 'accepts', what: 'cars', label: 'Accepts cars', name: typeName },
     ];
-    const put = (r: Row, ids: Id[]) => setParking({ ...now, [r.side]: { ...now[r.side], [r.what]: ids } });
-    const isFull = (r: Row) => full[r.side][r.what].every(id => now[r.side][r.what].includes(id));
-    const summary = rows.map(r => `${r.label.toLowerCase()}: ${isFull(r) ? (full[r.side][r.what].length ? 'everything' : 'none to give') : now[r.side][r.what].length ? `${now[r.side][r.what].length} of ${full[r.side][r.what].length}` : 'nothing'}`).join(' · ');
+    // Offered cargo is by amount ("all" to start with); the other rows are lists.
+    const ids = (p: ParkingOrders, r: Row): Id[] => { const v = p[r.side][r.what]; return Array.isArray(v) ? v : Object.keys(v); };
+    const amounts = now.offers.cargo;
+    const put = (r: Row, list: Id[]) => setParking({ ...now, [r.side]: { ...now[r.side], [r.what]: r.side === 'offers' && r.what === 'cargo' ? Object.fromEntries(list.map(k => [k, amounts[k] ?? 'all'])) : list } });
+    const setAmount = (k: Id, q: number | 'all') => setParking({ ...now, offers: { ...now.offers, cargo: { ...amounts, [k]: q } } });
+    const isFull = (r: Row) => ids(full, r).every(id => ids(now, r).includes(id)) && (r.what !== 'cargo' || r.side !== 'offers' || Object.values(amounts).every(q => q === 'all'));
+    const summary = rows.map(r => `${r.label.toLowerCase()}: ${isFull(r) ? (ids(full, r).length ? 'everything' : 'none to give') : ids(now, r).length ? `${ids(now, r).length} of ${ids(full, r).length}${r.side === 'offers' && r.what === 'cargo' && Object.values(amounts).some(q => q !== 'all') ? ', some limited' : ''}` : 'nothing'}`).join(' · ');
     return <li className="lp-stop lp-stop-park">
       <span className="cs-mark m-orbit" aria-hidden />
       <span className="lp-stop-name">Parking · {name(course[course.length - 1])}</span>
@@ -1148,13 +1152,13 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
       <button className="link" onClick={() => setParkingOpen(!parkingOpen)} aria-expanded={parkingOpen}>{parkingOpen ? 'done' : 'set orders'}</button>
       {!parkingOpen && <div className="lp-order-sum small">{summary}</div>}
       {parkingOpen && <div className="lp-parking small">
-        {rows.map(r => { const have = now[r.side][r.what], back = full[r.side][r.what].filter(id => !have.includes(id));
+        {rows.map(r => { const have = ids(now, r), back = ids(full, r).filter(id => !have.includes(id)), amt = r.side === 'offers' && r.what === 'cargo';
           return <div key={r.label} className="lp-park-row">
             <span className="lp-park-label">{r.label}</span>{' '}
-            {have.length ? have.map(id => <span key={id} className="chip lp-park-chip">{r.name(id)} <button className="link" onClick={() => put(r, have.filter(x => x !== id))} title="Cancel this order">×</button></span>)
-              : <span className="muted">{full[r.side][r.what].length ? 'nothing' : 'none to give'}</span>}{' '}
+            {have.length ? have.map(id => <span key={id} className="chip lp-park-chip">{r.name(id)}{amt && <>{' '}<input className="lp-park-amt" type="number" min={0} step="any" placeholder="all" title={'How much to offer (t, or people): empty is all of it'} value={amounts[id] === 'all' ? '' : amounts[id]} onChange={e => setAmount(id, e.target.value === '' ? 'all' : Math.max(0, Number(e.target.value) || 0))} /></>} <button className="link" onClick={() => put(r, have.filter(x => x !== id))} title="Cancel this order">×</button></span>)
+              : <span className="muted">{ids(full, r).length ? 'nothing' : 'none to give'}</span>}{' '}
             {have.length > 1 && <button className="link" onClick={() => put(r, [])} title="Cancel all of these">cancel all</button>}{' '}
-            {back.length > 0 && <select value="" onChange={e => e.target.value && put(r, full[r.side][r.what].filter(id => have.includes(id) || id === e.target.value))}>
+            {back.length > 0 && <select value="" onChange={e => e.target.value && put(r, ids(full, r).filter(id => have.includes(id) || id === e.target.value))}>
               <option value="">add back…</option>
               {back.map(id => <option key={id} value={id}>{r.name(id)}</option>)}
             </select>}
