@@ -861,13 +861,33 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     </>;
   }
 
+  /**
+   * The course so far, read-only: a chevron per stop, in order, marked by what happens there: an orbit
+   * (L-points and close approaches too), a pass, or a landing (a surface, or a float zone); and the stop
+   * picked but not yet confirmed, faded at the end.
+   */
+  function courseStepper() {
+    const kindOf = (id: Id, i: number): 'orbit' | 'pass' | 'landing' => {
+      if (passAt.includes(i)) return 'pass';
+      const k = w.nodes.find(n => n.id === id)?.kind;
+      return k === 'surface' || k === 'atmosphere' ? 'landing' : 'orbit';
+    };
+    const WORD = { orbit: 'orbit', pass: 'pass: not stopped at, burning there', landing: 'landing' } as const;
+    const steps = course.map((id, i) => ({ id, kind: kindOf(id, i), pending: false }));
+    if (pick && nodeOfPick(pick) !== last) steps.push({ id: nodeOfPick(pick), kind: isPassId(pick) ? 'pass' : kindOf(pick, -1), pending: true });
+    if (!steps.length) return <div className="course-stepper empty muted small">The course appears here, stop by stop, as you confirm it.</div>;
+    return <div className="course-stepper" aria-label="The course so far">
+      {steps.map((st, i) => <span key={i} className={`cs-step cs-${st.kind}${st.pending ? ' pending' : ''}${i === 0 ? ' first' : ''}`}
+        title={`${i + 1}. ${name(st.id)}: ${WORD[st.kind]}${st.pending ? ' (picked, not yet confirmed)' : ''}`}>
+        <span className={`cs-mark m-${st.kind}`} aria-hidden /> {name(st.id)}</span>)}
+      <span className="cs-key muted small">{(['orbit', 'pass', 'landing'] as const).map(k => <span key={k}><span className={`cs-mark m-${k}`} aria-hidden /> {k}</span>)}</span>
+    </div>;
+  }
+
   function courseSummary() {
     if (course.length === 0) return <div className="lp-summary muted">Confirm a first stop, then the next: each leg's cost appears here.</div>;
     return <div className="lp-summary">
       {(courseProblems.length > 0 || (afterPass && !afterPass.ok)) && <p className="warn small lp-invalid">{afterPass && !afterPass.ok ? `Can't go to ${pickName(pick!)} after the pass: ${afterPass.text}. ` : ''}{courseProblems.length ? `Course invalid: ${courseProblems.join('; ')}.` : ''}</p>}
-      <p className="course">{course.map((id, i) => <span key={i}>
-        {i > 0 && <span className={legs[i - 1].variant ? 'muted' : 'warn'}>{legs[i - 1].variant ? ' → ' : ' ⇢ '}</span>}
-        <span className={'chip' + (passAt.includes(i) ? ' chip-pass' : '')}>{name(id)}{passAt.includes(i) ? ' · pass' : ''}</span></span>)}</p>
       {legs.length > 0 && <table className="lp-legs">
         <thead><tr><th>Leg</th><th>Way</th><th>Δv</th><th>Trip</th><th>Window</th></tr></thead>
         <tbody>{legs.map((l, i) => <tr key={i}>
@@ -910,9 +930,10 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     {picking && <ConsistPicker catalog={g.catalog} value={consist} onChange={setConsist} onClose={() => setPicking(false)} />}
     {stage === 'phases' ? phaseView() : stage === 'route' ? routeView() : <>
     <p className="order-title"><strong>Course plotter</strong> <span className="muted">· {title}</span></p>
+    {courseStepper()}
     <div className="panes">
       <div className="pane">
-        <h3>Previous {last ? <span className="muted">· {pickName(lastPick)}</span> : <span className="muted">· none yet</span>}</h3>
+        <h3>Previous</h3>
         {last ? <Schematic world={w} view={viewOf(w, last)} here={lastPick} passes={lastIsPass ? n => n === last ? { ok: true, why: '' } : undefined : undefined} />
           : <div className="schematic read-only empty"><p className="muted">The course starts wherever you confirm first.</p></div>}
       </div>

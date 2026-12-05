@@ -419,3 +419,19 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .lp-summary .chip.chip-pass { border-style: dashed; }
 .lp-invalid { margin: 4px 0; }
 .leg-planner .lp-props { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* The course plotter's stepper: the course so far, a chevron per stop. */
+.leg-planner .course-stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 2px 0 10px; }
+.leg-planner .course-stepper.empty { padding: 6px 0; }
+.leg-planner .cs-step { position: relative; padding: 5px 20px 5px 22px; margin-right: -6px; font-size: 13px; color: var(--text);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%); }
+.leg-planner .cs-step.first { padding-left: 12px; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
+.leg-planner .cs-orbit { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); }
+.leg-planner .cs-landing { background: color-mix(in srgb, var(--good) 30%, var(--surface)); }
+.leg-planner .cs-pass { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 30%, var(--surface)) 0 6px, color-mix(in srgb, var(--warn) 14%, var(--surface)) 6px 12px); }
+.leg-planner .cs-step.pending { opacity: .45; }
+/* The markers, as the schematic draws them: an orbit a ring, a pass a dashed ring, a landing a square. */
+.leg-planner .cs-mark { display: inline-block; width: 9px; height: 9px; vertical-align: -1px; box-sizing: border-box; }
+.leg-planner .cs-mark.m-orbit { border: 1.5px solid var(--text-2); border-radius: 50%; }
+.leg-planner .cs-mark.m-pass { border: 1.5px dashed var(--text-2); border-radius: 50%; }
+.leg-planner .cs-mark.m-landing { background: var(--text-2); border-radius: 1px; }
+.leg-planner .cs-key { margin-left: 18px; display: inline-flex; gap: 10px; }
