@@ -315,3 +315,32 @@ describe('orders at the stops (the phase customizer)', () => {
     expect(best.problems.filter(p => p.kind === 'hardware')).toEqual([]);
   });
 });
+
+describe('setup and prep, and repeating voyages', () => {
+  it('attaches in the setup (once), loads in the prep, and repeating reloads at the closing stay', async () => {
+    const { runOrders, consistToSetup, trainConsist, courseToVoyage, livePlanner, SETUP } = await import('../src/planner/course');
+    const { stationAt } = await import('../src/data/stations');
+    const { structureProblems } = await import('../src/data/voyage');
+    const { walk } = await import('../src/planner/walk');
+    const { L0Model } = await import('../src/model/l0');
+    const { starter } = await import('./helpers');
+    const g = starter(), cat = g.catalog, has = (n: string) => stationAt(g, n);
+    const c = { mover: 'liburna', cars: [{ type: 'bulk_100', cargo: 'metals', qty: 60 }] };
+    const dep = consistToSetup(cat, c);
+    expect(dep.setup).toEqual([{ op: 'attach', car: 'bulk_100', as: 'c1' }]);
+    expect(dep.prep.map(o => o.op)).toEqual(['load', 'load']); // the metals, then the tanks
+    const course = ['leo', 'luna_l2', 'leo'];
+    const orders = { [SETUP]: dep.setup, 0: dep.prep, 1: [{ op: 'unload' as const, from: 'c1', cargo: 'metals', qty: 60 }, { op: 'load' as const, into: 'tanks', cargo: 'lh2', qty: 60 }] };
+    const run = runOrders(cat, c, course, orders, has, true);
+    expect(run.mirror.map(x => x.ok)).toEqual([true, true]); // the car emptied at L2, the tanks burnt: room to reload
+    const t = trainConsist(cat, c, run.after[0]);
+    const v = courseToVoyage(cat, g.world, course, livePlanner(g.world, new L0Model(g.world), cat, t), 0, t, 'rep', {}, orders, true);
+    expect(v.repeatable).toBe(true);
+    expect(v.setup.phases.map(p => (p as { ops?: { op: string }[] }).ops?.map(o => o.op))).toEqual([['couple'], ['load', 'refuel']]);
+    const closing = v.legs[v.legs.length - 1].phases![0] as { node: string; ops?: { op: string }[] };
+    expect(closing.node).toBe('leo');
+    expect(closing.ops!.map(o => o.op)).toEqual(['load', 'refuel']); // the prep again, for the next run
+    expect(structureProblems(g.world, v)).toEqual([]);
+    expect(walk(g, new L0Model(g.world), v, 'hardware').problems.filter(p => p.kind === 'hardware')).toEqual([]);
+  });
+});

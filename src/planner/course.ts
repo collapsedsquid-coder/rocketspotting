@@ -378,9 +378,13 @@ export const isPass = (r: LegRoute | undefined): r is PassRoute => !!r && 'pass'
  * is a stay of no time (the walk adds waits for windows). With no consist it is a pseudovoyage: no
  * movers, a course kept to try consists on.
  */
-export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}, orders?: Orders): Voyage {
-  // With orders (the phase customizer's), each stop's ops are its orders; else the consist made up at the first stop.
+export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanLeg, now: Day, consist: Consist | undefined, id: Id, routes: Record<number, LegRoute> = {}, orders?: Orders, repeats = false): Voyage {
+  // With orders (the phase customizer's), each stop's ops are its orders, and the first stop is two
+  // stays: the setup's (once) and the prep's; else the consist made up at the first stop in one.
   const ops: Op[] = orders && consist ? ordersToOps(cat, consist, orders[0] ?? []) : [];
+  const setupOps: Op[] = orders && consist ? ordersToOps(cat, consist, orders[SETUP] ?? []) : [];
+  // Repeating, the closing stay (back at the start) is the next run's prep: the prep's orders again, after its own.
+  const lastK = course.length - 1;
   if (consist && !orders) {
     consist.cars.forEach((car, i) => {
       const as = `c${i + 1}`;
@@ -400,7 +404,7 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
   const name = (n: Id) => w.nodes.find(x => x.id === n)?.name ?? n;
   const legs: Leg[] = course.slice(1).map((to, i) => {
     const from = course[i], l = plan(from, to, now);
-    const stopOps = orders && consist ? ordersToOps(cat, consist, orders[i + 1] ?? []) : [];
+    const stopOps = orders && consist ? [...ordersToOps(cat, consist, orders[i + 1] ?? []), ...(repeats && i + 1 === lastK ? ops : [])] : [];
     const stay: StayPhase = { type: 'stay', node: to, duration_d: 0, ...(stopOps.length ? { ops: stopOps } : {}) };
     // A leg the leg optimizer replaced with flybys: its planets and dates.
     const r = routes[i];
@@ -426,9 +430,11 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, phases: [stay] } : { from, to, phases: [stay] };
   });
   return {
-    id, status: 'draft', movers: consist ? Array.from({ length: countOf(consist) }, () => consist.mover) : [],
-    notes: `From the planner: ${course.map(name).join(' → ')}.${consist ? '' : ' No consist: a pseudovoyage.'}`,
-    setup: { phases: [{ type: 'stay', node: course[0], duration_d: 1, ops }] },
+    id, status: 'draft', ...(repeats ? { repeatable: true } : {}), movers: consist ? Array.from({ length: countOf(consist) }, () => consist.mover) : [],
+    notes: `From the planner: ${course.map(name).join(' → ')}${repeats ? ', repeating' : ''}.${consist ? '' : ' No consist: a pseudovoyage.'}`,
+    setup: { phases: setupOps.length
+      ? [{ type: 'stay', node: course[0], duration_d: 1, ops: setupOps }, { type: 'stay', node: course[0], duration_d: 0, ops }]
+      : [{ type: 'stay', node: course[0], duration_d: 1, ops }] },
     legs,
   };
 }
@@ -445,8 +451,13 @@ export type StopOrder =
   | { op: 'detach'; car: string }
   | { op: 'load'; into: string; cargo: Id; qty: number }
   | { op: 'unload'; from: string; cargo: Id; qty: number };
-/** Each stop's orders, by its index in the course. */
+/**
+ * Each stop's orders, by its index in the course; and at the first stop two of them: -1, the setup
+ * (done once, before the first run: attaching the cars), and 0, the prep (loading and fuelling, each
+ * run: in a repeating voyage the closing stay does it again for the next run).
+ */
 export type Orders = Record<number, StopOrder[]>;
+export const SETUP = -1;
 export interface TrainCar { as: string; type: Id; contents: Record<Id, number> }
 /** The train between orders: its cars and what they hold, the movers' tanks (by propellant) and holds. */
 export interface TrainState { cars: TrainCar[]; tanks: Record<Id, number>; hold: Record<Id, number> }
@@ -537,22 +548,35 @@ export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: Sto
 /**
  * The orders along the course, each checked on the train as it stands then (unloads and detaches first
  * at each stop, then attaches and loads). A failing order is left out of the train. No orders at a pass.
+ * The first stop runs the setup's orders, then the prep's. Repeating, the closing stay runs its own
+ * orders and then the prep's again, for the next run (`mirror`, checked as they'd go).
  */
-export function runOrders(cat: Catalog, consist: Consist | undefined, course: Id[], orders: Orders, hasStation: (node: Id) => boolean): { checks: Record<number, OrderCheck[]>; after: TrainState[]; before: TrainState[] } {
-  const checks: Record<number, OrderCheck[]> = {}, after: TrainState[] = [], before: TrainState[] = [];
+export function runOrders(cat: Catalog, consist: Consist | undefined, course: Id[], orders: Orders, hasStation: (node: Id) => boolean, repeats = false):
+  { checks: Record<number, OrderCheck[]>; mirror: OrderCheck[]; after: Record<number, TrainState>; before: Record<number, TrainState> } {
+  const checks: Record<number, OrderCheck[]> = {}, after: Record<number, TrainState> = {}, before: Record<number, TrainState> = {};
   let s = emptyTrain();
-  course.forEach((node, k) => {
-    before[k] = cloneTrain(s);
-    const list = orders[k] ?? [];
-    checks[k] = list.map(() => ({ ok: true }));
+  const run = (node: Id, list: StopOrder[]) => {
+    const out = list.map((): OrderCheck => ({ ok: true }));
     if (consist) for (const { o, i } of ordersInSequence(list)) {
       const trial = cloneTrain(s), c = applyOrder(cat, consist, trial, o, node, hasStation);
-      checks[k][i] = c;
+      out[i] = c;
       if (c.ok) s = trial;
     }
+    return out;
+  };
+  let mirror: OrderCheck[] = [];
+  const stops = course.length ? [SETUP, ...course.map((_, k) => k)] : [];
+  for (const k of stops) {
+    const node = course[Math.max(0, k)];
+    // The orders don't track the propellant burnt between stops (the walk does): at a later stop the
+    // tanks count as room to refuel, up to what they hold.
+    if (k > 0) s.tanks = {};
+    before[k] = cloneTrain(s);
+    checks[k] = run(node, orders[k] ?? []);
+    if (repeats && k === course.length - 1 && k > 0) mirror = run(node, orders[0] ?? []);
     after[k] = cloneTrain(s);
-  });
-  return { checks, after, before };
+  }
+  return { checks, mirror, after, before };
 }
 
 /** A handle for the next car attached: c1, c2, … not yet used anywhere in the orders. */
@@ -562,13 +586,18 @@ export function nextHandle(orders: Orders): string {
   return `c${k}`;
 }
 
-/** The consist as the first stop's orders: its cars attached and loaded, its hold loaded, its tanks filled. */
+/** The consist as the first stop's orders: its cars attached (the setup, once), then loaded, its hold loaded and its tanks filled (the prep, each run). */
+export function consistToSetup(cat: Catalog, consist: Consist): { setup: StopOrder[]; prep: StopOrder[] } {
+  const all = consistToOrders(cat, consist);
+  return { setup: all.filter(o => o.op === 'attach'), prep: all.filter(o => o.op !== 'attach') };
+}
+/** The consist as orders, all together: its cars attached and loaded, its hold loaded, its tanks filled. */
 export function consistToOrders(cat: Catalog, consist: Consist): StopOrder[] {
   const out: StopOrder[] = [];
   const n = countOf(consist);
+  consist.cars.forEach((car, i) => out.push({ op: 'attach', car: car.type, as: `c${i + 1}` }));
   consist.cars.forEach((car, i) => {
     const as = `c${i + 1}`;
-    out.push({ op: 'attach', car: car.type, as });
     if (car.cargo && car.qty > 0) out.push({ op: 'load', into: as, cargo: car.cargo, qty: car.qty });
   });
   if (consist.hold?.cargo && consist.hold.qty > 0) out.push({ op: 'load', into: 'hold', cargo: consist.hold.cargo, qty: consist.hold.qty * n });

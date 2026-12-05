@@ -26,7 +26,7 @@ export const PLANNER_DEFAULTS: WalkFlags = { mode: 'hardware' };
 export interface CourseWalk { voyage: Voyage; result: WalkResult }
 
 /** A course, with its consist (or none: a pseudovoyage), walked as the draft voyage it would be sent to Voyages as. */
-export function walkCourse(game: Game, model: PhysicsModel, course: Id[], plan: PlanLeg, consist: Consist | undefined, flags: WalkFlags = PLANNER_DEFAULTS, id: Id = 'planner-course', routes: Record<number, LegRoute> = {}, orders?: Orders): CourseWalk {
-  const voyage = courseToVoyage(game.catalog, game.world, course, plan, game.snapshot.now_d, consist, id, routes, orders);
+export function walkCourse(game: Game, model: PhysicsModel, course: Id[], plan: PlanLeg, consist: Consist | undefined, flags: WalkFlags = PLANNER_DEFAULTS, id: Id = 'planner-course', routes: Record<number, LegRoute> = {}, orders?: Orders, repeats = false): CourseWalk {
+  const voyage = courseToVoyage(game.catalog, game.world, course, plan, game.snapshot.now_d, consist, id, routes, orders, repeats);
   return { voyage, result: walk(game, model, voyage, flags.mode) };
 }

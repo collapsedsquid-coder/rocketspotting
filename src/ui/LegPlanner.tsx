@@ -6,7 +6,7 @@ import { SYSTEM, isPassId, nodeOfPick, passId, viewOf, type SchematicView } from
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { applyOrder, consistStats, consistToOrders, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState } from '../planner/course';
+import { applyOrder, consistStats, consistToSetup, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState } from '../planner/course';
 import { stationAt } from '../data/stations';
 import { carTypeOf, craftType } from '../data/schema';
 import { fallLineups, fallMoon, fallOf, passPlanet, passTotal, type FallPass } from '../model/pass';
@@ -94,6 +94,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   // Each stop's orders (by its index in the course), and the stops whose orders are open.
   const [orders, setOrders] = useState<Orders>({});
   const [ordersOpen, setOrdersOpen] = useState<Record<number, boolean>>({});
+  // Whether the voyage repeats: only where the course ends where it starts.
+  const [repeats, setRepeats] = useState(false);
   // The order being put together in an opened stop's panel.
   const [form, setForm] = useState<{ k: number; op: StopOrder['op']; car?: Id; place?: string; cargo?: Id; qty?: number } | undefined>();
   const [fixMsg, setFixMsg] = useState('');
@@ -137,7 +139,9 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   // leaves the first stop, which is what the legs are priced with.
   const ordersOn = useMemo(() => Object.fromEntries(Object.entries(orders).filter(([k]) => +k < course.length && !passAt.includes(+k))) as Orders, [orders, course, passAt]);
   const hasStation = (n: Id) => stationAt(g, n);
-  const ordersRun = useMemo(() => runOrders(g.catalog, draft, course, ordersOn, hasStation), [g, draft, course, ordersOn]);
+  const closes = course.length >= 2 && course[0] === course[course.length - 1];
+  const repeatsOn = repeats && closes;
+  const ordersRun = useMemo(() => runOrders(g.catalog, draft, course, ordersOn, hasStation, repeatsOn), [g, draft, course, ordersOn, repeatsOn]);
   const consist = useMemo(() => (draft ? trainConsist(g.catalog, draft, ordersRun.after[0] ?? emptyTrain()) : undefined), [g, draft, ordersRun]);
   const badOrders = Object.entries(ordersRun.checks).flatMap(([k, cs_]) => cs_.map((c, i) => ({ k: +k, i, c }))).filter(x => !x.c.ok);
   // A different consist prices every option differently (its drives, its mass): start the optimizing over.
@@ -194,7 +198,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     setPickedRow(row);
     requestAnimationFrame(() => document.querySelector(`[data-rows~="${row}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   };
-  const walked = useMemo(() => (stage !== 'course' && course.length >= 2 ? walkCourse(g, model, course, plan, consist, flags, 'planner-course', routes, ordersOn) : undefined), [stage, g, model, course, plan, consist, flags, routes, ordersOn]);
+  const walked = useMemo(() => (stage !== 'course' && course.length >= 2 ? walkCourse(g, model, course, plan, consist, flags, 'planner-course', routes, ordersOn, repeatsOn) : undefined), [stage, g, model, course, plan, consist, flags, routes, ordersOn, repeatsOn]);
   // Each leg over its next 20 windows, from when the train is free to leave (leg optimizer step).
   const N_WINDOWS = 20;
   const windowsByLeg = useMemo(() => {
@@ -274,7 +278,8 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     // Fuelling changes the first stop's orders: the consist is redeployed there as fuelled.
     const next = fixFuel(g.catalog, consist, need);
     setDraft({ ...next, count: draft?.count });
-    setOrders(o => ({ ...o, 0: consistToOrders(g.catalog, { ...next, count: draft?.count }) }));
+    const dep = consistToSetup(g.catalog, { ...next, count: draft?.count });
+    setOrders(o => ({ ...o, [SETUP]: dep.setup, 0: dep.prep }));
     const after = consistStats(g.catalog, next).dvKms;
     setFixMsg(after + 1e-6 >= need ? `Fuelled to ${km(after)}.` : `Still short by ${km(need - after)}: no free coupler left for another tender.`);
   };
@@ -438,7 +443,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     // The search prices each km/s by its drive but on a grid of fixed dates; fly the pick to be sure it
     // really burns less than the leg as it stands (which may already sit between grid points, or trim
     // its plane change on the traction drive).
-    const trial = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [i]: next } as Record<number, Routed>, ordersOn).result;
+    const trial = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [i]: next } as Record<number, Routed>, ordersOn, repeatsOn).result;
     const tOwn = trial.rows.filter(x => x.leg === i && x.kind !== 'stay');
     const propNow = own.reduce((a, x) => a + x.propUsed, 0), propNew = tOwn.reduce((a, x) => a + x.propUsed, 0);
     const shortNow = own.some(x => x.short || x.scrub), shortNew = tOwn.some(x => x.short || x.scrub);
@@ -515,7 +520,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       if (legSel === undefined || !passSel || !arrivalsShown[legSel]) return [];
       const cur = (routes[legSel] as PassRoute).pass;
       return passLineups(legSel + 1, rows).map(p => {
-        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { pass: p, from: course[legSel], to: course[legSel + 1] } } as Record<number, Routed>, ordersOn).result;
+        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { pass: p, from: course[legSel], to: course[legSel + 1] } } as Record<number, Routed>, ordersOn, repeatsOn).result;
         const own = res.rows.filter(x => (x.leg === legSel || x.leg === legSel + 1) && x.kind !== 'stay'), lastRow = own[own.length - 1];
         return { p, dv: own.reduce((a, x) => a + x.dvOwn, 0), prop: own.reduce((a, x) => a + x.propUsed, 0), depart: own[0]?.day ?? p.burnDay, arrive: lastRow ? lastRow.day + lastRow.durationD : p.burnDay,
           short: own.some(x => x.short || x.scrub), shortBy: shortOf(own), chosen: Math.abs(p.burnDay - cur.burnDay) < 0.5 };
@@ -603,7 +608,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       const noneAboard = (...ms: (Mode | undefined)[]) => [...new Set(ms.filter((m): m is Mode => !!m?.propellant && !carried.includes(m.propellant)).map(m => `no ${abbr(m.propellant!)} aboard`))];
       const same = (r: Pieces) => (r.arrival?.option ?? '') === (cur.arrival?.option ?? '') && (r.crossing?.id ?? '') === (cur.crossing?.id ?? '') && norm(r.drive) === norm(cur.drive);
       const walkOne = (base: Omit<Cand, 'dv' | 'prop' | 'arrive' | 'depart' | 'short' | 'shortBy' | 'props'>): Cand => {
-        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { ...base.route, from: sel.from, to: sel.to } } as Record<number, Routed>, ordersOn).result;
+        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { ...base.route, from: sel.from, to: sel.to } } as Record<number, Routed>, ordersOn, repeatsOn).result;
         const own = res.rows.filter(x => x.leg === legSel && x.kind !== 'stay'), last = own[own.length - 1];
         const props = [...new Set(own.flatMap(x => Object.entries(x.propUsedBy ?? {}).filter(([, q]) => q > 0).map(([k]) => k)))].sort();
         return { ...base, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), arrive: last ? last.day + last.durationD : undefined, depart: own[0]?.day,
@@ -664,7 +669,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       const opts = departureOptions(w, g.catalog, sel.from);
       if (!opts.length) return [];
       return [undefined, ...opts].map(d => {
-        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { ...cur, departure: d, from: sel.from, to: sel.to } } as Record<number, Routed>, ordersOn).result;
+        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { ...cur, departure: d, from: sel.from, to: sel.to } } as Record<number, Routed>, ordersOn, repeatsOn).result;
         const own = res.rows.filter(x => x.leg === legSel && x.kind !== 'stay'), dep = own.find(x => x.kind === 'departure');
         return { d, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), short: own.some(x => x.short || x.scrub), shortBy: shortOf(own), lack: consist ? [] as string[] : undefined,
           depOwn: dep?.dvOwn ?? 0, depExt: dep?.dvExt ?? 0, arrive: own.length ? own[own.length - 1].day + own[own.length - 1].durationD : undefined };
@@ -867,13 +872,14 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   function customizerView() {
     const isLanding = (id: Id) => { const k = w.nodes.find(n => n.id === id)?.kind; return k === 'surface' || k === 'atmosphere'; };
     const cat = g.catalog;
-    const deployed = draft ? consistToOrders(cat, draft) : [];
-    const stale = !!draft && (orders[0]?.length ?? 0) > 0 && JSON.stringify(orders[0]) !== JSON.stringify(deployed);
-    const deploy = () => { if (draft) { setOrders(o => ({ ...o, 0: consistToOrders(cat, draft) })); setOrdersOpen(o => ({ ...o, 0: true })); } };
+    const deployed = draft ? consistToSetup(cat, draft) : { setup: [], prep: [] };
+    const anyFirst = (orders[SETUP]?.length ?? 0) + (orders[0]?.length ?? 0) > 0;
+    const stale = !!draft && anyFirst && JSON.stringify([orders[SETUP] ?? [], orders[0] ?? []]) !== JSON.stringify([deployed.setup, deployed.prep]);
+    const deploy = () => { if (draft) { setOrders(o => ({ ...o, [SETUP]: deployed.setup, 0: deployed.prep })); setOrdersOpen(o => ({ ...o, [SETUP]: true, 0: true })); } };
     // Today's stock, for the warnings: what a stop is asked for that it doesn't have now.
-    const stock = draft ? walkCourse(g, model, course, plan, consist, { mode: 'stock' }, 'planner-course', routes, ordersOn).result.problems.filter(p => p.kind === 'cargo' || p.kind === 'fuel') : [];
+    const stock = draft ? walkCourse(g, model, course, plan, consist, { mode: 'stock' }, 'planner-course', routes, ordersOn, repeatsOn).result.problems.filter(p => p.kind === 'cargo' || p.kind === 'fuel') : [];
     const stopOf = (msg: string): number => {
-      if (/^setup /.test(msg)) return 0;
+      if (/^setup /.test(msg)) return SETUP;
       const m = /^stay ([a-z0-9_]+)/.exec(msg);
       return m ? course.findIndex(id => id === m[1]) : -1;
     };
@@ -884,31 +890,45 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
       <div className="lp-phase-head">
         <button onClick={() => setStage('course')}>← Back to the course plotter</button>
         <p className="order-title"><strong>Phase customizer</strong> <span className="muted">· {course.map((id, i) => passAt.includes(i) ? `${name(id)} (pass)` : name(id)).join(' → ')}</span></p>
+        <label className="lp-flag" title={closes ? 'Run the course again and again: the closing stay back at the start is each next run\'s prep' : 'A repeating voyage ends where it starts: plot the course back to its first stop'}>
+          <input type="checkbox" checked={repeatsOn} disabled={!closes} onChange={e => setRepeats(e.target.checked)} /> Repeats</label>
         <button className="primary" onClick={() => setStage('route')} disabled={badOrders.length > 0} title={badOrders.length ? `Orders that can't be carried out: ${badOrders.map(b => `stop ${b.k + 1}: ${b.c.why}`).join('; ')}` : 'On to the leg optimizer: each leg of the course, flown the best ways it can'}>Next: leg optimizer →</button>
       </div>
       <div className="lp-consist">
         <p><strong>Consist</strong> <span className="muted">· {draft && cs.mover ? <>{cs.mover.name}{cs.count > 1 ? ` × ${cs.count}` : ''}, leaving the first stop with {consist?.cars.length ? `${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : 'no cars'}, Δv {cs.dvKms.toFixed(2)} km/s</> : 'none chosen: Δv only, on a high-thrust drive'}</span>{' '}
           <button onClick={() => setPicking(!picking)} aria-expanded={picking}>{draft ? 'Edit consist' : 'Choose consist'}</button>{' '}
-          {draft && <button onClick={deploy} className={stale || !(orders[0]?.length) ? 'primary' : ''} title="Write the consist's cars, loads and fuel as the first stop's orders, replacing what is there">{orders[0]?.length ? 'Redeploy' : 'Deploy'} to first stop</button>}
+          {draft && <button onClick={deploy} className={stale || !anyFirst ? 'primary' : ''} title="Write the consist as the first stop's orders, replacing what is there: its cars attached in the setup, its loads and fuel in the prep">{anyFirst ? 'Redeploy' : 'Deploy'} to first stop</button>}
         </p>
-        <p className="muted small">The consist picker is a shortcut for the first stop's orders: it picks the movers, and Deploy writes its cars, loads and fuel there. The train is what the orders make it.{draft && !(orders[0]?.length) ? ' Not deployed yet: the train leaves the first stop bare, its tanks empty.' : stale ? ' The consist has changed since it was deployed, or the first stop\'s orders have: Redeploy to make them match.' : ''}</p>
+        <p className="muted small">The consist picker is a shortcut for the first stop's orders: it picks the movers, and Deploy attaches its cars in the setup and puts its loads and fuel in the prep. The train is what the orders make it.{draft && !anyFirst ? ' Not deployed yet: the train leaves the first stop bare, its tanks empty.' : stale ? ' The consist has changed since it was deployed, or the first stop\'s orders have: Redeploy to make them match.' : ''}</p>
         {picking && <ConsistPicker catalog={cat} value={draft} onChange={setDraft} onClose={() => setPicking(false)} />}
       </div>
       {loose.length > 0 && <ul className="lp-problems">{loose.map((p, i) => <li key={i} className="warn">{p.message}</li>)}</ul>}
       <ol className="lp-stops">
+        {course.length > 0 && (() => { const list = orders[SETUP] ?? [], open = !!ordersOpen[SETUP];
+          return <li className="lp-stop lp-stop-setup">
+            <span className="cs-mark m-orbit" aria-hidden />
+            <span className="lp-stop-name">Setup · {name(course[0])}</span>
+            <span className="muted small">once, before the first run: attaching the cars</span>
+            <button className="link" onClick={() => setOrdersOpen(o => ({ ...o, [SETUP]: !open }))} aria-expanded={open}>{open ? 'done' : 'set orders'}</button>
+            {!open && list.length > 0 && <div className="lp-order-sum small">{list.length} order{list.length === 1 ? '' : 's'}: {list.map(o => describeOrder(o, ordersRun.after[SETUP])).join('; ')}{ordersRun.checks[SETUP]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
+            {warnAt(SETUP).length > 0 && <ul className="lp-order-warn small">{warnAt(SETUP).map((m, j) => <li key={j} className="warn">not ready yet: {m}</li>)}</ul>}
+            {open && ordersPanel(SETUP)}
+          </li>; })()}
         {course.map((id, i) => { const pass = passAt.includes(i), kind = pass ? 'pass' : isLanding(id) ? 'landing' : 'orbit';
           const list = orders[i] ?? [], open = !!ordersOpen[i] && !pass, warns = pass ? [] : warnAt(i);
+          const closing = repeatsOn && i === course.length - 1;
           return <Fragment key={i}>
             {i > 0 && <li className="lp-between muted small" aria-hidden><span className="lp-between-line" /> leg {i}: {name(course[i - 1])} → {name(id)}</li>}
             <li className={`lp-stop lp-stop-${kind}`}>
               <span className={`cs-mark m-${kind}`} aria-hidden />
-              <span className="lp-stop-name">{i + 1}. {name(id)}</span>
-              <span className="muted small">{pass ? 'basic pass: not stopped at, burning there' : i === 0 ? 'setup: the train made up here' : i === course.length - 1 ? 'the last stop: stay 0 d' : 'stop: stay 0 d'}</span>
+              <span className="lp-stop-name">{i === 0 ? 'Prep ·' : `${i + 1}.`} {name(id)}</span>
+              <span className="muted small">{pass ? 'basic pass: not stopped at, burning there' : i === 0 ? (repeatsOn ? 'each run: loading and fuelling (the closing stay does it again for the next run)' : 'loading and fuelling, before setting out') : closing ? 'closing stay: the next run\'s prep' : i === course.length - 1 ? 'parking here: the train parks at the end, so clean up here (unload, leave cars at a station)' : 'stop: stay 0 d'}</span>
               {pass ? <button className="link" disabled title="Nothing to order at a pass yet">set orders</button>
                 : <button className="link" onClick={() => setOrdersOpen(o => ({ ...o, [i]: !open }))} aria-expanded={open}>{open ? 'done' : 'set orders'}</button>}
               {!open && list.length > 0 && <div className="lp-order-sum small">{list.length} order{list.length === 1 ? '' : 's'}: {list.map(o => describeOrder(o, ordersRun.after[i])).join('; ')}{ordersRun.checks[i]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
               {warns.length > 0 && <ul className="lp-order-warn small">{warns.map((m, j) => <li key={j} className="warn">not ready yet: {m}</li>)}</ul>}
               {open && ordersPanel(i)}
+              {closing && (orders[0]?.length ?? 0) > 0 && <div className="lp-order-sum lp-mirror small">then the prep again, for the next run: {(orders[0] ?? []).map((o, j) => <span key={j} className={ordersRun.mirror[j]?.ok === false ? 'bad' : ''}>{j ? '; ' : ''}{describeOrder(o)}{ordersRun.mirror[j]?.ok === false ? ` (can't: ${ordersRun.mirror[j].why})` : ''}</span>)}</div>}
             </li>
           </Fragment>; })}
       </ol>
@@ -949,7 +969,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     if (f.op === 'attach' && f.car) order = { op: 'attach', car: f.car, as: nextHandle(orders) };
     else if (f.op === 'detach' && f.place) order = { op: 'detach', car: f.place };
     else if ((f.op === 'load' || f.op === 'unload') && f.place && f.cargo && (f.qty ?? 0) > 0) order = f.op === 'load' ? { op: 'load', into: f.place, cargo: f.cargo, qty: f.qty! } : { op: 'unload', from: f.place, cargo: f.cargo, qty: f.qty! };
-    const trial = order && draft ? applyOrder(cat, draft, { cars: st.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: { ...st.tanks }, hold: { ...st.hold } }, order, course[k], hasStation) : undefined;
+    const trial = order && draft ? applyOrder(cat, draft, { cars: st.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: { ...st.tanks }, hold: { ...st.hold } }, order, course[Math.max(0, k)], hasStation) : undefined;
     const add = () => { if (!order || !trial?.ok) return; setOrders(o => ({ ...o, [k]: [...(o[k] ?? []), order!] })); setForm({ k, op: f.op }); };
     const remove = (i: number) => setOrders(o => ({ ...o, [k]: (o[k] ?? []).filter((_, j) => j !== i) }));
     const carChoices = [...cat.car_types, ...cat.mover_classes.filter(m => m.coupler).map(m => craftType(cat, m.id)!)];
@@ -968,7 +988,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         </select>{' '}
         {f.op === 'attach' && <select value={f.car ?? ''} onChange={e => set({ car: e.target.value || undefined })}>
           <option value="">car…</option>
-          {carChoices.map(t => { const ok = applyOrder(cat, draft, { cars: st.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: {}, hold: {} }, { op: 'attach', car: t.id, as: '__new' }, course[k], hasStation).ok;
+          {carChoices.map(t => { const ok = applyOrder(cat, draft, { cars: st.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: {}, hold: {} }, { op: 'attach', car: t.id, as: '__new' }, course[Math.max(0, k)], hasStation).ok;
             return <option key={t.id} value={t.id} disabled={!ok}>{t.name ?? t.id}{ok ? '' : ' (no coupler free)'}</option>; })}
         </select>}
         {f.op === 'detach' && <select value={f.place ?? ''} onChange={e => set({ place: e.target.value || undefined })}>
@@ -1082,7 +1102,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   function saveVoyage() {
     const taken = new Set(g.plans.voyages.map(v => v.id));
     let n = 1; while (taken.has(`course-${n}`)) n++;
-    onSaveVoyage?.(courseToVoyage(g.catalog, w, course, plan, now, consist, `course-${n}`, routes, ordersOn));
+    onSaveVoyage?.(courseToVoyage(g.catalog, w, course, plan, now, consist, `course-${n}`, routes, ordersOn, repeatsOn));
   }
 
   return <section className="leg-planner">
