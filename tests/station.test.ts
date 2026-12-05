@@ -24,7 +24,7 @@ describe('coupler sizes', () => {
     expect(['liburna', 'bulk_100'].map(size)).toEqual(['standard', 'standard']);
     expect(check(g, hop(['liburna'], 'bulk_100')).hardwareProblems.join()).not.toContain('couplers');
     expect(check(g, hop(['liburna'], 'trd_pod')).hardwareProblems.join()).not.toContain('couplers'); // a Liburna has four hardpoints
-    expect(check(g, hop(['skiff'], 'trd_pod')).hardwareProblems.join()).toContain('the radiation detector pod mounts on a hardpoint, and no mover in the train has one');
+    expect(check(g, hop(['weevil'], 'trd_pod')).hardwareProblems.join()).toContain('the radiation detector pod mounts on a hardpoint, and no mover in the train has one');
     expect(check(g, hop(['plumbatae'], 'bulk_100')).hardwareProblems.join()).toContain('the 100 t bulk has standard couplers, and no mover in the train has');
   });
 
@@ -425,8 +425,8 @@ describe('small couplers', () => {
     expect(['liburna', 'galea', 'kestrel', 'heron', 'isambard', 'spruce', 'birch'].map(id => couplersOf(cls(id)).small ?? 0)).toEqual([1, 2, 1, 1, 0, 2, 6]);
     expect(couplersOf(cls('isambard'))['small|standard|large']).toBe(1);
     expect(g.catalog.car_types.some(c => c.kind === 'cradle')).toBe(false);
-    // A Skiff has no small coupler: no lander rides on it.
-    const bare = voyage({ id: 'bare_hopper', movers: ['skiff'], assumed: { day: 0, tanks: 'full' },
+    // A Weevil has no small coupler: no lander rides on it.
+    const bare = voyage({ id: 'bare_hopper', movers: ['weevil'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('rockhopper', 'hop')] }] },
       legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [] }] }] });
     expect(check(g, bare).hardwareProblems.join()).toContain('the Rockhopper has small couplers, and no mover in the train has');

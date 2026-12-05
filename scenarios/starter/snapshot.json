@@ -21,8 +21,8 @@
     {"id": "cht_02", "class": "chert", "owner": "player", "tanks": {"ion": 1.5}, "at": {"node": "luna_l2"}},
     {"id": "mgf_01", "class": "montgolfiere", "owner": "player", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "hold": {}, "at": {"node": "luna_l2"}},
     {"id": "bdr_01", "class": "blue_dragon", "owner": "player", "tanks": {"ion": 0.5}, "at": {"node": "ryugu_orbit"}},
-    {"id": "arn_01", "class": "morpho", "owner": "player", "tanks": {}, "at": {"node": "luna_surface"}},
-    {"id": "skf_01", "class": "skiff", "owner": "player", "tanks": {"ntr": 30}, "hold": {}, "at": {"node": "leo"}},
+    {"id": "arn_01", "class": "pappus", "owner": "player", "tanks": {}, "at": {"node": "luna_surface"}},
+    {"id": "skf_01", "class": "weevil", "owner": "player", "tanks": {"ntr": 30}, "hold": {}, "at": {"node": "leo"}},
     {"id": "lib_04", "class": "liburna", "owner": "Ixion Lines", "tanks": {"ntr": 60, "ion": 5}, "at": {"node": "leo"}},
     {"id": "leo_station_1", "class": "birch", "owner": "player", "tanks": {}, "at": {"node": "leo"}},
     {"id": "l2_station_1", "class": "birch", "owner": "player", "tanks": {}, "at": {"node": "luna_l2"}},
@@ -90,7 +90,7 @@
     "europa_surface": {},
     "saturn_float_zone": {"deuterium": 30, "lh2": 100, "food": 900, "crew": 14}
   },
-  "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_driver_retro_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_chewer_1": {"active": true}, "luna_morpho_works_1": {"active": true}, "luna_nuclear_kiln_1": {"active": true}, "luna_regolith_mine_1": {"active": true}, "luna_fibre_kiln_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_methalox_1": {"active": true}, "luna_sps_works_1": {"active": true}, "earth_rectenna_1": {"active": true}, "luna_depot_1": {"active": true}, "luna_l2_catcher_1": {"active": true}, "leo_tug_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
+  "structures": {"earth_lift_1": {"active": true}, "luna_driver_1": {"active": true}, "luna_driver_retro_1": {"active": true}, "luna_smelter_1": {"active": true}, "luna_chewer_1": {"active": true}, "luna_pappus_works_1": {"active": true}, "luna_nuclear_kiln_1": {"active": true}, "luna_regolith_mine_1": {"active": true}, "luna_fibre_kiln_1": {"active": true}, "luna_ice_1": {"active": true}, "luna_cracker_1": {"active": true}, "luna_methalox_1": {"active": true}, "luna_sps_works_1": {"active": true}, "earth_rectenna_1": {"active": true}, "luna_depot_1": {"active": true}, "luna_l2_catcher_1": {"active": true}, "leo_tug_1": {"active": true}, "psyche_mine_1": {"active": true}, "callisto_ice_1": {"active": true}, "europa_shafthead_1": {"active": true}, "cassini_lifter_1": {"active": true}, "cassini_harvester_1": {"active": true}, "cassini_depot_1": {"active": true}},
   "feeders": {},
   "requests": [
     {"id": "rebis_station_expansion", "node": "geo", "from": "rebis_station_one", "note": "Join ten more satellites to Rebis Station One", "needs": {"solar_power_satellite": 160}, "delivered": {}, "reward": "About 25 MW more electricity in sunlight, about 12 MW more on the grid. Project Rebis keeps going while the Moon keeps making satellites.", "status": "open"},

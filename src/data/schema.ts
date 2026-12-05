@@ -174,7 +174,7 @@ export interface MoverClass {
   // ships' cars), by size, or "a|b" for a hybrid that takes either. The counts add up to max_cars.
   // Without it, all max_cars couplers are `coupler`.
   couplers?: Record<string, number>;
-  aeroshell?: boolean; // an entry shell built in, as an aeroshell car would be (the Morpho's)
+  aeroshell?: boolean; // an entry shell built in, as an aeroshell car would be (the Pappus's)
   // The built-in shell's rating: the fastest entry it takes (km/s, at the top of the atmosphere). Unrated: any.
   aeroshell_max_entry_kms?: number;
   note?: string;

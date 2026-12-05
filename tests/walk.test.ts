@@ -669,10 +669,10 @@ describe('built-in holds', () => {
     expect(check(g, lib).hardwareProblems.join()).toContain("no built-in hold called 'hold' on the movers");
   });
 
-  it('a Skiff carries people in its seats', () => {
+  it('a Weevil carries people in its seats', () => {
     const g = starter();
     const v = voyage({
-      id: 'skiff_run', movers: ['skiff'],
+      id: 'weevil_run', movers: ['weevil'],
       setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'refuel' }, { op: 'load', car: 'hold', cargo: 'crew', qty: 12 }] }] },
       legs: [{ edge: 'leo-llo', variant: 'direct', phases: [{ type: 'stay', node: 'llo', duration_d: 1, ops: [{ op: 'unload', car: 'hold', cargo: 'crew', qty: 'all' }] }] }],
     });
@@ -680,7 +680,7 @@ describe('built-in holds', () => {
     expect(r.hardwareProblems).toEqual([]);
     const local = r.hardware.rows.find(x => x.kind === 'local')!;
     expect(local.crew).toBe(12);
-    expect(check(g, { ...v, setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'load', car: 'hold', cargo: 'crew', qty: 13 }] }] } }).hardwareProblems.join()).toContain("doesn't fit the Skiff hold");
+    expect(check(g, { ...v, setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [{ op: 'load', car: 'hold', cargo: 'crew', qty: 13 }] }] } }).hardwareProblems.join()).toContain("doesn't fit the Weevil hold");
   });
 });
 
