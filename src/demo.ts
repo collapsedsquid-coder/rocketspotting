@@ -324,7 +324,7 @@ export const heronMetalsToEuropa = (): Voyage => voyage({
 export const demoOperations = (): Operation[] => [
   { name: 'Operation Laelaps', description: 'Build a full underground human habitat on Europa, one that can reach and explore the subcrustal sea, and possibly more. Step one, under way: start drilling the ice shaft, by delivering deuterium, metals, crew and the driller to the Europa shafthead and setting up the tugs and supply runs at Callisto L2 that it depends on.' },
   { name: 'Project Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. The early equipment was designed around it and around each other: the Luna mass driver, the satellite fairing, the solar power satellite, the Kestrel and the Pelican. The works on the Moon builds a satellite every 10 days; the driver throws each one up, a Kestrel catches it and brings it to the L2 station, and a Pelican takes them three at a time to Rebis Station One in GEO, which beams power to a rectenna on Earth. Not fully simulated yet: production is not, and nor are the station\'s power and the supply runs between the L2 station and the surface' },
-  { name: 'Project Ea-Nasir', description: 'Precious metals from the Moon to the ground on Earth: the smelter separates platinum-group metals and gold from asteroid ore, and Arions, built on the Moon mostly of glass fibre, are loaded with them and thrown by the long retrograde driver down to Earth\'s atmosphere, one at a time as the metals accumulate.' },
+  { name: 'Project Ea-Nasir', description: 'Precious metals from the Moon to the ground on Earth: the smelter separates platinum-group metals and gold from asteroid ore, and Morphos, built on the Moon mostly of glass fibre, are loaded with them and thrown by the long retrograde driver down to Earth\'s atmosphere, one at a time as the metals accumulate.' },
   { name: 'Project Phlogiston', description: 'Methane for the Moon\'s methalox, from Ryugu. A Blue Dragon there digs carbonaceous ore and refines it into liquid methane, 75% carbon against the ore\'s 4%. Montgolfières, methane-hauling sails, or Chert pairs with a cryo tank bring it to the Luna L2 station, and methalox plants at L2 and on the Moon turn it and water into methalox. Raw ore can still go to the chewer on the surface for carbon. Methane is the scarce part: the methalox plants want far more than one Dragon makes.' },
   { name: 'Operation Vanguard', description: 'Build a full radiation observatory and research centre. It starts with robotic probes sent ahead of crews: Plumbatae probes to look at Jupiter and its radiation belts.' },
 ];
@@ -540,14 +540,14 @@ export const limaxRigToRyugu = (): Voyage => voyage({
 });
 
 /**
- * Precious metals to Earth: an Arion, loaded on the Moon, thrown retrograde by the long driver towards
- * Earth, and down through the atmosphere to a landing zone. One-way: the Arion is spent.
+ * Precious metals to Earth: a Morpho, loaded on the Moon, thrown retrograde by the long driver towards
+ * Earth, and down through the atmosphere to a landing zone. One-way: the Morpho is spent.
  */
-export const arionPreciousMetals = (): Voyage => voyage({
-  id: 'arion_precious_metals',
+export const morphoPreciousMetals = (): Voyage => voyage({
+  id: 'morpho_precious_metals',
   operation: 'Project Ea-Nasir',
-  notes: 'An Arion loaded with 13.8 t of precious metals from the Moon\'s smelter and half a tonne of methalox, 20 t in all, thrown retrograde by the long mass driver onto the fall towards Earth. Five days down, it corrects its aim into the entry corridor, enters at 11 km/s behind its shell, and lands under a parafoil. One-way: the Arion is spent.',
-  movers: ['arion'],
+  notes: 'A Morpho loaded with 13.8 t of precious metals from the Moon\'s smelter and half a tonne of methalox, 20 t in all, thrown retrograde by the long mass driver onto the fall towards Earth. Five days down, it corrects its aim into the entry corridor, enters at 11 km/s behind its shell, and lands under a parafoil. One-way: the Morpho is spent.',
+  movers: ['morpho'],
   setup: { phases: [{ type: 'stay', node: 'luna_surface', duration_d: 1, ops: [
     { op: 'load', car: 'hold', cargo: 'precious_metals', qty: 13.8 },
     { op: 'refuel', qty: 'fill' },
@@ -582,7 +582,7 @@ export const demoVoyages = (): Voyage[] => [
   heronMetalsViaEuropaOrbit(),
   heronHydroloxToEuropaOrbit(),
   heronDrillerToEuropa(),
-  arionPreciousMetals(),
+  morphoPreciousMetals(),
 ];
 
 /**

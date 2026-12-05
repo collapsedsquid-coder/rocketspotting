@@ -109,7 +109,8 @@ export const MOVER_CATEGORIES: Record<string, string> = {
   lander: 'down to a surface and back up, usually carried to the world docked on a small coupler',
   utility: 'specialists: sails, asteroid workers and personnel transports',
   probe: 'small uncrewed buses that go one way',
-  slug: 'dummy movers that power and guide something else: equipment left to run, or a load on its way down',
+  aerosled: 'disposable craft thrown down to a world with an atmosphere: no drive to speak of, they aim, steer through the entry and land their load',
+  slug: 'dummy movers that power and guide something else: equipment left to run',
   station: 'stations in space: movers with a cargo shunter and many large couplers, whose cars hold what a stock would',
   installation: 'works in space that are not stations: a power array, an observatory. Movers in name; they stay put',
 };
@@ -173,7 +174,7 @@ export interface MoverClass {
   // ships' cars), by size, or "a|b" for a hybrid that takes either. The counts add up to max_cars.
   // Without it, all max_cars couplers are `coupler`.
   couplers?: Record<string, number>;
-  aeroshell?: boolean; // an entry shell built in, as an aeroshell car would be (the Arion's)
+  aeroshell?: boolean; // an entry shell built in, as an aeroshell car would be (the Morpho's)
   // The built-in shell's rating: the fastest entry it takes (km/s, at the top of the atmosphere). Unrated: any.
   aeroshell_max_entry_kms?: number;
   note?: string;

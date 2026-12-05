@@ -194,7 +194,8 @@ describe('mover categories', () => {
     expect(g.catalog.mover_classes.every(m => m.category && m.category in MOVER_CATEGORIES)).toBe(true);
     expect(by('long-haul')).toEqual(['dromon', 'galea', 'liburna']);
     expect(by('utility')).toEqual(['chert', 'coracle', 'montgolfiere', 'skiff']);
-    expect(by('slug')).toEqual(['arion', 'blue_dragon', 'limax']);
+    expect(by('slug')).toEqual(['blue_dragon', 'limax']);
+    expect(by('aerosled')).toEqual(['morpho']);
   });
   it('a missing or unknown category is a warning', () => {
     const g = starter();

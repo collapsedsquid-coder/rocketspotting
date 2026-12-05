@@ -1165,7 +1165,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     return { mode: m, dv: dv1 / acc(m), fallback: true, chosen: false };
   };
 
-  /** A leg thrown by an assist, the whole train at once (an Arion off a mass driver): no burn of its own. */
+  /** A leg thrown by an assist, the whole train at once (a Morpho off a mass driver): no burn of its own. */
   const thrown = (edge: World['edges'][number], v: World['edges'][number]['variants'][number], leg: { variant: Id; launch_assist?: Id; launch_mode?: Id }, legNo: number) => {
     const label = `leg ${legNo} (${edge.id})`;
     const need = v.departure_kms ?? v.dv_kms ?? 0;
