@@ -38,6 +38,12 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
     { key: 'other-cars', label: 'Other cars', ids: fits.filter(id => !craftOf(catalog, id) && !(mainP && holdsAny(id, [mainP])) && !holdsAny(id, otherP)) },
   ];
   const set = (cars: Consist['cars']) => c && onChange({ ...c, cars });
+  // A car that takes only one cargo has no choice to make: it starts empty with that cargo set.
+  const onlyCargo = (type: string): { cargo?: string } => {
+    const t = catalog.car_types.find(x => x.id === type);
+    const ks = t ? catalog.cargo_types.filter(k => holdsCargo(t, k.id, catalog)) : [];
+    return ks.length === 1 ? { cargo: ks[0].id } : {};
+  };
   const isCrew = (id?: string) => catalog.cargo_types.find(x => x.id === id)?.class === 'crew';
   const capOf = (type: string, cargo?: string) => { const t = catalog.car_types.find(x => x.id === type); return isCrew(cargo) ? t?.capacity_persons ?? 0 : t?.capacity_t ?? 0; };
   return <div className="consist-picker">
@@ -97,19 +103,21 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
               <td>{remove}</td>
             </tr>;
             const cargoes = t ? catalog.cargo_types.filter(k => holdsCargo(t, k.id, catalog)) : [];
-            const cap = capOf(car.type, car.cargo);
+            // An older consist may have a single-cargo car left empty with no cargo set: treat it as set.
+            const cargo = car.cargo ?? (cargoes.length === 1 ? cargoes[0].id : undefined);
+            const cap = capOf(car.type, cargo);
             const fuel = isMainFuel(catalog, st.mover, car);
             return <tr key={i} className={fuel ? 'fuel' : ''}>
               <td>{carName(car.type)} <span className="muted">· {sizeLabel(t?.coupler ?? 'standard')}</span></td>
-              <td>{cargoes.length ? <select value={car.cargo ?? ''} onChange={e => upd({ cargo: e.target.value || undefined, qty: e.target.value ? Math.min(car.qty || capOf(car.type, e.target.value), capOf(car.type, e.target.value)) : 0 })}>
+              <td>{cargoes.length === 1 ? <span className="locked" title="The only cargo this car takes">{cargoes[0].abbr ?? cargoes[0].id}</span> : cargoes.length ? <select value={car.cargo ?? ''} onChange={e => upd({ cargo: e.target.value || undefined, qty: e.target.value ? Math.min(car.qty || capOf(car.type, e.target.value), capOf(car.type, e.target.value)) : 0 })}>
                 <option value="">empty</option>
                 {cargoes.map(k => <option key={k.id} value={k.id}>{k.abbr ?? k.id}</option>)}
               </select> : <span className="muted">—</span>}</td>
-              <td>{car.cargo ? <><input type="number" min={0} max={cap} step="any" value={car.qty} className={car.qty > cap ? 'over' : ''} onChange={e => upd({ qty: Math.max(0, Number(e.target.value) || 0) })} /> <span className="muted">/ {cap} {isCrew(car.cargo) ? 'people' : 't'}</span> <button className="link" onClick={() => upd({ qty: cap })}>fill</button></> : null}</td>
+              <td>{cargo ? <><input type="number" min={0} max={cap} step="any" value={car.qty} className={car.qty > cap ? 'over' : ''} onChange={e => upd({ cargo, qty: Math.max(0, Number(e.target.value) || 0) })} /> <span className="muted">/ {cap} {isCrew(cargo) ? 'people' : 't'}</span> <button className="link" onClick={() => upd({ cargo, qty: cap })}>fill</button></> : null}</td>
               <td>{fuel ? <span className="fuel-note">fuel for the main drive · </span> : null}{remove}</td>
             </tr>;
           })}
-          <tr><td colSpan={4}>{fits.length ? <select value="" onChange={e => e.target.value && set([...c.cars, { type: e.target.value, qty: craftOf(catalog, e.target.value)?.tankT ?? 0 }])}>
+          <tr><td colSpan={4}>{fits.length ? <select value="" onChange={e => e.target.value && set([...c.cars, { type: e.target.value, ...onlyCargo(e.target.value), qty: craftOf(catalog, e.target.value)?.tankT ?? 0 }])}>
             <option value="">+ add a car…</option>
             {fitGroups.map(gr => gr.ids.length > 0 && <optgroup key={gr.key} label={gr.label} className={gr.key}>
               {gr.ids.map(id => <option key={id} value={id} className={gr.key}>{carName(id)}</option>)}
