@@ -316,7 +316,7 @@ kbd { font: 11px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid 
 .consist-picker .mover-groups { display: flex; flex-wrap: wrap; gap: 6px; }
 .consist-picker .mover-groups select.chosen { border-color: var(--accent); background: var(--accent-bg); }
 .consist-picker tr.section td { padding-top: 10px; font-weight: 600; font-size: 13px; color: var(--text-2); border-bottom: 1px solid var(--rule); }
-.consist-picker .locked { display: inline-block; padding: 2px 8px; border: 1px dashed var(--border); border-radius: 4px; color: var(--text-2); }
+.consist-picker .locked, .lp-order-add .locked { display: inline-block; padding: 2px 8px; border: 1px dashed var(--border); border-radius: 4px; color: var(--text-2); }
 .consist-picker tr.fuel select, .consist-picker tr.fuel input, .consist-picker tr.fuel .locked { border-color: var(--good); color: var(--good); font-weight: 600; }
 .consist-picker .fuel-note, .consist-sums .fuel-text { color: var(--good); }
 .consist-picker .fuel-note { font-size: 12px; }

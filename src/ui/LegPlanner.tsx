@@ -980,7 +980,11 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
     const add = () => { if (!order || !trial?.ok) return; setOrders(o => ({ ...o, [k]: [...(o[k] ?? []), order!] })); setForm({ k, op: f.op }); };
     const remove = (i: number) => setOrders(o => ({ ...o, [k]: (o[k] ?? []).filter((_, j) => j !== i) }));
     const carChoices = [...cat.car_types, ...cat.mover_classes.filter(m => m.coupler).map(m => craftType(cat, m.id)!)];
-    const cargoChoices = f.place ? (f.op === 'load' ? cat.cargo_types.filter(c => !room(f.place!, c.id).why) : Object.keys(contentsOf(f.place)).map(id => cat.cargo_types.find(c => c.id === id)!).filter(Boolean)) : [];
+    const choicesFor = (place: string, op = f.op) => op === 'load' ? cat.cargo_types.filter(c => !room(place, c.id).why) : Object.keys(contentsOf(place)).map(id => cat.cargo_types.find(c => c.id === id)!).filter(Boolean);
+    const cargoChoices = f.place ? choicesFor(f.place) : [];
+    const fullQty = (place: string, c: Id) => Math.round((f.op === 'load' ? room(place, c).room : contentsOf(place)[c] ?? 0) * 10) / 10;
+    // A place with only one cargo it can take (a tender, a tank) or hold has no choice to make: set it.
+    const pickPlace = (place?: string) => { const only = place ? choicesFor(place) : []; set(only.length === 1 ? { place, cargo: only[0].id, qty: fullQty(place!, only[0].id) } : { place, cargo: undefined, qty: undefined }); };
     const maxQty = f.place && f.cargo ? (f.op === 'load' ? room(f.place, f.cargo).room : contentsOf(f.place)[f.cargo] ?? 0) : 0;
     if (!draft) return <div className="lp-orders muted small">Choose a consist first: orders need a train to act on.</div>;
     return <div className="lp-orders">
@@ -1003,11 +1007,12 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
           {st.cars.map(c => <option key={c.as} value={c.as}>{typeName(c.type)} ({c.as}){Object.keys(c.contents).length ? ' (not empty)' : ''}</option>)}
         </select>}
         {(f.op === 'load' || f.op === 'unload') && <>
-          <select value={f.place ?? ''} onChange={e => set({ place: e.target.value || undefined, cargo: undefined, qty: undefined })}>
+          <select value={f.place ?? ''} onChange={e => pickPlace(e.target.value || undefined)}>
             <option value="">{f.op === 'load' ? 'into…' : 'from…'}</option>
             {places.filter(p => f.op === 'load' || (p.id !== 'tanks' && Object.keys(contentsOf(p.id)).length)).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>{' '}
-          {f.place && <select value={f.cargo ?? ''} onChange={e => { const c = e.target.value || undefined; set({ cargo: c, qty: c ? Math.round((f.op === 'load' ? room(f.place!, c).room : contentsOf(f.place!)[c] ?? 0) * 10) / 10 : undefined }); }}>
+          {f.place && cargoChoices.length === 1 && f.cargo === cargoChoices[0].id ? <span className="locked" title="The only cargo this place takes">{cargoChoices[0].name ?? cargoChoices[0].id}</span>
+            : f.place && <select value={f.cargo ?? ''} onChange={e => { const c = e.target.value || undefined; set({ cargo: c, qty: c ? fullQty(f.place!, c) : undefined }); }}>
             <option value="">cargo…</option>
             {cargoChoices.map(c => <option key={c.id} value={c.id}>{c.name ?? c.id}</option>)}
           </select>}{' '}
