@@ -313,6 +313,15 @@ describe('orders at the stops (the phase customizer)', () => {
     expect((v.legs[0].phases![0] as { ops?: unknown[] }).ops).toEqual([{ op: 'unload', car: 'c1', cargo: 'metals', qty: 60 }, { op: 'load', car: 'c1', cargo: 'water', qty: 50 }]);
     const best = walk(g, new L0Model(g.world), v, 'hardware');
     expect(best.problems.filter(p => p.kind === 'hardware')).toEqual([]);
+    // A load short with today's stock is reported by its stop and op, for the order beside it.
+    const today = walk(g, new L0Model(g.world), v, 'stock');
+    const { ordersToOpsFrom } = await import('../src/planner/course');
+    const sh = today.shorts.find(x => x.cargo === 'water')!;
+    expect(sh).toMatchObject({ stop: 1, got: 0, want: 50 });
+    expect(ordersToOpsFrom(cat, t, ok[1]).from[sh.op]).toBe(1); // the second order at stop 1
+    const metals = today.shorts.find(x => x.cargo === 'metals')!;
+    expect(metals.stop).toBe(0);
+    expect(ok[0][ordersToOpsFrom(cat, t, ok[0]).from[metals.op]]).toMatchObject({ op: 'load', cargo: 'metals' });
   });
 });
 

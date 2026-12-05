@@ -6,7 +6,7 @@ import { SYSTEM, isPassId, nodeOfPick, passId, viewOf, type SchematicView } from
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { applyOrder, consistStats, consistToSetup, courseToService, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState } from '../planner/course';
+import { applyOrder, consistStats, consistToSetup, courseToService, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState, ordersToOpsFrom } from '../planner/course';
 import { stationAt } from '../data/stations';
 import { crossingRule, ruleStats } from '../planner/services';
 import { carTypeOf, craftType } from '../data/schema';
@@ -27,7 +27,7 @@ import { liveLeg } from '../model/live';
 import type { FlybyRoute } from '../planner/flybys';
 import { windowStats, type WindowStats } from '../planner/windows';
 import type { FlybyReply, FlybyRequest } from '../planner/flybyWorker';
-import type { Row } from '../planner/walk';
+import type { Problem, Row } from '../planner/walk';
 
 /** Where a flyby is drawn on the course map: a place of that planet's (or moon's). */
 const FLYBY_NODE: Record<Id, Id> = { venus: 'venus_orbit', earth: 'leo', mars: 'mars_orbit', jupiter: 'jupiter_low_orbit', saturn: 'saturn_orbit', luna: 'llo' };
@@ -884,7 +884,44 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
     const stale = !!draft && anyFirst && JSON.stringify([orders[SETUP] ?? [], orders[0] ?? []]) !== JSON.stringify([deployed.setup, deployed.prep]);
     const deploy = () => { if (draft) { setOrders(o => ({ ...o, [SETUP]: deployed.setup, 0: deployed.prep })); setOrdersOpen(o => ({ ...o, [SETUP]: true, 0: true })); } };
     // Today's stock, for the warnings: what a stop is asked for that it doesn't have now.
-    const stock = draft ? walkCourse(g, model, course, plan, consist, { mode: 'stock' }, 'planner-course', routes, ordersOn, repeatsOn).result.problems.filter(p => p.kind === 'cargo' || p.kind === 'fuel') : [];
+    const stockWalk = draft ? walkCourse(g, model, course, plan, consist, { mode: 'stock' }, 'planner-course', routes, ordersOn, repeatsOn).result : undefined;
+    // A load short with today's stock is noted beside its order (and "will scrub" where a later leg
+    // then runs short of that propellant), not in the stop's list.
+    const scrubs = (stockWalk?.problems ?? []).filter(p => p.scrub);
+    const lastK = course.length - 1;
+    const shortNotes: Record<number, { own: Record<number, string>; mirror: Record<number, string> }> = {};
+    const scrubbed = new Set<Problem>();
+    if (stockWalk && consist) {
+      const sums: Record<number, { own: Record<number, { cargo: Id; got: number; want: number }>; mirror: Record<number, { cargo: Id; got: number; want: number }> }> = {};
+      const fromOf = (k: number) => {
+        const own = ordersToOpsFrom(g.catalog, consist, orders[k] ?? []).from;
+        const mirror = repeatsOn && k === lastK && k > 0 ? ordersToOpsFrom(g.catalog, consist, orders[0] ?? []).from : [];
+        return { own, mirror };
+      };
+      const froms: Record<number, ReturnType<typeof fromOf>> = {};
+      for (const sh of stockWalk.shorts) {
+        const f = (froms[sh.stop] ??= fromOf(sh.stop));
+        const mir = sh.op >= f.own.length;
+        const i = mir ? f.mirror[sh.op - f.own.length] : f.own[sh.op];
+        if (i === undefined) continue;
+        const at = ((sums[sh.stop] ??= { own: {}, mirror: {} })[mir ? 'mirror' : 'own'][i] ??= { cargo: sh.cargo, got: 0, want: 0 });
+        at.got += sh.got; at.want += sh.want;
+      }
+      for (const [k, s] of Object.entries(sums)) {
+        const note = (x: { cargo: Id; got: number }, mir: boolean) => {
+          const stop = mir ? lastK + 1 : Number(k); // the mirror is the next run's prep: its legs come after the course's
+          const sc = scrubs.filter(p => p.scrub!.propellant === x.cargo && (mir || p.scrub!.leg > stop));
+          if (!mir) sc.forEach(p => scrubbed.add(p));
+          const crew = g.catalog.cargo_types.find(c => c.id === x.cargo)?.class === 'crew';
+          return `only ${Math.round(x.got * 10) / 10} ${crew ? 'people' : 't'} ${cargoLabel(g.catalog, x.cargo)} present${sc.length && !mir ? ' (will scrub)' : ''}`;
+        };
+        shortNotes[Number(k)] = {
+          own: Object.fromEntries(Object.entries(s.own).map(([i, x]) => [i, note(x, false)])),
+          mirror: Object.fromEntries(Object.entries(s.mirror).map(([i, x]) => [i, note(x, true)])),
+        };
+      }
+    }
+    const stock = (stockWalk?.problems ?? []).filter(p => (p.kind === 'cargo' || p.kind === 'fuel') && !p.short && !scrubbed.has(p));
     const stopOf = (msg: string): number => {
       if (/^setup /.test(msg)) return SETUP;
       const m = /^stay ([a-z0-9_]+)/.exec(msg);
@@ -917,9 +954,9 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
             <span className="lp-stop-name">Setup · {name(course[0])}</span>
             <span className="muted small">once, before the first run: attaching the cars</span>
             <button className="link" onClick={() => setOrdersOpen(o => ({ ...o, [SETUP]: !open }))} aria-expanded={open}>{open ? 'done' : 'set orders'}</button>
-            {!open && list.length > 0 && <div className="lp-order-sum small">{list.length} order{list.length === 1 ? '' : 's'}: {list.map(o => describeOrder(o, ordersRun.after[SETUP])).join('; ')}{ordersRun.checks[SETUP]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
+            {!open && list.length > 0 && <div className="lp-order-sum small">{list.length} order{list.length === 1 ? '' : 's'}: {list.map((o, j) => <span key={j}>{j ? '; ' : ''}{describeOrder(o, ordersRun.after[SETUP])}{shortNotes[SETUP]?.own[j] ? <span className="warn"> · {shortNotes[SETUP].own[j]}</span> : null}</span>)}{ordersRun.checks[SETUP]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
             {warnAt(SETUP).length > 0 && <ul className="lp-order-warn small">{warnAt(SETUP).map((m, j) => <li key={j} className="warn">not ready yet: {m}</li>)}</ul>}
-            {open && ordersPanel(SETUP)}
+            {open && ordersPanel(SETUP, shortNotes[SETUP]?.own)}
           </li>; })()}
         {course.map((id, i) => { const pass = passAt.includes(i), kind = pass ? 'pass' : isLanding(id) ? 'landing' : 'orbit';
           const list = orders[i] ?? [], open = !!ordersOpen[i] && !pass, warns = pass ? [] : warnAt(i);
@@ -932,10 +969,10 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
               <span className="muted small">{pass ? 'basic pass: not stopped at, burning there' : i === 0 ? (repeatsOn ? 'each run: loading and fuelling (the closing stay does it again for the next run)' : 'loading and fuelling, before setting out') : closing ? 'closing stay: the next run\'s prep' : i === course.length - 1 ? 'parking here: the train parks at the end, so clean up here (unload, leave cars at a station)' : 'stop: stay 0 d'}</span>
               {pass ? <button className="link" disabled title="Nothing to order at a pass yet">set orders</button>
                 : <button className="link" onClick={() => setOrdersOpen(o => ({ ...o, [i]: !open }))} aria-expanded={open}>{open ? 'done' : 'set orders'}</button>}
-              {!open && list.length > 0 && <div className="lp-order-sum small">{list.length} order{list.length === 1 ? '' : 's'}: {list.map(o => describeOrder(o, ordersRun.after[i])).join('; ')}{ordersRun.checks[i]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
+              {!open && list.length > 0 && <div className="lp-order-sum small">{list.length} order{list.length === 1 ? '' : 's'}: {list.map((o, j) => <span key={j}>{j ? '; ' : ''}{describeOrder(o, ordersRun.after[i])}{shortNotes[i]?.own[j] ? <span className="warn"> · {shortNotes[i].own[j]}</span> : null}</span>)}{ordersRun.checks[i]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
               {warns.length > 0 && <ul className="lp-order-warn small">{warns.map((m, j) => <li key={j} className="warn">not ready yet: {m}</li>)}</ul>}
-              {open && ordersPanel(i)}
-              {closing && (orders[0]?.length ?? 0) > 0 && <div className="lp-order-sum lp-mirror small">then the prep again, for the next run: {(orders[0] ?? []).map((o, j) => <span key={j} className={ordersRun.mirror[j]?.ok === false ? 'bad' : ''}>{j ? '; ' : ''}{describeOrder(o)}{ordersRun.mirror[j]?.ok === false ? ` (can't: ${ordersRun.mirror[j].why})` : ''}</span>)}</div>}
+              {open && ordersPanel(i, shortNotes[i]?.own)}
+              {closing && (orders[0]?.length ?? 0) > 0 && <div className="lp-order-sum lp-mirror small">then the prep again, for the next run: {(orders[0] ?? []).map((o, j) => <span key={j} className={ordersRun.mirror[j]?.ok === false ? 'bad' : ''}>{j ? '; ' : ''}{describeOrder(o)}{ordersRun.mirror[j]?.ok === false ? ` (can't: ${ordersRun.mirror[j].why})` : ''}{shortNotes[i]?.mirror[j] ? <span className="warn"> · {shortNotes[i].mirror[j]}</span> : null}</span>)}</div>}
             </li>
           </Fragment>; })}
       </ol>
@@ -961,7 +998,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
   }
 
   /** A stop's orders, opened: each with whether it can be carried out, and a row to queue another. */
-  function ordersPanel(k: number) {
+  function ordersPanel(k: number, notes: Record<number, string> = {}) {
     const cat = g.catalog, list = orders[k] ?? [], checks = ordersRun.checks[k] ?? [];
     const st = ordersRun.after[k] ?? emptyTrain();
     const mover = draft && cat.mover_classes.find(m => m.id === draft.mover);
@@ -989,7 +1026,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
     if (!draft) return <div className="lp-orders muted small">Choose a consist first: orders need a train to act on.</div>;
     return <div className="lp-orders">
       {list.length ? <ol className="lp-order-list">{list.map((o, i) => <li key={i} className={checks[i]?.ok === false ? 'bad' : ''}>
-        {describeOrder(o, st)}{checks[i]?.ok === false ? <span> · can't: {checks[i].why}</span> : null}
+        {describeOrder(o, st)}{checks[i]?.ok === false ? <span> · can't: {checks[i].why}</span> : null}{notes[i] ? <span className="warn"> · {notes[i]}</span> : null}
         {' '}<button className="link" onClick={() => remove(i)} title="Remove this order">remove</button></li>)}</ol>
         : <p className="muted small">No orders here.</p>}
       <div className="lp-order-add small">
@@ -1011,7 +1048,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
             <option value="">{f.op === 'load' ? 'into…' : 'from…'}</option>
             {places.filter(p => f.op === 'load' || (p.id !== 'tanks' && Object.keys(contentsOf(p.id)).length)).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>{' '}
-          {f.place && cargoChoices.length === 1 && f.cargo === cargoChoices[0].id ? <span className="locked" title="The only cargo this place takes">{cargoChoices[0].name ?? cargoChoices[0].id}</span>
+          {f.place && cargoChoices.length === 1 && f.cargo === cargoChoices[0].id ? <span className="locked" title="The only cargo this place takes">{cargoLabel(cat, cargoChoices[0].id)}</span>
             : f.place && <select value={f.cargo ?? ''} onChange={e => { const c = e.target.value || undefined; set({ cargo: c, qty: c ? fullQty(f.place!, c) : undefined }); }}>
             <option value="">cargo…</option>
             {cargoChoices.map(c => <option key={c.id} value={c.id}>{c.name ?? c.id}</option>)}

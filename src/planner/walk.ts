@@ -39,7 +39,19 @@ export type MassCats = Record<MassCat, number>;
 /** One line of a mass breakdown: a mover class (dry), a thing carried (with the payload itself in contents), or a car that carries nothing. */
 export interface MassPart { label: string; t: number; contents?: Record<Id, number> }
 
-export interface Problem { kind: ProblemKind; message: string }
+export interface Problem {
+  kind: ProblemKind; message: string;
+  /** A load short of what it asked for: also reported, by its op, in `shorts`. */
+  short?: boolean;
+  /** A scrub: the leg (from 1; 0 in the setup) and the propellant it is short of. */
+  scrub?: { leg: number; propellant: Id };
+}
+
+/**
+ * A stay op that got less than it asked for, with today's stock: by stop (-1 the setup, 0 the prep,
+ * k the stay ending leg k) and the op's index in that stay's ops.
+ */
+export interface ShortOp { stop: number; op: number; cargo: Id; got: number; want: number }
 
 export interface Row {
   setup?: boolean; // part of the setup, done once before the first run
@@ -102,6 +114,7 @@ export interface WalkResult {
   crewEvents: CrewEvent[];
   rows: Row[];
   problems: Problem[];
+  shorts: ShortOp[];
   advisories: string[]; // drive tags and the like: worth knowing, never blocking
   hypotheticals: string[];
   totals: { dvOwn: number; dvExt: number; propUsed: number; propUsedBy: Record<Id, number>; days: number };
@@ -461,6 +474,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   };
   const { catalog, world } = game;
   const problems: Problem[] = [];
+  const shorts: ShortOp[] = [];
   const hyps = new Set<string>();
   const rows: Row[] = [];
   // A hardware problem also marks the phase it belongs to (the next row pushed), so the walk never
@@ -589,7 +603,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const hold = rows[k];
         if (hold && !hold.waits) { hold.waits = true; hold.notes.push('scrub: waits here for fuel'); }
         const at = hold?.node ?? scrubAt;
-        problems.push({ kind: 'fuel', message: `${legNo ? `leg ${legNo}` : 'setup'} (${edgeId}) will scrub at ${at}: ${label} is short by ${fmtMass(b.short)} of ${nm(b.propellant)} with today's stock` });
+        problems.push({ kind: 'fuel', scrub: { leg: legNo ?? 0, propellant: b.propellant ?? '' }, message: `${legNo ? `leg ${legNo}` : 'setup'} (${edgeId}) will scrub at ${at}: ${label} is short by ${fmtMass(b.short)} of ${nm(b.propellant)} with today's stock` });
         scrub = true;
       }
     }
@@ -811,6 +825,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       if (!unlimited && mode === 'stock') stock[k] = (stock[k] ?? 0) - q;
     };
     const ops = st.ops ?? [];
+    const stopNo = inSetup && !inPrep ? -1 : inPrep ? 0 : (curLeg ?? -1) + 1;
+    const shortOf = (o: Op, cargo: Id, got: number, want: number) => { if (got < want - 1e-9) shorts.push({ stop: stopNo, op: ops.indexOf(o), cargo, got, want }); };
     const when = (o: Op) => o.at ?? (['unload', 'deliver', 'decouple'].includes(o.op) || (o.op === 'shuttle' && o.dir !== 'back') ? 'start' : 'end');
     let shuttleDays = 0;
     const ordered = [...ops.filter(o => when(o) === 'start'), ...ops.filter(o => when(o) === 'end')];
@@ -847,7 +863,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const room = cap - (hop.tanks[o.cargo] ?? 0);
         const want = o.qty === 'fill' || o.qty === undefined ? room : Math.min(Number(o.qty), room);
         const q = Math.min(want, have(o.cargo));
-        if (q < want - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fmtMass(q)} of ${fmtMass(want)} ${nm(o.cargo)} for the ${hop.cls.name} at ${node}` });
+        if (q < want - 1e-9) problems.push({ kind: 'cargo', short: true, message: `${label}: only ${fmtMass(q)} of ${fmtMass(want)} ${nm(o.cargo)} for the ${hop.cls.name} at ${node}` });
+        shortOf(o, o.cargo, q, want);
         hop.tanks[o.cargo] = (hop.tanks[o.cargo] ?? 0) + q;
         take(o.cargo, q);
         notes.push(`fuel ${hop.cls.name} ${fmtMass(q)} ${nm(o.cargo)}`);
@@ -868,7 +885,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (piece && fill && room + 1e-9 < piece) hw(`${label}: a ${fmtMass(piece)} ${nm(o.cargo)} doesn't fit ${what} (room for ${fq(room)})`);
         if (want > room + 1e-9) hw(`${label}: ${fq(want)} doesn't fit ${what} (room for ${fq(room)})`);
         const q = whole(Math.min(want, room, have(o.cargo)));
-        if (q < whole(Math.min(want, room)) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(q)} of ${fq(whole(Math.min(want, room)))} at ${node}; leaves with ${fq(q)}` });
+        if (q < whole(Math.min(want, room)) - 1e-9) problems.push({ kind: 'cargo', short: true, message: `${label}: only ${fq(q)} of ${fq(whole(Math.min(want, room)))} at ${node}; leaves with ${fq(q)}` });
+        shortOf(o, o.cargo, q, whole(Math.min(want, room)));
         car.contents[o.cargo] = (car.contents[o.cargo] ?? 0) + q;
         take(o.cargo, q);
         notes.push(`load ${fq(q)}`);
@@ -907,6 +925,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         }
         const aboard = stack.propLeft();
         const perProp: Record<Id, number> = {};
+        const askedBy: Record<Id, { got: number; want: number }> = {};
         if (needsOnly && caps) {
           // A repeatable voyage's closing stay is the next run's prep: it takes what the next run
           // burns before its first refuel (the head of the legs, kept under -1).
@@ -918,6 +937,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const want = Math.min(room, budget, needsOnly && caps ? perProp[prop] ?? 0 : Infinity);
           wanted += want;
           const q = Math.min(want, have(prop));
+          const a = (askedBy[prop] ??= { got: 0, want: 0 }); a.got += Math.max(0, q); a.want += want;
           if (q <= 0) return;
           apply(q);
           take(prop, q);
@@ -939,6 +959,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const prop = c.type.holds![0];
           fill(prop, (c.type.capacity_t ?? 0) - (c.contents[prop] ?? 0), q => { c.contents[prop] = (c.contents[prop] ?? 0) + q });
         }
+        for (const [k, a] of Object.entries(askedBy)) shortOf(o, k, a.got, a.want);
         notes.push(total < wanted - 1e-9 ? `refuel ${fmtMass(total)} of ${fmtMass(wanted)}` : `refuel ${fmtMass(total)}`);
         if (total > 0) { const h = nodeIsHypothetical(world, node); if (h) hyps.add(h); }
       } else if (o.op === 'shuttle') {
@@ -1761,7 +1782,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     if (closingRefuel !== null) refuelUse[-1] = head;
     else if (!closerRefuels && refuelNo >= 0) for (const [k, q] of Object.entries(head)) { refuelUse[refuelNo] ??= {}; refuelUse[refuelNo][k] = (refuelUse[refuelNo][k] ?? 0) + q; }
   }
-  return { voyage: voyage.id, mode, initial, rows, problems, advisories, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents, ...(refuels > 0 ? { refuelUse } : {}) };
+  return { voyage: voyage.id, mode, initial, rows, problems, shorts, advisories, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents, ...(refuels > 0 ? { refuelUse } : {}) };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */

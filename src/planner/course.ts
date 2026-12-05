@@ -641,11 +641,21 @@ export function trainConsist(cat: Catalog, consist: Consist, s: TrainState): Con
 
 /** A stop's orders as the voyage's stay ops. */
 export function ordersToOps(cat: Catalog, consist: Consist, list: StopOrder[]): Op[] {
+  return ordersToOpsFrom(cat, consist, list).ops;
+}
+
+/** The same, with which order (its index in the list) each op came from. */
+export function ordersToOpsFrom(cat: Catalog, consist: Consist, list: StopOrder[]): { ops: Op[]; from: number[] } {
   const n = countOf(consist), mover = cat.mover_classes.find(m => m.id === consist.mover);
   const r3 = (x: number) => Math.round(x * 1000) / 1000;
   const holds = Array.from({ length: n }, (_, k) => (k ? `hold${k + 1}` : 'hold'));
-  const ops: Op[] = [];
-  for (const { o } of ordersInSequence(list)) {
+  const ops: Op[] = [], from: number[] = [];
+  for (const { o, i } of ordersInSequence(list)) {
+    addOps(o);
+    while (from.length < ops.length) from.push(i);
+  }
+  return { ops, from };
+  function addOps(o: StopOrder) {
     if (o.op === 'attach') ops.push({ op: 'couple', car_type: o.car, as: o.as });
     else if (o.op === 'detach') ops.push({ op: 'decouple', car: o.car });
     else if (o.op === 'load' && o.into === 'tanks') {
@@ -656,7 +666,6 @@ export function ordersToOps(cat: Catalog, consist: Consist, list: StopOrder[]): 
     else if (o.op === 'unload' && o.from === 'hold') holds.forEach(h => ops.push({ op: 'unload', car: h, cargo: o.cargo, qty: r3(o.qty / n) }));
     else if (o.op === 'unload') ops.push({ op: 'unload', car: o.from, cargo: o.cargo, qty: o.qty });
   }
-  return ops;
 }
 
 /**
