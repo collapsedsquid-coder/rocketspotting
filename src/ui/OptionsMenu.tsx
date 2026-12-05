@@ -24,6 +24,7 @@ export function OptionsMenu({ options, onChange }: { options: Options; onChange:
             <option value="system">match system</option><option value="light">light</option><option value="dark">night</option>
           </select>
         </label>
+        <label><input type="checkbox" checked={!!options.devTools} onChange={e => onChange({ ...options, devTools: e.target.checked })} /> Developer tools</label>
         <p className="muted">Options are kept in this browser, not in saves.</p>
       </div>}
     </div>

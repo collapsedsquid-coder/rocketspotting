@@ -28,6 +28,7 @@ import type { FlybyRoute } from '../planner/flybys';
 import { windowStats, type WindowStats } from '../planner/windows';
 import type { FlybyReply, FlybyRequest } from '../planner/flybyWorker';
 import type { Problem, Row } from '../planner/walk';
+import type { SimReport, Tally } from '../sim/run';
 
 /** Where a flyby is drawn on the course map: a place of that planet's (or moon's). */
 const FLYBY_NODE: Record<Id, Id> = { venus: 'venus_orbit', earth: 'leo', mars: 'mars_orbit', jupiter: 'jupiter_low_orbit', saturn: 'saturn_orbit', luna: 'llo' };
@@ -80,7 +81,13 @@ function routeParts(r: FlybyRoute, rows?: Row[], leg?: number): LegCost[] {
  * edges only where a place isn't modelled (routes to L-points, atmospheres). The stored-edge mode it
  * once had is gone; the voyage planner still flies on stored edges.
  */
-export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSaveVoyage?: (v: Voyage) => void; onSaveService?: (s: Service) => void; existingIds?: Id[] }) {
+/** The dev tool's hooks (Options → Developer tools): apply a run to the world, reset it, and what runs have added up to. */
+export interface DevSim {
+  simulate: (v: Voyage) => void; reset: () => void;
+  state: { runs: number; debt: { cargo: Tally; cars: Tally }; excess: { cargo: Tally; cars: Tally }; last?: SimReport } | null;
+}
+
+export function LegPlanner({ onSaveVoyage, onSaveService, existingIds, dev }: { onSaveVoyage?: (v: Voyage) => void; onSaveService?: (s: Service) => void; existingIds?: Id[]; dev?: DevSim }) {
   const g = useGame();
   const w = g.world;
   const [course, setCourse] = useState<Id[]>([]);
@@ -1198,6 +1205,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
       {problems.length > 0 && <ul className="lp-problems">{problems.map((p, i) => <li key={i} className={p.kind === 'hardware' ? 'bad' : 'warn'}>{p.message}</li>)}</ul>}
       {r.advisories.length > 0 && <ul className="lp-problems">{r.advisories.map((a, i) => <li key={i} className="muted">{a}</li>)}</ul>}
       {(() => { const x = expanded(rows, legCosts(rows, course.length - 1, fuel)); return <CourseMap world={w} course={x.course} flybys={x.flybys} aero={x.aero} tours={x.tours} spirals={x.spirals} costs={x.costs} fuel={fuel} />; })()}
+      {dev && devSimView()}
       <p className="muted small">The same walk Voyages checks a voyage with, run on this course as the draft voyage Send to Voyages would make: the consist made up and fuelled as chosen at the first stop, then each leg the simplest course on the main drive, leaving at its next window; nothing loaded or unloaded on the way, no refuelling.{flags.mode === 'hardware' ? ' Best case: every load and refuel at the start gets what it asks for.' : ' With today\'s stock at the first stop.'}{fuel ? '' : ' No consist: Δv only, on a high-thrust drive.'}</p>
     </>;
   }
@@ -1252,6 +1260,35 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
         ? <>Δv {km(cycle.dvKms)} a loop{enough(cycle.dvKms)} · first loop done {days(cycle.firstRunD)} from now · then <strong className="key-stat">every {days(cycle.periodD)}</strong></>
         : <span className="warn">{legs.every(l => l.variant) ? 'no way back the same way' : 'not until every leg can be flown'}</span>}</p>}
       <p className="muted small">Worked out live from the orbits with patched conics: Lambert transfers on real planetary orbits between planets (level 2), circular-orbit Hohmann, landings and spirals within a system (level 1); the stored edge where a place isn't modelled. Windows inside a planet's system aren't modelled; no refuelling, and stays take no time.{consist ? '' : ' No consist chosen: a high-thrust drive.'}</p>
+    </div>;
+  }
+
+  /**
+   * Dev tool: Simulate run applies this course, best case, to the world (in memory) as if it had flown:
+   * a new train each press, parked where it ends. What the world couldn't give or take adds up below.
+   */
+  function devSimView() {
+    if (!dev) return null;
+    const st = dev.state, cat = g.catalog;
+    const label = (k: Id) => cat.cargo_types.some(c => c.id === k) ? cargoLabel(cat, k) : carTypeOf(cat, k)?.name ?? k;
+    const tally = (t: Tally, cars = false) => Object.entries(t).flatMap(([n, r]) => Object.entries(r).map(([k, q]) => `${name(n)}: ${cars ? `${q} × ${label(k)}` : `${Math.round(q * 10) / 10} ${cat.cargo_types.find(c => c.id === k)?.class === 'crew' ? 'people' : 't'} ${label(k)}`}`));
+    const debt = st ? [...tally(st.debt.cargo), ...tally(st.debt.cars, true)] : [], excess = st ? [...tally(st.excess.cargo), ...tally(st.excess.cars, true)] : [];
+    const ok = course.length >= 2 && !courseProblems.length && !passAt.some(k => !isPass(routes[k - 1]));
+    const simulate = () => dev.simulate(courseToVoyage(g.catalog, w, course, plan, now, consist, `sim-${(st?.runs ?? 0) + 1}`, routes, ordersOn, repeatsOn, false, parkingNow()));
+    return <div className="lp-devsim">
+      <p><strong>Dev: simulate run</strong> <span className="muted small">· as if it flew, best case: the world changes in memory, a new train each press, no time passes</span></p>
+      <p><button onClick={simulate} disabled={!ok} title="Apply one run of this course to the world">Simulate run</button>{' '}
+        {st && <button onClick={dev.reset} title="Put the world back as it was before the first simulated run">Reset world</button>}{' '}
+        {st && <span className="muted small">{st.runs} run{st.runs === 1 ? '' : 's'} applied</span>}</p>
+      {st && <div className="small">
+        <p><strong>Debt</strong> <span className="muted">(taken but not there, summed over the runs)</span>: {debt.length ? <span className="warn">{debt.join(' · ')}</span> : <span className="muted">none</span>}</p>
+        <p><strong>Excess</strong> <span className="muted">(left with no room, or nowhere, summed)</span>: {excess.length ? <span className="warn">{excess.join(' · ')}</span> : <span className="muted">none</span>}</p>
+        {st.last && <details><summary>Last run: train {st.last.train.movers.join(', ')} parked at {st.last.train.node ? name(st.last.train.node) : '?'}{st.last.problems.length ? <span className="bad"> · {st.last.problems.length} hardware problem{st.last.problems.length === 1 ? '' : 's'}</span> : null}{st.last.invalid.length ? <span className="bad"> · {st.last.invalid.length} validation error{st.last.invalid.length === 1 ? '' : 's'}</span> : null}</summary>
+          <ul>{st.last.log.map((l, i) => <li key={i}>{l}</li>)}</ul>
+          {st.last.problems.length > 0 && <ul>{st.last.problems.map((p, i) => <li key={i} className="bad">{p}</li>)}</ul>}
+          {st.last.invalid.length > 0 && <ul>{st.last.invalid.map((p, i) => <li key={i} className="bad">{p}</li>)}</ul>}
+        </details>}
+      </div>}
     </div>;
   }
 

@@ -5,6 +5,7 @@ import { serviceVoyage } from './planner/services';
 import { applyFiles, isComplete, parseFile, toBundle, LoadError } from './data/load';
 import { validate } from './data/validate';
 import { L0Model } from './model/l0';
+import { addTallies, simulateRun, type SimReport, type Tally } from './sim/run';
 import { checkPlan, cargoLabel } from './planner/walk';
 import { Consist, Dv, MassBreakdown, Tonnes } from './ui/cells';
 import { demoOperations, demoStreams, demoVoyages } from './demo';
@@ -118,6 +119,17 @@ export default function App() {
   };
 
   const effective = game; // the game the screens see (hypothetical fuel dumps are no longer added)
+  // Dev tool: simulated runs change the world in memory only; Reset puts it back as it was before the first.
+  const [sim, setSim] = useState<{ base: Game; runs: number; debt: { cargo: Tally; cars: Tally }; excess: { cargo: Tally; cars: Tally }; last?: SimReport } | null>(null);
+  const simulate = (v: Voyage) => {
+    const n = (sim?.runs ?? 0) + 1;
+    const { game: next, report } = simulateRun(game, new L0Model(game.world), v, n);
+    setSim({ base: sim?.base ?? game, runs: n, last: report,
+      debt: { cargo: addTallies(sim?.debt.cargo ?? {}, report.debt.cargo), cars: addTallies(sim?.debt.cars ?? {}, report.debt.cars) },
+      excess: { cargo: addTallies(sim?.excess.cargo ?? {}, report.excess.cargo), cars: addTallies(sim?.excess.cars ?? {}, report.excess.cars) } });
+    setGame(next);
+  };
+  const resetSim = () => { if (sim) setGame({ ...game, snapshot: sim.base.snapshot, plans: { ...game.plans, parks: sim.base.plans.parks } }); setSim(null); };
   const issues = useMemo(() => validate(effective), [effective]);
   // Services show as the voyage their first train runs (id "service/train").
   const services = effective.plans.services ?? [];
@@ -274,7 +286,8 @@ export default function App() {
       }} onSaveService={sv => {
         setGame({ ...game, plans: { ...game.plans, services: [...(game.plans.services ?? []), sv] } });
         setLoadMsg(`Saved ${sv.id} as a service with one train (${sv.trains[0].id}): open it in Voyages.`);
-      }} existingIds={[...game.plans.voyages.map(v => v.id), ...(game.plans.services ?? []).map(sv => sv.id)]} />
+      }} existingIds={[...game.plans.voyages.map(v => v.id), ...(game.plans.services ?? []).map(sv => sv.id)]}
+        dev={options.devTools ? { simulate, reset: resetSim, state: sim } : undefined} />
       : screen === 'parked' ? <ParkedScreen route={route.slice(1)} parks={parked} operations={operations} opFilter={opFilter} setOpFilter={setOpFilter}
         opDescription={op => opDefs.get(op)?.description} onSaveOperation={saveParkOperation} onSaveDescription={saveOperationDescription} />
       : screen === 'atlas' ? <Atlas route={route.slice(1)} /> : screen === 'requests' ? <Requests route={route.slice(1)} voyages={voyages} onOpenVoyage={setSelected} /> : <>

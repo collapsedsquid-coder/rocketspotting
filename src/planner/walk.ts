@@ -102,8 +102,27 @@ export interface CrewEvent { node: Id; q: number; row: number; end: boolean }
 /** The train at one moment: what a state row in the phases-and-states view shows. */
 export interface TrainState { day: number; mass: number; massParts: MassPart[]; massCats: MassCats; consist: Id[]; propLeft: Record<Id, number> }
 
+/**
+ * A change the run makes to the world, in order: what a dev tool applies to the snapshot as if the
+ * run had flown. Cargo taken from or put in a place's store (as asked: whether it was there, or had
+ * room, is the applier's business), cars and docked craft taken or left, fluid pumped from a car.
+ */
+export type WorldEvent =
+  | { k: 'take'; node: Id; cargo: Id; q: number }
+  | { k: 'put'; node: Id; cargo: Id; q: number }
+  | { k: 'deliver'; node: Id; cargo: Id; q: number; request?: Id }
+  | { k: 'carOut'; node: Id; type: Id; id?: Id }
+  | { k: 'carIn'; node: Id; type: Id; contents: Record<Id, number>; onto?: Id; to?: string }
+  | { k: 'craftIn'; node: Id; cls: Id; handle?: string; tanks: Record<Id, number> }
+  | { k: 'pump'; node: Id; source: Id; cargo: Id; q: number };
+
 export interface WalkResult {
   voyage: Id;
+  /** The run's changes to the world, in order (see WorldEvent). */
+  events: WorldEvent[];
+  /** The train as the run ends, after its last stay, and where. */
+  final: Contents;
+  finalNode?: Id;
   // Propellant burned after each refuel that takes only what is needed (-1: the legs' head, for a closing refuel).
   refuelUse?: Record<number, Record<Id, number>>;
   mode: WalkMode;
@@ -156,7 +175,7 @@ const isCrew = (catalog: Catalog, id: Id) => catalog.cargo_types.find(c => c.id 
 /** "24 crew" for people, tonnes or kilograms for everything else. */
 /** A cargo's display name: its abbreviation (LH2, Ar), else its name, else its id with spaces. */
 export const cargoLabel = (catalog: Catalog, id: Id) => { const ct = catalog.cargo_types.find(c => c.id === id); return ct?.abbr ?? ct?.name ?? id.replace(/_/g, ' '); };
-const fmtQty = (catalog: Catalog, id: Id, q: number) => (isCrew(catalog, id) ? `${Math.round(q)}\u00a0crew` : `${fmtMass(q)} ${cargoLabel(catalog, id)}`);
+export const fmtQty = (catalog: Catalog, id: Id, q: number) => (isCrew(catalog, id) ? `${Math.round(q)}\u00a0crew` : `${fmtMass(q)} ${cargoLabel(catalog, id)}`);
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
@@ -481,6 +500,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const { catalog, world } = game;
   const problems: Problem[] = [];
   const shorts: ShortOp[] = [];
+  const events: WorldEvent[] = [];
+  let finalNode: Id | undefined;
   const refusals: RefusedOp[] = [];
   let opCtx: { stop: number; op: number } | undefined; // the stay op being run, for refusals
   const hyps = new Set<string>();
@@ -627,6 +648,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
    */
   const storeAt = (node: Id, cargo: Id, q: number, label: string): number => {
     if (q <= 1e-9) return 0;
+    events.push({ k: 'put', node, cargo, q });
     if (unlimitedAt(world, node)) { flow(node, 'gives', cargo, q); return q; }
     const kept = storeKept(node, cargo, q, label);
     flow(node, 'gives', cargo, kept);
@@ -768,6 +790,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       const unl = unlimitedAt(world, o.node);
       amount = walkMode === 'hardware' || unl ? want : Math.min(want, remote);
       flow(o.node, 'takes', o.cargo, amount);
+      if (amount > 1e-9) events.push({ k: 'take', node: o.node, cargo: o.cargo, q: amount });
       if (amount < want - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(amount)} of ${fq(want)} waiting at ${o.node}` });
     } else {
       amount = o.qty === 'all' || o.qty === undefined ? aboard : Math.min(Number(o.qty), aboard);
@@ -816,6 +839,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     } else {
       mother.contents[o.cargo] = aboard - amount;
       flow(o.node, 'gives', o.cargo, amount);
+      if (amount > 1e-9) events.push({ k: 'put', node: o.node, cargo: o.cargo, q: amount });
       if (!unlimitedAt(world, o.node)) {
         stocks[o.node] ??= {};
         stocks[o.node][o.cargo] = (stocks[o.node][o.cargo] ?? 0) + amount;
@@ -835,6 +859,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const notes: string[] = [];
     const best_: string[] = [];
     const node = st.node;
+    finalNode = node;
     scrubAt = node;
     stocks[node] ??= {};
     const stock = stocks[node];
@@ -842,6 +867,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const have = (k: Id) => (mode === 'hardware' || unlimited ? Infinity : stock[k] ?? 0);
     const take = (k: Id, q: number) => {
       flow(node, 'takes', k, q);
+      if (q > 1e-9) events.push({ k: 'take', node, cargo: k, q });
       if (!unlimited && mode === 'stock') stock[k] = (stock[k] ?? 0) - q;
     };
     const ops = st.ops ?? [];
@@ -930,7 +956,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const q = o.qty === 'all' || o.qty === undefined ? inCar : Math.min(Number(o.qty), inCar);
           car.contents[k] = inCar - q;
           if (o.op === 'unload') storeAt(node, k, q, label);
-          else flow(node, 'gives', k, q); // delivered to a request there
+          else { flow(node, 'gives', k, q); if (q > 1e-9) events.push({ k: 'deliver', node, cargo: k, q, ...(o.request ? { request: o.request } : {}) }); } // delivered to a request there
           // Best case: the most this order could move (the car full of it, or the amount asked).
           const ht = holdOf(car);
           const cap = !holdsCargo(ht, k, catalog) ? 0 : isCrew(catalog, k) ? ht.capacity_persons ?? 0 : ht.capacity_t ?? 0;
@@ -1028,6 +1054,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         for (const [k, q] of Object.entries(src.contents)) { const left = q - (pumped.get(src.id) && isFluid(k) ? pumped.get(src.id)! : 0); if (left > 1e-9) contents[k] = left; }
         takenInWalk.add(src.id);
         outOfPool(node, src.id);
+        events.push({ k: 'carOut', node, type: src.type, id: src.id });
         const carried = landerIn(src.id, type);
         stack.cars.push({ type, ...(o.as ? { handle: o.as } : {}), ...(o.freight ? { freight: true } : {}), contents, ...(carried ? { carried } : {}) });
         coupledHere.add(stack.cars[stack.cars.length - 1]);
@@ -1063,6 +1090,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         takenInWalk.add(src.id);
         outOfPool(node, src.id);
         leaveOn(host.id, ours);
+        events.push({ k: 'carOut', node, type: src.type, id: src.id }, { k: 'carIn', node, type: car.type.id, contents: { ...car.contents }, onto: host.id });
         const handle = o.as ?? car.handle;
         const carried = landerIn(src.id, type);
         stack.cars.splice(carIdx, 1, { type, ...(handle ? { handle } : {}), contents, ...(carried ? { carried } : {}) });
@@ -1087,6 +1115,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const fromPark = stationMovers(game, node).flatMap(m => parkedCars(game, m).map(c => ({ m, c })))
           .find(({ m, c }) => c.type === type.id && ownerOf(c) === ownerOf(voyage) && !takenInWalk.has(c.id) && offersCar(game, m.id, c.id));
         if (fromPark) { takenInWalk.add(fromPark.c.id); outOfPool(node, fromPark.c.id); }
+        events.push({ k: 'carOut', node, type: type.id, ...(fromPark ? { id: fromPark.c.id } : {}) });
         // Else one left here earlier in the walk, which frees its coupler (cars are interchangeable).
         // (An empty one first, so an attach that then loads it gets a clean car.)
         const spareOk = (x: (typeof sparesInWalk)[number]) => x.node === node && x.type === type.id && offersCar(game, x.host, type.id);
@@ -1126,6 +1155,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           if (!freeOn(host, size)) { hw(`${label}: decouple onto ${host.id}: no free ${couplerWord(size)}${isStation(host) ? ' for parking' : ''}`); continue; }
           stack.cars.splice(carIdx, 1);
           leaveOn(host.id, size);
+          events.push(car.type.kind === 'mover' ? { k: 'craftIn', node, cls: car.type.id, tanks: { ...(car.carried?.tanks ?? {}) } } : { k: 'carIn', node, type: car.type.id, contents: { ...car.contents }, onto: host.id });
           const held = Object.entries(car.contents).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q));
           notes.push(`leave ${car.type.name ?? car.type.id} on ${host.id}${held.length ? `, holding ${held.join(', ')}` : ''}`);
           continue;
@@ -1135,9 +1165,11 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           const cls = catalog.mover_classes.find(m => m.id === car.type.id);
           if (cls) dropped.set(car.handle, { cls, cars: [] });
         }
+        if (car.type.kind === 'mover') events.push({ k: 'craftIn', node, cls: car.type.id, ...(car.handle ? { handle: car.handle } : {}), tanks: { ...(car.carried?.tanks ?? {}) } });
         if (o.to !== undefined) {
           const host = dropped.get(o.to)!;
           host.cars.push(car.type.name ?? car.type.id);
+          events.push({ k: 'carIn', node, type: car.type.id, contents: { ...car.contents }, to: o.to });
           notes.push(`hand ${car.type.name ?? car.type.id} to the ${host.cls.name} '${o.to}' (coupled, working)`);
           continue;
         }
@@ -1167,6 +1199,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         // vehicle, not a parked car.
         const stored: string[] = [];
         const asIs = hostId !== undefined && acceptsLoaded(game, hostId, car.type.id);
+        if (car.type.kind !== 'mover') events.push({ k: 'carIn', node, type: car.type.id, contents: asIs ? { ...car.contents } : {}, ...(hostId ? { onto: hostId } : {}) });
         if (hostId !== undefined) sparesInWalk.push({ node, host: hostId, type: car.type.id, size: (car.type.coupler ?? 'standard') as CouplerSize, contents: asIs ? { ...car.contents } : {} });
         if (asIs) { const inIt = Object.entries(car.contents).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q)); if (inIt.length) stored.push(`${inIt.join(', ')} left in it`); }
         else if (car.type.kind !== 'mover') for (const [k, q] of Object.entries(car.contents)) {
@@ -1205,6 +1238,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const q = Math.min(want, room, avail);
         if (q < Math.min(want, room) - 1e-9) problems.push({ kind: 'cargo', message: `${label}: only ${fq(q)} in ${src.id} to pump today; leaves with ${fq(q)}` });
         pumped.set(src.id, (pumped.get(src.id) ?? 0) + q);
+        if (q > 1e-9) events.push({ k: 'pump', node, source: src.id, cargo: o.cargo, q });
         outOfPool(node, src.id, { cargo: o.cargo, q });
         car.contents[o.cargo] = (car.contents[o.cargo] ?? 0) + q;
         notes.push(`pump ${fq(q)} from ${src.id}`);
@@ -1848,7 +1882,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     if (closingRefuel !== null) refuelUse[-1] = head;
     else if (!closerRefuels && refuelNo >= 0) for (const [k, q] of Object.entries(head)) { refuelUse[refuelNo] ??= {}; refuelUse[refuelNo][k] = (refuelUse[refuelNo][k] ?? 0) + q; }
   }
-  return { voyage: voyage.id, mode, initial, rows, problems, shorts, refusals, advisories, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents, ...(refuels > 0 ? { refuelUse } : {}) };
+  return { voyage: voyage.id, events, final: snapshot(), ...(finalNode ? { finalNode } : {}), mode, initial, rows, problems, shorts, refusals, advisories, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents, ...(refuels > 0 ? { refuelUse } : {}) };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */
