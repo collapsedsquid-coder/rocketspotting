@@ -435,3 +435,15 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .leg-planner .cs-mark.m-pass { border: 1.5px dashed var(--text-2); border-radius: 50%; }
 .leg-planner .cs-mark.m-landing { background: var(--text-2); border-radius: 1px; }
 .leg-planner .cs-key { margin-left: 18px; display: inline-flex; gap: 10px; }
+/* The phase customizer's list: each stop and pass, and the leg between. */
+.leg-planner .lp-stops { list-style: none; padding: 0; margin: 8px 0 12px; max-width: 760px; }
+.leg-planner .lp-stop { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+.leg-planner .lp-stop .lp-stop-name { font-weight: 600; min-width: 180px; }
+.leg-planner .lp-stop button { margin-left: auto; }
+.leg-planner .lp-stop-pass { border-style: dashed; }
+.leg-planner .lp-between { display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 16px; }
+.leg-planner .lp-between-line { display: inline-block; width: 2px; height: 18px; background: var(--rule); }
+.leg-planner .lp-stops .cs-mark { display: inline-block; width: 9px; height: 9px; box-sizing: border-box; }
+.leg-planner .lp-stops .cs-mark.m-orbit { border: 1.5px solid var(--text-2); border-radius: 50%; }
+.leg-planner .lp-stops .cs-mark.m-pass { border: 1.5px dashed var(--text-2); border-radius: 50%; }
+.leg-planner .lp-stops .cs-mark.m-landing { background: var(--text-2); border-radius: 1px; }

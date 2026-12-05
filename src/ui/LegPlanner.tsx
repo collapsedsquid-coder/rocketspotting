@@ -91,7 +91,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   // The second step: the course broken into phases.
   // The steps after laying the course: the leg optimizer (each leg, one at a time; where the search
   // for better routes, flybys and the like, will go), then the voyage broken into phases.
-  const [stage, setStage] = useState<'course' | 'route' | 'phases'>('course');
+  const [stage, setStage] = useState<'course' | 'phases' | 'route' | 'review'>('course');
   const [legSel, setLegSel] = useState<number | undefined>();
   // Legs the leg optimizer replaced (by leg index), and the flyby searches run, kept per leg so
   // optimizing one leg never redoes another's. A changed course drops whatever no longer fits.
@@ -653,9 +653,9 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     const sign = (x: number, d = 2) => `${x > 0 ? '+' : x < 0 ? '−' : '±'}${Math.abs(x).toFixed(d)}`;
     return <>
       <div className="lp-phase-head">
-        <button onClick={() => setStage('course')}>← Back to the course plotter</button>
+        <button onClick={() => setStage('phases')}>← Back to the phase customizer</button>
         <p className="order-title"><strong>Leg optimizer</strong> <span className="muted">· {course.map(name).join(' → ')}{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist: Δv only'}</span></p>
-        <button className="primary" onClick={() => setStage('phases')} title="On to the phase customizer: break the voyage into phases">Next: phase customizer →</button>
+        <button className="primary" onClick={() => setStage('review')} title="On to the review: the voyage walked phase by phase, as Voyages will check it">Next: review →</button>
       </div>
       {consist && burnable.length > 0 && <p className="lp-props small">
         <span className="muted">Propellants the optimizer may use:</span>{' '}
@@ -822,8 +822,37 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         {i < legRows.length - 1 && <tr className="lp-node"><td colSpan={cols}>{nodeCell(i + 1)}</td></tr>}</Fragment>; })}</tbody>
       </table>
       <p className="lp-totals"><strong>Voyage:</strong> Δv {km(r.totals.dvOwn + r.totals.dvExt)}{fuel ? <> · propellant {fmtMass(r.totals.propUsed)}</> : null} · <strong className="key-stat">{days(end - t0)}</strong> from setting out to the last arrival</p>
-      {legSel === undefined && <p className="muted">{done < course.length - 1 ? `Next: leg ${done + 1}. Optimize it, or keep it as it is.` : 'Every leg is settled: on to the phases, or change a leg (the legs after it reset).'} Click a leg to see it on the map.</p>}
+      {legSel === undefined && <p className="muted">{done < course.length - 1 ? `Next: leg ${done + 1}. Optimize it, or keep it as it is.` : 'Every leg is settled: on to the review, or change a leg (the legs after it reset).'} Click a leg to see it on the map.</p>}
       <p className="muted small">Legs are settled in order, each optimized or kept as it is, since each one's dates follow from the ones before; changing a settled leg resets the legs after it. Each leg as the voyage would fly it: the simplest course on the main drive, leaving at its next window, or the flyby route put in its place. Optimize shows the picked leg's cheaper ways to finish that the surrogate models cover (moon tours, spirals on a traction drive, aerocaptures, the lunar fall) and its faster crossings (leave now, or sooner for more Δv), each with what it needs, and searches it for moon flybys at either end (a big moon passed on the way out or in, lowering the burn there): regular, since moons go round in days. Planetary flybys are switched off, being irregular and long. A flyby route is tied to its dates, which is why a change resets the legs after it.</p>
+    </>;
+  }
+
+  /**
+   * The phase customizer: what happens at each stop and pass, between plotting the course and optimizing
+   * its legs (the optimizer works on what's decided here). For now it lists them: each stop its stay, each
+   * pass a basic pass, with a place for its orders to come; and between them, the leg that gets there.
+   */
+  function customizerView() {
+    const isLanding = (id: Id) => { const k = w.nodes.find(n => n.id === id)?.kind; return k === 'surface' || k === 'atmosphere'; };
+    return <>
+      <div className="lp-phase-head">
+        <button onClick={() => setStage('course')}>← Back to the course plotter</button>
+        <p className="order-title"><strong>Phase customizer</strong> <span className="muted">· {course.map((id, i) => passAt.includes(i) ? `${name(id)} (pass)` : name(id)).join(' → ')}{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist'}</span></p>
+        <button className="primary" onClick={() => setStage('route')} title="On to the leg optimizer: each leg of the course, flown the best ways it can">Next: leg optimizer →</button>
+      </div>
+      <p className="muted small">What happens at each stop and pass, decided before the legs are optimized, since the legs depend on it: how long each stay is, what is loaded, unloaded, coupled or left there, what is picked up or handed over at a pass. Nothing can be set here yet: every stay takes no time, and every pass is a basic pass, the optimizer working out how it's flown from the stops either side.</p>
+      <ol className="lp-stops">
+        {course.map((id, i) => { const pass = passAt.includes(i), kind = pass ? 'pass' : isLanding(id) ? 'landing' : 'orbit';
+          return <Fragment key={i}>
+            {i > 0 && <li className="lp-between muted small" aria-hidden><span className="lp-between-line" /> leg {i}: {name(course[i - 1])} → {name(id)}</li>}
+            <li className={`lp-stop lp-stop-${kind}`}>
+              <span className={`cs-mark m-${kind}`} aria-hidden />
+              <span className="lp-stop-name">{i + 1}. {name(id)}</span>
+              <span className="muted small">{pass ? 'basic pass: not stopped at, burning there' : i === 0 ? 'setup: the consist made up and fuelled here' : i === course.length - 1 ? 'the last stop: stay 0 d' : `stop: stay 0 d`}</span>
+              <button className="link" disabled title="Orders at this stop or pass: coming later">set orders</button>
+            </li>
+          </Fragment>; })}
+      </ol>
     </>;
   }
 
@@ -845,7 +874,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     return <>
       <div className="lp-phase-head">
         <button onClick={() => setStage('route')}>← Back to the leg optimizer</button>
-        <p className="order-title"><strong>Phase customizer</strong> <span className="muted">· {course.map(name).join(' → ')} · the simplest course on the main drive{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist: Δv only'}</span></p>
+        <p className="order-title"><strong>Review</strong> <span className="muted">· {course.map(name).join(' → ')} · each leg as the leg optimizer left it{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist: Δv only'}</span></p>
         <label className="lp-flag" title="Best case: every load and refuel gets what it asks for, as if every station had it; only the hardware can fail. Today's stock: what the stations hold now, and a burn short of fuel scrubs and waits.">Walk with{' '}
           <select value={flags.mode} onChange={e => setFlags({ ...flags, mode: e.target.value as WalkFlags['mode'] })} disabled={!fuel}>
             <option value="hardware">best case</option><option value="stock">today's stock</option>
@@ -928,7 +957,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         Send to Voyages{consist ? '' : ' (no consist)'}</button>}
     </div>
     {picking && <ConsistPicker catalog={g.catalog} value={consist} onChange={setConsist} onClose={() => setPicking(false)} />}
-    {stage === 'phases' ? phaseView() : stage === 'route' ? routeView() : <>
+    {stage === 'review' ? phaseView() : stage === 'phases' ? customizerView() : stage === 'route' ? routeView() : <>
     <p className="order-title"><strong>Course plotter</strong> <span className="muted">· {title}</span></p>
     {courseStepper()}
     <div className="panes">
@@ -951,7 +980,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           <button onClick={reset} disabled={!course.length && !pick && view.level === 'system'}>Reset</button>
           <button onClick={back} disabled={!course.length}>Back</button>
           <button onClick={confirm} disabled={pickBlocked} className="primary" title={afterPass && !afterPass.ok ? `Can't go there after the pass: ${afterPass.text}` : 'Confirm (F)'}>Confirm <kbd>F</kbd></button>
-          <button onClick={() => setStage('route')} disabled={course.length < 2 || courseProblems.length > 0} title={courseProblems.length ? `Course invalid: ${courseProblems.join('; ')}` : 'On to the leg optimizer: each leg of the course'}>Next: leg optimizer →</button>
+          <button onClick={() => setStage('phases')} disabled={course.length < 2 || courseProblems.length > 0} title={courseProblems.length ? `Course invalid: ${courseProblems.join('; ')}` : 'On to the phase customizer: what happens at each stop and pass'}>Next: phase customizer →</button>
         </span>
       </div>
     </div>
