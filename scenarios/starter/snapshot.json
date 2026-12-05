@@ -84,7 +84,7 @@
   "stocks": {
     "earth_surface": {"food": {"unlimited": true}, "electronics": {"unlimited": true}, "metals": {"unlimited": true}, "lh2": {"unlimited": true}, "xenon": {"unlimited": true}, "methalox": {"unlimited": true}, "argon": {"unlimited": true}, "hydrolox": {"unlimited": true}, "sail_film": {"unlimited": true}, "crew": {"unlimited": true}, "ion_drive_core": {"unlimited": true}, "power_core": {"unlimited": true}, "guidance_pack": {"unlimited": true}},
     "luna_surface": {"metals": 400, "m_ore": 60, "water": 50, "carbon": 40, "methane": 20, "food": 30, "crew": 28, "ice_shaft_driller": 80, "solar_power_satellite": 32, "precious_metals": 15, "methalox": 10, "guidance_pack": 1, "regolith": 100, "glass_fibers": 20},
-    "psyche_orbit": {"m_ore": 200, "food": 20, "xenon": 2, "argon": 4, "crew": 12},
+    "psyche_orbit": {"m_ore": 200},
     "ryugu_orbit": {"c_ore": 80},
     "callisto_surface": {"water": 40, "food": 6, "crew": 6},
     "europa_surface": {},

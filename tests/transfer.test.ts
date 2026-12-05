@@ -9,12 +9,26 @@ import type { Game, Op, Voyage } from '../src/data/schema';
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
 const sp = (s: string) => s.replace(/ /g, ' ');
 
-/** A Dray at Ryugu doing whatever ops it is given, then home to L2. */
-const atRyugu = (ops: Op[], movers = ['dray']): Voyage => voyage({
-  id: 'at_ryugu', movers, assumed: { day: 0, tanks: 'full' },
-  setup: { phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 1, ops }] },
-  legs: [{ edge: 'ryugu_orbit-luna_l2', variant: 'sail', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }],
-});
+/**
+ * A Dray at Ryugu doing whatever ops it is given, then home to L2. Cars are pulled off a station, so
+ * any it couples it picks up at the Luna L2 station first, and flies out with.
+ */
+const atRyugu = (ops: Op[], movers = ['dray']): Voyage => {
+  const couples = ops.filter(o => o.op === 'couple'), rest = ops.filter(o => o.op !== 'couple');
+  if (!couples.length) return voyage({
+    id: 'at_ryugu', movers, assumed: { day: 0, tanks: 'full' },
+    setup: { phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 1, ops }] },
+    legs: [{ edge: 'ryugu_orbit-luna_l2', variant: 'sail', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }],
+  });
+  return voyage({
+    id: 'at_ryugu', movers, assumed: { day: 0, tanks: 'full' },
+    setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: couples }] },
+    legs: [
+      { edge: 'luna_l2-ryugu_orbit', variant: 'sail', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 1, ops: rest }] },
+      { edge: 'ryugu_orbit-luna_l2', variant: 'sail', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] },
+    ],
+  });
+};
 
 describe('cargo transfers away from a station', () => {
   it('fluids are pumped from another train\'s car, with no station needed', () => {

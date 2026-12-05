@@ -353,3 +353,25 @@ describe('setup and prep, and repeating voyages', () => {
     expect(walk(g, new L0Model(g.world), v, 'hardware').problems.filter(p => p.kind === 'hardware')).toEqual([]);
   });
 });
+
+describe('orders and places', () => {
+  it('a car is pulled off a station, and away from one only a fluid the place holds or loose ore with a scoop can be loaded', async () => {
+    const { applyOrder, emptyTrain } = await import('../src/planner/course');
+    const { loadRefusal, stationAt, stockHere } = await import('../src/data/stations');
+    const { starter } = await import('./helpers');
+    const g = starter(), cat = g.catalog;
+    const place = { station: (n: string) => stationAt(g, n), loadRefusal: (n: string, k: string, into?: import('../src/data/schema').CarType) => loadRefusal(g, n, k, stockHere(g, n, k), into) };
+    const c = { mover: 'liburna', cars: [] };
+    expect(stationAt(g, 'geo')).toBe(false); // the Rebis power station is an installation, not a station
+    expect(applyOrder(cat, c, emptyTrain(), { op: 'attach', car: 'bulk_100', as: 'b' }, 'geo', place)).toEqual({ ok: false, why: expect.stringMatching(/no station here/) });
+    const t = emptyTrain();
+    expect(applyOrder(cat, c, t, { op: 'attach', car: 'bulk_100', as: 'b' }, 'leo', place).ok).toBe(true);
+    expect(applyOrder(cat, c, t, { op: 'load', into: 'tanks', cargo: 'lh2', qty: 10 }, 'geo', place)).toEqual({ ok: false, why: expect.stringMatching(/geo isn't a station/) });
+    expect(applyOrder(cat, c, t, { op: 'load', into: 'b', cargo: 'c_ore', qty: 10 }, 'ryugu_orbit', place)).toEqual({ ok: false, why: expect.stringMatching(/only be picked up by a scoop/) });
+    const s = emptyTrain();
+    applyOrder(cat, c, s, { op: 'attach', car: 'scoop_100', as: 's' }, 'leo', place);
+    expect(applyOrder(cat, c, s, { op: 'load', into: 's', cargo: 'c_ore', qty: 10 }, 'ryugu_orbit', place).ok).toBe(true);
+    // Only ore lies loose away from stations.
+    expect(Object.keys(g.snapshot.stocks.psyche_orbit)).toEqual(['m_ore']);
+  });
+});

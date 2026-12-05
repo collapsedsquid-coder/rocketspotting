@@ -12,7 +12,7 @@ import { routeCost } from './flybys';
 import { fallMoon, fallOf, fallPassAt, LINEUP_TOLERANCE_DEG } from '../model/pass';
 import { resolvePass, resolveRule } from './services';
 import { finiteBurn } from '../model/oberth';
-import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal } from '../data/stations';
+import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal, isScoopable, isFluidCargo } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -43,6 +43,8 @@ export interface Problem {
   kind: ProblemKind; message: string;
   /** A load short of what it asked for: also reported, by its op, in `shorts`. */
   short?: boolean;
+  /** A refusal of a stay op: also reported, by its op, in `refusals`. */
+  op?: boolean;
   /** A scrub: the leg (from 1; 0 in the setup) and the propellant it is short of. */
   scrub?: { leg: number; propellant: Id };
 }
@@ -51,7 +53,10 @@ export interface Problem {
  * A stay op that got less than it asked for, with today's stock: by stop (-1 the setup, 0 the prep,
  * k the stay ending leg k) and the op's index in that stay's ops.
  */
-export interface ShortOp { stop: number; op: number; cargo: Id; got: number; want: number }
+/** A stay op the hardware refuses, by stop and op as in ShortOp. */
+export interface RefusedOp { stop: number; op: number; why: string }
+
+export interface ShortOp { stop: number; op: number; cargo: Id; got: number; want: number; /** an attach with no such car on offer */ car?: Id }
 
 export interface Row {
   setup?: boolean; // part of the setup, done once before the first run
@@ -115,6 +120,7 @@ export interface WalkResult {
   rows: Row[];
   problems: Problem[];
   shorts: ShortOp[];
+  refusals: RefusedOp[];
   advisories: string[]; // drive tags and the like: worth knowing, never blocking
   hypotheticals: string[];
   totals: { dvOwn: number; dvExt: number; propUsed: number; propUsedBy: Record<Id, number>; days: number };
@@ -475,13 +481,16 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const { catalog, world } = game;
   const problems: Problem[] = [];
   const shorts: ShortOp[] = [];
+  const refusals: RefusedOp[] = [];
+  let opCtx: { stop: number; op: number } | undefined; // the stay op being run, for refusals
   const hyps = new Set<string>();
   const rows: Row[] = [];
   // A hardware problem also marks the phase it belongs to (the next row pushed), so the walk never
   // reads as if that phase could happen. Burns that can't fly mark themselves (cantFly) instead.
   const pendingHw: string[] = [];
   const hw = (message: string, mark = true) => {
-    problems.push({ kind: 'hardware', message });
+    problems.push({ kind: 'hardware', message, ...(opCtx ? { op: true } : {}) });
+    if (opCtx) refusals.push({ ...opCtx, why: message.replace(/^[^:]*: /, '') });
     if (mark) pendingHw.push(`can't: ${message.replace(/^[^:]*: /, '')}`);
   };
   const advisories: string[] = [];
@@ -653,11 +662,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
 
   /** A station: a station mover, a structure on a surface (or a hypothetical one), or unlimited supplies. Only there can cargo be stored. */
   const stationAt = (node: Id) => stationIn(game, node);
-  const scoopable = (id: Id) => !!catalog.cargo_types.find(c => c.id === id)?.tags?.includes('scoopable');
+  const scoopable = (id: Id) => isScoopable(catalog, id);
   /** A fluid can be pumped between trains anywhere: a propellant, or a cryogenic cargo. */
-  const isFluid = (id: Id) => (catalog.class_groups?.cryogenic ?? []).includes(id)
-    || catalog.car_types.some(c => c.kind === 'tender' && c.holds?.includes(id))
-    || catalog.mover_classes.some(m => m.modes.some(md => md.propellant === id));
+  const isFluid = (id: Id) => isFluidCargo(catalog, id);
   // What each snapshot car has given up to pumps on this walk.
   const pumped = new Map<Id, number>();
   // Cars this walk has left on stations' parking couplers, by station and coupler size.
@@ -834,6 +841,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     // Movers left here in this stay (carried as cars and decoupled), which later cars can be handed to.
     const dropped = new Map<string, { cls: MoverClass; cars: string[] }>();
     for (const o of ordered) {
+      opCtx = { stop: stopNo, op: ops.indexOf(o) };
       opEnd = when(o) === 'end';
       if (opEnd && crewMid === undefined) crewMid = crewAboard();
       const carIdx = carAt(o.car);
@@ -909,6 +917,8 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           else notes.push(`${verb} ${fmtQty(catalog, k, q)}`);
         }
       } else if (o.op === 'refuel') {
+        // Away from a station, only a propellant the place's stock holds can be taken on (pumped).
+        if (!stationAt(node) && !(o.cargo ? [o.cargo] : [...stack.usable()]).some(k => (stock[k] ?? 0) > 0)) { hw(`${label}: ${node} isn't a station, so there is nothing to refuel${o.cargo ? ` ${nm(o.cargo)}` : ''} from; pump it from another train's car instead`); continue; }
         const target = o.target ?? 'all';
         let budget = typeof o.qty === 'number' ? o.qty : Infinity;
         let total = 0;
@@ -1036,6 +1046,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       } else if (o.op === 'couple' && o.car_type) {
         // Coupled empty; a docked craft comes with its tanks empty. Loads and refuels fill them.
         const type = carType(o.car_type);
+        // A car is pulled off a station, so there must be one here.
+        // (Reported, and coupled anyway, so what follows is checked as planned.)
+        if (!stationAt(node)) hw(`${label}: ${node} isn't a station, so there is no ${type.name ?? type.id} to attach`);
         if (o.as && stack.cars.some(c => c.handle === o.as)) hw(`${label}: two cars called '${o.as}' in the train`);
         // A car couples only to a mover with couplers of its size.
         const size = (type.coupler ?? 'standard') as CouplerSize;
@@ -1048,6 +1061,11 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const fromPark = stationMovers(game, node).flatMap(m => parkedCars(game, m).map(c => ({ m, c })))
           .find(({ m, c }) => c.type === type.id && ownerOf(c) === ownerOf(voyage) && !takenInWalk.has(c.id) && offersCar(game, m.id, c.id));
         if (fromPark) { takenInWalk.add(fromPark.c.id); outOfPool(node, fromPark.c.id); }
+        // With today's stock, the car has to be one on offer here: parked on a station, offered by its park.
+        else if (walkMode === 'stock' && !unlimitedAt(world, node)) {
+          problems.push({ kind: 'cargo', short: true, message: `${label}: no ${type.name ?? type.id} on offer at ${node} today` });
+          shorts.push({ stop: stopNo, op: ops.indexOf(o), car: type.id, cargo: '', got: 0, want: 1 });
+        }
         notes.push(`couple ${type.name ?? o.car_type}${o.freight ? ' (as freight)' : ''}${fromPark ? ` (${fromPark.c.id}, off ${fromPark.m.id})` : ''}`);
         checkCars(label);
       } else if (o.op === 'decouple' && car) {
@@ -1147,6 +1165,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         notes.push(`${o.op} (not simulated yet)`);
       }
     }
+    opCtx = undefined;
     let duration = st.duration_d;
     if (shuttleDays > duration) { notes.push(`stay stretched to ${duration = shuttleDays} d by shuttling`); }
     // One note for all the cars coupled here: "couple 2 × 60 t LH2 tender, 100 t bulk car".
@@ -1782,7 +1801,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     if (closingRefuel !== null) refuelUse[-1] = head;
     else if (!closerRefuels && refuelNo >= 0) for (const [k, q] of Object.entries(head)) { refuelUse[refuelNo] ??= {}; refuelUse[refuelNo][k] = (refuelUse[refuelNo][k] ?? 0) + q; }
   }
-  return { voyage: voyage.id, mode, initial, rows, problems, shorts, advisories, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents, ...(refuels > 0 ? { refuelUse } : {}) };
+  return { voyage: voyage.id, mode, initial, rows, problems, shorts, refusals, advisories, hypotheticals: [...hyps], totals, end, startFrom, flows, ledger, crewEvents, ...(refuels > 0 ? { refuelUse } : {}) };
 }
 
 /** The rulebook's two checks plus the voyage structure, combined into one verdict. */

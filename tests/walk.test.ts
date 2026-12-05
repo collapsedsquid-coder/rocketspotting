@@ -81,12 +81,18 @@ describe('milestone 2: the L0 walk', () => {
   it('without the dumps the Venus route is blocked: Iapetus orbit is no station, so there is no deuterium there to load, nor anywhere to leave a car at Venus', () => {
     const g = starter();
     const r = check(g, deuteriumRun('venus'));
-    expect(r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '))).toEqual([
+    // No station: no cars to pull off, nothing to load, nothing to refuel from, nowhere to leave a car.
+    const ps = r.hardwareProblems.map(p => p.replace(/\u00a0/g, ' '));
+    expect(ps.filter(p => p.startsWith('stay '))).toEqual([
+      "stay iapetus_orbit: iapetus_orbit isn't a station, so there is no 40 t cryo tank to attach",
+      "stay iapetus_orbit: iapetus_orbit isn't a station, so there is no Earth aeroshell to attach",
+      "stay iapetus_orbit: iapetus_orbit isn't a station, so there is no 225 t LH2 tender to attach",
       "stay iapetus_orbit: iapetus_orbit isn't a station, so there is nothing to load deuterium from; pump it from another train's car instead",
-      "leg 1 (iapetus_orbit-venus_orbit): no aerocapture, so the whole arrival is burned: the Earth aeroshell can't take this pass: it enters at 16.6 km/s, over its 16.5 km/s rating",
-      'iapetus_orbit-venus_orbit arrival: short by 168.2 t of LH2 even with full tanks and tenders (needs 171.1 t)',
+      "stay iapetus_orbit: iapetus_orbit isn't a station, so there is nothing to refuel from; pump it from another train's car instead",
       'stay venus_orbit: decouple: there is no station at venus_orbit, and a car can\'t be left on its own; keep it on the train, or hand it to a mover left here ("to")',
+      "stay venus_orbit: venus_orbit isn't a station, so there is nothing to refuel from; pump it from another train's car instead",
     ]);
+    expect(ps).toContain("leg 1 (iapetus_orbit-venus_orbit): no aerocapture, so the whole arrival is burned: the Earth aeroshell can't take this pass: it enters at 16.6 km/s, over its 16.5 km/s rating");
     expect(r.status).toBe('blocked');
   });
 
@@ -854,7 +860,8 @@ describe('Ixion Lines\' supply run to Iapetus', () => {
     const g = starter();
     const r = check(g, ixionIapetusRun());
     expect(r.hardwareProblems).toEqual([]);
-    expect(r.cargoNotes).toEqual([]);
+    // Cars are pulled off a station that offers them, and nobody offers any yet.
+    expect(r.cargoNotes).toEqual(['stay leo: no 225 t LH2 tender on offer at leo today', 'stay leo: no 10 t parcel car on offer at leo today']);
   });
 });
 

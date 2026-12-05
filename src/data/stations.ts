@@ -239,3 +239,29 @@ export function parkSummary(g: Game, mover: Id): ParkSummary | undefined {
 export const parkedMovers = (g: Game) => g.snapshot.movers.filter(isParked)
   .map(m => parkSummary(g, m.id)!)
   .sort((a, b) => a.node.localeCompare(b.node) || Number(b.station) - Number(a.station) || a.mover.localeCompare(b.mover));
+
+/** Loose cargo that a scoop can pick up away from a station: ore. */
+export const isScoopable = (cat: Game['catalog'], id: Id) => !!cat.cargo_types.find(c => c.id === id)?.tags?.includes('scoopable');
+/** A fluid can be pumped between trains anywhere: a propellant, or a cryogenic cargo. */
+export const isFluidCargo = (cat: Game['catalog'], id: Id) => (cat.class_groups?.cryogenic ?? []).includes(id)
+  || cat.car_types.some(c => c.kind === 'tender' && c.holds?.includes(id))
+  || cat.mover_classes.some(m => m.modes.some(md => md.propellant === id));
+
+/**
+ * Why a load can't be made here at all (not whether there is enough today): away from a station there
+ * is nothing to load from but a fluid in the place's stock, pumped, or loose ore, which takes a scoop.
+ * `here` is how much of the cargo the place holds; `into` the car loaded (none: tanks or a hold).
+ */
+export function loadRefusal(g: Game, node: Id, cargo: Id, here: number, into?: CarType): string | undefined {
+  if (stationAt(g, node) || (isFluidCargo(g.catalog, cargo) && here > 0)) return undefined;
+  const nm = g.catalog.cargo_types.find(c => c.id === cargo)?.name ?? cargo;
+  if (!isScoopable(g.catalog, cargo)) return `${node} isn't a station, so there is nothing to load ${nm} from${isFluidCargo(g.catalog, cargo) ? '; pump it from another train\'s car instead' : ''}`;
+  if (!into?.scoop) return `away from a station, loose ${nm} can only be picked up by a scoop`;
+  return undefined;
+}
+
+/** How much of a cargo a place's stock lists (an unlimited one: Infinity). */
+export const stockHere = (g: Game, node: Id, cargo: Id): number => {
+  const q = g.snapshot.stocks[node]?.[cargo];
+  return typeof q === 'number' ? q : q ? Infinity : 0;
+};

@@ -2,7 +2,7 @@
 // costs (Δv per leg at its best window, the windows, the time, and how often it could be flown).
 // Estimates for planning, not a walk: no refuelling, no stays, no corrections beyond the model's.
 
-import type { ArrivalPlan, Catalog, DeparturePlan, Day, Id, Leg, Mode, MoverClass, Op, Service, StayPhase, Voyage, World } from '../data/schema';
+import type { ArrivalPlan, CarType, Catalog, DeparturePlan, Day, Id, Leg, Mode, MoverClass, Op, Service, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType, isLowThrustMode } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
@@ -511,13 +511,23 @@ export function roomFor(cat: Catalog, consist: Consist, s: TrainState, place: st
  * coupler that fits, a station to leave a car at, an empty car to detach): not for whether the stop
  * has the cargo or car today, which is a warning (the walk with today's stock), not a block.
  */
-export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: StopOrder, node: Id, hasStation: (node: Id) => boolean): OrderCheck {
+/**
+ * What a place allows: whether it is a station (cars are pulled off one and left at one), and, for a
+ * load, why it can't be made there at all (away from a station: only a fluid the place holds, or loose
+ * ore with a scoop). A plain function is the station test alone.
+ */
+export interface PlaceRules { station: (node: Id) => boolean; loadRefusal?: (node: Id, cargo: Id, into?: CarType) => string | undefined }
+const rulesOf = (p: PlaceRules | ((node: Id) => boolean)): PlaceRules => (typeof p === 'function' ? { station: p } : p);
+
+export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: StopOrder, node: Id, place: PlaceRules | ((node: Id) => boolean)): OrderCheck {
+  const { station: hasStation, loadRefusal } = rulesOf(place);
   const mover = cat.mover_classes.find(m => m.id === consist.mover), n = countOf(consist);
   if (!mover) return { ok: false, why: 'no mover' };
   const nameOf = (as: string) => { const c = s.cars.find(x => x.as === as); const t = c && carTypeOf(cat, c.type); return t ? `the ${t.name ?? t.id} (${as})` : as; };
   if (o.op === 'attach') {
     const t = carTypeOf(cat, o.car);
     if (!t) return { ok: false, why: `no car type ${o.car}` };
+    if (!hasStation(node)) return { ok: false, why: `there's no station here to pull a ${t.name ?? t.id} off` };
     if (s.cars.some(c => c.as === o.as)) return { ok: false, why: `a car called ${o.as} is already in the train` };
     const sizes = [...s.cars.map(c => carTypeOf(cat, c.type)?.coupler ?? 'standard'), t.coupler ?? 'standard'];
     if (sizes.length > mover.max_cars * n || !canPlace(slotsOfN(mover, n), sizes)) return { ok: false, why: `no free ${t.coupler ?? 'standard'} coupler for a ${t.name ?? t.id}` };
@@ -538,6 +548,9 @@ export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: Sto
     const r = roomFor(cat, consist, s, o.into, o.cargo);
     if (r.why) return { ok: false, why: r.why };
     if (o.qty > r.room + 1e-6) return { ok: false, why: `only room for ${Math.round(r.room * 10) / 10} there` };
+    const into = o.into === 'tanks' || o.into === 'hold' ? undefined : carTypeOf(cat, s.cars.find(c => c.as === o.into)!.type);
+    const away = loadRefusal?.(node, o.cargo, into);
+    if (away) return { ok: false, why: away };
     const box = o.into === 'tanks' ? s.tanks : o.into === 'hold' ? s.hold : s.cars.find(c => c.as === o.into)!.contents;
     box[o.cargo] = (box[o.cargo] ?? 0) + o.qty;
     return { ok: true };
@@ -557,7 +570,7 @@ export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: Sto
  * The first stop runs the setup's orders, then the prep's. Repeating, the closing stay runs its own
  * orders and then the prep's again, for the next run (`mirror`, checked as they'd go).
  */
-export function runOrders(cat: Catalog, consist: Consist | undefined, course: Id[], orders: Orders, hasStation: (node: Id) => boolean, repeats = false):
+export function runOrders(cat: Catalog, consist: Consist | undefined, course: Id[], orders: Orders, hasStation: PlaceRules | ((node: Id) => boolean), repeats = false):
   { checks: Record<number, OrderCheck[]>; mirror: OrderCheck[]; after: Record<number, TrainState>; before: Record<number, TrainState> } {
   const checks: Record<number, OrderCheck[]> = {}, after: Record<number, TrainState> = {}, before: Record<number, TrainState> = {};
   let s = emptyTrain();
