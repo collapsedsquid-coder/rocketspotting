@@ -25,7 +25,7 @@ describe('the Atlas', () => {
     expect(c.cars).toEqual([]); // no car stands on its own in space: the idle methalox tender is parked on the station
     // The Kestrels work the Earth system: one at LEO, one at the Luna L2 station.
     expect(nodeContents(g, 'leo')!.movers.map(m => m.class)).toContain('kestrel');
-    expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel', 'isambard', 'chert', 'montgolfiere', 'birch']);
+    expect(nodeContents(g, 'luna_l2')!.movers.map(m => m.class)).toEqual(['kestrel', 'isambard', 'chert', 'dray', 'birch']);
   });
 });
 

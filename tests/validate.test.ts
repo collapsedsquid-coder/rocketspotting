@@ -90,14 +90,14 @@ describe('Project Phlogiston: carbon for the Moon', () => {
     expect(stationCars(g, 'luna_l2').map(c => c.type)).toContain('station_methalox_module');
     expect(g.catalog.car_types.find(c => c.id === 'station_methalox_module')!.equipment).toEqual(['methalox_plant']);
   });
-  it('a Montgolfière hauls 40 t of methane from Ryugu to L2 by sail, about a year round trip, on no propellant but argon for corrections', async () => {
-    const { montgolfiereMethaneRun } = await import('../src/demo');
+  it('a Dray hauls 40 t of methane from Ryugu to L2 by sail, about a year round trip, on no propellant but argon for corrections', async () => {
+    const { drayMethaneRun } = await import('../src/demo');
     const { checkPlan } = await import('../src/planner/walk');
     const { L0Model } = await import('../src/model/l0');
     const g = starter();
-    const m = g.catalog.mover_classes.find(x => x.id === 'montgolfiere')!;
+    const m = g.catalog.mover_classes.find(x => x.id === 'dray')!;
     expect(m).toMatchObject({ category: 'utility', dry_t: 7, max_cars: 0, hold: { capacity_t: 40, holds: ['methane'] } });
-    const r = checkPlan(g, new L0Model(g.world), montgolfiereMethaneRun());
+    const r = checkPlan(g, new L0Model(g.world), drayMethaneRun());
     expect(r.status).toBe('ok');
     const transits = r.hardware.rows.filter(x => x.kind === 'transit');
     expect(transits.map(x => x.durationD)).toEqual([300, 420]);
@@ -193,7 +193,7 @@ describe('mover categories', () => {
     const by = (cat: string) => g.catalog.mover_classes.filter(m => m.category === cat).map(m => m.id).sort();
     expect(g.catalog.mover_classes.every(m => m.category && m.category in MOVER_CATEGORIES)).toBe(true);
     expect(by('long-haul')).toEqual(['dromon', 'galea', 'liburna']);
-    expect(by('utility')).toEqual(['chert', 'coracle', 'montgolfiere', 'weevil']);
+    expect(by('utility')).toEqual(['chert', 'coracle', 'dray', 'weevil']);
     expect(by('slug')).toEqual(['blue_dragon', 'limax']);
     expect(by('aerosled')).toEqual(['pappus']);
   });

@@ -19,7 +19,7 @@
     {"id": "cor_006", "class": "coracle", "owner": "player", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "at": {"node": "psyche_orbit"}},
     {"id": "cht_01", "class": "chert", "owner": "player", "tanks": {"ion": 2}, "at": {"node": "psyche_orbit"}},
     {"id": "cht_02", "class": "chert", "owner": "player", "tanks": {"ion": 1.5}, "at": {"node": "luna_l2"}},
-    {"id": "mgf_01", "class": "montgolfiere", "owner": "player", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "hold": {}, "at": {"node": "luna_l2"}},
+    {"id": "mgf_01", "class": "dray", "owner": "player", "sail_condition": 1.0, "tanks": {"ion": 0.5}, "hold": {}, "at": {"node": "luna_l2"}},
     {"id": "bdr_01", "class": "blue_dragon", "owner": "player", "tanks": {"ion": 0.5}, "at": {"node": "ryugu_orbit"}},
     {"id": "arn_01", "class": "pappus", "owner": "player", "tanks": {}, "at": {"node": "luna_surface"}},
     {"id": "skf_01", "class": "weevil", "owner": "player", "tanks": {"ntr": 30}, "hold": {}, "at": {"node": "leo"}},

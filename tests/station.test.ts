@@ -203,7 +203,7 @@ describe('the planner at stations (phase 3)', () => {
 
   it('a pump from someone else\'s parked mover needs its park to allow it', () => {
     const g = starter();
-    const ryugu = (owner?: string) => voyage({ id: 'pump_test', movers: ['montgolfiere'], ...(owner ? { owner } : {}), assumed: { day: 0, tanks: 'full' },
+    const ryugu = (owner?: string) => voyage({ id: 'pump_test', movers: ['dray'], ...(owner ? { owner } : {}), assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 1, ops: [{ op: 'pump', source: 'bdr_01', car: 'hold', cargo: 'methane', qty: 40 }] }] },
       legs: [{ edge: 'ryugu_orbit-luna_l2', variant: 'sail', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] });
     expect(check(g, ryugu('Ixion Lines')).hardwareProblems.join()).toContain("car_0031 belongs to player, and bdr_01's park doesn't allow Ixion Lines to pump methane");
@@ -508,7 +508,7 @@ describe('parked consists and their orders', () => {
 
   it('away from a station, fluids a parked consist offers can be loaded (by hose), and nothing is counted twice', () => {
     const g = starter();
-    const run = (ops: Op[]) => check(g, voyage({ id: 'ryugu_load', movers: ['montgolfiere'], assumed: { day: 0, tanks: 'full' },
+    const run = (ops: Op[]) => check(g, voyage({ id: 'ryugu_load', movers: ['dray'], assumed: { day: 0, tanks: 'full' },
       setup: { phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 1, ops }] },
       legs: [{ edge: 'ryugu_orbit-luna_l2', variant: 'sail', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] }));
     // The Blue Dragon's 40 t of methane, offered by default: a load works like a pump.

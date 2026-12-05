@@ -78,5 +78,5 @@ for (const a of [1e-7, 1e-6, 2.5e-6]) {
   console.log(`  ${+(a * 1e6).toFixed(2)} mm/s² (${f((a * 1e6) / gSun(AU_KM) * 100, 0)}% of the Sun's pull): ${f(a * tg.t, 2)} km/s in ${f(tg.t / DAY, 0)} d, ending ${f(Math.hypot(tg.y[0], tg.y[1]) / AU_KM, 2)} AU from the Sun on an orbit of e ${f(ecc(muS, tg.y), 2)}; Edelbaum ${f(vc(muS, AU_KM) - vc(muS, aMars), 2)} km/s in ${f((vc(muS, AU_KM) - vc(muS, aMars)) / a / DAY, 0)} d; Hohmann ${f(5.59, 2)} km/s in 259 d`);
 }
 console.log('\nE. The game\'s sails against the Sun\'s pull at 1 AU');
-for (const [name, aC] of [['Montgolfière (16 N on 7 t)', 2.3], ['Coracle (16 N on 5 t)', 3.2], ['an ambitious real sail', 0.3], ['IKAROS-class (flown, 2010)', 0.006]] as const)
+for (const [name, aC] of [['Dray (16 N on 7 t)', 2.3], ['Coracle (16 N on 5 t)', 3.2], ['an ambitious real sail', 0.3], ['IKAROS-class (flown, 2010)', 0.006]] as const)
   console.log(`  ${name}: ${aC} mm/s², ${f(aC / gSun(AU_KM) * 100, 1)}% of the Sun's pull; slow-spiral formula Earth → Mars ${f(sailSpiralDays(AU_KM, aMars, aC), 0)} d`);

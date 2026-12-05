@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { checkPlan } from '../src/planner/walk';
 import { L0Model } from '../src/model/l0';
 import { validate } from '../src/data/validate';
-import { couple, montgolfiereMethaneRun, voyage } from '../src/demo';
+import { couple, drayMethaneRun, voyage } from '../src/demo';
 import { starter } from './helpers';
 import type { Game, Op, Voyage } from '../src/data/schema';
 
 const check = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v);
 const sp = (s: string) => s.replace(/ /g, ' ');
 
-/** A Montgolfière at Ryugu doing whatever ops it is given, then home to L2. */
-const atRyugu = (ops: Op[], movers = ['montgolfiere']): Voyage => voyage({
+/** A Dray at Ryugu doing whatever ops it is given, then home to L2. */
+const atRyugu = (ops: Op[], movers = ['dray']): Voyage => voyage({
   id: 'at_ryugu', movers, assumed: { day: 0, tanks: 'full' },
   setup: { phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 1, ops }] },
   legs: [{ edge: 'ryugu_orbit-luna_l2', variant: 'sail', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }],
@@ -19,7 +19,7 @@ const atRyugu = (ops: Op[], movers = ['montgolfiere']): Voyage => voyage({
 describe('cargo transfers away from a station', () => {
   it('fluids are pumped from another train\'s car, with no station needed', () => {
     const g = starter();
-    const r = check(g, montgolfiereMethaneRun());
+    const r = check(g, drayMethaneRun());
     expect(r.status).toBe('ok');
     const ryugu = r.stock.rows.find(x => x.label === 'stay ryugu_orbit')!;
     expect(sp(ryugu.notes.join())).toContain('pump 40 t methane from car_0031'); // the Blue Dragon's tank

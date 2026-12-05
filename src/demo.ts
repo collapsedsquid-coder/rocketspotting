@@ -325,7 +325,7 @@ export const demoOperations = (): Operation[] => [
   { name: 'Operation Laelaps', description: 'Build a full underground human habitat on Europa, one that can reach and explore the subcrustal sea, and possibly more. Step one, under way: start drilling the ice shaft, by delivering deuterium, metals, crew and the driller to the Europa shafthead and setting up the tugs and supply runs at Callisto L2 that it depends on.' },
   { name: 'Project Rebis', description: 'Construct and deploy space-based solar power satellites from the Moon, using asteroid metal and lunar silicon. The early equipment was designed around it and around each other: the Luna mass driver, the satellite fairing, the solar power satellite, the Kestrel and the Isambard. The works on the Moon builds a satellite every 10 days; the driver throws each one up, a Kestrel catches it and brings it to the L2 station, and an Isambard takes them three at a time to Rebis Station One in GEO, which beams power to a rectenna on Earth. Not fully simulated yet: production is not, and nor are the station\'s power and the supply runs between the L2 station and the surface' },
   { name: 'Project Ea-Nasir', description: 'Precious metals from the Moon to the ground on Earth: the smelter separates platinum-group metals and gold from asteroid ore, and Pappi, built on the Moon mostly of glass fibre, are loaded with them and thrown by the long retrograde driver down to Earth\'s atmosphere, one at a time as the metals accumulate.' },
-  { name: 'Project Phlogiston', description: 'Methane for the Moon\'s methalox, from Ryugu. A Blue Dragon there digs carbonaceous ore and refines it into liquid methane, 75% carbon against the ore\'s 4%. Montgolfières, methane-hauling sails, or Chert pairs with a cryo tank bring it to the Luna L2 station, and methalox plants at L2 and on the Moon turn it and water into methalox. Raw ore can still go to the chewer on the surface for carbon. Methane is the scarce part: the methalox plants want far more than one Dragon makes.' },
+  { name: 'Project Phlogiston', description: 'Methane for the Moon\'s methalox, from Ryugu. A Blue Dragon there digs carbonaceous ore and refines it into liquid methane, 75% carbon against the ore\'s 4%. Drays, methane-hauling sails, or Chert pairs with a cryo tank bring it to the Luna L2 station, and methalox plants at L2 and on the Moon turn it and water into methalox. Raw ore can still go to the chewer on the surface for carbon. Methane is the scarce part: the methalox plants want far more than one Dragon makes.' },
   { name: 'Operation Vanguard', description: 'Build a full radiation observatory and research centre. It starts with robotic probes sent ahead of crews: Plumbatae probes to look at Jupiter and its radiation belts.' },
 ];
 
@@ -464,7 +464,7 @@ export const iceHaulerGalea = (): Voyage => voyage({
 export const phlogistonRyuguCarbon = (): Voyage => voyage({
   id: 'phlogiston_ryugu_carbon',
   operation: 'Project Phlogiston',
-  notes: 'Methane from Ryugu, refined there by the Blue Dragon, for the Moon. Two Cherts fly as a pair, one coupling a 40 t cryo tank and the other a 20 t argon tender, since one Chert can\'t carry both or make the trip alone. Out from the Luna L2 station to Ryugu, where the Dragon digs carbonaceous ore and refines it into liquid methane, then back with a full tank: 40 t of methane holds 30 t of carbon, ten times what 75 t of raw ore did. Slow: 3 N between them on argon. The methane goes into the L2 depot, where the methalox plant turns it and water into methalox; a Montgolfière does the same run by sail in about a year (montgolfiere_methane_run).',
+  notes: 'Methane from Ryugu, refined there by the Blue Dragon, for the Moon. Two Cherts fly as a pair, one coupling a 40 t cryo tank and the other a 20 t argon tender, since one Chert can\'t carry both or make the trip alone. Out from the Luna L2 station to Ryugu, where the Dragon digs carbonaceous ore and refines it into liquid methane, then back with a full tank: 40 t of methane holds 30 t of carbon, ten times what 75 t of raw ore did. Slow: 3 N between them on argon. The methane goes into the L2 depot, where the methalox plant turns it and water into methalox; a Dray does the same run by sail in about a year (dray_methane_run).',
   repeatable: true,
   movers: ['chert', 'chert'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('cryo_tank_40', 'tank'), couple('tender_ar_20', 'ar'), { op: 'refuel' }] }] },
@@ -475,16 +475,16 @@ export const phlogistonRyuguCarbon = (): Voyage => voyage({
 });
 
 /**
- * Project Phlogiston by sail: a Montgolfière from the Luna L2 station to Ryugu and back with 40 t of
+ * Project Phlogiston by sail: a Dray from the Luna L2 station to Ryugu and back with 40 t of
  * liquid methane from the Blue Dragon, in its sail-shaded tank. No window, and no propellant but a
  * little argon for corrections.
  */
-export const montgolfiereMethaneRun = (): Voyage => voyage({
-  id: 'montgolfiere_methane_run',
+export const drayMethaneRun = (): Voyage => voyage({
+  id: 'dray_methane_run',
   operation: 'Project Phlogiston',
-  notes: 'A Montgolfière, a methane-hauling sail, out from the Luna L2 station to Ryugu empty, about 300 days, and back with 40 t of liquid methane from the Blue Dragon, about 420. The methane goes into the L2 depot, where the methalox plant turns it and water into methalox. 30 t of carbon a trip, about one round trip a year, and no propellant but a little argon for corrections: the Chert pair takes about eight years for the same 40 t.',
+  notes: 'A Dray, a methane-hauling sail, out from the Luna L2 station to Ryugu empty, about 300 days, and back with 40 t of liquid methane from the Blue Dragon, about 420. The methane goes into the L2 depot, where the methalox plant turns it and water into methalox. 30 t of carbon a trip, about one round trip a year, and no propellant but a little argon for corrections: the Chert pair takes about eight years for the same 40 t.',
   repeatable: true,
-  movers: ['montgolfiere'],
+  movers: ['dray'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [{ op: 'refuel' }] }] },
   legs: [
     { edge: 'luna_l2-ryugu_orbit', variant: 'sail', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 10, ops: [{ op: 'pump', source: 'bdr_01', car: 'hold', cargo: 'methane', qty: 40 }] }] },
@@ -568,7 +568,7 @@ export const demoVoyages = (): Voyage[] => [
   iceHauler(),
   iceHaulerGalea(),
   phlogistonRyuguCarbon(),
-  montgolfiereMethaneRun(),
+  drayMethaneRun(),
   limaxRigToRyugu(),
   rebisKestrelCatch(),
   rebisIsambardToGeo(),
