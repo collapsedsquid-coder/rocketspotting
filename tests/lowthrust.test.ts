@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { liveLeg, longBurnF } from '../src/model/live';
 import { starter } from './helpers';
 import { L0Model } from '../src/model/l0';
-import { legCosts, livePlanner } from '../src/planner/course';
+import { legCosts, livePlanner, type LegRoute } from '../src/planner/course';
+import { arrivalOptions } from '../src/planner/arrivals';
 import { walkCourse } from '../src/planner/courseWalk';
 
 // Low-thrust crossings between planets: a Hohmann flown with long burns, between spirals in the wells
@@ -59,5 +60,22 @@ describe('low-thrust crossings between planets', () => {
     expect(fb.modes[0].thrust_kn).toBeCloseTo(2 * pe.modes[0].thrust_kn!, 6);
     expect(fb.modes[0].isp_s).toBe(pe.modes[0].isp_s);
     expect(fb.max_cars).toBe(16);
+  });
+
+  it('a leg flown on a chosen drive: the Galea spiralling on its LH2 plasma mode, or capturing on its NTR and spiralling on LH2', () => {
+    const g = starter(), m = new L0Model(g.world), c = { mover: 'galea', cars: [] };
+    const fly = (route: LegRoute) => {
+      const res = walkCourse(g, m, ['leo', 'callisto_orbit'], livePlanner(g.world, m, g.catalog, c), c, undefined, 'x', { 0: route }).result;
+      const own = res.rows.filter(r => r.leg === 0 && r.kind !== 'stay');
+      return { own, burnt: [...new Set(own.flatMap(r => Object.keys(r.propUsedBy).filter(k => r.propUsedBy[k] > 0)))] };
+    };
+    const spiral = fly({ drive: { mode: 'mpd_h2' } });
+    expect(spiral.own[0].label).toBe('spiral out of LEO');
+    expect(spiral.burnt).toEqual(['lh2']);
+    const opt = arrivalOptions(g.world, 'callisto_orbit', 5.6).find(o => o.option === 'capture-spiral')!;
+    const capture = fly({ arrival: opt, drive: { mode: 'lcntr', spiral: 'mpd_h2' } });
+    expect(capture.burnt).toEqual(['lh2']); // the spirals and corrections on the LH2 plasma mode, not the argon one
+    // Left to itself, the walk spirals on the first traction mode (argon) and corrects on it too.
+    expect(fly({ arrival: opt }).burnt.sort()).toEqual(['argon', 'lh2']);
   });
 });

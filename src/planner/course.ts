@@ -200,9 +200,10 @@ export const storedPlanner = (w: World, model: PhysicsModel, mover?: MoverClass)
  * Worked out live from the orbits (patched conics: level 2 between planets, level 1 within a system),
  * falling back to the stored edge where a place isn't modelled. A low-thrust main drive spirals.
  */
-export function livePlanner(w: World, model: PhysicsModel, cat: Catalog, c: Consist | undefined): PlanLeg {
+export function livePlanner(w: World, model: PhysicsModel, cat: Catalog, c: Consist | undefined, modeId?: Id): PlanLeg {
   const st = consistStats(cat, c);
-  const main = st.mode;
+  // A drive chosen for the leg in place of the main one (the leg optimizer's).
+  const main = (modeId && st.mover?.modes.find(m => m.id === modeId)) || st.mode;
   const drive = { low: !!main && isLowThrust(main), thrustKn: main?.thrust_kn, ispS: main?.isp_s, massT: st.fullT || undefined };
   const isLpoint = (id: Id) => w.nodes.find(n => n.id === id)?.kind === 'lpoint';
   return (from, to, day) => {
@@ -345,11 +346,17 @@ export function legCosts(rows: Row[], legs: number, fuel = true): LegCost[] {
  * fixed dates (leave now, or a faster one), perhaps with an arrival in pieces (an aerocapture).
  */
 export type Crossing = { name: string; departDay: number; tofD: number; revs?: number };
-export type LegRoute = FlybyRoute | { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan } | PassRoute;
+/**
+ * The drives a leg is flown on, where the leg optimizer chose them: mode, the drive for the leg itself (an
+ * impulsive one burns at the window; a low-thrust one spirals the whole way), and spiral, the low-thrust
+ * mode that flies an arrival's spirals. Unset: the consist's main drive, and the walk's own pick for spirals.
+ */
+export interface DrivePlan { mode: Id; spiral?: Id }
+export type LegRoute = FlybyRoute | { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan; drive?: DrivePlan } | PassRoute;
 /** The leg doesn't stop at its end: it passes through, on the lunar fall (see the model's FallPass). */
 export type PassRoute = { pass: FallPass };
 /** Not a flyby route: an arrival in pieces, a crossing on fixed dates, or both. */
-export type PiecesRoute = { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan };
+export type PiecesRoute = { arrival?: ArrivalPlan; crossing?: Crossing; departure?: DeparturePlan; drive?: DrivePlan };
 export const isArrival = (r: LegRoute | undefined): r is PiecesRoute => !!r && !('via' in r) && !('pass' in r);
 export const isPass = (r: LegRoute | undefined): r is PassRoute => !!r && 'pass' in r;
 
@@ -392,10 +399,14 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
       // The plan alone, not the optimizer's extras.
       const arrival = r.arrival ? { option: r.arrival.option, name: r.arrival.name, vinf_kms: r.arrival.vinf_kms, pieces: r.arrival.pieces } : undefined;
       const departure = r.departure ? { option: r.departure.option, name: r.departure.name, assist: r.departure.assist } : undefined;
-      const extra = { ...(arrival ? { arrival } : {}), ...(departure ? { departure } : {}) };
+      // A drive chosen for the leg: its mode, corrections on the same drive, and the arrival's spirals on
+      // the spiral drive. Then the leg is worked out live on that drive.
+      const dr = r.drive;
+      if (arrival && dr?.spiral) arrival.pieces = arrival.pieces.map(p => p.thrust === 'low' ? { ...p, mode: dr.spiral } : p);
+      const extra = { ...(arrival ? { arrival } : {}), ...(departure ? { departure } : {}), ...(dr ? { mode: dr.mode, correction_mode: dr.spiral ?? dr.mode } : {}) };
       // A crossing on fixed dates is a live leg with its departure and trip time.
       if (r.crossing) return { from, to, depart_d: r.crossing.departDay, tof_d: r.crossing.tofD, ...(r.crossing.revs ? { revs: r.crossing.revs } : {}), ...extra, phases: [stay] };
-      return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, ...extra, phases: [stay] } : { from, to, ...extra, phases: [stay] };
+      return !dr && l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, ...extra, phases: [stay] } : { from, to, ...extra, phases: [stay] };
     }
     if (r && 'via' in r) return { from, to, via: r.via, ...(r.moonOut ? { moon_out: r.moonOut } : {}), ...(r.moonIn ? { moon_in: r.moonIn } : {}), depart_d: Math.round(r.departDay * 10) / 10, tofs_d: r.tofs.map(t => Math.round(t * 10) / 10), phases: [stay] };
     return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, phases: [stay] } : { from, to, phases: [stay] };

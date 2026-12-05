@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import type { Id, Voyage } from '../data/schema';
+import type { Id, Mode, Voyage } from '../data/schema';
 import { nodeName } from '../atlas';
 import { SYSTEM, isPassId, nodeOfPick, passId, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { consistStats, courseToVoyage, cycleEstimate, fixFuel, isPass, legCosts, livePlanner, type Consist, type PassRoute } from '../planner/course';
+import { consistStats, courseToVoyage, cycleEstimate, fixFuel, isPass, legCosts, livePlanner, ownFill, ownSpaces, type Consist, type DrivePlan, type PassRoute } from '../planner/course';
 import { fallLineups, lunarFall, passTotal, type FallPass } from '../model/pass';
 import { walkCourse, PLANNER_DEFAULTS, type WalkFlags } from '../planner/courseWalk';
 import { cargoLabel } from '../planner/walk';
@@ -31,7 +31,7 @@ const FLYBY_NODE: Record<Id, Id> = { venus: 'venus_orbit', earth: 'leo', mars: '
 const passesOf = (r: FlybyRoute) => [...(r.moonOut ? [r.moonOut] : []), ...r.via, ...(r.moonIn ? [r.moonIn] : [])];
 
 /** A leg the leg optimizer replaced (a flyby route, or an arrival in pieces) and the leg's ends, so a changed course drops it. */
-type Pieces = { crossing?: CrossingOption; arrival?: ArrivalOption; departure?: DepartureOption };
+type Pieces = { crossing?: CrossingOption; arrival?: ArrivalOption; departure?: DepartureOption; drive?: DrivePlan };
 type Routed = (FlybyRoute | Pieces | PassRoute) & { from: Id; to: Id };
 const flybyOf = (r: Routed | undefined): FlybyRoute | undefined => r && 'via' in r ? r : undefined;
 /** A route that isn't flybys: its crossing on fixed dates, its arrival in pieces (either or both). */
@@ -108,6 +108,11 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   // legs are settled (optimized, or kept as they were), leg `done` is next, the rest wait their turn.
   // Changing a settled leg resets every leg after it, to be optimized or kept again.
   const [done, setDone] = useState(0);
+  // The propellants the leg optimizer may use (null: the defaults), and those each leg was optimized with.
+  const [allowedPick, setAllowedPick] = useState<Id[] | null>(null);
+  const [optProps, setOptProps] = useState<Record<number, Id[]>>({});
+  // The options worked out for a leg (every allowed drive, each walked): kept until anything they depend on changes.
+  const candCache = useRef(new Map<string, unknown>());
   const fits = (i: number, x: { from: Id; to: Id }) => course[i] === x.from && course[i + 1] === x.to;
   useEffect(() => {
     setLegSel(undefined); setOptSel(undefined);
@@ -124,6 +129,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   useEffect(() => {
     if (firstConsist.current) { firstConsist.current = false; return; }
     setRoutes({}); setSearches({}); setArrivalsShown({}); setDone(0); setOptSel(undefined); setLegSel(undefined);
+    setAllowedPick(null); setOptProps({});
   }, [consistKey]);
   // The search runs in a worker, so the page stays responsive; one search at a time.
   const worker = useRef<Worker | null>(null);
@@ -135,7 +141,31 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   const now = g.snapshot.now_d;
   const cs = consistStats(g.catalog, consist);
   const plan = useMemo(() => livePlanner(w, model, g.catalog, consist), [w, model, g.catalog, consist]);
-  const legs = useMemo(() => course.slice(1).map((to, i) => plan(course[i], to, now)), [course, plan, now]);
+  // A leg flown on a drive the leg optimizer chose is worked out on that drive.
+  const legs = useMemo(() => course.slice(1).map((to, i) => {
+    const dm = (piecesOf(routes[i]) as Pieces | undefined)?.drive?.mode;
+    return (dm ? livePlanner(w, model, g.catalog, consist, dm) : plan)(course[i], to, now);
+  }), [course, plan, now, routes, w, model, g.catalog, consist]);
+  // The propellants the consist's movers burn, which are allowed by default (all but those only a
+  // premium mode burns), and which the consist carries (in its tanks or tenders).
+  const moverModes = cs.mover?.modes ?? [];
+  const burnable = [...new Set(moverModes.map(m => m.propellant).filter((x): x is Id => !!x))];
+  const onlyTagged = (p: Id, tag: string) => moverModes.filter(m => m.propellant === p).every(m => m.tags?.includes(tag));
+  const defaultProps = burnable.filter(p => !onlyTagged(p, 'premium'));
+  const allowed = allowedPick ?? defaultProps;
+  const carried = (() => {
+    if (!consist) return [] as Id[];
+    const out = new Set<Id>();
+    for (const car of consist.cars) if (car.cargo && car.qty > 0) out.add(car.cargo);
+    if (cs.mover) for (const sp of ownSpaces(g.catalog, cs.mover)) { if (!sp.tank) continue; const f = ownFill(consist, sp); if (f.cargo && f.qty > 0) out.add(f.cargo); }
+    return [...out];
+  })();
+  const abbr = (id: Id) => { const ct = g.catalog.cargo_types.find(c => c.id === id); return ct?.abbr || ct?.name || id; };
+  /** A drive in a few words: its kind, its Isp, its propellant ("plasma 5,000 s, Ar"). */
+  const modeLabel = (m: Mode) => `${m.kind.replace(/_/g, ' ')}${m.isp_s ? ` ${m.isp_s.toLocaleString('en-US')} s` : ''}${m.propellant ? `, ${abbr(m.propellant)}` : ''}`;
+  const modeById = (id?: Id) => id ? moverModes.find(m => m.id === id) : undefined;
+  const driveWords = (d: DrivePlan) => { const m = modeById(d.mode), sp = modeById(d.spiral);
+    return `${m ? `${isLowThrust(m) ? 'spiral on' : 'on'} ${modeLabel(m)}` : d.mode}${sp ? `; spirals on ${modeLabel(sp)}` : ''}`; };
   const cycle = useMemo(() => cycleEstimate(course, now, plan, 'direct'), [course, now, plan]);
   // The breakdown is the walk: the course as the draft voyage it would be sent to Voyages as, walked
   // with the Planner's flags (best case by default).
@@ -399,8 +429,9 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     if (!walked) return;
     const from = course[i], to = course[i + 1], id = ++searchId.current;
     setArrivalsShown(a => ({ ...a, [i]: true }));
-    // Moon flybys need a high-thrust drive: on a low-thrust one only the arrival options are shown.
-    if (cs.mode && isLowThrust(cs.mode)) { setSearches(s => ({ ...s, [i]: { leg: i, from, to, id, total: 0, tried: 0, done: true, found: [] } })); setOptSel(undefined); return; }
+    setOptProps(o => ({ ...o, [i]: allowed }));
+    // Moon flybys need a high-thrust drive, and its propellant allowed: otherwise only the other options are shown.
+    if (cs.mode && (isLowThrust(cs.mode) || (cs.mode.propellant && !allowed.includes(cs.mode.propellant)))) { setSearches(s => ({ ...s, [i]: { leg: i, from, to, id, total: 0, tried: 0, done: true, found: [] } })); setOptSel(undefined); return; }
     worker.current?.terminate();
     worker.current = new Worker(new URL('../planner/flybyWorker.ts', import.meta.url), { type: 'module' });
     setSearches(s => ({ ...s, [i]: { leg: i, from, to, id, total: 0, tried: 0, done: false, found: [] } }));
@@ -520,36 +551,75 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     const rank = <T extends { dv: number; prop: number; lack?: string[]; short: boolean }>(xs: T[]) => consist
       ? [...xs].sort((a, b) => { const ga = a.lack?.length ? 2 : a.short ? 1 : 0, gb = b.lack?.length ? 2 : b.short ? 1 : 0; return ga - gb || (ga === 0 ? a.prop - b.prop : 0) || a.dv - b.dv; })
       : [...xs].sort((a, b) => a.dv - b.dv);
-    const arrivals = rank((() => {
+    // Every way the optimizer offers to fly the leg, on every drive the allowed propellants leave: the
+    // leg's main burns on each allowed impulsive mode, an arrival's spirals on each allowed low-thrust
+    // mode, or the whole leg spiralled on a low-thrust mode. Each walked as the voyage would fly it. Of the
+    // ways that differ only in their drives and burn the same propellants, those beaten on both cost and
+    // arrival go: the Pelican's three argon modes keep only the ones that trade propellant for time.
+    type Cand = { key: string; kind: 'drive' | 'arrival' | 'crossing'; route: Pieces; o?: ArrivalOption; c?: CrossingOption; main?: Mode; spiral?: Mode;
+      dv: number; prop: number; arrive?: number; depart?: number; lack?: string[]; short: boolean; shortBy: number; props: Id[] };
+    const legProps = legSel !== undefined ? optProps[legSel] ?? allowed : allowed;
+    const cands: Cand[] = (() => {
       if (!sel || legSel === undefined || !arrivalsShown[legSel] || !between) return [];
+      const key = JSON.stringify([legSel, course, consistKey, routes, legProps, flags.mode, done]);
+      const hit = candCache.current.get(key) as Cand[] | undefined;
+      if (hit) return hit;
+      const okP = (m: Mode) => !m.propellant || legProps.includes(m.propellant);
+      const imps: (Mode | undefined)[] = consist ? moverModes.filter(m => !isLowThrust(m) && okP(m)) : [undefined];
+      const lows = moverModes.filter(m => isLowThrust(m) && okP(m));
+      // Always recorded with a consist, so the corrections on the way are on the drives chosen too (left to
+      // itself the walk does them on the most accurate drive, whatever its propellant).
+      const driveOf = (main?: Mode, spiral?: Mode): DrivePlan | undefined => !main ? undefined : { mode: main.id, ...(spiral ? { spiral: spiral.id } : {}) };
+      const norm = (d?: DrivePlan) => JSON.stringify(d ?? (cs.mode ? { mode: cs.mode.id } : null));
+      const noneAboard = (...ms: (Mode | undefined)[]) => [...new Set(ms.filter((m): m is Mode => !!m?.propellant && !carried.includes(m.propellant)).map(m => `no ${abbr(m.propellant!)} aboard`))];
+      const same = (r: Pieces) => (r.arrival?.option ?? '') === (cur.arrival?.option ?? '') && (r.crossing?.id ?? '') === (cur.crossing?.id ?? '') && norm(r.drive) === norm(cur.drive);
+      const walkOne = (base: Omit<Cand, 'dv' | 'prop' | 'arrive' | 'depart' | 'short' | 'shortBy' | 'props'>): Cand => {
+        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { ...base.route, from: sel.from, to: sel.to } } as Record<number, Routed>).result;
+        const own = res.rows.filter(x => x.leg === legSel && x.kind !== 'stay'), last = own[own.length - 1];
+        const props = [...new Set(own.flatMap(x => Object.entries(x.propUsedBy ?? {}).filter(([, q]) => q > 0).map(([k]) => k)))].sort();
+        return { ...base, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), arrive: last ? last.day + last.durationD : undefined, depart: own[0]?.day,
+          short: own.some(x => x.short || x.scrub), shortBy: shortOf(own), props };
+      };
+      const out: Cand[] = [];
+      // The leg itself on each other drive: another impulsive mode, or a low-thrust one spiralling the whole way.
+      if (consist) for (const m of [...imps, ...lows] as Mode[]) {
+        const route: Pieces = { departure: cur.departure, drive: driveOf(m) };
+        if (same(route)) continue;
+        out.push(walkOne({ key: 'd' + m.id, kind: 'drive', route, main: m, lack: noneAboard(m) }));
+      }
+      // The arrivals the surrogates cover, with their spirals on each allowed low-thrust mode.
       const l = liveLeg(w, sel.from, sel.to, sel.depart ?? readyDay(rows, legSel), { low: false });
-      if ('unsupported' in l || l.vinfIn === undefined) return [];
-      return arrivalOptions(w, sel.to, l.vinfIn).map(o => {
-        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { ...cur, arrival: o, from: sel.from, to: sel.to } } as Record<number, Routed>).result;
-        const own = res.rows.filter(x => x.leg === legSel && x.kind !== 'stay'), lastRow = own[own.length - 1];
-        return { o, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), arrive: lastRow ? lastRow.day + lastRow.durationD : undefined,
-          lack: missing(g.catalog, o, consist), short: own.some(x => x.short || x.scrub), shortBy: shortOf(own) };
-      });
-    })());
+      if (imps.length && !('unsupported' in l) && l.vinfIn !== undefined) for (const o of arrivalOptions(w, sel.to, l.vinfIn)) for (const m of imps) {
+        const sps: (Mode | undefined)[] = o.needs.traction && consist ? lows : [undefined];
+        if (o.needs.traction && consist && !sps.length) continue; // no allowed drive to spiral on
+        for (const sp of sps) {
+          const route: Pieces = { departure: cur.departure, crossing: cur.crossing, arrival: o, drive: driveOf(m, sp) };
+          if (same(route)) continue;
+          out.push(walkOne({ key: `a${o.option}|${m?.id ?? ''}|${sp?.id ?? ''}`, kind: 'arrival', route, o, main: m, spiral: sp,
+            lack: consist ? [...(missing(g.catalog, o, consist) ?? []), ...noneAboard(m, sp)] : undefined }));
+        }
+      }
+      // Faster crossings on fixed dates, on each allowed impulsive mode.
+      if (imps.length && sel.depart !== undefined && sel.arrive !== undefined) {
+        const ready = readyDay(rows, legSel), ck = `${legSel}|${sel.from}|${sel.to}|${Math.round(ready)}|${Math.round(sel.depart)}|${Math.round(sel.arrive)}`;
+        if (!crossCache.current.has(ck)) crossCache.current.set(ck, crossingOptions(w, g.catalog, sel.from, sel.to, ready, sel.depart, sel.arrive));
+        for (const c of crossCache.current.get(ck)!) for (const m of imps) {
+          const route: Pieces = { departure: cur.departure, crossing: c, arrival: c.arrival, drive: driveOf(m) };
+          out.push(walkOne({ key: `c${c.id}|${m?.id ?? ''}`, kind: 'crossing', route, c, main: m,
+            lack: consist ? [...(c.arrival ? missing(g.catalog, c.arrival, consist) ?? [] : []), ...noneAboard(m)] : undefined }));
+        }
+      }
+      // Drop the ways beaten on both cost and arrival by another that differs only in its drives and burns the same propellants.
+      // With a consist, the propellant it needs: what it burns, and what it would need on top where it runs short.
+      const costOf = (x: Cand) => consist ? x.prop + x.shortBy : x.dv;
+      const groupOf = (x: Cand) => `${x.kind}|${x.o?.option ?? x.c?.id ?? ''}|${x.props.join(',')}`;
+      const kept = out.filter(x => !out.some(y => y !== x && groupOf(y) === groupOf(x) && costOf(y) <= costOf(x) + 1e-6 && (y.arrive ?? Infinity) <= (x.arrive ?? Infinity) + 0.5
+        && (costOf(y) < costOf(x) - 1e-6 || (y.arrive ?? Infinity) < (x.arrive ?? Infinity) - 0.5 || y.key < x.key)));
+      candCache.current.set(key, kept);
+      return kept;
+    })();
     const baseDv = legSel !== undefined ? ownDv(rows, legSel) : 0;
-    // The other way: spending Δv to arrive sooner. Leave now (always shown, however bad), and the
-    // cheapest crossings arriving by a few earlier dates, by burn and, where a shell can take it, by
-    // aerocapture. Each walked as the voyage would fly it.
-    const crossings = rank((() => {
-      if (!sel || legSel === undefined || !arrivalsShown[legSel] || !between || sel.depart === undefined || sel.arrive === undefined) return [];
-      const ready = readyDay(rows, legSel), key = `${legSel}|${sel.from}|${sel.to}|${Math.round(ready)}|${Math.round(sel.depart)}|${Math.round(sel.arrive)}`;
-      if (!crossCache.current.has(key)) crossCache.current.set(key, crossingOptions(w, g.catalog, sel.from, sel.to, ready, sel.depart, sel.arrive));
-      return crossCache.current.get(key)!.map(c => {
-        const res = walkCourse(g, model, course, plan, consist, flags, 'planner-course', { ...routes, [legSel]: { departure: cur.departure, crossing: c, arrival: c.arrival, from: sel.from, to: sel.to } } as Record<number, Routed>).result;
-        const own = res.rows.filter(x => x.leg === legSel && x.kind !== 'stay'), lastRow = own[own.length - 1];
-        const lack = [...(consist && cs.mode && isLowThrust(cs.mode) ? ['needs an impulsive (high-thrust) drive'] : []), ...(c.arrival ? missing(g.catalog, c.arrival, consist) ?? [] : [])];
-        return { c, dv: ownDv(res.rows, legSel), prop: own.reduce((a, x) => a + x.propUsed, 0), arrive: lastRow ? lastRow.day + lastRow.durationD : c.arriveDay,
-          depart: own[0]?.day ?? c.departDay, lack: consist ? lack : undefined, short: own.some(x => x.short || x.scrub), shortBy: shortOf(own) };
-      });
-    })());
-    // Leave now stays first, however it ranks: it's there to show what waiting buys.
-    const nowAt = crossings.findIndex(x => x.c.id === 'now');
-    if (nowAt > 0) crossings.unshift(...crossings.splice(nowAt, 1));
+    const baseShortBy = legSel !== undefined ? shortOf(rows.filter(x => x.leg === legSel && x.kind !== 'stay')) : 0;
     // A train that runs short burns all it has, so its propellant says nothing: those rank, and compare, by Δv.
     const baseShort = legSel !== undefined && rows.some(x => x.leg === legSel && (x.short || x.scrub));
     const baseProp = legSel !== undefined ? rows.filter(x => x.leg === legSel && x.kind !== 'stay').reduce((a, x) => a + x.propUsed, 0) : 0;
@@ -571,11 +641,10 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           depOwn: dep?.dvOwn ?? 0, depExt: dep?.dvExt ?? 0, arrive: own.length ? own[own.length - 1].day + own[own.length - 1].durationD : undefined };
       });
     })());
-    const nFly = better.length, nArr = arrivals.length, nCross = crossings.length;
+    const nFly = better.length, nCand = cands.length;
     const opt = optSel !== undefined && optSel < nFly ? better[optSel] : undefined;
-    const arrOpt = optSel !== undefined && optSel >= nFly && optSel < nFly + nArr ? arrivals[optSel - nFly] : undefined;
-    const crossOpt = optSel !== undefined && optSel >= nFly + nArr && optSel < nFly + nArr + nCross ? crossings[optSel - nFly - nArr] : undefined;
-    const shown = sel && legSel !== undefined ? (passSel ? expanded(rows, costs, [legSel, legSel + 1]) : expanded(rows, costs, legSel, opt ?? arrOpt?.o ?? crossOpt?.c)) : undefined;
+    const candOpt = optSel !== undefined && optSel >= nFly && optSel < nFly + nCand ? cands[optSel - nFly] : undefined;
+    const shown = sel && legSel !== undefined ? (passSel ? expanded(rows, costs, [legSel, legSel + 1]) : expanded(rows, costs, legSel, opt ?? candOpt?.c ?? candOpt?.o)) : undefined;
     // Voyage totals: from setting out to the end of the last leg.
     const open = rows.findIndex(x => x.prep);
     const t0 = rows.find((x, k) => k > open && x.kind !== 'stay')?.day ?? now;
@@ -588,6 +657,14 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
         <p className="order-title"><strong>Leg optimizer</strong> <span className="muted">· {course.map(name).join(' → ')}{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist: Δv only'}</span></p>
         <button className="primary" onClick={() => setStage('phases')} title="On to the phase customizer: break the voyage into phases">Next: phase customizer →</button>
       </div>
+      {consist && burnable.length > 0 && <p className="lp-props small">
+        <span className="muted">Propellants the optimizer may use:</span>{' '}
+        {burnable.map(p => { const on = allowed.includes(p), tag = onlyTagged(p, 'premium') ? 'premium' : onlyTagged(p, 'offspec') ? 'off spec' : '';
+          return <button key={p} className={'chip-btn' + (on ? ' sel' : '')} aria-pressed={on} onClick={() => setAllowedPick(on ? allowed.filter(x => x !== p) : [...allowed, p])}
+            title={`${on ? 'Allowed' : 'Not allowed'}: ${moverModes.filter(m => m.propellant === p).map(modeLabel).join('; ')}${carried.includes(p) ? '' : '. None aboard: the consist carries none'}`}>{abbr(p)}{tag ? <span className="muted"> · {tag}</span> : null}{carried.includes(p) ? '' : <span className="muted"> · none aboard</span>}</button>; })}
+        {' '}<button className="link" onClick={() => setAllowedPick(burnable.filter(p => carried.includes(p)))}>only what the consist carries</button>
+        {' · '}<button className="link" onClick={() => setAllowedPick(null)}>reset</button>
+        <span className="muted"> · used when you press Optimize: legs already optimized keep theirs</span></p>}
       <table className="lp-route">
         <thead><tr><th>#</th><th title="Legs are optimized in order: each one's dates follow from the ones before">Step</th><th>Leg</th><th>Way</th><th>Departs</th><th>Trip</th><th>Δv</th>{fuel && <th>Propellant</th>}<th title={`The leg over its next ${N_WINDOWS} windows: the median Δv, and the range`}>Over {N_WINDOWS} windows</th></tr></thead>
         <tbody>{legRows.map((l, i) => { const li = second(i) ? i - 1 : i, into = isPass(l.route) ? (l.route as PassRoute).pass : undefined, outOf = second(i) ? (routes[i - 1] as PassRoute).pass : undefined; return <Fragment key={i}><tr className={[li === legSel ? 'selected' : '', l.short ? 'runs-short' : '', li > done ? 'lp-waiting' : '', into ? 'lp-pass-top' : '', outOf ? 'lp-pass-bottom' : ''].join(' ')} onClick={() => setLegSel(li === legSel ? undefined : li)} tabIndex={0}
@@ -606,13 +683,15 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           <td>{into ? <span><span className="live-tag">pass</span> <span className="muted">{into.dir === 'out' ? `onto the lunar fall: leaves ${calendarDate(into.moonDay, epoch)}` : `burns at perigee onto the lunar fall ${calendarDate(into.burnDay, epoch)}`}</span></span>
             : outOf ? <span><span className="live-tag">pass</span> <span className="muted">{outOf.dir === 'out' ? `burns at perigee ${calendarDate(outOf.burnDay, epoch)}, ${days(Math.round(outOf.tofD))} crossing` : `climbs the fall to the Moon`}</span></span>
             : piecesOf(l.route) ? (() => { const pr = piecesOf(l.route)!; return <span title={(pr.arrival?.pieces ?? []).map(p => `${p.label}: ${p.dv_kms.toFixed(2)} km/s${p.thrust === 'low' ? ' (traction)' : p.thrust === 'none' ? (p.ext_kms ? ` (${p.ext_kms.toFixed(2)} km/s by the air)` : '') : ''}`).join('\n')}>
+              {pr.drive && <><span className="live-tag">drive</span> <span className="muted">{driveWords(pr.drive)}</span> </>}
               {pr.departure && <><span className="live-tag">departure</span> <span className="muted">{pr.departure.name}</span> </>}
               {pr.crossing && <><span className="live-tag">{pr.crossing.id === 'rebalanced' ? 'rebalanced' : 'faster'}</span> <span className="muted">{pr.crossing.id === 'rebalanced' ? `leaves ${calendarDate(pr.crossing.departDay, epoch)}` : pr.crossing.name}</span> </>}
               {pr.arrival && <><span className="live-tag">cheaper</span> <span className="muted">{pr.arrival.name}</span></>}</span>; })()
             : flybyOf(l.route) ? <span><span className="live-tag">flybys</span> <span className="muted">{routeWords(flybyOf(l.route)!)}</span></span>
             : !l.plan.variant ? <span className="warn">no way to fly it</span> : l.plan.source === 'live'
             ? (() => { const flown = rows.find(x => x.leg === i && x.kind === 'departure')?.notes.find(n => n.startsWith('worked out live: '))?.slice(17), m = flown ?? l.plan.method; return <span title={[m, ...(l.plan.notes ?? [])].filter(Boolean).join('\n')}><span className="live-tag">live</span> <span className="muted">{m}</span></span>; })()
-            : <span>{l.plan.variant}<span className="muted"> · stored edge</span></span>}</td>
+            : <span>{l.plan.variant}<span className="muted"> · stored edge</span></span>}
+            {consist && optProps[li] && !outOf && <div className="muted small" title="The propellants this leg was optimized with: change them above, and Optimize again">optimized with {optProps[li].length ? optProps[li].map(abbr).join(', ') : 'nothing allowed'}</div>}</td>
           <td>{l.depart !== undefined ? when(l.depart) : '—'}</td>
           <td>{l.depart !== undefined ? days(Math.round(l.trip)) : '—'}</td>
           <td>{l.cost.dvKms.toFixed(2)}{!l.route && l.cost.departureKms !== undefined && l.cost.arrivalKms !== undefined ? <span className="muted small"> ({l.cost.departureKms.toFixed(2)} + {(() => { const mid = l.cost.dvKms - l.cost.departureKms! - l.cost.arrivalKms!; return mid > 0.005 ? `${mid.toFixed(2)} + ` : ''; })()}{l.cost.arrivalKms.toFixed(2)})</span> : null}</td>
@@ -634,13 +713,16 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
           {legSel < done && done > legSel + 1 && <span className="warn small">Changing this leg resets {done > legSel + 2 ? `legs ${legSel + 2}–${done}: they'll` : `leg ${legSel + 2}: it'll`} need optimizing or keeping again.</span>}
         </div>
         {search && <div className="lp-options">
-          <p className="muted small">{cs.mode && isLowThrust(cs.mode) ? 'No moon flybys on a low-thrust main drive' : search.done ? 'Searched for moon flybys' : 'Searching for moon flybys…'}, leaving from {when(readyDay(rows, legSel))} on; compared with the leg as it stands.{search.done && !better.length && !(cs.mode && isLowThrust(cs.mode)) ? ' No flyby beat it.' : ''}</p>
+          <p className="muted small">{cs.mode && isLowThrust(cs.mode) ? 'No moon flybys on a low-thrust main drive' : cs.mode?.propellant && !legProps.includes(cs.mode.propellant) ? `No moon flybys: the main drive's ${abbr(cs.mode.propellant)} isn't allowed` : search.done ? 'Searched for moon flybys' : 'Searching for moon flybys…'}, leaving from {when(readyDay(rows, legSel))} on; compared with the leg as it stands.{search.done && !better.length && !(cs.mode && isLowThrust(cs.mode)) ? ' No flyby beat it.' : ''}</p>
+          {consist && (() => { const own = rows.filter(x => x.leg === legSel && x.kind !== 'stay');
+            const burnt = [...new Set(own.flatMap(x => Object.entries(x.propUsedBy ?? {}).filter(([, q]) => q > 0).map(([k]) => k)))].filter(p => !legProps.includes(p));
+            return burnt.length ? <p className="warn small">The leg as it stands burns {burnt.map(abbr).join(' and ')}, which the optimizer wasn't allowed to use.</p> : null; })()}
           {departures.length > 0 && <>
             <p className="muted small"><strong>Departure:</strong> how the leg leaves {name(sel.from)}: an assist there throws the train, taking up to its Δv off the departure burn; the ship burns the rest.</p>
             <table className="lp-route lp-opts">
               <thead><tr><th>Departure</th><th>Needs</th><th title="At the start: the ship's own burn + what the assist throws">Δv at the start</th>{fuel && <th>Propellant</th>}<th>Change</th><th /></tr></thead>
               <tbody>{departures.map((x, j) => {
-                const k = nFly + nArr + nCross + j, chosen = (cur.departure?.option ?? 'burn') === (x.d?.option ?? 'burn');
+                const k = nFly + nCand + j, chosen = (cur.departure?.option ?? 'burn') === (x.d?.option ?? 'burn');
                 return <tr key={x.d?.option ?? 'burn'} className={[k === optSel ? 'selected' : '', x.short ? 'runs-short' : ''].join(' ')} onClick={() => setOptSel(k === optSel ? undefined : k)} title={x.d?.note ?? 'The whole departure burn on the ship\'s own drive'}>
                   <td>{x.d ? x.d.name : 'Burn on the main drive'}{chosen ? <span className="muted small"> · as it stands</span> : null}</td>
                   <td>{x.d?.hypothetical ? <span className="warn">hypothetical: the voyage is draft-only</span> : consist ? (x.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">needs an impulsive drive</span>}</td>
@@ -667,30 +749,37 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
               </tr>;
             })}</tbody>
           </table>}
-          {(arrivals.length > 0 || crossings.length > 0) && (() => {
-            // The cheaper ways to finish (arrivals) and the faster crossings, sorted by how they compare
-            // with the leg as it stands: better (no worse on cost or time, better on one), cheaper (but
-            // later), faster (but dearer), and worse (no better on either). Cost is propellant with a
-            // consist that flies both in full, else the ship's own Δv.
-            type Opt = { k: number; key: string; kind: 'arrival' | 'crossing'; name: React.ReactNode; title: string; needs: React.ReactNode; leaves?: number; arrives?: number; trip: React.ReactNode;
+          {cands.length > 0 && (() => {
+            // The other ways to fly the leg, sorted by how they compare with the leg as it stands: better
+            // (no worse on cost or time, better on one), cheaper (but later), faster (but dearer), and worse
+            // (no better on either). Cost is propellant with a consist that flies both in full, else the
+            // ship's own Δv.
+            type Opt = { k: number; key: string; kind: Cand['kind']; name: React.ReactNode; title: string; needs: React.ReactNode; leaves?: number; arrives?: number; trip: React.ReactNode;
               dv: number; prop: number; short: boolean; shortBy: number; bad: boolean; dT: number; now?: boolean; orig: 'cheaper' | 'faster'; replace: () => void; replaceTitle: string };
-            const opts: Opt[] = [
-              ...arrivals.map((a, j): Opt => { const o = a.o, bad = !!a.lack?.length; return { k: nFly + j, key: 'a' + o.option, kind: 'arrival', orig: 'cheaper',
-                name: <>{o.name} <span className="muted small">· at the end {o.impulsiveKms.toFixed(2)}{o.tractionKms ? <> + <span className="spiral-text">{o.tractionKms.toFixed(2)}</span></> : null}</span></>,
+            const needsCell = (x: Cand, fallback: string) => x.lack ? (x.lack.length ? <span className="bad">can't: {x.lack.join('; ')}</span> : x.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">{fallback}</span>;
+            const drives = (x: Cand) => consist && (x.route.drive || x.main) ? <span className="muted small"> · {x.route.drive ? driveWords(x.route.drive) : x.main ? `on ${modeLabel(x.main)}` : ''}</span> : null;
+            const opts: Opt[] = cands.map((x, j): Opt => {
+              const k = nFly + j, bad = !!x.lack?.length, dT = sel.arrive !== undefined && x.arrive !== undefined ? x.arrive - sel.arrive : NaN;
+              const replace = () => commit(legSel, { ...x.route, from: sel.from, to: sel.to }), common = { k, key: x.key, kind: x.kind, dv: x.dv, prop: x.prop, short: x.short, shortBy: x.shortBy, bad, dT, replace };
+              if (x.kind === 'arrival') { const o = x.o!; return { ...common, orig: 'cheaper',
+                name: <>{o.name} <span className="muted small">· at the end {o.impulsiveKms.toFixed(2)}{o.tractionKms ? <> + <span className="spiral-text">{o.tractionKms.toFixed(2)}</span></> : null}</span>{drives(x)}</>,
                 title: [...o.pieces.map(p => `${p.label}: ${p.thrust === 'none' ? (p.ext_kms ? `${p.ext_kms.toFixed(2)} km/s shed by the air, entering at ${p.entry_kms?.toFixed(1)} km/s${p.peak_g ? `, about ${p.peak_g.toFixed(1)} g` : ''}` : `${p.days} d`) : `${p.dv_kms.toFixed(2)} km/s ${p.thrust === 'low' ? 'on a traction drive' : 'on an impulsive drive'}${p.days ? `, ${p.days} d` : ''}`}`), `From: ${o.source}`].join('\n'),
-                needs: a.lack ? (bad ? <span className="bad">can't: {a.lack.join('; ')}</span> : a.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">{needsText(o)}</span>,
-                leaves: sel.depart, arrives: a.arrive, trip: <>{sel.depart !== undefined && a.arrive !== undefined ? days(a.arrive - sel.depart) : '—'}{!consist && o.needs.traction ? <span className="muted small"> + spiral time</span> : null}</>,
-                dv: a.dv, prop: a.prop, short: a.short, shortBy: a.shortBy, bad, dT: sel.arrive !== undefined && a.arrive !== undefined ? a.arrive - sel.arrive : NaN,
-                replace: () => commit(legSel, { ...cur, arrival: o, from: sel.from, to: sel.to }), replaceTitle: bad ? 'Put this arrival in the table anyway: the voyage will show what the consist lacks' : 'Put this arrival in the table in place of the leg\'s' }; }),
-              ...crossings.map((x, j): Opt => { const c = x.c, bad = !!x.lack?.length; return { k: nFly + nArr + j, key: 'c' + c.id, kind: 'crossing', orig: 'faster', now: c.id === 'now',
-                name: c.name, title: `Leaving ${c.departureKms.toFixed(2)} km/s, on the way ${c.transitKms.toFixed(2)}, arriving ${c.arrivalKms.toFixed(2)}${c.arrival ? ` (${c.arrival.name}, entering at ${c.arrival.needs.aeroshellKms?.toFixed(1)} km/s)` : ''}; arriving at ${c.vinfIn.toFixed(1)} km/s`,
-                needs: x.lack ? (bad ? <span className="bad">can't: {x.lack.join('; ')}</span> : x.short ? <span className="bad">runs short</span> : <span className="good">can fly it</span>) : <span className="warn">{c.arrival ? needsText(c.arrival) : 'needs an impulsive drive'}</span>,
-                leaves: x.depart, arrives: x.arrive, trip: days(x.arrive - x.depart), dv: x.dv, prop: x.prop, short: x.short, shortBy: x.shortBy, bad, dT: sel.arrive !== undefined ? x.arrive - sel.arrive : NaN,
-                replace: () => commit(legSel, { departure: cur.departure, crossing: c, arrival: c.arrival, from: sel.from, to: sel.to }), replaceTitle: 'Put this crossing in the table in place of the leg\'s' }; }),
-            ];
+                needs: needsCell(x, needsText(o)), leaves: sel.depart, arrives: x.arrive,
+                trip: <>{sel.depart !== undefined && x.arrive !== undefined ? days(x.arrive - sel.depart) : '—'}{!consist && o.needs.traction ? <span className="muted small"> + spiral time</span> : null}</>,
+                replaceTitle: bad ? 'Put this arrival in the table anyway: the voyage will show what the consist lacks' : 'Put this arrival in the table in place of the leg\'s' }; }
+              if (x.kind === 'crossing') { const c = x.c!; return { ...common, orig: 'faster', now: c.id === 'now',
+                name: <>{c.name}{drives(x)}</>, title: `Leaving ${c.departureKms.toFixed(2)} km/s, on the way ${c.transitKms.toFixed(2)}, arriving ${c.arrivalKms.toFixed(2)}${c.arrival ? ` (${c.arrival.name}, entering at ${c.arrival.needs.aeroshellKms?.toFixed(1)} km/s)` : ''}; arriving at ${c.vinfIn.toFixed(1)} km/s`,
+                needs: needsCell(x, c.arrival ? needsText(c.arrival) : 'needs an impulsive drive'), leaves: x.depart, arrives: x.arrive, trip: x.arrive !== undefined && x.depart !== undefined ? days(x.arrive - x.depart) : '—',
+                replaceTitle: 'Put this crossing in the table in place of the leg\'s' }; }
+              const m = x.main!; return { ...common, orig: isLowThrust(m) ? 'cheaper' : 'faster',
+                name: <>{isLowThrust(m) ? 'Spiral the whole way' : 'The leg as planned'}{drives(x)}</>, title: isLowThrust(m) ? `The whole leg on ${modeLabel(m)}: spiralling out of and into the planets' spaces, and the crossing between on the same drive` : `The leg as the Planner has it, its burns on ${modeLabel(m)}`,
+                needs: needsCell(x, 'needs that drive'), leaves: x.depart, arrives: x.arrive, trip: x.arrive !== undefined && x.depart !== undefined ? days(x.arrive - x.depart) : '—',
+                replaceTitle: 'Fly the leg on this drive' };
+            });
             const verdict = (o: Opt): 'better' | 'cheaper' | 'faster' | 'worse' => {
-              const byProp = !!consist && !o.bad && !o.short && !baseShort;
-              const dc = byProp ? o.prop - baseProp : o.dv - baseDv, tol = byProp ? 0.05 : 0.005;
+              // With a consist, by the propellant each needs (burned, plus the shortfall where it runs short).
+              const byProp = !!consist;
+              const dc = byProp ? (o.prop + o.shortBy) - (baseProp + baseShortBy) : o.dv - baseDv, tol = byProp ? 0.05 : 0.005;
               const cb = dc < -tol, cw = dc > tol, ts = o.dT < -0.5, tl = o.dT > 0.5;
               if ((cb || ts) && !cw && !tl) return 'better';
               if ((cw || tl) && !cb && !ts) return 'worse';
@@ -705,7 +794,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
               { key: 'worse', head: 'Worse', text: 'no cheaper and no sooner: shown so it\'s clear they were looked at' },
             ];
             return <>
-              <p className="muted small">Other ways to fly the leg, each walked as the voyage would fly it and compared with the leg as it stands ({consist ? 'by propellant, or Δv where a train runs short' : 'by the ship\'s own Δv'}, and by when it arrives): arrivals from the surrogate models in place of the plain capture burn at {name(sel.to)} (typical figures, not this window's exactly), and crossings on fixed dates that don't wait for the window (leave now, and the cheapest by a few earlier dates{crossings.some(x => x.c.arrival) ? ', with aerocapture where a shell can take the faster entry' : ''}).</p>
+              <p className="muted small">Other ways to fly the leg, each walked as the voyage would fly it and compared with the leg as it stands ({consist ? 'by the propellant it needs: what it burns, plus any shortfall' : 'by the ship\'s own Δv'}, and by when it arrives): arrivals from the surrogate models in place of the plain capture burn at {name(sel.to)} (typical figures, not this window's exactly), and crossings on fixed dates that don't wait for the window (leave now, and the cheapest by a few earlier dates{cands.some(x => x.c?.arrival) ? ', with aerocapture where a shell can take the faster entry' : ''}){consist ? ', and the leg itself on each other drive the allowed propellants leave' : ''}. Ways that differ only in their drives and burn the same propellants are shown only where none beats them on both cost and arrival.</p>
               {groups.map(gr => { const xs = opts.filter(o => verdict(o) === gr.key).sort((a, b) => (b.now ? 1 : 0) - (a.now ? 1 : 0));
                 return xs.length > 0 && <Fragment key={gr.key}>
                   <p className="muted small"><strong>{gr.head}:</strong> {gr.text}.</p>
@@ -727,7 +816,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
             </>;
           })()}
         </div>}
-        {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} aero={shown.aero} tours={shown.tours} spirals={shown.spirals} costs={shown.costs} fuel={fuel && !opt && !arrOpt && !crossOpt} title={opt ? routeWords(opt).replace(/^./, c => c.toUpperCase()) : arrOpt ? arrOpt.o.name : crossOpt ? crossOpt.c.name : 'This leg'} />}
+        {shown && <CourseMap world={w} course={shown.course} flybys={shown.flybys} aero={shown.aero} tours={shown.tours} spirals={shown.spirals} costs={shown.costs} fuel={fuel && !opt && !candOpt} title={opt ? routeWords(opt).replace(/^./, c => c.toUpperCase()) : candOpt ? (candOpt.o?.name ?? candOpt.c?.name ?? (candOpt.main ? `On ${modeLabel(candOpt.main)}` : 'This leg')) : 'This leg'} />}
         </td></tr>}
         {legSel !== undefined && passSel && i === legSel + 1 && sel && passPanel()}
         {i < legRows.length - 1 && <tr className="lp-node"><td colSpan={cols}>{nodeCell(i + 1)}</td></tr>}</Fragment>; })}</tbody>

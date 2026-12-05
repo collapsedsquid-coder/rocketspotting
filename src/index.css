@@ -418,3 +418,4 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .lp-route tr.lp-panel-row .lp-opts td:nth-child(2) { max-width: 240px; }
 .lp-summary .chip.chip-pass { border-style: dashed; }
 .lp-invalid { margin: 4px 0; }
+.leg-planner .lp-props { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
