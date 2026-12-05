@@ -11,6 +11,7 @@
  * (partial aerocapture to LLO or LEO; the lunar fall; a spiral down to LEO).
  */
 import type { ArrivalPiece, ArrivalPlan, Catalog, Id, Mode, World } from '../data/schema';
+import { isLowThrustMode, isTractionMode } from '../data/schema';
 import { orbitRadiusKm, PARKING_ALT_KM, PHYS } from '../model/l1';
 import { spiralDownAt, spiralDuty, spiralToCircle, stretchedSpiral, SPIRAL_MULTIPLE } from '../model/spiral';
 
@@ -181,8 +182,7 @@ export function arrivalOptions(w: World, node: Id, vinf: number): ArrivalOption[
 }
 
 /** Low-thrust mode kinds a spiral can use (not sails, whose push depends on the Sun). */
-export const TRACTION_KINDS = ['ion', 'plasma', 'electrothermal'];
-const HIGH = (m: Mode) => !['ion', 'plasma', 'electrothermal', 'sail'].includes(m.kind);
+const HIGH = (m: Mode) => !isLowThrustMode(m);
 
 /**
  * What a consist lacks for an option: none (it can fly it), or the missing pieces in words. Without a
@@ -193,7 +193,7 @@ export function missing(cat: Catalog, o: ArrivalOption, consist?: { mover: Id; c
   const modes = cat.mover_classes.find(m => m.id === consist.mover)?.modes ?? [];
   const out: string[] = [];
   if (o.needs.impulsive && !modes.some(HIGH)) out.push('needs an impulsive (high-thrust) drive');
-  if (o.needs.traction && !modes.some(m => TRACTION_KINDS.includes(m.kind))) out.push('needs a traction drive');
+  if (o.needs.traction && !modes.some(isTractionMode)) out.push('needs a traction drive');
   if (o.needs.aeroshellKms !== undefined) {
     const shells = consist.cars.map(c => cat.car_types.find(t => t.id === c.type)).filter(t => t?.kind === 'aeroshell');
     if (!shells.length) out.push(`needs an aeroshell rated for ${o.needs.aeroshellKms.toFixed(1)} km/s`);

@@ -4,7 +4,7 @@
 
 import type { ArrivalPlan, Catalog, DeparturePlan, Day, Id, Leg, Mode, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
 import type { PhysicsModel } from '../model/model';
-import { carTypeOf, craftType } from '../data/schema';
+import { carTypeOf, craftType, isLowThrustMode } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
 import { holdsCargo, type Row } from './walk';
 import type { FlybyRoute } from './flybys';
@@ -47,8 +47,7 @@ export function isMainFuel(cat: Catalog, mover: MoverClass | undefined, car: Con
   return !!main?.propellant && car.cargo === main.propellant && t?.kind === 'tender';
 }
 
-const LOW_THRUST = ['ion', 'plasma', 'electrothermal', 'sail'];
-export const isLowThrust = (m: Mode) => LOW_THRUST.includes(m.kind);
+export const isLowThrust = (m: Mode) => isLowThrustMode(m);
 const primaryOf = (c: MoverClass) => c.modes.find(m => m.primary) ?? c.modes[0];
 
 export interface ConsistStats {

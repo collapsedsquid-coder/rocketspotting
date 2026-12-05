@@ -79,3 +79,21 @@ describe('low-thrust crossings between planets', () => {
     expect(fly({ arrival: opt }).burnt.sort()).toEqual(['argon', 'lh2']);
   });
 });
+
+describe('drives classified by their function tag', () => {
+  it('one kind can be both: the Dromon\'s fusion plume is traction, its heavy mode impulsive', async () => {
+    const { driveFunction, isLowThrustMode, isTractionMode } = await import('../src/data/schema');
+    const { starter } = await import('./helpers');
+    const d = starter().catalog.mover_classes.find(m => m.id === 'dromon')!;
+    const mode = (id: string) => d.modes.find(m => m.id === id)!;
+    expect(mode('plume').kind).toBe(mode('heavy').kind);
+    expect(isTractionMode(mode('plume'))).toBe(true);
+    expect(isLowThrustMode(mode('heavy'))).toBe(false);
+    // Every mode keeps its exhaust power: about a gigawatt.
+    for (const m of d.modes) expect(m.thrust_kn! * m.isp_s! * 9.80665 / 2 / 1e6).toBeCloseTo(1, 0);
+    // With no function tag, the kind decides, as before.
+    expect(driveFunction({ kind: 'plasma' })).toBe('traction');
+    expect(driveFunction({ kind: 'sail' })).toBe('sail');
+    expect(driveFunction({ kind: 'nuclear_thermal' })).toBe('impulsive');
+  });
+});

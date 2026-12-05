@@ -83,7 +83,7 @@ export interface CarType {
 
 export interface Mode {
   id: Id;
-  kind: 'chemical' | 'nuclear_thermal' | 'ion' | 'plasma' | 'electrothermal' | 'sail' | string; // ion, plasma (VASIMR and MPD), electrothermal (arcjet, microwave) and sail are low thrust
+  kind: 'chemical' | 'nuclear_thermal' | 'fusion' | 'ion' | 'plasma' | 'electrothermal' | 'sail' | string; // what the drive is; whether it is low thrust is its function tag's (see driveFunction)
   primary?: boolean;
   accuracy?: number; // divides correction Δv; default 1. Lower-thrust drives are usually more accurate.
   isp_s?: number;
@@ -128,6 +128,21 @@ export const DRIVE_TAGS: Record<string, string> = {
 
 /** The function tags: every drive mode has one, saying what it is for (impulsive, traction, sail or correction). */
 export const DRIVE_FUNCTIONS = ['impulsive', 'traction', 'sail', 'correction'] as const;
+export type DriveFunction = (typeof DRIVE_FUNCTIONS)[number];
+/** Kinds that are low thrust, for a mode with no function tag. */
+const LOW_THRUST_KINDS = ['ion', 'plasma', 'electrothermal', 'sail'];
+/**
+ * What a mode is for: its function tag, or, with none, what its kind usually is (ion, plasma,
+ * electrothermal: traction; sail; the rest impulsive). The tag decides, since one kind can do both
+ * (a fusion drive's bare plume is traction, its hydrogen-augmented mode impulsive).
+ */
+export const driveFunction = (m: { kind: string; tags?: string[] }): DriveFunction =>
+  (m.tags?.find(t => (DRIVE_FUNCTIONS as readonly string[]).includes(t)) as DriveFunction | undefined)
+  ?? (m.kind === 'sail' ? 'sail' : LOW_THRUST_KINDS.includes(m.kind) ? 'traction' : 'impulsive');
+/** Low thrust: anything but an impulsive mode (traction, sail, correction). */
+export const isLowThrustMode = (m: { kind: string; tags?: string[] }) => driveFunction(m) !== 'impulsive';
+/** A drive that can spiral: low thrust, but not a sail (whose push depends on the Sun). */
+export const isTractionMode = (m: { kind: string; tags?: string[] }) => isLowThrustMode(m) && driveFunction(m) !== 'sail';
 
 export interface Hold {
   capacity_t?: number;

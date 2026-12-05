@@ -1,5 +1,5 @@
 import type { ArrivalPlan, CarRef, DeparturePlan, PassPlan, CarType, Catalog, Day, Game, Id, MoverClass, Op, StayPhase, Voyage, World } from '../data/schema';
-import { carTypeOf, craftType, ownerOf } from '../data/schema';
+import { carTypeOf, craftType, isLowThrustMode, isTractionMode, ownerOf } from '../data/schema';
 import { accepts, canPlace, couplerWord, slotsOf } from '../data/couplers';
 import type { CouplerSize, ParkOpKind } from '../data/schema';
 import type { PhysicsModel, TransferCost } from '../model/model';
@@ -409,7 +409,7 @@ export function laterRuns(game: Game, model: PhysicsModel, voyage: Voyage, mode:
 
 /** Propellant a train needs after each refuel, until the next one: by refuel (in walk order), then propellant. */
 type RefuelCaps = Record<number, Record<Id, number>>;
-const LOW_THRUST_KINDS = ['ion', 'plasma', 'electrothermal', 'sail'];
+const isLow = (m: { kind: string; tags?: string[] }) => isLowThrustMode(m);
 const PHYS_RADIUS: Record<Id, number> = Object.fromEntries(Object.entries(PHYS).map(([k, v]) => [k, v.radius_km]));
 const REFUEL_MARGIN = 1.05; // take 5% more than the route burns
 
@@ -1226,8 +1226,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
    * (a pseudovoyage) it is costed as Δv alone.
    */
   const flyArrival = (plan: ArrivalPlan, edgeId: Id, legNo: number, legMode: Id) => {
-    const all = movers.flatMap(m => m.modes), low = (m: { kind: string }) => LOW_THRUST_KINDS.includes(m.kind);
-    const traction = (m: { kind: string }) => low(m) && m.kind !== 'sail';
+    const all = movers.flatMap(m => m.modes), low = isLowThrustMode, traction = isTractionMode;
     for (const p of plan.pieces) {
       const label = `leg ${legNo} (${edgeId}), ${plan.name}: ${p.label}`;
       if (p.thrust === 'none') {
@@ -1302,7 +1301,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         prev.waitD = (prev.waitD ?? 0) + wait;
         prev.notes.push(`incl. ${r1(wait).toLocaleString('en-US')} d waiting ${waitWhy}`);
       }
-      const lowMode = modeObj && ['ion', 'plasma', 'electrothermal', 'sail'].includes(modeObj.kind);
+      const lowMode = modeObj && isLowThrustMode(modeObj);
       if (cost.thrust === 'low' && !lowMode) hw(`leg ${legNo} (${edge.id}): the ${leg.variant} variant needs a low-thrust mode, not ${modeId}`);
       if (modeObj?.tags?.includes('premium')) advise(`leg ${legNo} (${edge.id}): ${modeId} is a premium mode, probably too good for this craft: it works better, but its propellant is dear or scarce; consider whether the job needs it`);
       if (modeObj?.tags?.includes('offspec')) advise(`leg ${legNo} (${edge.id}): ${modeId} is off spec for this drive: it works, but not as well as on the propellant the drive was built for`);
@@ -1442,7 +1441,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     if (day > planned + 0.5) hw(`${label}: the train is ready on day ${r1(day)}, after the route's departure on day ${r1(planned)}; optimize the leg again`, false);
     const modeId = leg.mode ?? primary!;
     const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
-    if (modeObj && LOW_THRUST_KINDS.includes(modeObj.kind)) hw(`${label}: a route with flybys needs a high-thrust drive, not ${modeId}`);
+    if (modeObj && isLow(modeObj)) hw(`${label}: a route with flybys needs a high-thrust drive, not ${modeId}`);
     const dep = Math.max(day, planned);
     const tr = routeCost(world, from, to, via, dep, tofs, { out: leg.moon_out, in: leg.moon_in });
     if (!tr) { hw(`${label}: no way to fly this route on these dates`); push('local', `${from} → ${to}`, 0, 0, 0, 0, ['flyby route: no way to fly it on these dates']); return; }
@@ -1492,7 +1491,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const id = `${from}-${to}`;
     const modeId = leg.mode ?? primary!;
     const modeObj = movers.flatMap(m => m.modes).find(m => m.id === modeId);
-    if (modeObj && LOW_THRUST_KINDS.includes(modeObj.kind)) hw(`${label}: a pass needs a high-thrust drive, not ${modeId}: the burns there take minutes`);
+    if (modeObj && isLow(modeObj)) hw(`${label}: a pass needs a high-thrust drive, not ${modeId}: the burns there take minutes`);
     // Which way: the moon's end is the first leg's start, leaving, or the second leg's end, arriving.
     const passNode = into ? to : from;
     const before = into ? from : voyage.legs[legNo - 2]?.from, after = into ? voyage.legs[legNo]?.to : to;
@@ -1507,7 +1506,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     // The perigee burn at the train's thrust: what it costs over the impulsive one.
     const perigee = () => {
       const n = movers.filter(m => m.modes.some(md => md.id === modeId)).length;
-      if (!modeObj?.thrust_kn || !modeObj.isp_s || LOW_THRUST_KINDS.includes(modeObj.kind)) return { dv: fp.perigeeKms, notes: [] as string[] };
+      if (!modeObj?.thrust_kn || !modeObj.isp_s || isLow(modeObj)) return { dv: fp.perigeeKms, notes: [] as string[] };
       const fb = finiteBurn(f.rP, f.aFall, fp.vinf, stack.mass(), modeObj.thrust_kn * n, modeObj.isp_s * G0_KMS, f.mu);
       const planar = Math.sqrt(fp.vinf ** 2 + 2 * f.mu / f.rP) - f.vPeri;
       const loss = Math.max(0, fb.dvKms - planar);
@@ -1649,7 +1648,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       const modeId = anyLeg.mode ?? primary;
       const md = movers.flatMap(m => m.modes).find(m => m.id === modeId);
       const n = Math.max(1, movers.filter(m => m.modes.some(x => x.id === modeId)).length);
-      const drive = (massT: number) => ({ low: !!md && LOW_THRUST_KINDS.includes(md.kind), thrustKn: md?.thrust_kn ? md.thrust_kn * n : undefined, ispS: md?.isp_s, massT: massT || undefined });
+      const drive = (massT: number) => ({ low: !!md && isLow(md), thrustKn: md?.thrust_kn ? md.thrust_kn * n : undefined, ispS: md?.isp_s, massT: massT || undefined });
       // A crossing on fixed dates (the leg optimizer's): leaves when asked (or when ready), takes tof_d days.
       if (anyLeg.tof_d !== undefined) {
         const tof = anyLeg.tof_d, revs = anyLeg.revs ?? 0, at = (d: Day) => fixedTransfer(world, from, to, d, tof, revs);

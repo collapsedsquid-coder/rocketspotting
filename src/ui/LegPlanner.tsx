@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Id, Mode, Voyage } from '../data/schema';
+import { isTractionMode } from '../data/schema';
 import { nodeName } from '../atlas';
 import { SYSTEM, isPassId, nodeOfPick, passId, viewOf, type SchematicView } from '../schematic';
 import { useGame } from './game';
@@ -16,7 +17,7 @@ import { StatesView } from './StatesView';
 import { Timeline } from './Timeline';
 import { fmtMass } from '../format';
 import { isLowThrust, type LegCost } from '../planner/course';
-import { arrivalOptions, missing, needsText, TRACTION_KINDS, type ArrivalOption } from '../planner/arrivals';
+import { arrivalOptions, missing, needsText, type ArrivalOption } from '../planner/arrivals';
 import { crossingOptions, rebalance, type CrossingOption } from '../planner/crossings';
 import { departureOptions, type DepartureOption } from '../planner/departures';
 import { liveLeg } from '../model/live';
@@ -409,7 +410,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     const win = liveLeg(w, from, to, ready, { low: false });
     if ('unsupported' in win || win.departDay === undefined) { setRebalMsg({ leg: i, text: 'Nothing to rebalance: no crossing between planets here.' }); return; }
     const cur = piecesOf(routes[i]) ?? {}, G0 = 9.80665e-3;
-    const low = g.catalog.mover_classes.find(m => m.id === consist.mover)?.modes.find(m => TRACTION_KINDS.includes(m.kind));
+    const low = g.catalog.mover_classes.find(m => m.id === consist.mover)?.modes.find(isTractionMode);
     const r = rebalance(w, from, to, ready, win.departDay, win.departDay + win.tripDays,
       { assistKms: cur.departure?.dvKms ?? 0, arrivalOption: cur.arrival?.option, veHigh: cs.mode.isp_s * G0, veLow: low?.isp_s ? low.isp_s * G0 : undefined });
     const own = rows.filter(x => x.leg === i && x.kind !== 'stay'), depNow = own[0]?.day, tripNow = own.reduce((a, x) => a + x.durationD, 0);
