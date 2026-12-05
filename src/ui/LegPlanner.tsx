@@ -74,7 +74,6 @@ function routeParts(r: FlybyRoute, rows?: Row[], leg?: number): LegCost[] {
 // and confirm it. Not hooked up to voyages yet.
 
 /** Quick picks: anywhere can be plotted to, so these are just the usual stops. */
-const COMMON = ['leo', 'llo', 'psyche_orbit', 'callisto_orbit'];
 
 /**
  * The leg planner works its sums out live from the orbits (patched conics), falling back on the stored
@@ -1139,7 +1138,9 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds }: { onSav
       <div className="pane current">
         <h3>Current {pick && <span className="muted">· {pickName(pick)}</span>}</h3>
         <Schematic world={w} view={view} here={lastPick} selected={pick} onView={setView} onPick={id => setPick(id === pick ? undefined : id)} passes={passOffer} />
-        <p className="reach-list"><span className="muted">Common destinations: </span>{COMMON.filter(id => w.nodes.some(n => n.id === id)).map(id => <button key={id} className={'chip-btn' + (id === pick ? ' sel' : '')} onClick={() => { setView(viewOf(w, id)); setPick(id); }}>{name(id)}</button>)}</p>
+        {(() => { const stops = course.filter((_, k) => !passAt.includes(k)).length, start = course[0], ok = stops >= 2 && last !== start;
+          return <p className="reach-list"><button className={'chip-btn' + (start && pick === start ? ' sel' : '')} disabled={!ok} onClick={() => { setView(viewOf(w, start)); setPick(start); }}
+            title={ok ? `Pick ${name(start)} again, closing the course where it started (for a service, say)` : stops < 2 ? 'Once two stops (not passes) are confirmed, this picks the start again' : 'The course is back at its start'}>↩ Return to start{start ? `: ${name(start)}` : ''}</button></p>; })()}
       </div>
     </div>
     <div className="lp-foot">
