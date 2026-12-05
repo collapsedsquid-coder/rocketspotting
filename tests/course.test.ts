@@ -240,15 +240,39 @@ describe('a course as a voyage', () => {
 });
 
 describe('the Osprey', () => {
-  it('takes a spun habitat and a Cherepanov on its two large couplers, with two tenders, on one high-thrust drive', async () => {
+  it('takes one large load (a spun habitat, or a Cherepanov) with two tenders, on one high-thrust drive', async () => {
     const { slotsOf, canPlace } = await import('../src/data/couplers');
     const { craftType, isLowThrustMode } = await import('../src/data/schema');
     const { starter } = await import('./helpers');
     const cat = starter().catalog, o = cat.mover_classes.find(m => m.id === 'osprey')!;
     const habitat = cat.car_types.find(t => t.id === 'station_habitat_24')!, bird = craftType(cat, 'cherepanov')!;
     expect([habitat.coupler, bird.coupler]).toEqual(['large', 'large']);
-    expect(canPlace(slotsOf(o), ['large', 'large', 'standard', 'standard', 'small'])).toBe(true);
-    expect(canPlace(slotsOf(o), ['large', 'large', 'large'])).toBe(false);
+    expect(canPlace(slotsOf(o), ['large', 'standard', 'standard', 'small'])).toBe(true);
+    expect(canPlace(slotsOf(o), ['large', 'large'])).toBe(false); // two loads: two Ospreys
     expect(o.modes.every(m => !isLowThrustMode(m))).toBe(true); // no electric drive
+  });
+});
+
+describe('more than one of a mover', () => {
+  it('adds up their mass, tanks, thrust and couplers, and sends them all to Voyages', async () => {
+    const { consistStats, carsThatFit, courseToVoyage, livePlanner } = await import('../src/planner/course');
+    const { L0Model } = await import('../src/model/l0');
+    const { starter } = await import('./helpers');
+    const g = starter(), cat = g.catalog;
+    const one = consistStats(cat, { mover: 'galea', cars: [] }), two = consistStats(cat, { mover: 'galea', count: 2, cars: [] });
+    expect(two.count).toBe(2);
+    expect(two.dryT).toBeCloseTo(one.dryT * 2, 6);
+    expect(two.propT).toBeCloseTo(one.propT * 2, 6);
+    expect(two.dvKms).toBeCloseTo(one.dvKms, 6); // twice everything: the same Δv
+    expect(two.accelG).toBeCloseTo(one.accelG, 6);
+    // Two Ospreys take two large loads, where one takes one.
+    const hab = { type: 'station_habitat_24', qty: 0 };
+    expect(consistStats(cat, { mover: 'osprey', cars: [hab, hab] }).problems.join()).toMatch(/couplers/);
+    expect(consistStats(cat, { mover: 'osprey', count: 2, cars: [hab, hab] }).problems).toEqual([]);
+    expect(carsThatFit(cat, { mover: 'osprey', cars: [hab] })).not.toContain('station_habitat_24');
+    expect(carsThatFit(cat, { mover: 'osprey', count: 2, cars: [hab] })).toContain('station_habitat_24');
+    const c = { mover: 'galea', count: 2, cars: [] }, m = new L0Model(g.world);
+    const v = courseToVoyage(cat, g.world, ['leo', 'llo'], livePlanner(g.world, m, cat, c), 0, c, 'two');
+    expect(v.movers).toEqual(['galea', 'galea']);
   });
 });

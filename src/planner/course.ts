@@ -18,6 +18,9 @@ export interface ConsistCar { type: Id; cargo?: Id; qty: number }
 export interface ConsistFill { cargo?: Id; qty: number }
 export interface Consist {
   mover: Id;
+  /** How many of the mover, coupled together and burning together (default 1). Each brings its own
+   *  couplers, tanks and hold; the tank and hold fills below are each one's. */
+  count?: number;
   tanks?: Record<Id, ConsistFill>; // by mode id; a tank left out is full of its own propellant
   hold?: ConsistFill;
   cars: ConsistCar[];
@@ -48,10 +51,16 @@ export function isMainFuel(cat: Catalog, mover: MoverClass | undefined, car: Con
 }
 
 export const isLowThrust = (m: Mode) => isLowThrustMode(m);
+/** How many of the consist's mover there are: 1 unless it says more. */
+export const countOf = (c: Consist | undefined) => Math.max(1, Math.floor(c?.count ?? 1));
+/** The couplers of n movers of a class, all together. */
+const slotsOfN = (m: MoverClass, n: number) => Array.from({ length: n }, () => slotsOf(m)).flat();
 const primaryOf = (c: MoverClass) => c.modes.find(m => m.primary) ?? c.modes[0];
 
 export interface ConsistStats {
   mover?: MoverClass; mode?: Mode;
+  /** How many of the mover. */
+  count: number;
   dryT: number; cargoT: number; propT: number; fullT: number;
   dvKms: number; accelG: number;
   problems: string[];
@@ -59,12 +68,12 @@ export interface ConsistStats {
 
 /** A consist's masses and Δv on full tanks in its primary mode. Tenders of that mode's propellant add to its tank. */
 export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats {
-  const out: ConsistStats = { dryT: 0, cargoT: 0, propT: 0, fullT: 0, dvKms: 0, accelG: 0, problems: [] };
+  const out: ConsistStats = { count: 1, dryT: 0, cargoT: 0, propT: 0, fullT: 0, dvKms: 0, accelG: 0, problems: [] };
   const mover = c && cat.mover_classes.find(m => m.id === c.mover);
   if (!c || !mover) return out;
-  const mode = primaryOf(mover);
-  Object.assign(out, { mover, mode });
-  out.dryT = mover.dry_t;
+  const mode = primaryOf(mover), n = countOf(c);
+  Object.assign(out, { mover, mode, count: n });
+  out.dryT = mover.dry_t * n;
   const personT = 0.1; // a person with kit, about 100 kg
   for (const sp of ownSpaces(cat, mover)) {
     const f = ownFill(c, sp);
@@ -73,9 +82,10 @@ export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats
     const cap = crew ? sp.capPersons ?? 0 : sp.capT;
     if (!sp.choices.includes(f.cargo)) out.problems.push(`the ${sp.label} can't take ${f.cargo}`);
     else if (f.qty > cap + 1e-9) out.problems.push(`${f.qty} ${crew ? 'people' : 't'} of ${f.cargo} overfills the ${sp.label} (holds ${cap})`);
-    if (crew) out.cargoT += f.qty * personT;
-    else if (sp.tank && f.cargo === mode?.propellant) out.propT += f.qty; // any tank of the main drive's propellant feeds it
-    else out.cargoT += f.qty; // another drive's propellant, or the hold's cargo: carried, not burned
+    // Each mover's tank or hold is filled the same.
+    if (crew) out.cargoT += f.qty * personT * n;
+    else if (sp.tank && f.cargo === mode?.propellant) out.propT += f.qty * n; // any tank of the main drive's propellant feeds it
+    else out.cargoT += f.qty * n; // another drive's propellant, or the hold's cargo: carried, not burned
   }
   for (const car of c.cars) {
     // A small craft docked on a coupler of its size: it rides as cargo, with its fuel (the load).
@@ -99,11 +109,11 @@ export function consistStats(cat: Catalog, c: Consist | undefined): ConsistStats
     else out.cargoT += car.qty;
   }
   const sizes = c.cars.map(car => carTypeOf(cat, car.type)?.coupler ?? 'standard');
-  if (c.cars.length > mover.max_cars || !canPlace(slotsOf(mover), sizes)) out.problems.push(`its cars don't fit a ${mover.name}'s couplers`);
+  if (c.cars.length > mover.max_cars * n || !canPlace(slotsOfN(mover, n), sizes)) out.problems.push(`its cars don't fit ${n > 1 ? `${n} ${mover.name}s'` : `${/^[AEIOU]/.test(mover.name) ? 'an' : 'a'} ${mover.name}'s`} couplers`);
   out.fullT = out.dryT + out.cargoT + out.propT;
   const empty = out.dryT + out.cargoT;
   if (mode?.isp_s && empty > 0) out.dvKms = mode.isp_s * G0 * Math.log(out.fullT / empty) / 1000;
-  if (mode?.thrust_kn && out.fullT > 0) out.accelG = mode.thrust_kn / (out.fullT * G0);
+  if (mode?.thrust_kn && out.fullT > 0) out.accelG = mode.thrust_kn * n / (out.fullT * G0);
   return out;
 }
 
@@ -131,12 +141,12 @@ export const MOVER_GROUPS: { key: string; label: string; has: (m: MoverClass) =>
 export const moverGroup = (m: MoverClass) => MOVER_GROUPS.find(g => g.has(m))?.key ?? 'other';
 
 export function carsThatFit(cat: Catalog, c: Consist): Id[] {
-  const mover = cat.mover_classes.find(m => m.id === c.mover);
-  if (!mover || c.cars.length >= mover.max_cars) return [];
+  const mover = cat.mover_classes.find(m => m.id === c.mover), n = countOf(c);
+  if (!mover || c.cars.length >= mover.max_cars * n) return [];
   const sizes = c.cars.map(car => carTypeOf(cat, car.type)?.coupler ?? 'standard');
   // Cars, and small craft that dock (a mover class with a coupler of its own).
   const candidates = [...cat.car_types, ...cat.mover_classes.filter(isCraft).map(m => craftType(cat, m.id)!)];
-  return candidates.filter(t => canPlace(slotsOf(mover), [...sizes, t.coupler ?? 'standard'])).map(t => t.id);
+  return candidates.filter(t => canPlace(slotsOfN(mover, n), [...sizes, t.coupler ?? 'standard'])).map(t => t.id);
 }
 
 export interface LegPlan {
@@ -204,7 +214,7 @@ export function livePlanner(w: World, model: PhysicsModel, cat: Catalog, c: Cons
   const st = consistStats(cat, c);
   // A drive chosen for the leg in place of the main one (the leg optimizer's).
   const main = (modeId && st.mover?.modes.find(m => m.id === modeId)) || st.mode;
-  const drive = { low: !!main && isLowThrust(main), thrustKn: main?.thrust_kn, ispS: main?.isp_s, massT: st.fullT || undefined };
+  const drive = { low: !!main && isLowThrust(main), thrustKn: main?.thrust_kn ? main.thrust_kn * st.count : undefined, ispS: main?.isp_s, massT: st.fullT || undefined };
   const isLpoint = (id: Id) => w.nodes.find(n => n.id === id)?.kind === 'lpoint';
   return (from, to, day) => {
     // To or from an L-point inside a planet's system, a stored edge (three-body figures) beats the
@@ -376,12 +386,14 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
       ops.push({ op: 'couple', car_type: car.type, as });
       if (car.cargo && car.qty > 0) ops.push({ op: 'load', car: as, cargo: car.cargo, qty: car.qty });
     });
-    if (consist.hold?.cargo && consist.hold.qty > 0) ops.push({ op: 'load', car: 'hold', cargo: consist.hold.cargo, qty: consist.hold.qty });
-    // The mover's own tanks as the consist has them (full unless set, and the fuel fix may trim them).
+    // Each mover's hold ('hold', 'hold2', …) and tanks as the consist has them (full unless set, and the
+    // fuel fix may trim them); a refuel's amount is for all the movers' tanks together.
+    const n = countOf(consist);
+    if (consist.hold?.cargo && consist.hold.qty > 0) for (let k = 0; k < n; k++) ops.push({ op: 'load', car: k ? `hold${k + 1}` : 'hold', cargo: consist.hold.cargo, qty: consist.hold.qty });
     const mover = cat.mover_classes.find(m => m.id === consist.mover);
     for (const sp of mover ? ownSpaces(cat, mover).filter(x => x.tank) : []) {
       const f = ownFill(consist, sp);
-      if (f.cargo && f.qty > 0) ops.push(f.qty >= sp.capT - 1e-9 ? { op: 'refuel', cargo: f.cargo, target: 'tanks', qty: 'fill' } : { op: 'refuel', cargo: f.cargo, target: 'tanks', qty: f.qty });
+      if (f.cargo && f.qty > 0) ops.push(f.qty >= sp.capT - 1e-9 ? { op: 'refuel', cargo: f.cargo, target: 'tanks', qty: 'fill' } : { op: 'refuel', cargo: f.cargo, target: 'tanks', qty: Math.round(f.qty * n * 10) / 10 });
     }
   }
   const name = (n: Id) => w.nodes.find(x => x.id === n)?.name ?? n;
@@ -412,7 +424,7 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
     return l.source === 'stored' && l.edge && l.variant ? { edge: l.edge, variant: l.variant, phases: [stay] } : { from, to, phases: [stay] };
   });
   return {
-    id, status: 'draft', movers: consist ? [consist.mover] : [],
+    id, status: 'draft', movers: consist ? Array.from({ length: countOf(consist) }, () => consist.mover) : [],
     notes: `From the planner: ${course.map(name).join(' → ')}.${consist ? '' : ' No consist: a pseudovoyage.'}`,
     setup: { phases: [{ type: 'stay', node: course[0], duration_d: 1, ops }] },
     legs,

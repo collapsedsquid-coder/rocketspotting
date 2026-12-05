@@ -665,7 +665,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     return <>
       <div className="lp-phase-head">
         <button onClick={() => setStage('phases')}>← Back to the phase customizer</button>
-        <p className="order-title"><strong>Leg optimizer</strong> <span className="muted">· {course.map(name).join(' → ')}{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist: Δv only'}</span></p>
+        <p className="order-title"><strong>Leg optimizer</strong> <span className="muted">· {course.map(name).join(' → ')}{consist && cs.mover ? ` · ${cs.mover.name}${cs.count > 1 ? ` × ${cs.count}` : ''}` : ' · no consist: Δv only'}</span></p>
         <button className="primary" onClick={() => setStage('review')} title="On to the review: the voyage walked phase by phase, as Voyages will check it">Next: review →</button>
       </div>
       {consist && burnable.length > 0 && <p className="lp-props small">
@@ -848,7 +848,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     return <>
       <div className="lp-phase-head">
         <button onClick={() => setStage('course')}>← Back to the course plotter</button>
-        <p className="order-title"><strong>Phase customizer</strong> <span className="muted">· {course.map((id, i) => passAt.includes(i) ? `${name(id)} (pass)` : name(id)).join(' → ')}{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist'}</span></p>
+        <p className="order-title"><strong>Phase customizer</strong> <span className="muted">· {course.map((id, i) => passAt.includes(i) ? `${name(id)} (pass)` : name(id)).join(' → ')}{consist && cs.mover ? ` · ${cs.mover.name}${cs.count > 1 ? ` × ${cs.count}` : ''}` : ' · no consist'}</span></p>
         <button className="primary" onClick={() => setStage('route')} title="On to the leg optimizer: each leg of the course, flown the best ways it can">Next: leg optimizer →</button>
       </div>
       <p className="muted small">What happens at each stop and pass, decided before the legs are optimized, since the legs depend on it: how long each stay is, what is loaded, unloaded, coupled or left there, what is picked up or handed over at a pass. Nothing can be set here yet: every stay takes no time, and every pass is a basic pass, the optimizer working out how it's flown from the stops either side.</p>
@@ -885,7 +885,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
     return <>
       <div className="lp-phase-head">
         <button onClick={() => setStage('route')}>← Back to the leg optimizer</button>
-        <p className="order-title"><strong>Review</strong> <span className="muted">· {course.map(name).join(' → ')} · each leg as the leg optimizer left it{consist && cs.mover ? ` · ${cs.mover.name}` : ' · no consist: Δv only'}</span></p>
+        <p className="order-title"><strong>Review</strong> <span className="muted">· {course.map(name).join(' → ')} · each leg as the leg optimizer left it{consist && cs.mover ? ` · ${cs.mover.name}${cs.count > 1 ? ` × ${cs.count}` : ''}` : ' · no consist: Δv only'}</span></p>
         <label className="lp-flag" title="Best case: every load and refuel gets what it asks for, as if every station had it; only the hardware can fail. Today's stock: what the stations hold now, and a burn short of fuel scrubs and waits.">Walk with{' '}
           <select value={flags.mode} onChange={e => setFlags({ ...flags, mode: e.target.value as WalkFlags['mode'] })} disabled={!fuel}>
             <option value="hardware">best case</option><option value="stock">today's stock</option>
@@ -963,7 +963,7 @@ export function LegPlanner({ onSaveVoyage }: { onSaveVoyage?: (v: Voyage) => voi
   return <section className="leg-planner">
     <div className="lp-head">
       <h2>Planner</h2>
-      <button onClick={() => setPicking(!picking)} aria-expanded={picking}>{consist && cs.mover ? <>Consist: <strong>{cs.mover.name}</strong>{consist.cars.length ? ` + ${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : ''} · Δv {cs.dvKms.toFixed(2)} km/s</> : 'Select consist'}</button>
+      <button onClick={() => setPicking(!picking)} aria-expanded={picking}>{consist && cs.mover ? <>Consist: <strong>{cs.mover.name}{cs.count > 1 ? ` × ${cs.count}` : ''}</strong>{consist.cars.length ? ` + ${consist.cars.length} car${consist.cars.length === 1 ? '' : 's'}` : ''} · Δv {cs.dvKms.toFixed(2)} km/s</> : 'Select consist'}</button>
       {onSaveVoyage && course.length >= 2 && <button onClick={saveVoyage} disabled={courseProblems.length > 0 || passAt.some(k => !isPass(routes[k - 1]))} title={passAt.some(k => !isPass(routes[k - 1])) ? 'The course has passes: settle them in the leg optimizer first' : consist ? 'Save this course and consist as a draft voyage in Voyages' : 'Save this course as a pseudovoyage in Voyages: a draft with no consist, kept to try consists on'}>
         Send to Voyages{consist ? '' : ' (no consist)'}</button>}
     </div>

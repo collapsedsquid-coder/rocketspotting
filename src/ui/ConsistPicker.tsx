@@ -49,17 +49,19 @@ export function ConsistPicker({ catalog, value, onChange, onClose }: {
         <option value="">— pick one —</option>
         {(groups.find(gr => gr.key === kind)?.list ?? []).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select></label>
+      {c && <label title="How many of the mover, coupled together and burning together: each brings its own couplers, tanks and hold">× <input type="number" className="count" min={1} max={8} value={c.count ?? 1}
+        onChange={e => { const n = Math.max(1, Math.min(8, Math.floor(Number(e.target.value) || 1))); onChange({ ...c, count: n > 1 ? n : undefined }); }} /></label>}
       {c && <button className="link" onClick={() => pickMover('')}>clear</button>}
     </div>
     <div className="row">
-      {st.mover ? <span><strong>{st.mover.name}</strong> <span className="muted">· {st.mover.max_cars ? couplerCounts(couplersOf(st.mover)) : 'no couplers'}{st.mode ? ` · ${st.mode.kind}` : ' · no drive'}{st.mode?.isp_s ? `, ${st.mode.isp_s} s` : ''}{st.mode?.propellant ? `, ${fmtMass(st.mode.tank_t ?? 0)} of ${st.mode.propellant}` : ''}</span></span> : <span className="muted">Pick a mover from one of the lists.</span>}
+      {st.mover ? <span><strong>{st.mover.name}{st.count > 1 ? ` × ${st.count}` : ''}</strong> <span className="muted">· {st.count > 1 ? 'each ' : ''}{st.mover.max_cars ? couplerCounts(couplersOf(st.mover)) : 'no couplers'}{st.mode ? ` · ${st.mode.kind}` : ' · no drive'}{st.mode?.isp_s ? `, ${st.mode.isp_s} s` : ''}{st.mode?.propellant ? `, ${fmtMass(st.mode.tank_t ?? 0)} of ${st.mode.propellant}` : ''}</span></span> : <span className="muted">Pick a mover from one of the lists.</span>}
       <button className="close" onClick={onClose}>Done</button>
     </div>
     {c && <>
       <table className="consist-cars">
         <thead><tr><th>Space</th><th>Cargo</th><th>Load</th><th /></tr></thead>
         <tbody>
-          <tr className="section"><td colSpan={4}>The {st.mover!.name} itself</td></tr>
+          <tr className="section"><td colSpan={4}>{st.count > 1 ? `Each ${st.mover!.name} (${st.count} alike)` : `The ${st.mover!.name} itself`}</td></tr>
           {own.length === 0 && <tr><td colSpan={4} className="muted">No tanks or hold of its own.</td></tr>}
           {own.map(sp => {
             const f = ownFill(c, sp);
