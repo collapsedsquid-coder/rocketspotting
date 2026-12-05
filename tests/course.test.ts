@@ -82,7 +82,7 @@ describe('leg planner sums', () => {
   it('lists movers in the progression order, then by name', () => {
     const ids = (cat: string) => sortMovers(g.catalog, g.catalog.mover_classes.filter(x => x.category === cat)).map(x => x.id);
     expect(ids('long-haul')).toEqual(['liburna', 'galea', 'dromon']);
-    expect(ids('tug')).toEqual(['kestrel', 'heron']);
+    expect(ids('tug')).toEqual(['kestrel', 'heron', 'osprey']);
     expect(ids('tractor')).toEqual(['pelican', 'frigatebird']);
     expect(MOVER_GROUPS.map(x => x.key).slice(0, 5)).toEqual(['long-haul', 'tug', 'tractor', 'probe', 'lander']);
   });
@@ -236,5 +236,19 @@ describe('a course as a voyage', () => {
     const msgs = validate(g).filter(i => i.where.includes('bad')).map(i => i.message);
     expect(msgs).toContain('a leg needs an edge, or both its ends (from and to)');
     expect(msgs).toContain('a leg names an edge or its ends, not both');
+  });
+});
+
+describe('the Osprey', () => {
+  it('takes a spun habitat and a Frigatebird on its two large couplers, with two tenders, on one high-thrust drive', async () => {
+    const { slotsOf, canPlace } = await import('../src/data/couplers');
+    const { craftType, isLowThrustMode } = await import('../src/data/schema');
+    const { starter } = await import('./helpers');
+    const cat = starter().catalog, o = cat.mover_classes.find(m => m.id === 'osprey')!;
+    const habitat = cat.car_types.find(t => t.id === 'station_habitat_24')!, bird = craftType(cat, 'frigatebird')!;
+    expect([habitat.coupler, bird.coupler]).toEqual(['large', 'large']);
+    expect(canPlace(slotsOf(o), ['large', 'large', 'standard', 'standard', 'small'])).toBe(true);
+    expect(canPlace(slotsOf(o), ['large', 'large', 'large'])).toBe(false);
+    expect(o.modes.every(m => !isLowThrustMode(m))).toBe(true); // no electric drive
   });
 });
