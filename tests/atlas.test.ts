@@ -20,7 +20,7 @@ describe('the Atlas', () => {
     expect(nodeName(g.world, 'callisto_l2')).toBe('Callisto L2');
     // In space, the station is a mover; its cars' contents are the place's store.
     expect(c.structures).toEqual([]);
-    expect(c.movers.map(m => m.class)).toEqual(['birch']);
+    expect(c.movers.map(m => m.class)).toEqual(['birch', 'birch']); // the second one bare
     expect(c.stock.find(l => l.cargo === 'lh2')?.qty).toBe(120);
     expect(c.cars).toEqual([]); // no car stands on its own in space: the idle methalox tender is parked on the station
     // The Kestrels work the Earth system: one at LEO, one at the Luna L2 station.

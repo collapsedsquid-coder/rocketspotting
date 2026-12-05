@@ -276,9 +276,12 @@ describe('milestone 2: the L0 walk', () => {
     const capture = parked.stock.rows.find(x => x.label === 'stay callisto_orbit')!;
     expect(capture.notes.join()).not.toContain('leave 40 t methalox');
     expect(parked.hardwareProblems.join()).toContain("stay callisto_orbit: decouple: there is no station at callisto_orbit, and a car can't be left on its own");
-    // At a station, the parking couplers must have room: fill the Callisto station's.
+    // At a station, the parking couplers must have room: fill the Callisto stations'. With room on
+    // either Birch there, the car goes on that one.
     const full = structuredClone(g);
     for (let i = 0; i < 11; i++) full.snapshot.cars.push({ id: `p${i}`, type: 'bulk_100', owner: 'player', at: { mover: 'callisto_station_1' }, contents: {} });
+    expect(checkPlan(full, new L0Model(full.world), tugDelivery()).hardwareProblems.join()).not.toContain('parking coupler');
+    for (let i = 0; i < 12; i++) full.snapshot.cars.push({ id: `q${i}`, type: 'bulk_100', owner: 'player', at: { mover: 'callisto_station_2' }, contents: {} });
     expect(checkPlan(full, new L0Model(full.world), tugDelivery()).hardwareProblems.join()).toContain('no free standard parking coupler on the station here to leave the 40 t methalox tender on');
     // Unloading there is another matter: only scoopable cargo can be left loose away from a station.
     const dumped = tugDelivery();

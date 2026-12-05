@@ -1,6 +1,7 @@
 import type { ParkSummary } from '../data/stations';
 import { ownerOf, PLAYER } from '../data/schema';
 import { fmtMass } from '../format';
+import { sizeLabel } from '../data/couplers';
 import { useGame } from './game';
 import { NodeLink, stockText } from './NodeLink';
 import { VoyageOperation } from './VoyageOperation';
@@ -63,6 +64,7 @@ export function ParkingView({ parks, single }: { parks: ParkSummary[]; single?: 
         const offer = Object.entries(p.offering).map(([k, q]) => stockText(g, k, q));
         const room = Object.entries(p.accepting).map(([k, q]) => `${fmtMass(q)} ${p.acceptsOnly ? g.catalog.cargo_types.find(c => c.id === k)?.abbr ?? k : k}`);
         if (p.berths > 0) room.push(`${p.berths} berth${p.berths === 1 ? '' : 's'}`);
+        const couplers = Object.entries(p.freeCouplers).map(([z, n]) => z === 'extra_small' ? `${n} hardpoint${n === 1 ? '' : 's'}` : `${n} ${sizeLabel(z)}`);
         return <tr key={p.mover}>
           <td>{single ? <strong>{p.mover}</strong> : <a href={href('parked', p.mover)}><strong>{p.mover}</strong></a>}{p.operation && !single && <> <span className="chip op-chip">{p.operation}</span></>} <span className="muted">{m?.class}{p.station ? ' · station' : ''}{m && ownerOf(m) !== PLAYER ? ` · ${ownerOf(m)}` : ''}</span></td>
           <td><NodeLink id={p.node} /></td>
@@ -71,7 +73,8 @@ export function ParkingView({ parks, single }: { parks: ParkSummary[]; single?: 
             {p.offeredCars.length > 0 && <div className="muted">cars: {carList(p.offeredCars)}</div>}
             {p.keptCars.length > 0 && <div className="muted">keeps: {carList(p.keptCars)}</div>}</td>
           <td>{room.length ? room.join(', ') : <span className="muted">nothing</span>}
-            {p.acceptsOnly && <div className="muted">only what its orders list</div>}
+            {couplers.length > 0 && <div className="muted">cars: {couplers.join(', ')} free{p.station ? ' for parking' : ''}{p.carTypesAccepted ? '' : ', but its orders accept none'}</div>}
+            {p.acceptsOnly && <div className="muted">only {p.acceptsOnly.length ? p.acceptsOnly.map(k => g.catalog.cargo_types.find(c => c.id === k)?.abbr ?? k).join(', ') : 'nothing'}, by its orders</div>}
             {p.allows.length > 0 && <div className="muted">others: {p.allows.join('; ')}</div>}</td>
         </tr>;
       })}</tbody>

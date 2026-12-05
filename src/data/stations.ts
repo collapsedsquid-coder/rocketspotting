@@ -1,7 +1,7 @@
 import type { CarType, Game, Id, Owner, ParkOpKind, Stock, World } from './schema';
 import { carTypeOf, ownerOf } from './schema';
 import { unlimitedAt } from './hypothetical';
-import { accepts, slotsOf } from './couplers';
+import { accepts, canPlace, slotsOf } from './couplers';
 import type { CouplerSize } from './schema';
 
 /**
@@ -226,7 +226,11 @@ export interface ParkSummary {
   mover: Id; node: Id; station: boolean;
   offering: Record<Id, number>; offeredCars: Id[]; keptCars: Id[];
   /** Free room by what the cars hold ("cryogenic", "bulk/parcel/special", or one cargo when the park lists what it accepts). */
-  accepting: Record<string, number>; berths: number; acceptsOnly?: Id[];
+  accepting: Record<string, number>; berths: number;
+  /** The cargo its orders accept, where that is less than everything its cars could take. */
+  acceptsOnly?: Id[];
+  /** How many more cars of each size it has room to have left on it (a station: its parking couplers), and the car types its orders accept. */
+  freeCouplers: Record<string, number>; carTypesAccepted: number;
   allows: string[]; operation?: string; notes?: string;
 }
 
@@ -238,8 +242,18 @@ export function parkSummary(g: Game, mover: Id): ParkSummary | undefined {
   const cars = station ? [...own, ...parkedCars(g, m)] : carsOn(g, m.id);
   const pk = parkOf(g, mover);
   const crew = (id: Id) => g.catalog.cargo_types.find(c => c.id === id)?.class === 'crew';
+  const full = fullParkOrders(g, mover);
+  const cls = g.catalog.mover_classes.find(c => c.id === m.class)!;
+  const slots = slotsOf(cls), used = carsOn(g, m.id).map(c => (carTypeOf(g.catalog, c.type)?.coupler ?? 'standard') as CouplerSize);
+  const freeCouplers: Record<string, number> = {};
+  for (const size of [...new Set(slots.flatMap(s => s.sizes))]) {
+    if (station && size === (cls.coupler ?? 'standard')) continue; // its own size carries its store
+    let n = 0; while (n < 64 && canPlace(slots, [...used, ...Array(n + 1).fill(size)])) n++;
+    if (n) freeCouplers[size] = n;
+  }
   const out: ParkSummary = { mover, node: m.at.node as Id, station, offering: {}, offeredCars: [], keptCars: [], accepting: {}, berths: 0,
-    acceptsOnly: pk?.accepts?.cargo, allows: (pk?.allows ?? []).map(a => `${a.owner}: ${a.ops.join(', ')}${a.cargo ? ` (${a.cargo.join(', ')})` : ''}`), operation: pk?.operation, notes: pk?.notes };
+    acceptsOnly: full.accepts.cargo.every(k => pk?.accepts?.cargo?.includes(k)) ? undefined : pk?.accepts?.cargo ?? [],
+    freeCouplers, carTypesAccepted: (pk?.accepts?.cars ?? []).length, allows: (pk?.allows ?? []).map(a => `${a.owner}: ${a.ops.join(', ')}${a.cargo ? ` (${a.cargo.join(', ')})` : ''}`), operation: pk?.operation, notes: pk?.notes };
   for (const car of cars) {
     const isOwn = own.includes(car);
     for (const [k, q] of Object.entries(car.contents)) if (q > 1e-9 && (isOwn || offersCargo(g, mover, k))) out.offering[k] = (out.offering[k] ?? 0) + q;

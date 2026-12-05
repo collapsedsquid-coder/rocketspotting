@@ -75,7 +75,7 @@ describe('stations in space are movers', () => {
   it('the orbital stations became station movers holding their stock in large cars, and Rebis Station One an installation', () => {
     const g = starter();
     const where = (cls: string) => g.snapshot.movers.filter(m => m.class === cls).map(m => m.at.node);
-    expect(where('birch')).toEqual(['leo', 'luna_l2', 'callisto_l2']);
+    expect(where('birch')).toEqual(['leo', 'luna_l2', 'callisto_l2', 'callisto_l2']); // Callisto's second Birch is bare
     expect(where('solar_power_station')).toEqual(['geo']);
     expect(g.snapshot.requests!.find(r => r.id === 'rebis_station_expansion')!.from).toBe('rebis_station_one');
     // Nothing stands in space but assists and beams, and nothing lies in store there outside a station's cars.
