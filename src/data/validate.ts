@@ -191,7 +191,9 @@ export function validate(g: Game): Issue[] {
     const storeOps = (pk.allows ?? []).flatMap(a => a.ops ?? []).filter(o => o === 'load' || o === 'unload' || o === 'refuel');
     if (cls && storeOps.length && !shunts(cls)) warn(`${where}.allows`, `${pk.mover} has no cargo shunter, so it has no store to ${[...new Set(storeOps)].join(' or ')} from`);
     for (const c of [...(pk.offers?.cargo ?? []), ...(pk.accepts?.cargo ?? [])]) if (!cargo.has(c)) err(`${where}`, `unknown cargo "${c}" in its orders`);
-    for (const c of pk.offers?.cars ?? []) if (!carsOn(g, pk.mover).some(x => x.id === c)) err(`${where}.offers.cars`, `${c} isn't a car on ${pk.mover}`);
+    // A car type (any spare one of it), or a particular car on that mover.
+    for (const c of pk.offers?.cars ?? []) if (!carTypeOf(g.catalog, c) && !carsOn(g, pk.mover).some(x => x.id === c)) err(`${where}.offers.cars`, `${c} isn't a car type, or a car on ${pk.mover}`);
+    for (const t of pk.accepts?.loaded ?? []) if (!carTypeOf(g.catalog, t)) err(`${where}.accepts.loaded`, `unknown car type "${t}"`);
     for (const t of pk.accepts?.cars ?? []) if (!carTypeOf(g.catalog, t)) err(`${where}.accepts.cars`, `unknown car type "${t}"`);
     for (const a of pk.allows ?? []) {
       if (typeof a.owner !== 'string' || !a.owner) err(`${where}.allows`, 'each entry names an owner');

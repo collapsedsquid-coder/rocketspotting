@@ -68,17 +68,24 @@ export const parkOf = (g: Game, mover: Id) => g.plans.parks?.find(p => p.mover =
 const listed = (list: Id[] | undefined, id: Id) => !!list?.includes(id);
 /** Whether a parked mover offers a cargo, or a car, to its owner's trains: only what its park lists. */
 export const offersCargo = (g: Game, mover: Id, cargo: Id) => listed(parkOf(g, mover)?.offers?.cargo, cargo);
-export const offersCar = (g: Game, mover: Id, car: Id) => listed(parkOf(g, mover)?.offers?.cars, car);
+/** A park offers a car if its orders list the car, or its type (any spare car of that type: cars are interchangeable). `car` may be a car id or a car type. */
+export const offersCar = (g: Game, mover: Id, car: Id) => {
+  const list = parkOf(g, mover)?.offers?.cars;
+  const type = g.snapshot.cars.find(c => c.id === car)?.type ?? g.snapshot.movers.find(m => m.id === car)?.class ?? ''; // a docked craft: its class
+  return listed(list, car) || listed(list, type);
+};
 /** Whether a parked mover takes in a cargo, or a car of a type, from its owner's trains: only what its park lists. */
 export const acceptsCargo = (g: Game, mover: Id, cargo: Id) => listed(parkOf(g, mover)?.accepts?.cargo, cargo);
 export const acceptsCar = (g: Game, mover: Id, carType: Id) => listed(parkOf(g, mover)?.accepts?.cars, carType);
+/** Whether a park takes a car of this type as it is, parked with its cargo in it, instead of emptying it into its store. */
+export const acceptsLoaded = (g: Game, mover: Id, carType: Id) => listed(parkOf(g, mover)?.accepts?.loaded, carType);
 
 /**
  * A park's orders at everything, written out: every car on it (a station's parked ones; its own are its
  * store), every car type that fits a coupler it parks cars on (a station's parking couplers, a ship's
  * any), and every cargo those cars, and any car type it would take, can hold, offered and accepted.
  */
-export function fullParkOrders(g: Game, mover: Id): { offers: { cargo: Id[]; cars: Id[] }; accepts: { cargo: Id[]; cars: Id[] } } {
+export function fullParkOrders(g: Game, mover: Id): { offers: { cargo: Id[]; cars: Id[] }; accepts: { cargo: Id[]; cars: Id[]; loaded?: Id[] } } {
   const m = g.snapshot.movers.find(x => x.id === mover);
   const cls = m && g.catalog.mover_classes.find(c => c.id === m.class);
   if (!m || !cls) return { offers: { cargo: [], cars: [] }, accepts: { cargo: [], cars: [] } };
@@ -89,7 +96,8 @@ export function fullParkOrders(g: Game, mover: Id): { offers: { cargo: Id[]; car
   const types = g.catalog.car_types.filter(t => accepts(slots, (t.coupler ?? 'standard') as CouplerSize)).map(t => t.id);
   const holders = [...new Set([...types, ...cars.map(c => c.type)])].map(id => g.catalog.car_types.find(t => t.id === id)).filter((t): t is CarType => !!t);
   const cargo = g.catalog.cargo_types.filter(k => holders.some(t => holds(g, t, k.id) || (k.class === 'crew' && (t.capacity_persons ?? 0) > 0))).map(k => k.id);
-  return { offers: { cargo, cars: cars.map(c => c.id) }, accepts: { cargo, cars: types } };
+  const crafts = g.snapshot.movers.filter(x => (x.at as { docked?: Id }).docked === m.id).map(x => x.class);
+  return { offers: { cargo, cars: [...new Set([...types, ...cars.map(c => c.type), ...crafts])] }, accepts: { cargo, cars: types } };
 }
 
 /** A car in a place's store: a station's own car, or a car of one of the owner's parked consists there. */

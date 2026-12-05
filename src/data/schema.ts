@@ -672,8 +672,11 @@ export interface Park {
   // couplers. Only what is listed: left out, or empty, is nothing. (The Planner starts a park's orders
   // at everything, written out, and the player cancels what they don't want.) A station's own cars are
   // its store, always open to its owner, whatever its orders.
+  // Cars offered by type (any spare car of it: cars are interchangeable), or a particular car by id.
+  // Cars accepted by type; `loaded` lists the types it takes as they are, cargo and all, parked with
+  // it inside; any other car left on it is emptied into its store.
   offers?: { cargo?: Id[]; cars?: Id[] };
-  accepts?: { cargo?: Id[]; cars?: Id[] };
+  accepts?: { cargo?: Id[]; cars?: Id[]; loaded?: Id[] };
   allows?: { owner: Owner; ops: ParkOpKind[]; cargo?: Id[] }[]; // other owners; no cargo list: any cargo
   operation?: string; // the player's own grouping, as on a voyage
   notes?: string;

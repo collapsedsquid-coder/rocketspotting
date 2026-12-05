@@ -12,7 +12,7 @@ import { routeCost } from './flybys';
 import { fallMoon, fallOf, fallPassAt, LINEUP_TOLERANCE_DEG } from '../model/pass';
 import { resolvePass, resolveRule } from './services';
 import { finiteBurn } from '../model/oberth';
-import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, acceptsCar, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal, isScoopable, isFluidCargo, isInSpace, isParked } from '../data/stations';
+import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, acceptsCar, acceptsLoaded, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal, isScoopable, isFluidCargo, isInSpace, isParked } from '../data/stations';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -670,18 +670,20 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   // Cars this walk has left on stations' parking couplers, by station and coupler size.
   const parkedInWalk = new Map<Id, CouplerSize[]>();
   const leaveOn = (m: Id, size: CouplerSize) => parkedInWalk.set(m, [...(parkedInWalk.get(m) ?? []), size]);
+  // Cars left at a station in this walk: its spare cars from then on, interchangeable with its own,
+  // taken again by type (a car left loaded, as is, keeps what is in it).
+  const sparesInWalk: { node: Id; host: Id; type: Id; size: CouplerSize; contents: Record<Id, number> }[] = [];
   // Snapshot cars this walk has coupled into the train (named, or taken off a station's parking).
   const takenInWalk = new Set<Id>();
   /**
-   * Whether a mover parked here (a station, or a ship) has a spare coupler of this size, its own size
-   * included: what a shunter needs to take a car, or a mover for its hold, while it swaps the cargo.
+   * Whether a mover parked here (a station, or a ship) has a coupler of this size, its own size
+   * included, free or not: what a shunter needs to take a car, or a mover for its hold, for a quick
+   * swap of its cargo. (A car can't hang around unheld, but it doesn't vanish the moment it's let go.)
    */
-  const spareFor = (node: Id, size: CouplerSize): boolean => game.snapshot.movers.some(m => {
+  const couplerFor = (node: Id, size: CouplerSize): boolean => game.snapshot.movers.some(m => {
     if (m.at.node !== node || !isParked(m)) return false;
     const cls = catalog.mover_classes.find(c => c.id === m.class);
-    if (!cls) return false;
-    const on = carsOn(game, m.id).filter(c => !takenInWalk.has(c.id)).map(c => sizeOfType(c.type));
-    return canPlace(slotsOf(cls), [...on, ...(parkedInWalk.get(m.id) ?? []), size]);
+    return !!cls && accepts(slotsOf(cls), size);
   });
   /** A snapshot docked craft: its class and fuel, as the walk carries them. */
   const landerIn = (carId: Id, type: CarType): Car['carried'] => {
@@ -877,14 +879,14 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         if (!car.type.scoop) { hw(`${label}: away from a station, loose ${nm(o.cargo)} can only be picked up by a scoop, not ${hold ? what : `${what} (${car.type.name ?? car.type.id})`}`); continue; }
       }
       // Solid cargo moves only by a station's shunter: the car (or, for its hold, the mover itself) goes on
-      // a spare coupler of its size here, has its cargo swapped, and comes back. Fluids go by hose, crew
+      // a coupler of its size here, briefly, has its cargo swapped, and comes back. Fluids go by hose, crew
       // walk, and a surface yard handles anything.
       const solid = (k: Id) => !isFluid(k) && !isCrew(catalog, k);
       const solidHere = o.op === 'load' ? !!o.cargo && solid(o.cargo) && !(car?.carried && car.carried.cls.modes.some(md => md.propellant === o.cargo))
         : o.op === 'unload' && !!car && (o.cargo ? solid(o.cargo) : Object.keys(car.contents).some(solid));
       if (solidHere && car && !coupledHere.has(car) && stationAt(node) && isInSpace(world, node)) {
         const size = (car.type.coupler ?? 'standard') as CouplerSize;
-        if (!spareFor(node, size)) { hw(`${label}: ${o.op}: no spare ${couplerWord(size)} here to take ${hold ? what : `${what} (${car.type.name ?? car.type.id})`} onto while its cargo is swapped`); continue; }
+        if (!couplerFor(node, size)) { hw(`${label}: ${o.op}: nothing here with a ${couplerWord(size)} to take ${hold ? what : `${what} (${car.type.name ?? car.type.id})`} onto while its cargo is swapped`); continue; }
       }
       if (o.op === 'load' && car?.carried && o.cargo && car.carried.cls.modes.some(md => md.propellant === o.cargo)) {
         // Loading a docked craft with its propellant fills its tanks.
@@ -1085,8 +1087,19 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const fromPark = stationMovers(game, node).flatMap(m => parkedCars(game, m).map(c => ({ m, c })))
           .find(({ m, c }) => c.type === type.id && ownerOf(c) === ownerOf(voyage) && !takenInWalk.has(c.id) && offersCar(game, m.id, c.id));
         if (fromPark) { takenInWalk.add(fromPark.c.id); outOfPool(node, fromPark.c.id); }
+        // Else one left here earlier in the walk, which frees its coupler (cars are interchangeable).
+        // (An empty one first, so an attach that then loads it gets a clean car.)
+        const spareOk = (x: (typeof sparesInWalk)[number]) => x.node === node && x.type === type.id && offersCar(game, x.host, type.id);
+        const emptyI = fromPark ? -1 : sparesInWalk.findIndex(x => spareOk(x) && !Object.values(x.contents).some(q => q > 1e-9));
+        const spareI = fromPark ? -1 : emptyI >= 0 ? emptyI : sparesInWalk.findIndex(spareOk);
+        if (spareI >= 0) {
+          const [sp] = sparesInWalk.splice(spareI, 1);
+          const sizes = parkedInWalk.get(sp.host) ?? [];
+          sizes.splice(sizes.indexOf(sp.size), 1);
+          Object.assign(stack.cars[stack.cars.length - 1].contents, sp.contents);
+        }
         // With today's stock, the car has to be one on offer here: parked on a station, offered by its park.
-        else if (walkMode === 'stock' && !unlimitedAt(world, node)) {
+        else if (spareI < 0 && walkMode === 'stock' && !unlimitedAt(world, node)) {
           problems.push({ kind: 'cargo', short: true, message: `${label}: no ${type.name ?? type.id} on offer at ${node} today` });
           shorts.push({ stop: stopNo, op: ops.indexOf(o), car: type.id, cargo: '', got: 0, want: 1 });
         }
@@ -1136,6 +1149,7 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         }
         // At a station in space a car is left on one of its parking couplers, which must be free.
         let parkedOn = '';
+        let hostId: Id | undefined; // the station it is left on
         const stations = car.type.kind === 'mover' ? [] : stationMovers(game, node);
         if (stations.length) {
           const size = (car.type.coupler ?? 'standard') as CouplerSize;
@@ -1146,17 +1160,22 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
           if (!free) { hw(`${label}: decouple: no free ${size === 'extra_small' ? 'parking hardpoint' : `${size.replace('_', '-')} parking coupler`} on the station here to leave the ${car.type.name ?? car.type.id} on`); continue; }
           leaveOn(free.m.id, size);
           parkedOn = ` on ${free.m.id}`;
+          hostId = free.m.id;
         }
-        // At a station a car left behind is emptied into the stock. A carried mover keeps the
-        // fuel in its own tanks: it is a vehicle, not a parked car.
+        // At a station a car left behind is emptied into the stock, unless the station's park takes that
+        // type as it is: then it parks loaded. A carried mover keeps the fuel in its own tanks: it is a
+        // vehicle, not a parked car.
         const stored: string[] = [];
-        if (car.type.kind !== 'mover') for (const [k, q] of Object.entries(car.contents)) {
+        const asIs = hostId !== undefined && acceptsLoaded(game, hostId, car.type.id);
+        if (hostId !== undefined) sparesInWalk.push({ node, host: hostId, type: car.type.id, size: (car.type.coupler ?? 'standard') as CouplerSize, contents: asIs ? { ...car.contents } : {} });
+        if (asIs) { const inIt = Object.entries(car.contents).filter(([, q]) => q > 1e-9).map(([k, q]) => fmtQty(catalog, k, q)); if (inIt.length) stored.push(`${inIt.join(', ')} left in it`); }
+        else if (car.type.kind !== 'mover') for (const [k, q] of Object.entries(car.contents)) {
           if (q <= 1e-9) continue;
           const kept = storeAt(node, k, q, label);
           if (kept > 1e-9) stored.push(fmtQty(catalog, k, kept));
           car.contents[k] = 0;
         }
-        notes.push(`leave ${car.type.name ?? car.type.id}${parkedOn}${stored.length ? ` (${stored.join(', ')} put in store)` : ''}`);
+        notes.push(`leave ${car.type.name ?? car.type.id}${parkedOn}${stored.length ? ` (${stored.join(', ')}${asIs ? '' : ' put in store'})` : ''}`);
       } else if (o.op === 'pump') {
         // A fluid from another train's car here, by hose: no station needed.
         if (!o.cargo || !o.source || !car) { hw(`${label}: pump needs a cargo, a source and a car to pump into`); continue; }

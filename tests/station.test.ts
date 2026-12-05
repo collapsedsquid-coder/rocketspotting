@@ -505,7 +505,7 @@ describe('parked consists and their orders', () => {
     expect(stationRoom(g, 'leo', heldAt(g, 'leo', 'player') as Record<string, number>, 'methane', 'player')).toBe(495 + 80);
     // Orders name real cargo, and cars on that mover.
     setPark(g, { id: 'bad', mover: 'lib_03', offers: { cargo: ['unobtainium'], cars: ['car_0005'] } });
-    expect(validate(g).filter(i => i.where.startsWith('plans.parks[lib_03_park]')).map(i => i.message)).toEqual(['unknown cargo "unobtainium" in its orders', "car_0005 isn't a car on lib_03"]);
+    expect(validate(g).filter(i => i.where.startsWith('plans.parks[lib_03_park]')).map(i => i.message)).toEqual(['unknown cargo "unobtainium" in its orders', "car_0005 isn't a car type, or a car on lib_03"]);
   });
 
   it('away from a station, fluids a parked consist offers can be loaded (by hose), and nothing is counted twice', () => {
@@ -537,20 +537,43 @@ describe('the Acacia', () => {
   });
 });
 
-describe('solid cargo moves by a shunter: the car, or the mover for its hold, on a spare coupler of its size', () => {
-  const load = (ops: Op[]) => voyage({ id: 'swap_hold', movers: ['coracle'], assumed: { day: 0, tanks: 'full' },
-    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops }] },
+describe('solid cargo moves by a shunter: the car, or the mover for its hold, on a coupler of its size', () => {
+  const load = (ops: Op[], at = 'leo') => voyage({ id: 'swap_hold', movers: ['coracle'], assumed: { day: 0, tanks: 'full' },
+    setup: { phases: [{ type: 'stay', node: at, duration_d: 1, ops }] },
     legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] });
-  const spare = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v).hardwareProblems.filter(p => /spare/.test(p));
-  it('a hold is swapped with the mover held on a coupler of its size (a Coracle: standard)', () => {
+  const swap = (g: Game, v: Voyage) => checkPlan(g, new L0Model(g.world), v).hardwareProblems.filter(p => /while its cargo is swapped/.test(p));
+  it('a hold is swapped with the mover held, briefly, on a coupler of its size (a Coracle: standard), free or not', () => {
     const g = starter();
-    expect(spare(g, load([{ op: 'load', car: 'hold', cargo: 'metals', qty: 10 }]))).toEqual([]);
-    // Fill every standard coupler of every mover parked at LEO: nothing to hold the Coracle on.
+    expect(swap(g, load([{ op: 'load', car: 'hold', cargo: 'metals', qty: 10 }]))).toEqual([]);
+    // Every standard coupler at LEO taken: a quick swap still goes.
     for (const m of g.snapshot.movers.filter(x => x.at.node === 'leo')) for (let i = 0; i < 40; i++) g.snapshot.cars.push({ id: `fill_${m.id}_${i}`, type: 'bulk_100', owner: 'player', at: { mover: m.id }, contents: {} });
-    expect(spare(g, load([{ op: 'load', car: 'hold', cargo: 'metals', qty: 10 }])).join()).toContain('no spare standard coupler here to take the Coracle hold onto');
-    // A car coupled in the same stay comes off the station already loaded: no spare coupler needed.
-    expect(spare(g, load([couple('ore_pod_40', 'p'), { op: 'load', car: 'p', cargo: 'metals', qty: 10 }]))).toEqual([]);
-    // Fluids go by hose: no coupler needed.
-    expect(spare(g, load([couple('tender_lh2_60', 't'), { op: 'load', car: 't', cargo: 'lh2', qty: 10 }]))).toEqual([]);
+    expect(swap(g, load([{ op: 'load', car: 'hold', cargo: 'metals', qty: 10 }]))).toEqual([]);
+    // Nothing at LLO but a Spruce: has it a standard coupler? If not, the hold can't be swapped there.
+    const spruce = g.catalog.mover_classes.find(c => c.id === 'spruce')!;
+    const hasStd = Object.keys(couplersOf(spruce)).some(k => k.split('|').includes('standard'));
+    expect(swap(g, load([{ op: 'load', car: 'hold', cargo: 'metals', qty: 10 }], 'llo')).length).toBe(hasStd ? 0 : 1);
+  });
+});
+
+describe('a station yard: cars are interchangeable', () => {
+  const swapAtL2 = () => voyage({ id: 'yard', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
+    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('bulk_100', 'w'), { op: 'load', car: 'w', cargo: 'water', qty: 50 }] }] },
+    legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [
+      { op: 'decouple', car: 'w' }, couple('bulk_100', 'm'), { op: 'load', car: 'm', cargo: 'metals', qty: 10 }] }] }] });
+  it('a car left at a station is one of its spare cars from then on, and the next attach of that type takes it', () => {
+    const g = starter();
+    const r = checkPlan(g, new L0Model(g.world), swapAtL2());
+    expect(r.cargoNotes.filter(n => n.includes('luna_l2') && n.includes('on offer'))).toEqual([]);
+    expect(r.hardware.rows.find(x => x.label === 'stay luna_l2')!.notes.join(' | ').replace(/\u00a0/g, ' ')).toMatch(/leave 100 t bulk on l2_station_1 \(50 t water put in store\)/);
+    // A station whose park doesn't offer bulk cars keeps it.
+    setPark(g, { id: 'l2', mover: 'l2_station_1', offers: { cargo: g.plans.parks!.find(p => p.mover === 'l2_station_1')!.offers!.cargo, cars: [] } });
+    expect(checkPlan(g, new L0Model(g.world), swapAtL2()).cargoNotes.join()).toContain('no 100 t bulk on offer at luna_l2 today');
+  });
+  it('a park can take a car as it is, parked with its cargo in it', () => {
+    const g = starter();
+    const pk = g.plans.parks!.find(p => p.mover === 'l2_station_1')!;
+    pk.accepts!.loaded = ['bulk_100'];
+    const r = checkPlan(g, new L0Model(g.world), swapAtL2());
+    expect(r.hardware.rows.find(x => x.label === 'stay luna_l2')!.notes.join(' | ').replace(/\u00a0/g, ' ')).toMatch(/leave 100 t bulk on l2_station_1 \(50 t water left in it\)/);
   });
 });
