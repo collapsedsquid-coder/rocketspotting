@@ -104,7 +104,7 @@ export interface Mode {
 /** Mover categories, in the order the encyclopedia lists them: what each kind of mover is for. */
 export const MOVER_CATEGORIES: Record<string, string> = {
   'long-haul': 'crossings between planets: the nuclear thermal ships',
-  tug: 'moving cars between nearby places, quickly: orbits, L-points and stations, on chemical engines',
+  tug: 'moving cars between nearby places, quickly: orbits, L-points and stations, on high-thrust engines (chemical, or nuclear for the heaviest)',
   tractor: 'hauling heavy loads slowly on traction drives: months of steady thrust rather than a hard shove',
   lander: 'down to a surface and back up, usually carried to the world docked on a small coupler',
   utility: 'specialists: sails, asteroid workers and personnel transports',
