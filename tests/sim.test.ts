@@ -34,3 +34,27 @@ describe('dev tool: simulate a run as if it succeeded', () => {
     expect(second.report.log[0]).toBe('leo: take 100 t bulk car_0008'); // car_0007 went with the first run
   });
 });
+
+describe('dev tool: offers go down as cargo is taken', () => {
+  it('a parked consist gives only what its park still offers, and the offer drops by what was taken', () => {
+    const g = starter();
+    // Only lib_01's LH2 to draw on at LEO: the station's own emptied, the other parked Liburnas offering none.
+    for (const c of g.snapshot.cars.filter(c => c.at.mover === 'leo_station_1' && c.contents.lh2)) delete c.contents.lh2;
+    for (const p of g.plans.parks!) if (p.mover === 'lib_02' || p.mover === 'lib_03') p.offers!.cargo = {};
+    g.plans.parks!.find(p => p.mover === 'lib_01')!.offers!.cargo = { lh2: 100 };
+    const v = voyage({ id: 'draw', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
+      setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('tender_lh2_225', 't'), { op: 'load', car: 't', cargo: 'lh2', qty: 150 }] }] },
+      legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [] }] }] });
+    const lib1 = (x: typeof g) => x.snapshot.cars.filter(c => c.at.mover === 'lib_01').reduce((a, c) => a + (c.contents.lh2 ?? 0), 0);
+    const before = lib1(g);
+    const { game: g1, report } = simulateRun(g, new L0Model(g.world), v, 1);
+    expect(lib1(g1)).toBeCloseTo(before - 100, 6);
+    expect(g1.plans.parks!.find(p => p.mover === 'lib_01')!.offers!.cargo).toEqual({ lh2: 0 });
+    expect(report.debt.cargo.leo.lh2).toBe(50);
+    // "all" stays all.
+    g.plans.parks!.find(p => p.mover === 'lib_01')!.offers!.cargo = { lh2: 'all' };
+    const r2 = simulateRun(g, new L0Model(g.world), v, 1);
+    expect(r2.game.plans.parks!.find(p => p.mover === 'lib_01')!.offers!.cargo).toEqual({ lh2: 'all' });
+    expect(r2.report.debt.cargo).toEqual({});
+  });
+});

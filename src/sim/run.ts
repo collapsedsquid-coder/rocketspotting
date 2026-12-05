@@ -46,12 +46,29 @@ export function simulateRun(game: Game, model: PhysicsModel, voyage: Voyage, n: 
   const typeName = (t: Id) => carTypeOf(cat, t)?.name ?? t;
   const mine = <T extends { owner?: string }>(x: T) => (x.owner ?? 'player') === who;
   const space = (node: Id) => isInSpace(g.world, node);
-  // The cars cargo is drawn from and put into at a place: its stations' own cars, then your parked cars there.
+  // The cars cargo is drawn from and put into at a place: its stations' own cars (their store, always
+  // open to their owner), then your parked cars there, each with the mover it's on (for its park's offer).
   const storeCars = (node: Id) => {
     const out: (typeof snap.cars)[number][] = [];
     for (const m of stationMovers(g, node)) if (mine(m)) out.push(...ownCars(g, m));
     for (const m of snap.movers) if (m.at.node === node && mine(m)) out.push(...snap.cars.filter(c => c.at.mover === m.id && mine(c) && !out.includes(c)));
     return out;
+  };
+  const isOwn = (c: (typeof snap.cars)[number]) => stationMovers(g, String(snap.movers.find(m => m.id === c.at.mover)?.at.node ?? '')).some(m => m.id === c.at.mover && ownCars(g, m).includes(c));
+  /** What a parked mover's park still offers of a cargo (Infinity for "all"), and taking some off it. */
+  const offerLeft = (host: Id, k: Id): number => {
+    const o = g.plans.parks?.find(p => p.mover === host)?.offers?.cargo;
+    if (!o) return 0;
+    if (Array.isArray(o)) return o.includes(k) ? Infinity : 0;
+    const q = o[k];
+    return q === 'all' ? Infinity : typeof q === 'number' ? Math.max(0, q) : 0;
+  };
+  const offerTaken = (host: Id, k: Id, q: number) => {
+    const pk = g.plans.parks?.find(p => p.mover === host);
+    const o = pk?.offers?.cargo;
+    if (!pk || !o || Array.isArray(o) || typeof o[k] !== 'number') return; // "all" stays all
+    o[k] = Math.max(0, Math.round(((o[k] as number) - q) * 1000) / 1000);
+    report.log.push(`${host}'s park now offers ${q_(k, o[k] as number)}`);
   };
   const room = (c: (typeof snap.cars)[number], k: Id) => {
     const t = carTypeOf(cat, c.type);
@@ -63,7 +80,12 @@ export function simulateRun(game: Game, model: PhysicsModel, voyage: Voyage, n: 
   const takeCargo = (node: Id, k: Id, q: number) => {
     if (unlimitedAt(g.world, node)) return;
     let left = q;
-    for (const c of storeCars(node)) { const x = Math.min(left, c.contents[k] ?? 0); if (x > 0) { c.contents[k] -= x; if (c.contents[k] < 1e-9) delete c.contents[k]; left -= x; } }
+    for (const c of storeCars(node)) {
+      // A station's own car gives what it has; a parked car only what its mover's park still offers.
+      const host = String(c.at.mover ?? '');
+      const x = Math.min(left, c.contents[k] ?? 0, isOwn(c) ? Infinity : offerLeft(host, k));
+      if (x > 0) { c.contents[k] -= x; if (c.contents[k] < 1e-9) delete c.contents[k]; left -= x; if (!isOwn(c)) offerTaken(host, k, x); }
+    }
     const st = snap.stocks[node];
     if (left > 1e-9 && st && typeof st[k] === 'number') { const x = Math.min(left, st[k] as number); st[k] = (st[k] as number) - x; left -= x; }
     else if (left > 1e-9 && st && st[k] !== undefined && typeof st[k] !== 'number') left = 0; // an unlimited stock
@@ -92,6 +114,7 @@ export function simulateRun(game: Game, model: PhysicsModel, voyage: Voyage, n: 
       const src = snap.cars.find(c => c.id === e.source);
       const x = Math.min(e.q, src?.contents[e.cargo] ?? 0);
       if (src) { src.contents[e.cargo] = (src.contents[e.cargo] ?? 0) - x; if (src.contents[e.cargo] < 1e-9) delete src.contents[e.cargo]; }
+      if (src && x > 0 && typeof src.at.mover === 'string') offerTaken(src.at.mover, e.cargo, x);
       add(report.debt.cargo, e.node, e.cargo, e.q - x);
       report.log.push(`${e.node}: pump ${q_(e.cargo, e.q)} from ${e.source}`);
     } else if (e.k === 'carOut') {
