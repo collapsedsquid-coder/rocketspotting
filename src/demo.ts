@@ -464,10 +464,10 @@ export const iceHaulerGalea = (): Voyage => voyage({
 export const phlogistonRyuguCarbon = (): Voyage => voyage({
   id: 'phlogiston_ryugu_carbon',
   operation: 'Project Phlogiston',
-  notes: 'Methane from Ryugu, refined there by the Blue Dragon, for the Moon. Two Cherts fly as a pair, one coupling a 40 t cryo tank and the other a 20 t argon tender, with a cryo manifold on a hardpoint to plumb them for the methane, since one Chert can\'t carry both or make the trip alone. Out from the Luna L2 station to Ryugu, where the Dragon digs carbonaceous ore and refines it into liquid methane, then back with a full tank: 40 t of methane holds 30 t of carbon, ten times what 75 t of raw ore did. Slow: 3 N between them on argon. The methane goes into the L2 depot, where the methalox plant turns it and water into methalox; a Dray does the same run by sail in about a year (dray_methane_run).',
+  notes: 'Methane from Ryugu, refined there by the Blue Dragon, for the Moon. Two Cherts fly as a pair, one coupling a 40 t cryo tank and the other a 20 t argon tender, with a cryo manifold on a small coupler to plumb them for the methane, since one Chert can\'t carry both or make the trip alone. Out from the Luna L2 station to Ryugu, where the Dragon digs carbonaceous ore and refines it into liquid methane, then back with a full tank: 40 t of methane holds 30 t of carbon, ten times what 75 t of raw ore did. Slow: 3 N between them on argon. The methane goes into the L2 depot, where the methalox plant turns it and water into methalox; a Dray does the same run by sail in about a year (dray_methane_run).',
   repeatable: true,
   movers: ['chert', 'chert'],
-  // The manifold, on a hardpoint, plumbs the pair for the methane, so they can pump it from the Dragon away from a station.
+  // The manifold, on a small coupler, plumbs the pair for the methane, so they can pump it from the Dragon away from a station.
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 2, ops: [couple('cryo_tank_40', 'tank'), couple('tender_ar_20', 'ar'), couple('cryo_manifold', 'manifold'), { op: 'refuel' }] }] },
   legs: [
     { edge: 'luna_l2-ryugu_orbit', variant: 'low_thrust', mode: 'ion', phases: [{ type: 'stay', node: 'ryugu_orbit', duration_d: 30, ops: [{ op: 'pump', source: 'bdr_01', car: 'tank', cargo: 'methane', qty: 40 }] }] },
