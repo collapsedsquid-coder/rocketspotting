@@ -291,9 +291,9 @@ describe('orders at the stops (the phase customizer)', () => {
     const orders = {
       0: [...consistToOrders(cat, c), { op: 'load' as const, into: 'c1', cargo: 'metals', qty: 10 }], // solid into a car: refused, it moves with its car
       1: [
-        { op: 'attach' as const, car: 'bulk_100', as: 'c2', cargo: 'water', qty: 200 }, // more than a 100 t car holds
+        { op: 'attach' as const, car: 'bulk_100', as: 'c2', cargo: 'ice', qty: 200 }, // more than a 100 t car holds
         { op: 'detach' as const, car: 'c1' }, // leaves with its metals; runs first, whatever the queue
-        { op: 'attach' as const, car: 'bulk_100', as: 'c2', cargo: 'water', qty: 50 }, // and a water car in its place
+        { op: 'attach' as const, car: 'bulk_100', as: 'c2', cargo: 'ice', qty: 50 }, // and an ice car in its place
       ],
       2: [{ op: 'detach' as const, car: 'c2' }], // no station at Luna L1
     };
@@ -304,7 +304,7 @@ describe('orders at the stops (the phase customizer)', () => {
     expect(run.checks[1][0]).toEqual({ ok: false, why: expect.stringMatching(/only holds 100/) });
     expect(run.checks[1][1].ok).toBe(true);
     expect(run.checks[1][2].ok).toBe(true);
-    expect(run.after[1].cars).toEqual([{ as: 'c2', type: 'bulk_100', contents: { water: 50 } }]);
+    expect(run.after[1].cars).toEqual([{ as: 'c2', type: 'bulk_100', contents: { ice: 50 } }]);
     expect(run.checks[2][0]).toEqual({ ok: true, warn: expect.stringMatching(/no station here today/) }); // a warning: the place may have one by then
     // The train as it leaves the first stop is what the legs are priced with.
     const t = trainConsist(cat, c, run.after[0]);
@@ -314,15 +314,15 @@ describe('orders at the stops (the phase customizer)', () => {
     const ok = { 0: consistToOrders(cat, c), 1: [orders[1][1], orders[1][2]] };
     const v = courseToVoyage(cat, g.world, course, livePlanner(g.world, new L0Model(g.world), cat, t), 0, t, 'o', {}, ok);
     expect(v.setup!.phases[0]).toMatchObject({ ops: expect.arrayContaining([{ op: 'couple', car_type: 'bulk_100', as: 'c1' }, { op: 'load', car: 'c1', cargo: 'metals', qty: 60 }]) });
-    expect((v.legs[0].phases![0] as { ops?: unknown[] }).ops).toEqual([{ op: 'decouple', car: 'c1' }, { op: 'couple', car_type: 'bulk_100', as: 'c2' }, { op: 'load', car: 'c2', cargo: 'water', qty: 50 }]);
+    expect((v.legs[0].phases![0] as { ops?: unknown[] }).ops).toEqual([{ op: 'decouple', car: 'c1' }, { op: 'couple', car_type: 'bulk_100', as: 'c2' }, { op: 'load', car: 'c2', cargo: 'ice', qty: 50 }]);
     const best = walk(g, new L0Model(g.world), v, 'hardware');
     expect(best.problems.filter(p => p.kind === 'hardware')).toEqual([]);
     // A load short with today's stock is reported by its stop and op, for the order beside it.
     const today = walk(g, new L0Model(g.world), v, 'stock');
     const { ordersToOpsFrom } = await import('../src/planner/course');
-    const sh = today.shorts.find(x => x.cargo === 'water')!;
+    const sh = today.shorts.find(x => x.cargo === 'ice')!;
     expect(sh).toMatchObject({ stop: 1, got: 0, want: 50 });
-    expect(ordersToOpsFrom(cat, t, ok[1]).from[sh.op]).toBe(1); // the water car's attach
+    expect(ordersToOpsFrom(cat, t, ok[1]).from[sh.op]).toBe(1); // the ice car's attach
     const metals = today.shorts.find(x => x.cargo === 'metals')!;
     expect(metals.stop).toBe(0);
     expect(ok[0][ordersToOpsFrom(cat, t, ok[0]).from[metals.op]]).toMatchObject({ op: 'attach', cargo: 'metals' });

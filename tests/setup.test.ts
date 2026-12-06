@@ -39,7 +39,7 @@ describe('setup: done once, before the first run', () => {
     expect(later.startFrom).toBe('previous run');
     expect(later.rows.some(r => r.setup)).toBe(false);
     expect(later.rows[0].prep).toBe(true);
-    expect(later.rows[0].notes.join().replace(/\u00a0/g, ' ')).toContain('unload 100 t water'); // the closing stay, as this run's prep
+    expect(later.rows[0].notes.join().replace(/\u00a0/g, ' ')).toContain('unload 100 t ice'); // the closing stay, as this run's prep
     expect(later.rows.at(-1)!.marker).toBe(true);
   });
 

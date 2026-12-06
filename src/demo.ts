@@ -133,14 +133,14 @@ export const iceHauler = (): Voyage => voyage({
     { from: 'leo', to: 'callisto_l2', arrival: CAPTURE_SPIRAL_CALLISTO_L2, phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
       { op: 'unload', car: 'bulk', cargo: 'metals', qty: 'all' },
-      { op: 'load', car: 'bulk', cargo: 'water', qty: 100 },
+      { op: 'load', car: 'bulk', cargo: 'ice', qty: 100 },
       { op: 'refuel' },
     ] }] },
     { edge: 'leo-luna_l2', variant: 'direct', phases: [
       { type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] },
       { type: 'transfer' },
       { type: 'stay', node: 'luna_l2', duration_d: 3, ops: [
-        { op: 'unload', car: 'bulk', cargo: 'water', qty: 'all' },
+        { op: 'unload', car: 'bulk', cargo: 'ice', qty: 'all' },
         { op: 'refuel' },
         { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 },
       ] },
@@ -149,32 +149,32 @@ export const iceHauler = (): Voyage => voyage({
 });
 
 /**
- * The Luna L2 station's lander service: a Kestrel takes ice (as water) down from L2 to the Luna
+ * The Luna L2 station's lander service: a Kestrel takes ice down from L2 to the Luna
  * surface and brings metals back up. Methalox both ways, from a tender: Luna has no native carbon
  * to make methalox (its methalox plant runs on methane shipped in), so the Kestrel brings its own.
  */
 export const kestrelLunaShuttle = (load: number, id = 'kestrel_luna_shuttle', notes?: string): Voyage => voyage({
   id,
   operation: 'Project Rebis',
-  notes: notes ?? `A Kestrel shuttling between the Luna L2 station and the surface: ${load} t of ice (water) down, ${load} t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own).`,
+  notes: notes ?? `A Kestrel shuttling between the Luna L2 station and the surface: ${load} t of ice down, ${load} t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own).`,
   repeatable: true,
   movers: ['kestrel'],
   setup: { phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [
     couple('tender_mx_40', 'mx'),
     couple('bulk_100', 'bulk'),
     { op: 'refuel' },
-    { op: 'load', car: 'bulk', cargo: 'water', qty: load },
+    { op: 'load', car: 'bulk', cargo: 'ice', qty: load },
   ] }] },
   legs: [
     { edge: 'luna_l2-luna_surface', variant: 'landing', phases: [{ type: 'stay', node: 'luna_surface', duration_d: 2, ops: [
-      { op: 'unload', car: 'bulk', cargo: 'water', qty: 'all' },
+      { op: 'unload', car: 'bulk', cargo: 'ice', qty: 'all' },
       { op: 'load', car: 'bulk', cargo: 'metals', qty: load },
       { op: 'refuel', cargo: 'methalox', qty: 2.8 }, // a top-up from the Moon's methalox plant for the climb back: any more and it can't lift off
     ] }] },
     { edge: 'luna_surface-luna_l2', variant: 'ascent', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [
       { op: 'unload', car: 'bulk', cargo: 'metals', qty: 'all' },
       { op: 'refuel' },
-      { op: 'load', car: 'bulk', cargo: 'water', qty: load },
+      { op: 'load', car: 'bulk', cargo: 'ice', qty: load },
     ] }] },
   ],
 });
@@ -440,14 +440,14 @@ export const iceHaulerGalea = (): Voyage => voyage({
     { edge: 'leo-callisto_l2', variant: 'hohmann', phases: [{ type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] }] },
     { edge: 'callisto_l2-leo', variant: 'hohmann', phases: [{ type: 'stay', node: 'callisto_l2', duration_d: 10, ops: [
       { op: 'unload', car: 'bulk', cargo: 'metals', qty: 'all' },
-      { op: 'load', car: 'bulk', cargo: 'water', qty: 100 },
+      { op: 'load', car: 'bulk', cargo: 'ice', qty: 100 },
       { op: 'refuel' },
     ] }] },
     { edge: 'leo-luna_l2', variant: 'direct', phases: [
       { type: 'stay', node: 'leo', duration_d: 5, ops: [{ op: 'refuel' }] },
       { type: 'transfer' },
       { type: 'stay', node: 'luna_l2', duration_d: 3, ops: [
-        { op: 'unload', car: 'bulk', cargo: 'water', qty: 'all' },
+        { op: 'unload', car: 'bulk', cargo: 'ice', qty: 'all' },
         { op: 'refuel' },
         { op: 'load', car: 'bulk', cargo: 'metals', qty: 100 },
       ] },
@@ -574,7 +574,7 @@ export const demoVoyages = (): Voyage[] => [
   rebisKestrelCatch(),
   rebisIsambardToGeo(),
   ixionIapetusRun(),
-  kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice (water) down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own). Blocked: about 2.6 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 51 t on the ground (thrust-to-weight 1.09, needs 1.2), and even with the same small top-up on the surface it is 27 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can do.'),
+  kestrelLunaShuttle(20, 'kestrel_luna_shuttle', 'A Kestrel shuttling between the Luna L2 station and the surface: 20 t of ice down, 20 t of metals up, with a 40 t methalox tender for the round trip (Luna has no native carbon to make methalox, so it brings its own). Blocked: about 2.6 km/s each way on a 360 s engine, carrying its own fuel for the climb back, and 90 kN against Luna\'s gravity. It can neither land nor lift off with 51 t on the ground (thrust-to-weight 1.09, needs 1.2), and even with the same small top-up on the surface it is 27 t of methalox short for the climb. See kestrel_luna_shuttle_3t for what one Kestrel can do.'),
   kestrelLunaShuttle(3, 'kestrel_luna_shuttle_3t', 'The Kestrel Luna shuttle cut down to what one Kestrel can do: 3 t of ice down and 3 t of metals up per trip. Since the surface routes were worked out properly (scripts/surface-routes.ts: the climb to Luna L2 2.58 km/s, the landing from it 2.67, were 2.5) it tops up 2.8 t of methalox on the surface for the climb back, from the Moon\'s methalox plant (made from methane shipped in): about 2.5 t is the least that gets it up, and about 3 t the most it can lift off with at thrust-to-weight 1.2. Viable, but a poor way to move metals: the Luna mass driver, or a lander that refuels on Luna\'s own hydrolox, would do far better.'),
   tugDelivery(),
   heronDelivery(),

@@ -313,7 +313,7 @@ export const parkedMovers = (g: Game) => g.snapshot.movers.filter(isParked)
 /** Loose cargo that a scoop can pick up away from a station: ore. */
 export const isScoopable = (cat: Game['catalog'], id: Id) => !!cat.cargo_types.find(c => c.id === id)?.tags?.includes('scoopable');
 /** A fluid can be pumped between trains anywhere: a propellant, or a cryogenic cargo. */
-export const isFluidCargo = (cat: Game['catalog'], id: Id) => (cat.class_groups?.cryogenic ?? []).includes(id)
+export const isFluidCargo = (cat: Game['catalog'], id: Id) => (cat.class_groups?.cryogenic ?? []).includes(id) || (cat.class_groups?.liquid ?? []).includes(id)
   || cat.car_types.some(c => c.kind === 'tender' && c.holds?.includes(id))
   || cat.mover_classes.some(m => m.modes.some(md => md.propellant === id));
 

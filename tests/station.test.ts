@@ -83,7 +83,7 @@ describe('stations in space are movers', () => {
     expect(inSpace.map(s => s.type).sort()).toEqual(['mass_catcher', 'orbital_tug']);
     expect(Object.keys(g.snapshot.stocks).filter(n => isInSpace(g.world, n))).toEqual([]);
     expect(heldAt(g, 'leo')).toMatchObject({ lh2: 500, hydrolox: 5, methalox: 80, xenon: 40, argon: 60, sail_film: 3, electronics: 10 });
-    expect(heldAt(g, 'callisto_l2')).toMatchObject({ water: 340, crew: 6, food: 12.5 });
+    expect(heldAt(g, 'callisto_l2')).toMatchObject({ ice: 340, crew: 6, food: 12.5 });
     // LEO lets Ixion Lines, which bases its Liburna there, use its store; the others allow nobody else anything.
     expect(g.plans.parks!.filter(s => s.allows?.length).map(s => [s.mover, s.allows!.map(a => a.owner)])).toEqual([['leo_station_1', ['Ixion Lines']]]);
     // The station core is gone.
@@ -164,7 +164,7 @@ describe('the planner at stations (phase 3)', () => {
     expect(stationRoom(g, 'luna_l2', held, 'lh2')).toBe(540);
     expect(stationRoom(g, 'luna_l2', held, 'methane')).toBe(540);
     // The 500 t hold has 116 t in it; the storable-propellant tank 180 t of 200.
-    expect(stationRoom(g, 'luna_l2', held, 'water')).toBe(384);
+    expect(stationRoom(g, 'luna_l2', held, 'ice')).toBe(384);
     expect(stationRoom(g, 'luna_l2', held, 'argon')).toBe(20);
     // Berths: a 24-berth habitat, nobody in it.
     expect(stationRoom(g, 'luna_l2', held, 'crew')).toBe(24);
@@ -528,7 +528,7 @@ describe('parked consists and their orders', () => {
     const twice = run([{ op: 'pump', source: 'bdr_01', car: 'hold', cargo: 'methane', qty: 30 }, { op: 'load', car: 'hold', cargo: 'methane', qty: 'fill' }]);
     expect(twice.stock.rows[0].notes.join().replace(/ /g, ' ')).toContain('load 10 t');
     // Solids still need a station: carbonaceous ore takes a scoop, not a load into a hold.
-    expect(run([{ op: 'load', car: 'hold', cargo: 'water', qty: 1 }]).hardwareProblems.join()).toContain("ryugu_orbit isn't a station");
+    expect(run([{ op: 'load', car: 'hold', cargo: 'metals', qty: 1 }]).hardwareProblems.join()).toContain("ryugu_orbit isn't a station");
   });
 });
 
@@ -562,14 +562,14 @@ describe('solid cargo moves by a shunter: the car, or the mover for its hold, on
 
 describe('a station yard: cars are interchangeable', () => {
   const swapAtL2 = () => voyage({ id: 'yard', movers: ['liburna'], assumed: { day: 0, tanks: 'full' },
-    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('bulk_100', 'w'), { op: 'load', car: 'w', cargo: 'water', qty: 50 }] }] },
+    setup: { phases: [{ type: 'stay', node: 'leo', duration_d: 1, ops: [couple('bulk_100', 'w'), { op: 'load', car: 'w', cargo: 'ice', qty: 50 }] }] },
     legs: [{ edge: 'leo-luna_l2', variant: 'direct', phases: [{ type: 'stay', node: 'luna_l2', duration_d: 1, ops: [
       { op: 'decouple', car: 'w' }, couple('bulk_100', 'm'), { op: 'load', car: 'm', cargo: 'metals', qty: 10 }] }] }] });
   it('a car left at a station is one of its spare cars from then on, and the next attach of that type takes it', () => {
     const g = starter();
     const r = checkPlan(g, new L0Model(g.world), swapAtL2());
     expect(r.cargoNotes.filter(n => n.includes('luna_l2') && n.includes('on offer'))).toEqual([]);
-    expect(r.hardware.rows.find(x => x.label === 'stay luna_l2')!.notes.join(' | ').replace(/\u00a0/g, ' ')).toMatch(/leave 100 t bulk on l2_station_1 \(50 t water put in store\)/);
+    expect(r.hardware.rows.find(x => x.label === 'stay luna_l2')!.notes.join(' | ').replace(/\u00a0/g, ' ')).toMatch(/leave 100 t bulk on l2_station_1 \(50 t ice put in store\)/);
     // A station whose park doesn't offer bulk cars keeps it.
     setPark(g, { id: 'l2', mover: 'l2_station_1', offers: { cargo: g.plans.parks!.find(p => p.mover === 'l2_station_1')!.offers!.cargo, cars: [] } });
     expect(checkPlan(g, new L0Model(g.world), swapAtL2()).cargoNotes.join()).toContain('no 100 t bulk on offer at luna_l2 today');
@@ -579,7 +579,7 @@ describe('a station yard: cars are interchangeable', () => {
     const pk = g.plans.parks!.find(p => p.mover === 'l2_station_1')!;
     pk.accepts!.loaded = ['bulk_100'];
     const r = checkPlan(g, new L0Model(g.world), swapAtL2());
-    expect(r.hardware.rows.find(x => x.label === 'stay luna_l2')!.notes.join(' | ').replace(/\u00a0/g, ' ')).toMatch(/leave 100 t bulk on l2_station_1 \(50 t water left in it\)/);
+    expect(r.hardware.rows.find(x => x.label === 'stay luna_l2')!.notes.join(' | ').replace(/\u00a0/g, ' ')).toMatch(/leave 100 t bulk on l2_station_1 \(50 t ice left in it\)/);
   });
 });
 
@@ -598,6 +598,13 @@ describe('what moves without a shunter: hatches and plumbing', () => {
     const rockhopperHold = { ...cat.mover_classes.find(m => m.id === 'rockhopper')!.hold!, kind: 'hold' };
     expect(reach(cat, rockhopperHold, 'crew', liburna)).toBe('hatch');
     expect(reach(cat, rockhopperHold, 'metals', liburna)).toBeUndefined(); // its bulk still needs a station
+    // Ice is bulk, and lies loose without trouble; water is a fluid, plumbable, and the manifold covers it.
+    expect(reach(cat, t('bulk_100'), 'ice', withManifold)).toBeUndefined();
+    expect(reach(cat, t('water_tank_40'), 'water', liburna)).toBeUndefined();
+    expect(reach(cat, t('water_tank_40'), 'water', withManifold)).toBe('hose');
+    expect(cat.cargo_types.find(c => c.id === 'ice')!.tags).toContain('scoopable');
+    const melter = cat.facility_types!.find(e => e.id === 'ice_melter')!;
+    expect([melter.inputs, melter.outputs]).toEqual([{ ice: 10 }, { water: 10 }]);
   });
   it("a pump needs plumbing at both ends: the Chert pair brings a cryo manifold for the Dragon's methane", async () => {
     const { phlogistonRyuguCarbon } = await import('../src/demo');

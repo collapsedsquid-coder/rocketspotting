@@ -202,26 +202,26 @@ describe('milestone 2: the L0 walk', () => {
     expect(r.cargoNotes.some(n => n.replace(/\u00a0/g, ' ').includes('only 0 t metals'))).toBe(true); // L2 has no metals until the Kestrels bring them up
     expect(r.hardware.rows.some(x => x.label.includes('surface'))).toBe(false);
     const notes = r.later!.stock.rows.flatMap(x => x.notes).join('; ').replace(/\u00a0/g, ' ');
-    expect(notes).toContain('unload 100 t water');
-    expect(notes).toContain('load 100 t water');
+    expect(notes).toContain('unload 100 t ice');
+    expect(notes).toContain('load 100 t ice');
     expect(r.stock.rows.some(x => x.dvExt > 0)).toBe(true); // aerocapture at Earth
   });
 
-  it('a loop starts as the previous run leaves it, so the bulk car comes home with water to unload', () => {
+  it('a loop starts as the previous run leaves it, so the bulk car comes home with ice to unload', () => {
     const g = starter();
     const r = walk(g, new L0Model(g.world), iceHauler(), 'stock', 'later');
-    expect(r.initial.massParts.find(p => p.label === 'water')?.contents?.water).toBeCloseTo(100, 3);
-    expect(r.rows[0].notes.map(x => x.replace(/\u00a0/g, ' '))).toContain('unload 100 t water');
+    expect(r.initial.massParts.find(p => p.label === 'ice')?.contents?.ice).toBeCloseTo(100, 3);
+    expect(r.rows[0].notes.map(x => x.replace(/\u00a0/g, ' '))).toContain('unload 100 t ice');
     expect(r.rows[0].bestCase ?? []).toEqual([]);
   });
 
   it('an unload that finds less than it could reports the best case instead', () => {
     const g = starter();
-    stationCars(g, 'callisto_l2').find(c => 'water' in c.contents)!.contents.water = 30; // only 30 t of ice to bring home today
+    stationCars(g, 'callisto_l2').find(c => 'ice' in c.contents)!.contents.ice = 30; // only 30 t of ice to bring home today
     const r = walk(g, new L0Model(g.world), iceHauler(), 'stock');
     const close = r.rows.at(-1)!; // the closing stay on Luna
-    expect(close.bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t water']);
-    expect(close.notes.join()).not.toContain('water');
+    expect(close.bestCase!.map(x => x.replace(/\u00a0/g, ' '))).toEqual(['unload 100 t ice']);
+    expect(close.notes.join()).not.toContain('ice');
     const later = walk(g, new L0Model(g.world), iceHauler(), 'stock', 'later');
     expect(later.rows.at(-1)!.marker).toBe(true); // a later run ends back at the start; its closing stay is the next prep
     expect(later.rows.at(-1)!.notes).toEqual([]);
@@ -412,10 +412,10 @@ describe('cycle rates', () => {
     const g = starter();
     const w = checkPlan(g, new L0Model(g.world), iceHauler()).later!.hardware;
     expect(w.ledger.luna_l2.takes.metals).toBe(100);
-    expect(w.ledger.luna_l2.gives).toEqual({ water: 100 });
+    expect(w.ledger.luna_l2.gives).toEqual({ ice: 100 });
     expect(w.ledger.luna_l2.takes.lh2).toBeGreaterThan(90); // the L2 station fuels it too
     expect(w.ledger.luna_surface).toBeUndefined(); // the train never lands
-    expect(w.ledger.callisto_l2.takes.water).toBe(100);
+    expect(w.ledger.callisto_l2.takes.ice).toBe(100);
     expect(w.ledger.callisto_l2.gives.metals).toBe(100);
     expect(w.ledger.leo.takes.lh2).toBeGreaterThan(350);
     expect(w.totals.days).toBeGreaterThan(2000);
@@ -514,7 +514,7 @@ describe('the Kestrel shuttle between Luna L2 and the surface', () => {
     const small = checkPlan(g, new L0Model(g.world), v('kestrel_luna_shuttle_3t'));
     // Since the climb to L2 was worked out properly (2.58 km/s, was 2.5), it tops up 2.8 t on the surface.
     expect(small.hardwareProblems).toEqual([]);
-    expect(small.later!.hardware.ledger.luna_surface).toEqual({ takes: { metals: 3, methalox: 2.8 }, gives: { water: 3 } });
+    expect(small.later!.hardware.ledger.luna_surface).toEqual({ takes: { metals: 3, methalox: 2.8 }, gives: { ice: 3 } });
   });
 });
 

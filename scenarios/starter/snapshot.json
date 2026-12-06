@@ -78,16 +78,17 @@
     {"id": "car_0051", "type": "station_cryo_500", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {"lh2": 120}},
     {"id": "car_0052", "type": "station_cryo_500", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {"hydrolox": 80}},
     {"id": "car_0053", "type": "station_tank_200", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {"methalox": 60}},
-    {"id": "car_0054", "type": "station_hold_500", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {"water": 340, "food": 12.5}},
+    {"id": "car_0054", "type": "station_hold_500", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {"ice": 340, "food": 12.5}},
     {"id": "car_0055", "type": "station_habitat_24", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {"crew": 6}},
-    {"id": "car_0056", "type": "station_cracker_module", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {}}
+    {"id": "car_0056", "type": "station_cracker_module", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {}},
+    {"id": "car_0062", "type": "station_melter_module", "owner": "player", "at": {"mover": "callisto_station_1"}, "contents": {}}
   ],
   "stocks": {
     "earth_surface": {"food": {"unlimited": true}, "electronics": {"unlimited": true}, "metals": {"unlimited": true}, "lh2": {"unlimited": true}, "xenon": {"unlimited": true}, "methalox": {"unlimited": true}, "argon": {"unlimited": true}, "hydrolox": {"unlimited": true}, "sail_film": {"unlimited": true}, "crew": {"unlimited": true}, "ion_drive_core": {"unlimited": true}, "power_core": {"unlimited": true}, "guidance_pack": {"unlimited": true}},
     "luna_surface": {"metals": 400, "m_ore": 60, "water": 50, "carbon": 40, "methane": 20, "food": 30, "crew": 28, "ice_shaft_driller": 80, "solar_power_satellite": 32, "precious_metals": 15, "methalox": 10, "guidance_pack": 1, "regolith": 100, "glass_fibers": 20},
     "psyche_orbit": {"m_ore": 200},
     "ryugu_orbit": {"c_ore": 80},
-    "callisto_surface": {"water": 40, "food": 6, "crew": 6},
+    "callisto_surface": {"ice": 40, "food": 6, "crew": 6},
     "europa_surface": {},
     "saturn_float_zone": {"deuterium": 30, "lh2": 100, "food": 900, "crew": 14}
   },
