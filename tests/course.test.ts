@@ -300,7 +300,7 @@ describe('orders at the stops (the phase customizer)', () => {
     expect(orders[0][0]).toEqual({ op: 'attach', car: 'bulk_100', as: 'c1', cargo: 'metals', qty: 60 });
     const run = runOrders(cat, c, course, orders, has);
     expect(run.checks[0].slice(0, -1).every(x => x.ok)).toBe(true);
-    expect(run.checks[0].at(-1)).toEqual({ ok: false, why: expect.stringMatching(/solid cargo moves with its car/) });
+    expect(run.checks[0].at(-1)).toEqual({ ok: false, why: expect.stringMatching(/can't reach that car without a shunter/) });
     expect(run.checks[1][0]).toEqual({ ok: false, why: expect.stringMatching(/only holds 100/) });
     expect(run.checks[1][1].ok).toBe(true);
     expect(run.checks[1][2].ok).toBe(true);
@@ -371,7 +371,7 @@ describe('orders and places', () => {
     const t = emptyTrain();
     expect(applyOrder(cat, c, t, { op: 'attach', car: 'bulk_100', as: 'b' }, 'leo', place).ok).toBe(true);
     expect(applyOrder(cat, c, t, { op: 'load', into: 'tanks', cargo: 'lh2', qty: 10 }, 'geo', place)).toEqual({ ok: true, warn: expect.stringMatching(/GEO isn't a station/) });
-    expect(applyOrder(cat, c, t, { op: 'load', into: 'b', cargo: 'c_ore', qty: 10 }, 'ryugu_orbit', place)).toEqual({ ok: false, why: expect.stringMatching(/moves with its car/) }); // ore in a bulk car: only with the car
+    expect(applyOrder(cat, c, t, { op: 'load', into: 'b', cargo: 'c_ore', qty: 10 }, 'ryugu_orbit', place)).toEqual({ ok: false, why: expect.stringMatching(/can't reach that car without a shunter/) }); // ore in a bulk car: only with the car
     // Still refused: what the train itself can't do.
     expect(applyOrder(cat, c, t, { op: 'load', into: 'b', cargo: 'lh2', qty: 10 }, 'leo', place).ok).toBe(false);
     const s = emptyTrain();

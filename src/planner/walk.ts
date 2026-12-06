@@ -13,6 +13,7 @@ import { fallMoon, fallOf, fallPassAt, LINEUP_TOLERANCE_DEG } from '../model/pas
 import { resolvePass, resolveRule } from './services';
 import { finiteBurn } from '../model/oberth';
 import { carsOn, docked, snapshotCar, cryoCapacity, heldStocks, ownCars, storeCars, storeStructures, acceptsCar, acceptsLoaded, offersCar, offersCargo, parkAllows, parkedCars, stationAt as stationIn, stationMovers, stationRoom, storeRefusal, isScoopable, isFluidCargo, isInSpace, isParked } from '../data/stations';
+import { reach, trainPlumbing } from '../data/access';
 
 // Walks a voyage segment by segment: stack mass, Δv from the physics model,
 // propellant drawn from tenders (in consist order) then mover tanks, and the
@@ -206,7 +207,7 @@ class Stack {
     this.catalog = catalog;
     this.tanks = [];
     this.holds = movers.filter(m => m.hold).map((m, i) => ({
-      type: { id: `${m.id}_hold`, name: `${m.name} hold`, kind: 'hold', dry_t: 0, ...(m.coupler ? { coupler: m.coupler } : {}), capacity_t: m.hold!.capacity_t, capacity_persons: m.hold!.capacity_persons, holds: m.hold!.holds },
+      type: { id: `${m.id}_hold`, name: `${m.name} hold`, kind: 'hold', dry_t: 0, ...(m.coupler ? { coupler: m.coupler } : {}), capacity_t: m.hold!.capacity_t, capacity_persons: m.hold!.capacity_persons, holds: m.hold!.holds, ...(m.hold!.access ? { access: m.hold!.access } : {}), ...(m.hold!.plumbed ? { plumbed: m.hold!.plumbed } : {}) },
       handle: i === 0 ? 'hold' : `hold${i + 1}`,
       contents: {},
     }));
@@ -394,7 +395,7 @@ function stockCopy(g: Game, who: Id): StockMap {
  */
 function holdOf(car: Car): CarType {
   const h = car.carried?.cls.hold;
-  return h ? { ...car.type, holds: h.holds, capacity_t: h.capacity_t, capacity_persons: 0 } : car.type;
+  return h ? { ...car.type, holds: h.holds, capacity_t: h.capacity_t, capacity_persons: 0, access: h.access, plumbed: h.plumbed } : car.type;
 }
 
 export function holdsCargo(car: CarType, cargoId: Id, catalog: Catalog): boolean {
@@ -697,12 +698,15 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
   const sparesInWalk: { node: Id; host: Id; type: Id; size: CouplerSize; contents: Record<Id, number> }[] = [];
   // Snapshot cars this walk has coupled into the train (named, or taken off a station's parking).
   const takenInWalk = new Set<Id>();
+  /** The train's plumbing as it is now: its movers' fuels (docked craft's too), and its modules' and manifolds'. */
+  const plumbing = () => trainPlumbing(catalog, [...stack.movers.map(m => m.id), ...stack.cars.filter(c => c.carried).map(c => c.carried!.cls.id)], stack.cars.map(c => c.type.id));
   /**
    * Whether a mover parked here (a station, or a ship) has a coupler of this size, its own size
    * included, free or not: what a shunter needs to take a car, or a mover for its hold, for a quick
    * swap of its cargo. (A car can't hang around unheld, but it doesn't vanish the moment it's let go.)
    */
-  const couplerFor = (node: Id, size: CouplerSize): boolean => game.snapshot.movers.some(m => {
+  const couplerFor = (node: Id, size: CouplerSize): boolean => world.structures.some(x => x.node === node && x.hypothetical) // a depot handles it
+    || game.snapshot.movers.some(m => {
     if (m.at.node !== node || !isParked(m)) return false;
     const cls = catalog.mover_classes.find(c => c.id === m.class);
     return !!cls && accepts(slotsOf(cls), size);
@@ -779,6 +783,12 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
     const perTrip = crew ? hold?.capacity_persons ?? 0 : hold?.capacity_t ?? 0;
     if (!holdsCargo(ct, o.cargo, catalog) && !(crew && perTrip > 0) || perTrip <= 0) { hw(`${label}: the ${hop.cls.name} can't carry ${o.cargo}`); return null; }
     const fq = (q: number) => fmtQty(catalog, o.cargo!, q);
+    // Between a car of the train and the docked craft, away from a station's shunter, the cargo crosses
+    // docked: through hatches at both ends (crew and parcels), or by hose with both ends plumbed.
+    if (mother !== cradle && !stationAt(node)) {
+      const p = plumbing(), a = reach(catalog, mother.type, o.cargo, p), b = reach(catalog, holdOf(cradle), o.cargo, p);
+      if (!a || a !== b) { hw(`${label}: shuttle: ${nm(o.cargo)} can't cross from the ${mother.type.name ?? mother.type.id} to the ${hop.cls.name} away from a station: ${!a ? `the car has no ${isFluid(o.cargo) ? 'plumbing' : 'hatch'} for it` : `the ${hop.cls.name}'s hold has no ${a === 'hatch' ? 'hatch' : 'plumbing'} for it`}`); return null; }
+    }
     // How much to move.
     const aboard = mother.contents[o.cargo] ?? 0;
     const mt = holdOf(mother); // the cradle itself, when the lander carries its own load down
@@ -907,7 +917,9 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
       // Solid cargo moves only by a station's shunter: the car (or, for its hold, the mover itself) goes on
       // a coupler of its size here, briefly, has its cargo swapped, and comes back. Fluids go by hose, crew
       // walk, and a surface yard handles anything.
-      const solid = (k: Id) => !isFluid(k) && !isCrew(catalog, k);
+      // What can't reach this car or hold through a hatch or by hose needs the shunter.
+      const part = car ? (car.carried ? holdOf(car) : car.type) : undefined;
+      const solid = (k: Id) => !part || !reach(catalog, part, k, plumbing());
       const solidHere = o.op === 'load' ? !!o.cargo && solid(o.cargo) && !(car?.carried && car.carried.cls.modes.some(md => md.propellant === o.cargo))
         : o.op === 'unload' && !!car && (o.cargo ? solid(o.cargo) : Object.keys(car.contents).some(solid));
       if (solidHere && car && !coupledHere.has(car) && stationAt(node) && isInSpace(world, node)) {
@@ -1228,6 +1240,16 @@ function walkInner(game: Game, model: PhysicsModel, voyage: Voyage, mode: WalkMo
         const host = m ? snap.movers.find(x => x.id === m) : undefined;
         if (ownerOf(src) !== ownerOf(voyage) && !(host && ownerOf(host) === ownerOf(src) && parkAllows(game, host.id, ownerOf(voyage), 'pump', o.cargo))) {
           hw(`${label}: pump: ${src.id} belongs to ${ownerOf(src)}${host && ownerOf(host) === ownerOf(src) ? `, and ${host.id}'s park doesn't allow ${ownerOf(voyage)} to pump ${nm(o.cargo)}` : ''}`); continue;
+        }
+        // A hose needs hookups at both ends: this car or hold plumbed for the fluid (or the train's tanks and
+        // tenders, for what its movers burn, or a manifold), and the source likewise on its mover's train
+        // (a station's own cars: its shunter sees to it).
+        const here = plumbing();
+        if (reach(catalog, holdOf(car), o.cargo, here) !== 'hose') { hw(`${label}: pump: ${hold ? what : `the ${car.type.name ?? car.type.id}`} isn't plumbed for ${nm(o.cargo)} (a tender takes by hose only what this train's movers burn; a cryo manifold plumbs a train for cryogenics)`); continue; }
+        const srcMover = host ? catalog.mover_classes.find(c => c.id === host.class) : undefined;
+        if (!(srcMover?.category === 'station')) {
+          const there = trainPlumbing(catalog, host ? [host.class] : [], host ? snap.cars.filter(c => onMover(c) === host.id).map(c => c.type) : []);
+          if (reach(catalog, carType(src.type), o.cargo, there) !== 'hose') { hw(`${label}: pump: ${src.id} (${carType(src.type).name ?? src.type}) isn't plumbed for ${nm(o.cargo)}${host ? ` on ${host.id}` : ''}`); continue; }
         }
         const room = (ht.capacity_t ?? 0) - stack.cargoMass(car.contents);
         const fill = o.qty === 'fill' || o.qty === undefined || o.qty === 'all';

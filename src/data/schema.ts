@@ -61,7 +61,7 @@ export const COUPLER_SIZES: Record<CouplerSize, string> = {
 export const couplersOf = (m: { coupler?: CouplerSize; couplers?: Record<string, number>; max_cars: number }): Record<string, number> =>
   m.couplers ?? (m.max_cars > 0 ? { [m.coupler ?? 'standard']: m.max_cars } : {});
 
-export interface CarType {
+export interface CarType extends Access {
   id: Id;
   name?: string; // display name, e.g. "100 t bulk"; the id is shown if missing
   kind: string; // tender, tank, cargo, parcel, crew, aeroshell, module
@@ -145,7 +145,16 @@ export const isLowThrustMode = (m: { kind: string; tags?: string[] }) => driveFu
 /** A drive that can spiral: low thrust, but not a sail (whose push depends on the Sun). */
 export const isTractionMode = (m: { kind: string; tags?: string[] }) => isLowThrustMode(m) && driveFunction(m) !== 'sail';
 
-export interface Hold {
+/**
+ * How cargo reaches a car or hold without a shunter. "hatch": a pressurized interior, through which
+ * people walk and crew and parcels (what a person or a forklift can handle) are carried, docked to
+ * another hatch. `plumbed`: the fluids (cargo ids or class groups) it has hose hookups for; for a
+ * module or manifold car, the whole train it is in. A mover's tanks, and a tender, are plumbed for the
+ * propellants that train's movers burn. Anything else moves only by a station's shunter, or with its car.
+ */
+export interface Access { access?: 'hatch'; plumbed?: Id[] }
+
+export interface Hold extends Access {
   capacity_t?: number;
   capacity_persons?: number;
   holds?: Id[];

@@ -1060,7 +1060,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds, dev }: { 
     const carChoices = [...cat.car_types, ...cat.mover_classes.filter(m => m.coupler).map(m => craftType(cat, m.id)!)];
     // Solid cargo moves with its car (attach it loaded, detach it loaded), so a car's load and unload
     // orders are for fluids and crew; a hold, the movers' or a docked craft's, takes anything.
-    const withCar = (place: string, cargo: Id) => { const c = st.cars.find(x => x.as === place); return !!c && movesWithCar(cat, c.type, cargo); };
+    const withCar = (place: string, cargo: Id) => { const c = st.cars.find(x => x.as === place); return !!c && !!draft && movesWithCar(cat, c.type, cargo, { consist: draft, cars: st.cars.map(x => x.type) }); };
     const choicesFor = (place: string, op = f.op) => (op === 'load' ? cat.cargo_types.filter(c => !room(place, c.id).why) : Object.keys(contentsOf(place)).map(id => cat.cargo_types.find(c => c.id === id)!).filter(Boolean))
       .filter(c => !withCar(place, c.id));
     // What an attached car can come with: anything it holds (it comes off the station loaded).

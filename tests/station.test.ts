@@ -582,3 +582,30 @@ describe('a station yard: cars are interchangeable', () => {
     expect(r.hardware.rows.find(x => x.label === 'stay luna_l2')!.notes.join(' | ').replace(/\u00a0/g, ' ')).toMatch(/leave 100 t bulk on l2_station_1 \(50 t water left in it\)/);
   });
 });
+
+describe('what moves without a shunter: hatches and plumbing', () => {
+  it('crew and parcels go through a hatch; fluids by hose where both ends are plumbed', async () => {
+    const { reach, trainPlumbing } = await import('../src/data/access');
+    const g = starter(), cat = g.catalog, t = (id: string) => cat.car_types.find(c => c.id === id)!;
+    const liburna = trainPlumbing(cat, ['liburna'], []), withManifold = trainPlumbing(cat, ['liburna'], ['cryo_manifold']);
+    expect(reach(cat, t('mail_10'), 'food', liburna)).toBe('hatch');
+    expect(reach(cat, t('crew_24'), 'crew', liburna)).toBe('hatch');
+    expect(reach(cat, t('bulk_100'), 'metals', liburna)).toBeUndefined(); // only a shunter, or with the car
+    expect(reach(cat, t('tender_lh2_60'), 'lh2', liburna)).toBe('hose'); // what a Liburna burns
+    expect(reach(cat, t('tender_mx_40'), 'methalox', liburna)).toBeUndefined(); // a tender of something else is cargo
+    expect(reach(cat, t('cryo_tank_40'), 'deuterium', liburna)).toBeUndefined();
+    expect(reach(cat, t('cryo_tank_40'), 'deuterium', withManifold)).toBe('hose'); // the manifold plumbs the train
+    const rockhopperHold = { ...cat.mover_classes.find(m => m.id === 'rockhopper')!.hold!, kind: 'hold' };
+    expect(reach(cat, rockhopperHold, 'crew', liburna)).toBe('hatch');
+    expect(reach(cat, rockhopperHold, 'metals', liburna)).toBeUndefined(); // its bulk still needs a station
+  });
+  it("a pump needs plumbing at both ends: the Chert pair brings a cryo manifold for the Dragon's methane", async () => {
+    const { phlogistonRyuguCarbon } = await import('../src/demo');
+    const g = starter();
+    const v = phlogistonRyuguCarbon();
+    expect(checkPlan(g, new L0Model(g.world), v).hardwareProblems).toEqual([]);
+    const ops = (v.setup!.phases[0] as { ops: Op[] }).ops;
+    (v.setup!.phases[0] as { ops: Op[] }).ops = ops.filter(o => !(o.op === 'couple' && o.car_type === 'cryo_manifold'));
+    expect(checkPlan(g, new L0Model(g.world), v).hardwareProblems.join()).toContain("pump: the 40 t cryo tank isn't plumbed for methane");
+  });
+});

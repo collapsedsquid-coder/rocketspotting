@@ -6,7 +6,8 @@ import type { ArrivalPlan, CarType, Catalog, ParkingOrders, DeparturePlan, Day, 
 import type { PhysicsModel } from '../model/model';
 import { carTypeOf, craftType, isLowThrustMode } from '../data/schema';
 import { canPlace, slotsOf } from '../data/couplers';
-import { isFluidCargo, isScoopable } from '../data/stations';
+import { isScoopable } from '../data/stations';
+import { reach, trainPlumbing } from '../data/access';
 import { holdsCargo, type Row } from './walk';
 import type { FlybyRoute } from './flybys';
 import { liveLeg } from '../model/live';
@@ -455,20 +456,21 @@ export function courseToVoyage(cat: Catalog, w: World, course: Id[], plan: PlanL
  * with several). Loading propellant into 'tanks' is refuelling.
  */
 /**
- * Solid cargo: neither a fluid (moved by hose) nor crew (who walk). It moves only with its car: a train
- * attaches a car already loaded and detaches it loaded; only a station's shunter moves it between cars.
- * A mover's own hold is the exception: it is loaded and unloaded as itself, held on a station's coupler.
+ * Whether a cargo in a car of this type only moves with the car: it can't reach the car through a
+ * hatch (crew and parcels, in a car with one) or by hose (a fluid the car is plumbed for: a tender of
+ * what the train's movers burn, a plumbed car, or any tank in a train with a manifold), so only a
+ * shunter, or the car itself, moves it. A docked craft's hold is loaded as itself, and a scoop scoops.
+ * `train`: the consist's movers and the cars in the train (for its plumbing).
  */
-export const isSolid = (cat: Catalog, id: Id) => !isFluidCargo(cat, id) && cat.cargo_types.find(c => c.id === id)?.class !== 'crew';
-
-/** Whether a cargo in a car of this type only moves with the car: solid, not a docked craft's hold, and not loose ore in a scoop (which scoops it up, and tips it out, itself). */
-export const movesWithCar = (cat: Catalog, carType: Id, cargo: Id) => {
+export const movesWithCar = (cat: Catalog, carType: Id, cargo: Id, train?: { consist: Consist; cars: Id[] }) => {
   const t = carTypeOf(cat, carType);
-  return t?.kind !== 'mover' && isSolid(cat, cargo) && !(t?.scoop && isScoopable(cat, cargo));
+  if (!t || t.kind === 'mover' || (t.scoop && isScoopable(cat, cargo))) return false;
+  const plumbing = trainPlumbing(cat, train ? Array(countOf(train.consist)).fill(train.consist.mover) : [], train?.cars ?? []);
+  return !reach(cat, t, cargo, plumbing);
 };
 
 export type StopOrder =
-  // A car comes with what is in it: solid cargo moves only with its car (see isSolid).
+  // A car comes with what is in it: cargo that can't reach it without a shunter moves only with it (see movesWithCar).
   | { op: 'attach'; car: Id; as: string; cargo?: Id; qty?: number }
   | { op: 'detach'; car: string }
   | { op: 'load'; into: string; cargo: Id; qty: number }
@@ -571,8 +573,8 @@ export function applyOrder(cat: Catalog, consist: Consist, s: TrainState, o: Sto
   // Solid cargo moves with its car; a hold (the movers', or a docked craft's) is loaded as itself.
   const at = o.op === 'load' ? o.into : o.from;
   const inCar = at !== 'tanks' && at !== 'hold' ? s.cars.find(c => c.as === at) : undefined;
-  if (inCar && movesWithCar(cat, inCar.type, o.cargo))
-    return { ok: false, why: `solid cargo moves with its car: ${o.op === 'load' ? 'attach the car loaded' : 'detach the car with it'}` };
+  if (inCar && movesWithCar(cat, inCar.type, o.cargo, { consist, cars: s.cars.map(c => c.type) }))
+    return { ok: false, why: `it can't reach that car without a shunter (no hatch for it, or no plumbing): ${o.op === 'load' ? 'attach the car loaded' : 'detach the car with it'}` };
   if (o.op === 'load') {
     if (!(o.qty > 0)) return { ok: false, why: 'nothing to load' };
     const r = roomFor(cat, consist, s, o.into, o.cargo);
@@ -644,7 +646,7 @@ export function consistToOrders(cat: Catalog, consist: Consist): StopOrder[] {
   const out: StopOrder[] = [];
   const n = countOf(consist);
   // A car with solid cargo is attached loaded; one with a fluid or crew is attached, then filled.
-  const solidIn = (car: ConsistCar) => !!car.cargo && car.qty > 0 && movesWithCar(cat, car.type, car.cargo);
+  const solidIn = (car: ConsistCar) => !!car.cargo && car.qty > 0 && movesWithCar(cat, car.type, car.cargo, { consist, cars: consist.cars.map(c => c.type) });
   consist.cars.forEach((car, i) => out.push({ op: 'attach', car: car.type, as: `c${i + 1}`, ...(solidIn(car) ? { cargo: car.cargo, qty: car.qty } : {}) }));
   consist.cars.forEach((car, i) => {
     const as = `c${i + 1}`;
