@@ -6,7 +6,7 @@ import { SYSTEM, isPassId, nodeOfPick, passId, viewOf, type SchematicView } from
 import { useGame } from './game';
 import { Schematic } from './Schematic';
 import { ConsistPicker } from './ConsistPicker';
-import { applyOrder, consistStats, consistToSetup, courseToService, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState, ordersToOpsFrom, fullParking, movesWithCar } from '../planner/course';
+import { applyOrder, consistStats, consistToSetup, courseToService, SETUP, courseToVoyage, cycleEstimate, emptyTrain, fixFuel, isPass, legCosts, livePlanner, nextHandle, ownFill, ownSpaces, roomFor, runOrders, trainConsist, type Consist, type DrivePlan, type Orders, type PassRoute, type StopOrder, type TrainState, ordersToOpsFrom, fullParking, movesWithCar, atOf } from '../planner/course';
 import { loadRefusal, stationAt, stockHere } from '../data/stations';
 import { crossingRule, ruleStats } from '../planner/services';
 import { carTypeOf, craftType, type CarType } from '../data/schema';
@@ -959,6 +959,11 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds, dev }: { 
       return t ? { text: t, bad: false } : undefined;
     };
     const noteSpan = (n?: { text: string; bad: boolean }) => (n ? <span className={n.bad ? 'bad' : 'warn'}> · {n.text}</span> : null);
+    // A stop's orders folded to a line: on arrival, then before leaving.
+    const summaryOf = (k: number, list: StopOrder[]) => (['start', 'end'] as const).map(h => {
+      const own = list.map((o, j) => ({ o, j })).filter(x => atOf(x.o) === h);
+      return own.length ? <span key={h}>{h === 'end' && list.some(o => atOf(o) === 'start') ? ' · ' : ''}{h === 'start' ? 'on arrival' : 'before leaving'}: {own.map(({ o, j }, n) => <span key={j}>{n ? '; ' : ''}{describeOrder(o, ordersRun.after[k])}{noteSpan(noteOf(k, 'own', j))}</span>)}</span> : null;
+    });
     // The walk's refusals not tied to an order (a leg's hardware), shown with the stock warnings.
     const legRefusals = (stockWalk?.problems ?? []).filter(p => p.kind === 'hardware' && !p.op);
     const stock = (stockWalk?.problems ?? []).filter(p => (p.kind === 'cargo' || p.kind === 'fuel') && !p.short && !scrubbed.has(p));
@@ -994,7 +999,7 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds, dev }: { 
             <span className="lp-stop-name">Setup · {name(course[0])}</span>
             <span className="muted small">once, before the first run: attaching the cars</span>
             <button className="link" onClick={() => setOrdersOpen(o => ({ ...o, [SETUP]: !open }))} aria-expanded={open}>{open ? 'done' : 'set orders'}</button>
-            {!open && list.length > 0 && <div className="lp-order-sum small">{list.length} order{list.length === 1 ? '' : 's'}: {list.map((o, j) => <span key={j}>{j ? '; ' : ''}{describeOrder(o, ordersRun.after[SETUP])}{noteSpan(noteOf(SETUP, 'own', j))}</span>)}{ordersRun.checks[SETUP]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
+            {!open && list.length > 0 && <div className="lp-order-sum small">{summaryOf(SETUP, list)}{ordersRun.checks[SETUP]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
             {warnAt(SETUP).length > 0 && <ul className="lp-order-warn small">{warnAt(SETUP).map((m, j) => <li key={j} className="warn">not ready yet: {m}</li>)}</ul>}
             {open && ordersPanel(SETUP, j => noteOf(SETUP, 'own', j))}
           </li>; })()}
@@ -1009,15 +1014,15 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds, dev }: { 
               <span className="muted small">{pass ? 'basic pass: not stopped at, burning there' : i === 0 ? (repeatsOn ? 'each run: loading and fuelling (the closing stay does it again for the next run)' : 'loading and fuelling, before setting out') : closing ? 'closing stay: the next run\'s prep' : i === course.length - 1 ? 'parking here: the train parks at the end, so clean up here (unload, leave cars at a station)' : 'stop: stay 0 d'}</span>
               {pass ? <button className="link" disabled title="Nothing to order at a pass yet">set orders</button>
                 : <button className="link" onClick={() => setOrdersOpen(o => ({ ...o, [i]: !open }))} aria-expanded={open}>{open ? 'done' : 'set orders'}</button>}
-              {!open && list.length > 0 && <div className="lp-order-sum small">{list.length} order{list.length === 1 ? '' : 's'}: {list.map((o, j) => <span key={j}>{j ? '; ' : ''}{describeOrder(o, ordersRun.after[i])}{noteSpan(noteOf(i, 'own', j))}</span>)}{ordersRun.checks[i]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
+              {!open && list.length > 0 && <div className="lp-order-sum small">{summaryOf(i, list)}{ordersRun.checks[i]?.some(c => !c.ok) ? <span className="bad"> · some can't be carried out</span> : null}</div>}
               {warns.length > 0 && <ul className="lp-order-warn small">{warns.map((m, j) => <li key={j} className="warn">not ready yet: {m}</li>)}</ul>}
               {open && ordersPanel(i, j => noteOf(i, 'own', j))}
-              {closing && (orders[0]?.length ?? 0) > 0 && <div className="lp-order-sum lp-mirror small">then the prep again, for the next run: {(orders[0] ?? []).map((o, j) => <span key={j} className={ordersRun.mirror[j]?.ok === false ? 'bad' : ''}>{j ? '; ' : ''}{describeOrder(o)}{ordersRun.mirror[j]?.ok === false ? ` (can't: ${ordersRun.mirror[j].why})` : ''}{noteSpan(noteOf(i, 'mirror', j))}</span>)}</div>}
+              {closing && !open && (orders[0]?.length ?? 0) > 0 && <div className="lp-order-sum lp-mirror small">before leaving, the prep's, for the next run: {(orders[0] ?? []).map((o, j) => <span key={j} className={ordersRun.mirror[j]?.ok === false ? 'bad' : ''}>{j ? '; ' : ''}{describeOrder(o)}{ordersRun.mirror[j]?.ok === false ? ` (can't: ${ordersRun.mirror[j].why})` : ''}{noteSpan(noteOf(i, 'mirror', j))}</span>)}</div>}
             </li>
           </Fragment>; })}
         {!repeatsOn && course.length > 1 && draft && parkingView()}
       </ol>
-      <p className="muted small">At each stop unloads and detaches come first, then attaches and loads, whatever order they're queued in. Solid cargo moves with its car: attach a car loaded (it comes off the station that way) and detach it loaded; only a station's shunter moves it between cars. Load and unload are for fluids (by hose), crew, and the movers' hold (the mover is held on a station coupler of its size while the hold is swapped). Orders are refused only for what the train itself can't do: no room for a load, no free coupler that fits, solid cargo into or out of a car. What the place lacks today never refuses an order, since places change before the train gets there: no station to pull a car off or leave one at, nothing there to load away from a station (only a fluid the place holds, or loose ore for a scoop), not enough cargo or no car on offer. Those are warnings beside the order.</p>
+      <p className="muted small">Each stay has two halves, on arrival and before leaving, run in that order, each in the order queued: unloads and detaches go on arrival and loads and attaches before leaving, unless moved (↑ ↓). On a repeating course the prep and the closing stay are one stay split across the runs: the prep's arrival half is the closing stay's, and the closing stay's leaving half is the prep's, shown in both. Solid cargo moves with its car: attach a car loaded (it comes off the station that way) and detach it loaded; only a station's shunter moves it between cars. Load and unload are for fluids (by hose), crew, and the movers' hold (the mover is held on a station coupler of its size while the hold is swapped). Orders are refused only for what the train itself can't do: no room for a load, no free coupler that fits, solid cargo into or out of a car. What the place lacks today never refuses an order, since places change before the train gets there: no station to pull a car off or leave one at, nothing there to load away from a station (only a fluid the place holds, or loose ore for a scoop), not enough cargo or no car on offer. Those are warnings beside the order.</p>
     </>;
   }
 
@@ -1055,7 +1060,14 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds, dev }: { 
     else if (f.op === 'detach' && f.place) order = { op: 'detach', car: f.place };
     else if ((f.op === 'load' || f.op === 'unload') && f.place && f.cargo && (f.qty ?? 0) > 0) order = f.op === 'load' ? { op: 'load', into: f.place, cargo: f.cargo, qty: f.qty! } : { op: 'unload', from: f.place, cargo: f.cargo, qty: f.qty! };
     const trial = order && draft ? applyOrder(cat, draft, { cars: st.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: { ...st.tanks }, hold: { ...st.hold } }, order, course[Math.max(0, k)], hasStation) : undefined;
-    const add = () => { if (!order || !trial?.ok) return; setOrders(o => ({ ...o, [k]: [...(o[k] ?? []), order!] })); setForm({ k, op: f.op }); };
+    // The stay's two halves. On a repeating course the prep and the closing stay are one stay split across
+    // the runs: the prep's arrival half is the closing stay's (shown, not edited there), and the closing
+    // stay's leaving half is the prep's.
+    const last = course.length - 1;
+    const lockStart = repeatsOn && k === 0 && last > 0, lockEnd = repeatsOn && k === last && k > 0;
+    const halfFor = (o: StopOrder): 'start' | 'end' => { const h = atOf(o); return h === 'start' && lockStart ? 'end' : h === 'end' && lockEnd ? 'start' : h; };
+    const add = () => { if (!order || !trial?.ok) return; const at = halfFor(order); setOrders(o => ({ ...o, [k]: [...(o[k] ?? []), at === atOf({ ...order!, at: undefined }) ? order! : { ...order!, at }] })); setForm({ k, op: f.op }); };
+    const move = (i: number, at: 'start' | 'end') => setOrders(o => ({ ...o, [k]: (o[k] ?? []).map((x, j) => j === i ? { ...x, at } : x) }));
     const remove = (i: number) => setOrders(o => ({ ...o, [k]: (o[k] ?? []).filter((_, j) => j !== i) }));
     const carChoices = [...cat.car_types, ...cat.mover_classes.filter(m => m.coupler).map(m => craftType(cat, m.id)!)];
     // Solid cargo moves with its car (attach it loaded, detach it loaded), so a car's load and unload
@@ -1074,10 +1086,22 @@ export function LegPlanner({ onSaveVoyage, onSaveService, existingIds, dev }: { 
     const maxQty = f.place && f.cargo ? (f.op === 'load' ? room(f.place, f.cargo).room : contentsOf(f.place)[f.cargo] ?? 0) : 0;
     if (!draft) return <div className="lp-orders muted small">Choose a consist first: orders need a train to act on.</div>;
     return <div className="lp-orders">
-      {list.length ? <ol className="lp-order-list">{list.map((o, i) => <li key={i} className={checks[i]?.ok === false ? 'bad' : ''}>
-        {describeOrder(o, st)}{checks[i]?.ok === false ? <span> · can't: {checks[i].why}</span> : null}{(n => (n ? <span className={n.bad ? 'bad' : 'warn'}> · {n.text}</span> : null))(noteOf(i))}
-        {' '}<button className="link" onClick={() => remove(i)} title="Remove this order">remove</button></li>)}</ol>
-        : <p className="muted small">No orders here.</p>}
+      {(['start', 'end'] as const).map(h => {
+        const own = list.map((o, i) => ({ o, i })).filter(x => atOf(x.o) === h);
+        const locked = h === 'start' ? lockStart : lockEnd;
+        const other = h === 'start' ? 'end' : 'start', otherLocked = h === 'start' ? lockEnd : lockStart;
+        return <Fragment key={h}>
+          {h === 'end' && <hr className="lp-half-line" />}
+          <div className="lp-half">
+            <div className="lp-half-label small">{h === 'start' ? 'On arrival' : 'Before leaving'}{locked ? <span className="muted"> · {h === 'start' ? 'the closing stay\'s, from the previous run (the setup, the first time)' : 'the prep\'s, for the next run'}</span> : null}</div>
+            {locked && <ol className="lp-order-list lp-mirror">{(orders[h === 'start' ? last : 0] ?? []).map((o, j) => <li key={j} className={h === 'end' && ordersRun.mirror[j]?.ok === false ? 'bad' : ''}>{describeOrder(o)}{h === 'end' && ordersRun.mirror[j]?.ok === false ? <span> · can't: {ordersRun.mirror[j].why}</span> : null}</li>)}</ol>}
+            {own.length > 0 && <ol className="lp-order-list">{own.map(({ o, i }) => <li key={i} className={checks[i]?.ok === false ? 'bad' : ''}>
+              {describeOrder(o, st)}{checks[i]?.ok === false ? <span> · can't: {checks[i].why}</span> : null}{(n => (n ? <span className={n.bad ? 'bad' : 'warn'}> · {n.text}</span> : null))(noteOf(i))}
+              {' '}{!otherLocked && <button className="link" onClick={() => move(i, other)} title={other === 'end' ? 'Do this before leaving instead' : 'Do this on arrival instead'}>{other === 'end' ? '↓ before leaving' : '↑ on arrival'}</button>}
+              {' '}<button className="link" onClick={() => remove(i)} title="Remove this order">remove</button></li>)}</ol>}
+            {!locked && !own.length && <p className="muted small">Nothing.</p>}
+          </div>
+        </Fragment>; })}
       <div className="lp-order-add small">
         <select value={f.op} onChange={e => setForm({ k, op: e.target.value as StopOrder['op'] })}>
           <option value="attach">Attach car</option><option value="detach">Detach car</option>

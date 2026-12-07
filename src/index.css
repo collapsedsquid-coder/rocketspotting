@@ -465,3 +465,6 @@ button.reserved:disabled { border-style: dashed; font-style: italic; opacity: .5
 .lp-park-amt { width: 52px; padding: 0 3px; font-size: 11px; background: transparent; border: 1px solid var(--border, #444); border-radius: 4px; color: inherit; }
 .lp-devsim { margin: 12px 0; padding: 8px 12px; border: 1px dashed var(--warn); border-radius: 8px; }
 .lp-devsim p { margin: 4px 0; }
+.lp-half { margin: 2px 0; }
+.lp-half-label { font-weight: 600; color: var(--text-2); }
+.lp-half-line { border: none; border-top: 1px solid var(--border, #444); margin: 6px 0; }

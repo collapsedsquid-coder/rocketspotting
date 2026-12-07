@@ -313,8 +313,9 @@ describe('orders at the stops (the phase customizer)', () => {
     // The voyage carries the orders as its stays' ops: a loaded car is coupled and filled in one go.
     const ok = { 0: consistToOrders(cat, c), 1: [orders[1][1], orders[1][2]] };
     const v = courseToVoyage(cat, g.world, course, livePlanner(g.world, new L0Model(g.world), cat, t), 0, t, 'o', {}, ok);
-    expect(v.setup!.phases[0]).toMatchObject({ ops: expect.arrayContaining([{ op: 'couple', car_type: 'bulk_100', as: 'c1' }, { op: 'load', car: 'c1', cargo: 'metals', qty: 60 }]) });
-    expect((v.legs[0].phases![0] as { ops?: unknown[] }).ops).toEqual([{ op: 'decouple', car: 'c1' }, { op: 'couple', car_type: 'bulk_100', as: 'c2' }, { op: 'load', car: 'c2', cargo: 'ice', qty: 50 }]);
+    expect(v.setup!.phases[0]).toMatchObject({ ops: expect.arrayContaining([{ op: 'couple', car_type: 'bulk_100', as: 'c1', at: 'end' }, { op: 'load', car: 'c1', cargo: 'metals', qty: 60, at: 'end' }]) });
+    // Each op says which half of the stay it runs in: the detach on arrival, the loaded car's attach before leaving.
+    expect((v.legs[0].phases![0] as { ops?: unknown[] }).ops).toEqual([{ op: 'decouple', car: 'c1', at: 'start' }, { op: 'couple', car_type: 'bulk_100', as: 'c2', at: 'end' }, { op: 'load', car: 'c2', cargo: 'ice', qty: 50, at: 'end' }]);
     const best = walk(g, new L0Model(g.world), v, 'hardware');
     expect(best.problems.filter(p => p.kind === 'hardware')).toEqual([]);
     // A load short with today's stock is reported by its stop and op, for the order beside it.

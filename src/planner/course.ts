@@ -469,12 +469,19 @@ export const movesWithCar = (cat: Catalog, carType: Id, cargo: Id, train?: { con
   return !reach(cat, t, cargo, plumbing);
 };
 
-export type StopOrder =
+export type StopOrder = (
   // A car comes with what is in it: cargo that can't reach it without a shunter moves only with it (see movesWithCar).
   | { op: 'attach'; car: Id; as: string; cargo?: Id; qty?: number }
   | { op: 'detach'; car: string }
   | { op: 'load'; into: string; cargo: Id; qty: number }
-  | { op: 'unload'; from: string; cargo: Id; qty: number };
+  | { op: 'unload'; from: string; cargo: Id; qty: number }
+) & {
+  /** Which half of the stay: on arrival (start) or before leaving (end). Left out: by kind (atOf). */
+  at?: 'start' | 'end';
+};
+
+/** The half of the stay an order runs in: as set, else unloads and detaches on arrival, loads and attaches before leaving. */
+export const atOf = (o: StopOrder): 'start' | 'end' => o.at ?? (o.op === 'unload' || o.op === 'detach' ? 'start' : 'end');
 /**
  * Each stop's orders, by its index in the course; and at the first stop two of them: -1, the setup
  * (done once, before the first run: attaching the cars), and 0, the prep (loading and fuelling, each
@@ -493,9 +500,10 @@ export interface TrainState { cars: TrainCar[]; tanks: Record<Id, number>; hold:
 export interface OrderCheck { ok: boolean; why?: string; warn?: string }
 
 /** Unloads and detaches go first at a stop, then attaches and loads, as the walk does them. */
+/** A stop's orders as they run: its arrival half, then its leaving half, each in the order queued. */
 export const ordersInSequence = (list: StopOrder[]) => {
-  const first = (o: StopOrder) => o.op === 'unload' || o.op === 'detach';
-  return [...list.map((o, i) => ({ o, i })).filter(x => first(x.o)), ...list.map((o, i) => ({ o, i })).filter(x => !first(x.o))];
+  const all = list.map((o, i) => ({ o, i }));
+  return [...all.filter(x => atOf(x.o) === 'start'), ...all.filter(x => atOf(x.o) === 'end')];
 };
 const cloneTrain = (s: TrainState): TrainState => ({ cars: s.cars.map(c => ({ ...c, contents: { ...c.contents } })), tanks: { ...s.tanks }, hold: { ...s.hold } });
 export const emptyTrain = (): TrainState => ({ cars: [], tanks: {}, hold: {} });
@@ -702,6 +710,11 @@ export function ordersToOpsFrom(cat: Catalog, consist: Consist, list: StopOrder[
   }
   return { ops, from };
   function addOps(o: StopOrder) {
+    const n0 = ops.length;
+    addOpsOf(o);
+    for (let j = n0; j < ops.length; j++) (ops[j] as { at?: 'start' | 'end' }).at = atOf(o); // which half of the stay
+  }
+  function addOpsOf(o: StopOrder) {
     if (o.op === 'attach') {
       ops.push({ op: 'couple', car_type: o.car, as: o.as });
       if (o.cargo && (o.qty ?? 0) > 0) ops.push({ op: 'load', car: o.as, cargo: o.cargo, qty: o.qty! }); // it comes off loaded
